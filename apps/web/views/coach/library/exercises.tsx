@@ -17,6 +17,8 @@ type Draft = { name: string; muscle: Muscle; equipment: ExerciseEquipment[]; ins
 const empty: Draft = { name: '', muscle: 'legs', equipment: [], instructions: '', videoUrl: '', useBaseVideo: true };
 const toDraft = (e: Exercise): Draft => ({ name: e.name, muscle: e.muscle, equipment: e.equipment, instructions: e.instructions ?? '', videoUrl: e.videoUrl ?? '', useBaseVideo: e.useBaseVideo });
 
+const fold = (v: string) => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+
 export function ExerciseLibrary({ wid, items, ai = false }: { wid: string; items: Exercise[]; ai?: boolean }) {
   const router = useRouter();
   const [q, setQ] = useState('');
@@ -26,8 +28,14 @@ export function ExerciseLibrary({ wid, items, ai = false }: { wid: string; items
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
   const shown = useMemo(() => {
-    const k = q.trim().toLowerCase();
-    return items.filter((e) => (!muscle || e.muscle === muscle) && (!k || e.name.toLowerCase().includes(k) || (e.instructions ?? '').toLowerCase().includes(k)));
+    // D-197 : sans accents ni majuscules, chaque mot dans n’importe quel ordre ; le groupe et le matériel comptent (« gainage », « elastique »).
+    const words = fold(q).split(/\s+/).filter(Boolean);
+    return items.filter((e) => {
+      if (muscle && e.muscle !== muscle) return false;
+      if (!words.length) return true;
+      const hay = fold(`${e.name} ${MUSCLE_LABELS[e.muscle]} ${MUSCLE_SHORT[e.muscle]} ${e.equipment.map((x) => EXERCISE_EQUIPMENT_LABELS[x]).join(' ')} ${e.instructions ?? ''}`);
+      return words.every((w) => hay.includes(w));
+    });
   }, [items, q, muscle]);
   const withVideo = items.filter((e) => exerciseHasVideo(e)).length;
 

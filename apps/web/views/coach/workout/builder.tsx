@@ -6,7 +6,7 @@ import {
   personalTarget, sessionView, structureTotals, usesCss, usesFtp, usesVma, ZONE_NAMES, ZONES,
   type Block, type Intensity, type Measure, type Phase, type References, type Sport, type Step, type Zone, exerciseFits, missingEquipment, type AthleteGear, type ExerciseEquipment, exerciseKey, formatShortDate, type LastDone,
   CADENCE_UNIT, MACHINE_DEFAULT_SETTINGS, MACHINE_LABELS, MACHINE_SETTINGS, MACHINES, STAGE_SETTING_LABELS, stageProfile, stagesSeconds,
-  type Cardio, type Machine, type Stage, type StageSetting, fitSetsToTimes, type SetPlan,
+  type Cardio, type Machine, type Stage, type StageSetting, fitSetsToTimes, type SetPlan, MUSCLES, MUSCLE_SHORT, type Muscle,
 } from '@coachos/domain';
 import { canDrop, find, lift, moveBlock, shift, type DropTarget } from '@/components/block-tree';
 import { mutate, newKey } from '@/components/api-client';
@@ -22,6 +22,8 @@ export interface ExerciseOption { id: string; name: string; equipment?: Exercise
 const ExercisesCtx = createContext<ExerciseOption[]>([]);
 /** D-181 : ouvrir le choix d’une machine pour une étape (absent hors d’un espace : bibliothèque de démonstration…). */
 const PickOneCtx = createContext<((onPick: (x: PickedExercise) => void) => void) | null>(null);
+/** D-197 : ranger dans la bibliothèque un exercice écrit à la main, sans quitter la séance. Rend l’exercice créé, ou un message d’échec. */
+const CreateCtx = createContext<((name: string, muscle: Muscle) => Promise<ExerciseOption | string>) | null>(null);
 /** D-111 : matériel de l’élève de la séance (absent pour la bibliothèque et les groupes). */
 export interface AthleteGearInfo { first: string; gear: AthleteGear }
 const GearCtx = createContext<AthleteGearInfo | null>(null);
@@ -586,6 +588,8 @@ function StepEditor({ step, sport, index, refs, onChange, head, tools, series }:
   const perSet = canVary && step.perSet ? fitSetsToTimes(step, series!.sets).perSet ?? null : null;
   const fitSets = (x: EStep): EStep => (series && series.sets > 1 && x.perSet ? { ...fitSetsToTimes(x, series.sets), _k: x._k } : x);
   const pickOne = useContext(PickOneCtx);
+  const create = useContext(CreateCtx);
+  const [shelf, setShelf] = useState<'closed' | 'open' | 'busy' | { done: Muscle } | { failed: string }>('closed');
   const athlete = useContext(GearCtx);
   // D-111 : pour un élève qui a dit où il s’entraîne, les exercices faisables d’abord.
   const fit = (x: ExerciseOption) => exerciseFits(x.equipment ?? [], athlete?.gear ?? null);
@@ -626,15 +630,38 @@ function StepEditor({ step, sport, index, refs, onChange, head, tools, series }:
         {(strength || step.cardio) && step.phase !== 'rest' && step.phase !== 'recovery' ? (
           <div className={s.field}>
             <label className={s.label} htmlFor={`${id}-ex`}>{step.cardio ? 'Nom (facultatif)' : 'Exercice'}</label>
-            <input id={`${id}-ex`} className={s.control} list={`${id}-exl`} maxLength={80} value={step.exercise?.name ?? ''}
+            <input id={`${id}-ex`} className={cx(s.control, s.exName)} list={`${id}-exl`} maxLength={80} value={step.exercise?.name ?? ''}
               placeholder={step.cardio ? MACHINE_LABELS[step.cardio.machine] : exercises.length ? 'Choisis ou écris un exercice' : 'Ex. Squat goblet'}
               onChange={(e) => {
                 const name = e.target.value;
                 const hit = exercises.find((x) => x.name.toLowerCase() === name.trim().toLowerCase());
+                if (shelf !== 'closed' && shelf !== 'busy') setShelf('closed');
                 onChange({ ...step, exercise: name.trim() ? { id: hit?.id ?? null, name: hit?.name ?? name } : null });
               }} />
             <datalist id={`${id}-exl`}>{exercises.map((x) => <option key={x.id} value={x.name} label={fit(x) === false ? 'matériel absent' : undefined} />)}</datalist>
-            {step.exercise && !step.exercise.id && exercises.length ? <span className={s.hint}>Pas dans ta bibliothèque : l’élève verra le nom, sans vidéo.</span> : null}
+            {step.exercise && !step.exercise.id && (exercises.length || create) ? (
+              <span className={s.hint}>Pas dans ta bibliothèque : l’élève verra le nom, sans vidéo.
+                {create && (shelf === 'closed' || (typeof shelf === 'object' && 'failed' in shelf)) ? <Button size="sm" variant="ghost" icon="plus" onClick={() => setShelf('open')}>Ranger dans ma bibliothèque</Button> : null}
+              </span>
+            ) : null}
+            {create && step.exercise && !step.exercise.id && (shelf === 'open' || shelf === 'busy') ? (
+              <span className={s.shelf} role="group" aria-label={`Ranger « ${step.exercise.name.trim()} » dans quel groupe`}>
+                <span className={s.muted}>Dans quel groupe ?</span>
+                {MUSCLES.map((m) => (
+                  <button key={m} type="button" className={s.shelfChip} disabled={shelf === 'busy'}
+                    onClick={async () => {
+                      const name = step.exercise!.name.trim();
+                      setShelf('busy');
+                      const r = await create(name, m);
+                      if (typeof r === 'string') { setShelf({ failed: r }); return; }
+                      setShelf({ done: m });
+                      onChange({ ...step, exercise: { id: r.id, name: r.name } });
+                    }}>{MUSCLE_SHORT[m]}</button>
+                ))}
+              </span>
+            ) : null}
+            {typeof shelf === 'object' && 'done' in shelf && step.exercise?.id ? <span className={s.hint} role="status">Rangé dans ta bibliothèque, groupe « {MUSCLE_SHORT[shelf.done]} ». Consignes et vidéo : Bibliothèque › Exercices, quand tu veux.</span> : null}
+            {typeof shelf === 'object' && 'failed' in shelf ? <span className={cx(s.hint, s.warn)} role="alert">{shelf.failed}</span> : null}
             {pickOne && !step.cardio ? (
               <span><Button size="sm" variant="ghost" icon="list" onClick={() => pickOne((x) => onChange({ ...step, exercise: { id: x.id, name: x.name } }))}>Choisir une machine</Button></span>
             ) : null}
@@ -918,6 +945,14 @@ export function WorkoutBuilder({ wid, sport, value, onChange, refs, athleteFirst
   const [gym, setGym] = useState<Gym>('all');
   useEffect(() => { setGym(readGym()); }, []);
   const pickOne = wid ? (onPick: (x: PickedExercise) => void) => setPicker({ mode: 'one', onPick }) : null;
+  // D-197 : un exercice écrit à la main entre dans la bibliothèque en un geste ; il est proposé aussitôt dans les autres étapes.
+  const createExercise = wid ? async (name: string, muscle: Muscle): Promise<ExerciseOption | string> => {
+    const r = await mutate<{ id: string }>('POST', `/api/v1/workspaces/${wid}/exercises`, { name, muscle }, newKey());
+    if (!r.ok) return r.kind === 'network' ? 'Pas de connexion : l’exercice n’est pas rangé. Réessaie.' : (r.fields?.[0]?.rule ?? r.message ?? 'Rangement impossible. Réessaie.');
+    const x = { id: r.data.id, name, equipment: [] };
+    remember([x]);
+    return x;
+  } : null;
   const [mine, setMine] = useState<SavedBlock[]>(library?.blocks ?? []);
   const usable = mine.filter((b) => !b.sport || b.sport === sport);
   const blocks = fromEditor(value);
@@ -1057,6 +1092,7 @@ export function WorkoutBuilder({ wid, sport, value, onChange, refs, athleteFirst
   return (
     <ExercisesCtx.Provider value={exercises}>
     <PickOneCtx.Provider value={pickOne}>
+    <CreateCtx.Provider value={createExercise}>
     <GearCtx.Provider value={gear ?? null}>
     <LastCtx.Provider value={lastDone ?? {}}>
     <section className={cx(s.builder, drag?.active && s.sorting)} aria-labelledby="builder-title" data-tour="builder" ref={root}>
@@ -1158,6 +1194,7 @@ export function WorkoutBuilder({ wid, sport, value, onChange, refs, athleteFirst
     </section>
     </LastCtx.Provider>
     </GearCtx.Provider>
+    </CreateCtx.Provider>
     </PickOneCtx.Provider>
     </ExercisesCtx.Provider>
   );

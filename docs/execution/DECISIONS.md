@@ -2695,3 +2695,13 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - **IA** : consignes program-v2 et dictation-v2 (échauffement sur machine, jamais la marche comme exercice) ; la séance dictée se relit en entier, comme à l’enregistrement ; la simulation suit.
 - **Élève** : la fiche dit « Échauffement · 10 min » et ne compte plus ce cardio parmi les exercices. « Suivre » annonce « Échauffement : Tapis de course » puis « Exercice 1 sur 2 », avec « Passer l’échauffement ».
 - **Vérifié** : 11 tests, 565 au total ; typecheck ; construction ; 31 parcours de bout en bout. Navigateur : coach et élève à 1440 et 390 px, de la demande à l’IA au mode Suivre. Aucune route ni droit nouveau.
+
+## D-197 · Bibliothèque d’exercices : audit et trois accrocs corrigés · 2026-11-28
+
+- **Demande du fondateur** : repenser la bibliothèque pour que choisir et créer une séance soit facile, instinctif et fluide. Audit joué au navigateur (trail, salle, club) et plan par tranches dans [BIBLIOTHEQUE.md](BIBLIOTHEQUE.md) ; **le plan attend son accord**.
+- **Constat** : deux portes pour un exercice (« Exercice » avec une liste native, « Machines » avec un panneau), champ du nom de 169 px, aucun récent ni favori, une séance type inaccessible depuis l’éditeur, un exercice absent de la bibliothèque impose de quitter la séance (une dizaine de gestes).
+- **Corrigé tout de suite (réversible, sans migration)** :
+  - le nom de l’exercice prend la largeur de la carte (260 à 420 px) ;
+  - un exercice écrit à la main se range dans la bibliothèque sans quitter la séance : « Ranger dans ma bibliothèque », puis le groupe (deux touchers) ; il est relié et proposé aussitôt dans les exercices suivants ; consignes et vidéo se complètent plus tard ;
+  - Bibliothèque › Exercices : recherche sans accents, mots dans le désordre, groupe et matériel compris (« elastique tirage »).
+- **Vérifié** : 565 tests, typecheck, construction, 32 parcours de bout en bout (dont le nouveau `exercice-a-la-volee`, coach à 1440 et 390 px, élève à 390 et 1440 px). Aucune route nouvelle : la création passe par `createExercise`, déjà refusée à l’élève (test existant, revérifié dans le parcours).
