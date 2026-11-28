@@ -2727,6 +2727,18 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - **Mesure** : séance de 5 exercices (3 à moi, 2 machines), 18 gestes → 7.
 - **Vérifié** : 573 tests dont 8 nouveaux du domaine (liste, recherche, doublons, récents), typecheck, construction, 32 parcours de bout en bout ; parcours `selecteur-exercices` (coach 1440 et 390 px, élève 390 et 1440 px, création refusée à l’élève), cinq parcours adaptés ; port des parcours réglable (`E2E_PORT`) pour les copies de travail en parallèle.
 
+## D-200 · Utilisable d’abord, vendre ensuite · 2026-11-28
+
+- **Demande du fondateur** : « avoir l’application la mieux utilisable et qui réponde le mieux aux besoins avant de vouloir la faire payer ». Plan validé le 28 novembre ; il précise D-120 sans l’annuler : la confiance reste acquise, « De quoi vendre » attend les preuves d’usage.
+- **Ordre** :
+  1. l’IA essayée sur de vrais usages (dictée, programme), retours du fondateur traités d’abord ;
+  2. boucle quotidienne sans friction, et bouton « Une idée, un souci ? » dans l’app ;
+  3. mesure du temps gagné par le coach ;
+  4. besoins manquants : notifications ; Strava et Garmin quand la société existe ;
+  5. trois à cinq coachs testeurs gratuits ;
+  6. seulement ensuite le paiement, le domaine, les textes légaux et les prix.
+- **Reste en vigueur** : paiement éteint en ligne (`COACHOS_BILLING`), rien d’envoyé ni de publié sans geste du coach, base en ligne jamais terrain d’essai.
+
 ## D-201 · Partir d’une séance type sans quitter la semaine ; un seul panneau de blocs · 2026-11-28
 
 - **Tranche C** du plan [BIBLIOTHEQUE.md](BIBLIOTHEQUE.md) (accord du fondateur : « Oui, lance C »). Sans migration ni route nouvelle.
@@ -2738,6 +2750,19 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - **Mesure** : reprendre une séance type depuis la semaine d’un élève, 6 gestes et un détour par la Bibliothèque → 2 gestes.
 - **Vérifié** : 578 tests dont 5 nouveaux du domaine, typecheck, construction, 33 parcours (32 verts au passage complet ; `installation`, sans lien avec la tranche, a échoué sur un rechargement pendant que des fichiers changeaient, puis passe relancé seul) ; parcours `seance-type` (coach 1440 et 390 px, élève 390 et 1440 px ; création de séance type refusée à l’élève, 404). Le parcours `selecteur-exercices` vérifie désormais le refus par les droits (404) et non par l’origine de la requête.
 
+## D-202 · Journée réelle : répondre, c’est traiter ; « à préparer » juste · 2026-11-28
+
+- **Pourquoi** : plan D-200, étape 2. Journée jouée en démonstration, élève au téléphone et coach sur ordinateur et téléphone ; les frictions sont corrigées par ordre d’utilité.
+- **Répondre, c’est traiter** : depuis un retour à traiter, la réponse rapide ou écrite part, marque le retour traité et ouvre le suivant (« Réponse envoyée, retour précédent traité · voici le suivant »). Même route et mêmes droits que « Marquer comme traité », qui reste pour traiter sans message.
+- **À préparer** : seuls comptent les 7 jours qui suivent aujourd’hui. Une séance du jour déjà faite n’est plus « prochaine ». Avant, un élève sans rien après sa séance du jour passait pour « prêt » ; il est maintenant à préparer, avec la ligne « séance aujourd’hui, rien ensuite ».
+- **Accueil** : majuscule en tête de phrase ; le groupe de tâches « Dans les 7 jours » remplace « Cette semaine », qui comptait déjà la semaine suivante.
+- **Séance** : plus de case « Intensité — libre » quand le coach n’a pas fixé de zone ; ses consignes disent l’allure.
+- **Écarté après examen** :
+  - « Suivre » pour la course : le mode Suivre est fait pour la salle ; question produit à trancher ;
+  - le tiret des séances sans zone garde l’alignement des listes ;
+  - l’échelle de ressenti reste cohérente (« facile » jusqu’à 4 sur 10).
+- **Vérifié** : 566 tests (dont « à préparer », qui échoue sans la correction), typecheck, construction ; 34 parcours, dont `repondre-traiter.spec.ts` et `coach-inconnu` mis à jour (Léa à préparer après sa seule séance) ; navigateur coach à 1440 et 390 px, élève à 390 px.
+
 ## D-203 · Favoris de la bibliothèque · 2026-11-28
 
 - **Tranche B** du plan [BIBLIOTHEQUE.md](BIBLIOTHEQUE.md) (accord du fondateur : « Lance B d’abord »).
@@ -2747,4 +2772,4 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - **Droits** : le coach de l’espace seulement ; pour une séance type, la sienne ou une partagée. Élève de l’espace, coach et élève d’un autre espace : refusés (404), testé au serveur et au navigateur. Un exercice ou une séance archivés ne se marquent plus.
 - **Interface** : étoile sur chaque exercice (Bibliothèque › Exercices), sur chaque carte de séance type, et dans les deux panneaux de l’éditeur ; favoris en tête des listes, sections « Favoris » et « Favorites » en haut des panneaux. L’affichage change aussitôt et revient en arrière si l’enregistrement échoue.
 - **Limite connue** : quitter la page dans la demi-seconde qui suit un toucher peut annuler l’enregistrement de l’étoile.
-- **Vérifié** : tests du serveur (droits, contrat) et du domaine, parcours `favoris` (coach 1440 et 390 px, élève 390 et 1440 px) ; chiffres complets dans le message de fin de tranche. Vérification à blanc du push refusée à l’agent : le fondateur lance la commande.
+- **Vérifié**, branche principale intégrée (D-200, D-202) : 582 tests (droits et contrat des deux routes compris), typecheck, construction, 37 parcours de bout en bout verts en un passage, dont `favoris` (coach 1440 et 390 px, élève 390 et 1440 px). **Non vérifié** : la migration en ligne (vérification à blanc refusée à l’agent ; le fondateur lance la commande) ; un vrai iPhone.
