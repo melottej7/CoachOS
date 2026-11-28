@@ -1,6 +1,6 @@
 # Bibliothèque : audit et plan de refonte (D-197)
 
-Demande du fondateur (28 novembre 2026) : « repenser toute la bibliothèque des exercices : facile, instinctif et fluide dans le choix et la création des séances ». État : **tranche 0 faite (D-197) ; tranches A à D proposées, en attente de l’accord du fondateur.**
+Demande du fondateur (28 novembre 2026) : « repenser toute la bibliothèque des exercices : facile, instinctif et fluide dans le choix et la création des séances ». État : **plan accepté par le fondateur le 28 novembre ; tranche 0 (D-197) et tranche A (D-199) faites ; restent C, B, D, dans cet ordre.**
 
 ## Audit (joué au navigateur, données fictives, 1440 et 390 px)
 
@@ -16,7 +16,7 @@ Demande du fondateur (28 novembre 2026) : « repenser toute la bibliothèque des
 
 ## Plan proposé
 
-- **A · Un seul sélecteur d’exercices dans l’éditeur** (sans migration). « Exercice » ouvre un panneau : recherche instantanée dans mes exercices et les machines à la fois ; « Récents » en tête ; pastilles par groupe (Jambes, Poussée, Tirage, Gainage, Cardio, Machines) ; on touche les exercices dans l’ordre puis « Ajouter 5 exercices » ; « Créer … » quand rien ne correspond ; aperçu (vidéo, consignes) sans fermer. Le nom dans la carte rouvre le panneau pour remplacer. Séance de 5 exercices : 18 gestes → 7.
+- **A · Un seul sélecteur d’exercices dans l’éditeur** (sans migration) · **fait, D-199**. « Exercice » ouvre un panneau : recherche instantanée dans mes exercices et les machines à la fois ; « Récents » en tête ; pastilles par groupe (Jambes, Poussée, Tirage, Gainage, Cardio, Machines) ; on touche les exercices dans l’ordre puis « Ajouter 5 exercices » ; « Créer … » quand rien ne correspond ; aperçu (vidéo, consignes) sans fermer. Le nom dans la carte rouvre le panneau pour remplacer. Séance de 5 exercices : 18 gestes → 7.
 - **B · Favoris** (migration additive : une colonne sur les exercices et les séances types). Étoile partout ; favoris en tête du sélecteur et de la bibliothèque.
 - **C · Partir d’une séance type sans quitter la semaine** (sans migration). Dans une séance vide : « Partir d’une de mes séances » (recherche, sport de l’élève d’abord, récentes) ; un toucher la remplit. 6 gestes et un détour → 2 gestes. « Modèle rapide » et « Mon bloc » réunis dans un seul panneau « Ajouter un bloc ».
 - **D · Bibliothèque rangée** (sans migration). Exercices et machines dans une seule liste, pastilles de groupes, favoris en tête, vidéo visible d’un coup d’œil ; séances types avec sports et catégories en pastilles visibles.

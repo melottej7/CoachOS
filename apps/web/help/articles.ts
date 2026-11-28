@@ -126,7 +126,7 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
     keywords: 'seance ecrire creer editeur bloc exercice serie circuit cardio machine palier repetition recuperation brouillon',
     steps: [
       'Ouvre la semaine d’un élève (Calendrier) et touche un jour, ou « Nouvelle séance ».',
-      'Musculation : « Exercice » (séries, répétitions ou durée, charge, récupération), « Circuit » (plusieurs exercices en tours), « Cardio » (une machine en paliers), « Machines » (choisir dans la salle).',
+      'Musculation : « Exercice » (séries, répétitions ou durée, charge, récupération), « Circuit » (plusieurs exercices en tours), « Cardio » (une machine en paliers). « Exercice » ouvre tes exercices et les machines de salle : cherche, touche-les dans l’ordre, ou crée celui qui manque.',
       'Endurance : « Étape » (durée ou distance, zone) et « Répétition » (fractionné).',
       '« Enregistrer le brouillon » garde la séance sans la montrer ; « Publier pour… » l’envoie à l’élève.',
     ],

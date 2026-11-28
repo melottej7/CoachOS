@@ -27,7 +27,7 @@ const recognitionCtor = (): (new () => Recognition) | null => {
 
 const WHERE: Record<Answer['exercises'][number]['where'], { tone: 'success' | 'info' | 'warning'; label: string }> = {
   library: { tone: 'success', label: 'dans ta bibliothèque' },
-  machine: { tone: 'info', label: 'machine : ajoute-la depuis « Machines » pour sa fiche' },
+  machine: { tone: 'info', label: 'machine : choisis-la depuis « Exercice » pour sa fiche' },
   unknown: { tone: 'warning', label: 'inconnu : sans fiche ni vidéo' },
 };
 

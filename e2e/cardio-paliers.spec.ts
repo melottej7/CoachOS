@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
+import { addExercise } from './exercices';
 
 /**
  * D-164 · Cardio sur machine en paliers dans un vrai navigateur : le coach programme 19 minutes d’elliptique
@@ -63,8 +64,8 @@ test('le coach programme un cardio en paliers ; l’élève le lit et le suit pa
   await coach.mouse.up();
   await expect(level(3)).toHaveValue('3');
   await expect(level(4)).toHaveValue('1');
-  await coach.getByRole('button', { name: 'Exercice', exact: true }).click();
-  await coach.getByLabel('Exercice').last().fill('Squat goblet');
+  await addExercise(coach, 'Squat goblet');
+  await expect(coach.getByLabel('Exercice').last()).toHaveValue('Squat goblet');
   // « Ce que lira l’élève » :
   await expect(coach.getByRole('listitem').filter({ hasText: /^Vélo elliptique · 19 min : 5 min · niveau 1, 7 min · niveau 2, 5 min · niveau 3, 2 min · niveau 1$/ })).toBeVisible();
   await shot(coach, 'cardio-editeur-1440');

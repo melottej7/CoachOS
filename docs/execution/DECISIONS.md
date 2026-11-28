@@ -2705,3 +2705,14 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
   - un exercice écrit à la main se range dans la bibliothèque sans quitter la séance : « Ranger dans ma bibliothèque », puis le groupe (deux touchers) ; il est relié et proposé aussitôt dans les exercices suivants ; consignes et vidéo se complètent plus tard ;
   - Bibliothèque › Exercices : recherche sans accents, mots dans le désordre, groupe et matériel compris (« elastique tirage »).
 - **Vérifié** : 565 tests, typecheck, construction, 32 parcours de bout en bout (dont le nouveau `exercice-a-la-volee`, coach à 1440 et 390 px, élève à 390 et 1440 px). Aucune route nouvelle : la création passe par `createExercise`, déjà refusée à l’élève (test existant, revérifié dans le parcours).
+
+## D-199 · Un seul sélecteur d’exercices dans la séance · 2026-11-28
+
+- **Accord du fondateur** sur le plan de [BIBLIOTHEQUE.md](BIBLIOTHEQUE.md) (« Oui, lance A »). Tranche A, sans migration ni route nouvelle.
+- **Une seule porte** : en musculation, « Exercice » ouvre un panneau (plein écran au téléphone) ; le bouton « Machines » et le panneau D-181 disparaissent, la liste native reste seulement comme aide à la frappe dans la carte.
+- **Dans le panneau** : une recherche pour les exercices du coach et les machines à la fois (sans accents, mots dans le désordre, groupe, matériel, nom anglais de la machine) ; « Récents » en tête (retenus sur l’appareil, par espace) ; pastilles Tous, Machines (salle Basic-Fit ou toutes, vue machine par machine) et groupes présents ; exercices touchés dans l’ordre, retirables, puis « Ajouter N exercices » (3 × 10, repos 1 min 30) ; aperçu (animation ou vidéo, consignes) sans fermer ; « Dernière fois » de l’élève, « Déjà dans la séance », « Matériel absent ».
+- **Ce qui manque se crée sur place** : le nom cherché, puis le groupe (un toucher) ; « Ajouter sans le créer » garde l’écriture libre. Une machine absente de la bibliothèque y entre à l’ajout, sans doublon (clé d’origine ou nom).
+- **Clavier** : Entrée choisit le premier résultat, Entrée sur une recherche vide ajoute ; elle n’enregistre jamais la séance.
+- **Dans la carte** : « Choisir dans ma bibliothèque » rouvre le même panneau pour remplacer l’exercice.
+- **Mesure** : séance de 5 exercices (3 à moi, 2 machines), 18 gestes → 7.
+- **Vérifié** : 573 tests dont 8 nouveaux du domaine (liste, recherche, doublons, récents), typecheck, construction, 32 parcours de bout en bout ; parcours `selecteur-exercices` (coach 1440 et 390 px, élève 390 et 1440 px, création refusée à l’élève), cinq parcours adaptés ; port des parcours réglable (`E2E_PORT`) pour les copies de travail en parallèle.

@@ -14,11 +14,12 @@ import { Button, Checkbox, Cluster, Field, Icon, IconButton, Input, MenuItem, Po
 import { cx } from '@/design/cx';
 import { QuickNotation } from './quick-notation';
 import { AiDictation } from './ai-dictation';
-import { MachinePicker, readGym, type Gym, type PickedExercise } from './machine-picker';
+import { ExercisePicker, readGym, type Gym, type PickedExercise } from './exercise-picker';
+import type { ExerciseOption } from './exercise-option';
 import s from './builder.module.css';
 
 /** D-096 : exercices de la bibliothèque du coach, proposés dans les blocs de musculation. */
-export interface ExerciseOption { id: string; name: string; equipment?: ExerciseEquipment[] }
+export type { ExerciseOption } from './exercise-option';
 const ExercisesCtx = createContext<ExerciseOption[]>([]);
 /** D-181 : ouvrir le choix d’une machine pour une étape (absent hors d’un espace : bibliothèque de démonstration…). */
 const PickOneCtx = createContext<((onPick: (x: PickedExercise) => void) => void) | null>(null);
@@ -663,7 +664,7 @@ function StepEditor({ step, sport, index, refs, onChange, head, tools, series }:
             {typeof shelf === 'object' && 'done' in shelf && step.exercise?.id ? <span className={s.hint} role="status">Rangé dans ta bibliothèque, groupe « {MUSCLE_SHORT[shelf.done]} ». Consignes et vidéo : Bibliothèque › Exercices, quand tu veux.</span> : null}
             {typeof shelf === 'object' && 'failed' in shelf ? <span className={cx(s.hint, s.warn)} role="alert">{shelf.failed}</span> : null}
             {pickOne && !step.cardio ? (
-              <span><Button size="sm" variant="ghost" icon="list" onClick={() => pickOne((x) => onChange({ ...step, exercise: { id: x.id, name: x.name } }))}>Choisir une machine</Button></span>
+              <span><Button size="sm" variant="ghost" icon="list" onClick={() => pickOne((x) => { setShelf('closed'); onChange({ ...step, exercise: { id: x.id, name: x.name } }); })}>Choisir dans ma bibliothèque</Button></span>
             ) : null}
             {lastDone ? <span className={s.hint}>Dernière fois : <strong>{lastDone.text}</strong> ({formatShortDate(lastDone.date)})</span> : null}
             {chosen && chosenFits === false && athlete ? (
@@ -940,7 +941,10 @@ export function WorkoutBuilder({ wid, sport, value, onChange, refs, athleteFirst
   // D-181 : exercices de machine entrés dans la bibliothèque pendant cette séance, proposés aussitôt dans les autres étapes.
   const [added, setAdded] = useState<ExerciseOption[]>([]);
   const exercises = [...listed, ...added.filter((a) => !listed.some((x) => x.id === a.id))];
-  const remember = (items: PickedExercise[]) => setAdded((list) => [...list, ...items.filter((x) => !list.some((y) => y.id === x.id))]);
+  const remember = (items: (PickedExercise | ExerciseOption)[]) => setAdded((list) => {
+    const fresh = items.flatMap((x): ExerciseOption[] => (x.id ? [{ ...('option' in x && x.option ? x.option : {}), id: x.id, name: x.name }] : []));
+    return [...list, ...fresh.filter((x, k) => !list.some((y) => y.id === x.id) && fresh.findIndex((y) => y.id === x.id) === k)];
+  });
   const [picker, setPicker] = useState<null | { mode: 'many' } | { mode: 'one'; onPick: (x: PickedExercise) => void }>(null);
   const [gym, setGym] = useState<Gym>('all');
   useEffect(() => { setGym(readGym()); }, []);
@@ -949,7 +953,7 @@ export function WorkoutBuilder({ wid, sport, value, onChange, refs, athleteFirst
   const createExercise = wid ? async (name: string, muscle: Muscle): Promise<ExerciseOption | string> => {
     const r = await mutate<{ id: string }>('POST', `/api/v1/workspaces/${wid}/exercises`, { name, muscle }, newKey());
     if (!r.ok) return r.kind === 'network' ? 'Pas de connexion : l’exercice n’est pas rangé. Réessaie.' : (r.fields?.[0]?.rule ?? r.message ?? 'Rangement impossible. Réessaie.');
-    const x = { id: r.data.id, name, equipment: [] };
+    const x: ExerciseOption = { id: r.data.id, name, muscle, equipment: [] };
     remember([x]);
     return x;
   } : null;
@@ -1120,8 +1124,7 @@ export function WorkoutBuilder({ wid, sport, value, onChange, refs, athleteFirst
       <Cluster gap={2} data-tour="builder-add">
         {strength ? (
           <>
-            <Button icon="plus" onClick={() => add(newStrengthRepeat())}>Exercice</Button>
-            {wid ? <Button icon="list" title="Choisir des exercices sur machine, Basic-Fit ou toutes les machines" onClick={() => setPicker({ mode: 'many' })}>{gym === 'all' ? 'Machines' : 'Machines Basic-Fit'}</Button> : null}
+            <Button icon="plus" title="Choisir dans tes exercices et les machines de salle, ou en créer un" onClick={() => (wid ? setPicker({ mode: 'many' }) : add(newStrengthRepeat()))}>Exercice</Button>
             <Button icon="repeat" title="Plusieurs exercices enchaînés, en tours" onClick={() => add(newCircuit())}>Circuit</Button>
             <Button icon="plus" title="Tapis, elliptique, vélo, rameur… en paliers (niveau, vitesse, pente)" onClick={() => add(newCardioStep(value.length ? 'work' : 'warmup'))}>Cardio</Button>
           </>
@@ -1181,9 +1184,10 @@ export function WorkoutBuilder({ wid, sport, value, onChange, refs, athleteFirst
       <p className="ds-visually-hidden" aria-live="assertive">{announce}</p>
       {drag?.active ? <div className={s.ghost} style={{ left: drag.x + 12, top: drag.y + 12 }} aria-hidden="true">{drag.label}</div> : null}
       {drag?.active && drop ? <div className={s.drop} style={{ top: drop.top, left: drop.left, width: drop.width }} aria-hidden="true" /> : null}
-      {picker && wid ? (
-        <MachinePicker wid={wid} mode={picker.mode} gym={gym} onGym={setGym} onClose={() => setPicker(null)}
-          inSession={new Set(exerciseNames(blocks))}
+      {picker && wid && createExercise ? (
+        <ExercisePicker wid={wid} mode={picker.mode} mine={exercises} gym={gym} onGym={setGym} onClose={() => setPicker(null)}
+          inSession={new Set(exerciseNames(blocks))} last={lastDone} gear={gear?.gear ?? null} athleteFirst={gear?.first ?? athleteFirst}
+          onCreate={createExercise}
           onPick={(items) => {
             remember(items);
             if (picker.mode === 'one') { if (items[0]) picker.onPick(items[0]); }

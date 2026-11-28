@@ -9,7 +9,8 @@ const root = path.dirname(fileURLToPath(import.meta.url));
  * avec le jeu fictif (dossier .data/e2e-pglite, effacé à chaque lancement), aucune variable Supabase, e-mail ou IA.
  * Ni Supabase local ni la base en ligne ne sont jamais touchés.
  */
-const PORT = 3100;
+// Plusieurs copies de travail peuvent lancer leurs parcours en même temps : `E2E_PORT=3110 npx playwright test`.
+const PORT = Number(process.env.E2E_PORT) || 3100;
 const dataDir = path.join(root, '.data', 'e2e-pglite');
 
 export default defineConfig({
