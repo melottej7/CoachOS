@@ -184,9 +184,11 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
     slug: 'bibliotheque', audience: 'coach', theme: 'Séances',
     title: 'Séances types, exercices et vidéos',
     summary: 'Réutiliser tes séances, tenir ta liste d’exercices et filmer tes propres démonstrations.',
-    keywords: 'bibliotheque seance type modele exercice video filmer demonstration machine basic-fit importer',
+    keywords: 'bibliotheque seance type modele exercice video filmer demonstration machine basic-fit importer favori etoile recent',
     steps: [
       'Bibliothèque › Séances types : garde une séance pour la réutiliser chez n’importe quel élève.',
+      'Dans une nouvelle séance, « Partir d’une de mes séances » la remplit d’un toucher, sans quitter la semaine de l’élève.',
+      'L’étoile met un exercice ou une séance type en favori : il passe en tête de la bibliothèque et des panneaux de l’éditeur.',
       'Exercices : consignes, matériel et vidéo de chaque exercice.',
       '« Ajouter ma vidéo (filmée au téléphone) » : une minute au plus (50 Mio) ; seuls toi et tes élèves la voient.',
     ],

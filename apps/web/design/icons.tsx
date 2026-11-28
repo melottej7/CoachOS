@@ -44,6 +44,7 @@ const PATHS = {
   send: 'M22 2 11 13M22 2l-7 20-4-9-9-4z',
   flag: 'M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1zM4 22v-7',
   bolt: 'M13 2 3 14h9l-1 8 10-12h-9z',
+  star: 'M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z',
 } as const;
 
 const FILLED = {
@@ -54,6 +55,7 @@ const FILLED = {
   speech: 'M4 5h16v11H9l-5 4zM8 9.5h8M8 12.5h5',
   previous: 'M6 5h2v14H6zM20 5v14L9 12z',
   next: 'M16 5h2v14h-2zM4 5v14l11-7z',
+  starFilled: 'M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z',
 } as const;
 
 export type IconName = keyof typeof PATHS | keyof typeof FILLED;

@@ -7,6 +7,7 @@ import {
 } from '@coachos/domain';
 import { Icon, IconButton, Input, Text } from '@/design';
 import { cx } from '@/design/cx';
+import { FavoriteButton } from '@/views/coach/favorite-button';
 import s from './exercise-picker.module.css';
 
 /**
@@ -54,7 +55,10 @@ export function TemplatePicker({ wid, options, sport, hasContent, hrefFor, onClo
   // Une recherche trouve aussi dans les autres sports : le filtre range, il ne cache pas ce qu’on a nommé.
   const elsewhere = q.trim() && filter ? searchTemplates(options, q).filter((o) => o.sport !== filter) : [];
   const firstHit = shown[0] ?? elsewhere[0];
-  const recent = q.trim() ? [] : recentTemplates(filter ? options.filter((o) => o.sport === filter) : options, recents);
+  const inSport = filter ? options.filter((o) => o.sport === filter) : options;
+  const recent = q.trim() ? [] : recentTemplates(inSport, recents);
+  // D-203 : les favorites du sport en cours, en tête.
+  const favorites = q.trim() ? [] : inSport.filter((o) => o.favorite);
 
   function pick(o: TemplateOption) {
     if (picked) return;
@@ -74,6 +78,7 @@ export function TemplatePicker({ wid, options, sport, hasContent, hrefFor, onClo
         </span>
         <Icon name="chevronRight" size={16} />
       </button>
+      <FavoriteButton url={`/api/v1/workspaces/${wid}/templates/${o.id}/favorite`} on={o.favorite} name={o.title} />
     </li>
   );
 
@@ -103,6 +108,12 @@ export function TemplatePicker({ wid, options, sport, hasContent, hrefFor, onClo
         ) : null}
       </div>
       <div className={s.list}>
+        {favorites.length ? (
+          <section aria-label="Favorites">
+            <h3 className={s.kind}>Favorites</h3>
+            <ul className={s.exercises}>{favorites.map((o) => row(o, 'fav'))}</ul>
+          </section>
+        ) : null}
         {recent.length ? (
           <section aria-label="Récentes">
             <h3 className={s.kind}>Récentes</h3>

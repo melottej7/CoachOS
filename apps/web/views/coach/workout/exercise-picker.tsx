@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  chainLabel, exactPickerItem, exerciseFits, exerciseHasVideo, exerciseKey, foldText, formatShortDate, GYM_CHAINS, MACHINE_LEVEL_LABELS, machineInGym, machineLibrary,
+  chainLabel, exactPickerItem, exerciseFits, favoritesFirst, exerciseHasVideo, exerciseKey, foldText, formatShortDate, GYM_CHAINS, MACHINE_LEVEL_LABELS, machineInGym, machineLibrary,
   MUSCLE_SHORT, MUSCLES, pickerItems, pickerMuscles, pushRecentExercises, recentPickerItems, searchPicker,
   type AthleteGear, type LastDone, type Muscle, type PickerFilter, type PickerGym, type PickerItem,
 } from '@coachos/domain';
@@ -10,6 +10,7 @@ import { mutate, newKey } from '@/components/api-client';
 import { Badge, Banner, Button, IconButton, Input, Text } from '@/design';
 import { cx } from '@/design/cx';
 import { ExerciseMedia, MachineSteps } from '@/views/athlete/exercise-howto';
+import { FavoriteButton } from '@/views/coach/favorite-button';
 import type { ExerciseOption } from './exercise-option';
 import s from './exercise-picker.module.css';
 
@@ -80,7 +81,10 @@ export function ExercisePicker({ wid, mode, mine, gym, onGym, inSession, last = 
   const options = useMemo(() => new Map(mine.map((x) => [x.id, x])), [mine]);
   const words = foldText(q).split(/\s+/).filter(Boolean);
   const shown = filter === 'machines' ? [] : searchPicker(items, q, filter);
-  const own = shown.filter((i) => i.source === 'mine');
+  // D-203 : sans recherche, les favoris passent en tête de « Mes exercices » ; avec, le classement de la recherche prime.
+  const mineShown = shown.filter((i) => i.source === 'mine');
+  const own = words.length ? mineShown : favoritesFirst(mineShown);
+  const favorites = !words.length && filter === 'all' ? items.filter((i) => i.favorite) : [];
   const fromGym = shown.filter((i) => i.source === 'machine');
   const recent = !words.length && filter === 'all' ? recentPickerItems(items.filter((i) => i.source === 'mine'), recents) : [];
   const muscles = pickerMuscles(items);
@@ -176,7 +180,10 @@ export function ExercisePicker({ wid, mode, mine, gym, onGym, inSession, last = 
           </span>
           {there ? <Badge>Déjà dans la séance</Badge> : noGear ? <Badge tone="warning">Matériel absent</Badge> : null}
         </button>
+        <span className={s.rowTools}>
+        {i.id ? <FavoriteButton url={`/api/v1/workspaces/${wid}/exercises/${i.id}/favorite`} on={i.favorite} name={i.name} /> : null}
         <IconButton icon="info" size="sm" label={`Aperçu : ${i.name}`} aria-expanded={info === rk} onClick={() => setInfo(info === rk ? null : rk)} />
+        </span>
         {info === rk ? (
           <div className={s.preview}>
             <ExerciseMedia wid={wid} exercise={media} coach />
@@ -235,6 +242,12 @@ export function ExercisePicker({ wid, mode, mine, gym, onGym, inSession, last = 
           </section>
         )) : (
           <>
+            {favorites.length ? (
+              <section aria-label="Favoris">
+                <h3 className={s.kind}>Favoris</h3>
+                <ul className={s.exercises}>{favorites.map((i) => row(i, 'fav'))}</ul>
+              </section>
+            ) : null}
             {recent.length ? (
               <section aria-label="Récents">
                 <h3 className={s.kind}>Récents</h3>

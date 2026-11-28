@@ -121,9 +121,11 @@ test('sélecteur d’exercices : créer, choisir une machine, récents, remplace
   await coach.goto(`/coach/${WS_A}/exercises`);
   const lib = coach.getByRole('searchbox', { name: 'Chercher un exercice' });
   await lib.fill(`fermier marche ${tag}`);
-  await expect(coach.getByRole('button', { name: new RegExp(name) })).toBeVisible();
+  // La ligne de l’exercice (son étoile, D-203, porte aussi son nom).
+  await expect(coach.locator('button[aria-expanded]').filter({ hasText: name })).toBeVisible();
   await lib.fill(`corps entier ${tag}`);
-  await expect(coach.getByRole('button', { name: new RegExp(name) })).toBeVisible();
+  // La ligne de l’exercice (son étoile, D-203, porte aussi son nom).
+  await expect(coach.locator('button[aria-expanded]').filter({ hasText: name })).toBeVisible();
   expect(await overflow(coach)).toBe(0);
 
   // L’élève lit les noms dans sa séance ; la bibliothèque du coach lui reste fermée.

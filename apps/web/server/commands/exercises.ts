@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import {
-  detectVideoType, EXERCISE_CLIP_MAX_BYTES, EXERCISE_CLIP_STORAGE_MAX_BYTES, EXERCISE_CLIP_TYPES, exerciseInputSchema, machineExercise, machineInstructions, parseWith,
+  detectVideoType, favoriteSchema, EXERCISE_CLIP_MAX_BYTES, EXERCISE_CLIP_STORAGE_MAX_BYTES, EXERCISE_CLIP_TYPES, exerciseInputSchema, machineExercise, machineInstructions, parseWith,
   STARTER_EXERCISES, starterKey, type ExerciseInput, type MachineExercise,
 } from '@coachos/domain';
 import { z } from 'zod';
@@ -47,6 +47,22 @@ export async function createExercise(meta: Meta, body: unknown): Promise<StoredR
       const x = r.rows[0]!;
       await audit(tx, wid, meta.actorId, 'exercise.create', x.id, meta.requestId);
       return { status: 201, body: { id: x.id, revision: x.revision } };
+    });
+  });
+}
+
+/** setExerciseFavorite · C (D-203) : marquer ou retirer un favori. Ce n’est pas une modification de l’exercice : la révision ne bouge pas. */
+export async function setExerciseFavorite(meta: Meta & { exerciseId: string }, body: unknown): Promise<StoredResponse> {
+  const v = parse<{ favorite: boolean }>(favoriteSchema, body);
+  const wid = meta.workspaceId;
+  return commandAs(meta.actorId, async (tx) => {
+    await requireCoach(tx, wid);
+    return idempotent(tx, { workspaceId: wid, actorId: meta.actorId, action: 'exercise.favorite', key: meta.idempotencyKey, body: { id: meta.exerciseId, ...v } }, async () => {
+      const r = await tx.query<{ id: string; favorite: boolean }>(
+        'update public.exercises set favorite = $3 where workspace_id = $1 and id = $2 and not archived returning id, favorite', [wid, meta.exerciseId, v.favorite]);
+      if (!r.rows[0]) throw notVisible();
+      await audit(tx, wid, meta.actorId, 'exercise.favorite', meta.exerciseId, meta.requestId);
+      return { status: 200, body: r.rows[0] };
     });
   });
 }

@@ -12,6 +12,7 @@ describe('partir d’une séance type (D-201)', () => {
       expect(o.summary).toBeTruthy();
       expect(o.blocks.length).toBeLessThanOrEqual(160);
       expect(o.tier).toBeNull();
+      expect(o.favorite).toBe(false);
     }
     expect(options.find((o) => o.category === 'hills')!.blocks).toMatch(/^8 × \(/);
     expect(options.some((o) => o.blocks.includes(' + '))).toBe(true);
@@ -20,7 +21,8 @@ describe('partir d’une séance type (D-201)', () => {
   it('garde le repère Foulée et résume une séance sans blocs par sa durée ou ses consignes', () => {
     const o = templateOption({ id: 'x', category: 'endurance', meta: { tier: 2, tiers: 4 },
       workout: { sport: 'running', title: 'Footing', instructions: 'Facile,\n en aisance.', durationSeconds: 2700, distanceM: null, intervals: [] } });
-    expect(o).toMatchObject({ summary: '45 min', blocks: 'Facile, en aisance.', tier: 'palier 2/4' });
+    expect(o).toMatchObject({ summary: '45 min', blocks: 'Facile, en aisance.', tier: 'palier 2/4', favorite: false });
+    expect(templateOption({ id: 'z', category: 'other', favorite: true, workout: { sport: 'running', title: 'Étoilée', instructions: null, durationSeconds: 600, distanceM: null, intervals: [] } }).favorite).toBe(true);
     expect(templateOption({ id: 'y', category: 'other', workout: { sport: 'running', title: 'Libre', instructions: null, durationSeconds: null, distanceM: null, intervals: [] } }).summary).toBe('Durée libre');
   });
 

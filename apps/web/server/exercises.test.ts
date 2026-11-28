@@ -4,7 +4,7 @@ import { STARTER_EXERCISES } from '@coachos/domain';
 import { openDatabase, setDb } from './db/client';
 import { USERS, WORKSPACE_A, WORKSPACE_B } from './db/fixtures';
 import { AppError } from './errors';
-import { addMachineExercises, addStarterExercises, createExercise, finishExerciseClipUpload, removeExerciseClip, startExerciseClipUpload, updateExercise, uploadExerciseClip } from './commands/exercises';
+import { addMachineExercises, addStarterExercises, createExercise, setExerciseFavorite, finishExerciseClipUpload, removeExerciseClip, startExerciseClipUpload, updateExercise, uploadExerciseClip } from './commands/exercises';
 import { listExercises, readExercise, readExerciseClip } from './repo/exercises';
 import { setVideoStore, type VideoStore } from './storage/video-store';
 
@@ -39,6 +39,28 @@ describe('exercices de musculation (D-096)', () => {
     await updateExercise({ ...meta(USERS.marine), exerciseId: id }, { name: 'Squat sauté', muscle: 'legs', expectedRevision: 1, archive: true });
     expect((await listExercises(USERS.marine, WORKSPACE_A)).some((e) => e.id === id)).toBe(false);
     expect((await createExercise(meta(USERS.marine), { name: 'Squat sauté' })).status).toBe(201);
+  });
+
+  it('favori (D-203) : le coach marque et retire, la révision ne bouge pas ; ni l’élève ni un autre espace n’y touchent', async () => {
+    const { id } = (await createExercise(meta(USERS.marine), { name: 'Favori à tester' })).body as { id: string };
+    expect((await readExercise(USERS.marine, WORKSPACE_A, id))?.favorite).toBe(false);
+    const on = await setExerciseFavorite({ ...meta(USERS.marine), exerciseId: id }, { favorite: true });
+    expect(on).toMatchObject({ status: 200, body: { id, favorite: true } });
+    expect(await readExercise(USERS.marine, WORKSPACE_A, id)).toMatchObject({ favorite: true, revision: 1 });
+    expect((await listExercises(USERS.marine, WORKSPACE_A)).find((e) => e.id === id)?.favorite).toBe(true);
+    // Droits : l’élève de l’espace, le coach et l’élève d’un autre espace sont refusés ; l’étoile reste.
+    for (const who of [USERS.camille, USERS.hugo, USERS.lea]) {
+      expect(await codeOf(setExerciseFavorite({ ...meta(who), exerciseId: id }, { favorite: false }))).toBe('RESOURCE_NOT_VISIBLE');
+    }
+    expect((await readExercise(USERS.marine, WORKSPACE_A, id))?.favorite).toBe(true);
+    expect(await codeOf(setExerciseFavorite({ ...meta(USERS.marine), exerciseId: id }, { favorite: 'oui' }))).toBe('INVALID_FIELDS');
+    expect(await codeOf(setExerciseFavorite({ ...meta(USERS.marine), exerciseId: id }, { favorite: true, revision: 2 }))).toBe('INVALID_FIELDS');
+    expect(await codeOf(setExerciseFavorite({ ...meta(USERS.marine), exerciseId: randomUUID() }, { favorite: true }))).toBe('RESOURCE_NOT_VISIBLE');
+    await setExerciseFavorite({ ...meta(USERS.marine), exerciseId: id }, { favorite: false });
+    expect((await readExercise(USERS.marine, WORKSPACE_A, id))?.favorite).toBe(false);
+    // Un exercice retiré ne se marque plus.
+    await updateExercise({ ...meta(USERS.marine), exerciseId: id }, { name: 'Favori à tester', expectedRevision: 1, archive: true });
+    expect(await codeOf(setExerciseFavorite({ ...meta(USERS.marine), exerciseId: id }, { favorite: true }))).toBe('RESOURCE_NOT_VISIBLE');
   });
 
   it('exercices de départ ajoutés une fois, sans doublon de nom', async () => {

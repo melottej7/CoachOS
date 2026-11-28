@@ -18,9 +18,11 @@ export interface TemplateOption {
   blocks: string;
   /** Repère Foulée (« palier 2/4 »), pour le coach seul. */
   tier: string | null;
+  /** D-203 : favori du coach. */
+  favorite: boolean;
 }
 
-export function templateOption(t: { id: string; category: LibraryCategory; workout: LibraryWorkout; meta?: { tier: number; tiers: number } | null }): TemplateOption {
+export function templateOption(t: { id: string; category: LibraryCategory; workout: LibraryWorkout; meta?: { tier: number; tiers: number } | null; favorite?: boolean }): TemplateOption {
   const w = t.workout;
   const summary = w.intervals.length ? describeTotals(structureTotals(w.intervals, { sport: w.sport }))
     : w.durationSeconds ? `${Math.round(w.durationSeconds / 60)} min` : 'Durée libre';
@@ -30,6 +32,7 @@ export function templateOption(t: { id: string; category: LibraryCategory; worko
     id: t.id, title: w.title, sport: w.sport, category: t.category, summary,
     blocks: blocks.length > 160 ? `${blocks.slice(0, 159)}…` : blocks,
     tier: t.meta ? `palier ${t.meta.tier}/${t.meta.tiers}` : null,
+    favorite: Boolean(t.favorite),
   };
 }
 

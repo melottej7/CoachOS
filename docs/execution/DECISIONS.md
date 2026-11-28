@@ -2737,3 +2737,14 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - **« Bloc tout prêt »** : un seul panneau (« Mes blocs », « Modèles CoachOS », avec leur contenu en clair) remplace les deux menus natifs « Modèle rapide… » et « Mon bloc… ».
 - **Mesure** : reprendre une séance type depuis la semaine d’un élève, 6 gestes et un détour par la Bibliothèque → 2 gestes.
 - **Vérifié** : 578 tests dont 5 nouveaux du domaine, typecheck, construction, 33 parcours (32 verts au passage complet ; `installation`, sans lien avec la tranche, a échoué sur un rechargement pendant que des fichiers changeaient, puis passe relancé seul) ; parcours `seance-type` (coach 1440 et 390 px, élève 390 et 1440 px ; création de séance type refusée à l’élève, 404). Le parcours `selecteur-exercices` vérifie désormais le refus par les droits (404) et non par l’origine de la requête.
+
+## D-203 · Favoris de la bibliothèque · 2026-11-28
+
+- **Tranche B** du plan [BIBLIOTHEQUE.md](BIBLIOTHEQUE.md) (accord du fondateur : « Lance B d’abord »).
+- **Migration additive** `20261128100000_favorites.sql` : une colonne `favorite` (fausse par défaut) sur `exercises` et sur `templates`. Rien n’est retiré, l’ancien code reste valable. **À appliquer en ligne par le fondateur avant toute fusion** (ETAT › Pour le fondateur, point 13).
+- **L’étoile est celle de l’espace**, comme l’exercice ou la séance type : deux coachs d’un même espace voient les mêmes favoris. Choisi pour ne pas créer une table par personne (droits, export et effacement à étendre) tant qu’aucun espace à plusieurs coachs ne le demande.
+- **Deux routes** (contrat OpenAPI à jour) : `PUT …/exercises/{eid}/favorite` et `PUT …/templates/{tid}/favorite`, corps `{ favorite }`. La révision ne bouge pas : ce n’est pas une modification du contenu.
+- **Droits** : le coach de l’espace seulement ; pour une séance type, la sienne ou une partagée. Élève de l’espace, coach et élève d’un autre espace : refusés (404), testé au serveur et au navigateur. Un exercice ou une séance archivés ne se marquent plus.
+- **Interface** : étoile sur chaque exercice (Bibliothèque › Exercices), sur chaque carte de séance type, et dans les deux panneaux de l’éditeur ; favoris en tête des listes, sections « Favoris » et « Favorites » en haut des panneaux. L’affichage change aussitôt et revient en arrière si l’enregistrement échoue.
+- **Limite connue** : quitter la page dans la demi-seconde qui suit un toucher peut annuler l’enregistrement de l’étoile.
+- **Vérifié** : tests du serveur (droits, contrat) et du domaine, parcours `favoris` (coach 1440 et 390 px, élève 390 et 1440 px) ; chiffres complets dans le message de fin de tranche. Vérification à blanc du push refusée à l’agent : le fondateur lance la commande.

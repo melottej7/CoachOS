@@ -9,6 +9,7 @@ import {
 import { mutate, newKey } from '@/components/api-client';
 import { Badge, Banner, Button, Checkbox, ChipChecks, Cluster, EmptyState, Field, Grid, Heading, Input, Select, Stack, Text, Textarea } from '@/design';
 import { ExerciseMedia } from '@/views/athlete/exercise-howto';
+import { FavoriteButton } from '@/views/coach/favorite-button';
 import s from './library.module.css';
 
 // D-096, refonte Chrono (D-154) · Exercices de musculation du coach : chercher, créer, modifier, filmer ou lier une vidéo.
@@ -30,12 +31,14 @@ export function ExerciseLibrary({ wid, items, ai = false }: { wid: string; items
   const shown = useMemo(() => {
     // D-197 : sans accents ni majuscules, chaque mot dans n’importe quel ordre ; le groupe et le matériel comptent (« gainage », « elastique »).
     const words = fold(q).split(/\s+/).filter(Boolean);
-    return items.filter((e) => {
+    const kept = items.filter((e) => {
       if (muscle && e.muscle !== muscle) return false;
       if (!words.length) return true;
       const hay = fold(`${e.name} ${MUSCLE_LABELS[e.muscle]} ${MUSCLE_SHORT[e.muscle]} ${e.equipment.map((x) => EXERCISE_EQUIPMENT_LABELS[x]).join(' ')} ${e.instructions ?? ''}`);
       return words.every((w) => hay.includes(w));
     });
+    // D-203 : les favoris en tête, l’ordre alphabétique ensuite.
+    return [...kept.filter((e) => e.favorite), ...kept.filter((e) => !e.favorite)];
   }, [items, q, muscle]);
   const withVideo = items.filter((e) => exerciseHasVideo(e)).length;
 
@@ -50,7 +53,7 @@ export function ExerciseLibrary({ wid, items, ai = false }: { wid: string; items
   return (
     <Stack gap={5}>
       <Cluster between gap={3} align="end">
-        <Text muted>{items.length} exercice{items.length > 1 ? 's' : ''}, dont {withVideo} avec vidéo. Tes élèves voient ta vidéo dans leur séance ; sans la tienne, la vidéo CoachOS quand elle existe.</Text>
+        <Text muted>{items.length} exercice{items.length > 1 ? 's' : ''}, dont {withVideo} avec vidéo{items.some((e) => e.favorite) ? `, ${items.filter((e) => e.favorite).length} en favori` : ''}. Tes élèves voient ta vidéo dans leur séance ; sans la tienne, la vidéo CoachOS quand elle existe.</Text>
         <Cluster gap={2}>
           {items.length < 10 ? <Button icon="plus" loading={busy} onClick={() => void starter()}>Ajouter les exercices de départ</Button> : null}
           <Button variant="primary" icon="plus" onClick={() => { setCreating(true); setOpen(null); }}>Nouvel exercice</Button>
@@ -82,6 +85,7 @@ export function ExerciseLibrary({ wid, items, ai = false }: { wid: string; items
             const own = Boolean(e.clipId || e.videoUrl);
             return (
               <li key={e.id}>
+                <div className={s.exLine}>
                 <button type="button" className={s.exRow} aria-expanded={open === e.id} onClick={() => { setOpen(open === e.id ? null : e.id); setCreating(false); }}>
                   <span className={s.exName}>{e.name}</span>
                   <span className={s.exMeta}>{MUSCLE_SHORT[e.muscle]}{e.equipment.length ? ` · ${e.equipment.map((x) => EXERCISE_EQUIPMENT_LABELS[x]).join(', ')}` : ''}</span>
@@ -90,6 +94,8 @@ export function ExerciseLibrary({ wid, items, ai = false }: { wid: string; items
                       <Badge tone={motionStatus(e.starterKey) === 'validated' ? 'neutral' : 'warning'}>Animation {MOTION_STATUS_LABELS[motionStatus(e.starterKey)!].toLowerCase()}</Badge>
                     ) : null}
                 </button>
+                <FavoriteButton url={`/api/v1/workspaces/${wid}/exercises/${e.id}/favorite`} on={Boolean(e.favorite)} name={e.name} />
+                </div>
                 {open === e.id ? <div className={s.exOpen}><ExerciseForm wid={wid} ai={ai} initial={toDraft(e)} exercise={e} onDone={() => router.refresh()} /></div> : null}
               </li>
             );

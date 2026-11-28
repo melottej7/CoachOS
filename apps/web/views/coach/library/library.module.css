@@ -55,3 +55,9 @@
 .upload { inline-size: 100%; max-inline-size: 420px; block-size: 6px; border-radius: 3px; background: var(--ds-surface-3); overflow: hidden; }
 .upload > span { display: block; block-size: 100%; background: var(--ds-coach); transition: inline-size 200ms linear; }
 @media (prefers-reduced-motion: reduce) { .upload > span { transition: none; } }
+
+/* D-203 : la ligne d’un exercice et son étoile. */
+.exLine { display: flex; align-items: center; }
+.exLine > .exRow { flex: 1; min-width: 0; }
+.exLine > :last-child { margin-inline-end: var(--ds-2); }
+.cardStar { margin-inline-start: auto; margin-block: -8px; margin-inline-end: -8px; }

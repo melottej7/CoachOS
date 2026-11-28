@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { exactPickerItem, foldText, pickerItems, pickerMuscles, pushRecentExercises, recentPickerItems, searchPicker, type PickerExercise } from './exercise-picker';
+import { exactPickerItem, favoritesFirst, foldText, pickerItems, pickerMuscles, pushRecentExercises, recentPickerItems, searchPicker, type PickerExercise } from './exercise-picker';
 import { MACHINE_EXERCISES } from './gym-machines';
 
 const mine: PickerExercise[] = [
@@ -57,6 +57,14 @@ describe('sélecteur d’exercices unique (D-199)', () => {
     expect(exactPickerItem(items, ' developpe MILITAIRE ')?.id).toBe('e1');
     expect(exactPickerItem(items, 'developpe')).toBeNull();
     expect(exactPickerItem(items, '  ')).toBeNull();
+  });
+
+  it('favoris (D-203) : portés par les exercices du coach, jamais par une machine pas encore ajoutée ; en tête sans changer le reste', () => {
+    const items = pickerItems([...mine, { id: 'e7', name: 'Tractions', muscle: 'pull', favorite: true }]);
+    expect(items.filter((i) => i.favorite).map((i) => i.name)).toEqual(['Tractions']);
+    expect(items.filter((i) => i.source === 'machine').some((i) => i.favorite)).toBe(false);
+    const own = items.filter((i) => i.source === 'mine');
+    expect(favoritesFirst(own).map((i) => i.name)).toEqual(['Tractions', 'Bulgarian split squat', 'Développé militaire', 'Rowing élastique', 'Squat goblet']);
   });
 
   it('tient les récents : le dernier touché en tête, sans doublon, bornés, et seulement ceux qui existent encore', () => {

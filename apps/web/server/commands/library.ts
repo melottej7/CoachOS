@@ -1,5 +1,5 @@
 import {
-  addDays, applyWeekSchema, importLibrarySchema, type ImportLibraryInput, importProgramSchema, type ImportProgramInput, createBlockTemplateSchema, createTemplateSchema, fouleeLibrary, type FouleeMeta, parseWith, starterLibrary, updateTemplateSchema, updateWeekTemplateSchema, weekFromAthleteSchema, weekStart,
+  addDays, applyWeekSchema, importLibrarySchema, type ImportLibraryInput, importProgramSchema, type ImportProgramInput, createBlockTemplateSchema, createTemplateSchema, favoriteSchema, fouleeLibrary, type FouleeMeta, parseWith, starterLibrary, updateTemplateSchema, updateWeekTemplateSchema, weekFromAthleteSchema, weekStart,
   type BlockTemplatePayload, type LibraryCategory, type LibraryWorkout, type WeekDay, type WeekTemplatePayload,
 } from '@coachos/domain';
 import { commandAs, type Tx } from '../db/client';
@@ -64,6 +64,25 @@ export async function updateTemplate(meta: Meta & { templateId: string }, body: 
       );
       await audit(tx, wid, meta.actorId, 'template.update', meta.templateId, meta.requestId);
       return { status: 200, body: r.rows[0]! };
+    });
+  });
+}
+
+/** setTemplateFavorite · C (D-203) : marquer ou retirer un favori sur une séance type que le coach voit (la sienne, ou partagée). La révision ne bouge pas. */
+export async function setTemplateFavorite(meta: Meta & { templateId: string }, body: unknown): Promise<StoredResponse> {
+  const v = parse<{ favorite: boolean }>(favoriteSchema, body);
+  const wid = meta.workspaceId;
+  return commandAs(meta.actorId, async (tx) => {
+    await requireCoach(tx, wid);
+    return idempotent(tx, { workspaceId: wid, actorId: meta.actorId, action: 'template.favorite', key: meta.idempotencyKey, body: { id: meta.templateId, ...v } }, async () => {
+      const r = await tx.query<{ id: string; favorite: boolean }>(
+        `update public.templates set favorite = $3
+         where workspace_id = $1 and id = $2 and kind = 'workout' and not archived and (owner_id = auth.uid() or shared) returning id, favorite`,
+        [wid, meta.templateId, v.favorite],
+      );
+      if (!r.rows[0]) throw notVisible();
+      await audit(tx, wid, meta.actorId, 'template.favorite', meta.templateId, meta.requestId);
+      return { status: 200, body: r.rows[0] };
     });
   });
 }

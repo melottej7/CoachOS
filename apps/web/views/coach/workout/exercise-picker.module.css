@@ -34,6 +34,7 @@
 .exText { flex: 1; min-inline-size: 0; display: flex; flex-direction: column; }
 .exName { font-weight: 600; }
 .exMeta { font-size: var(--ds-text-sm); color: var(--ds-ink-2); }
+.rowTools { display: inline-flex; align-items: center; }
 .preview { grid-column: 1 / -1; display: flex; flex-direction: column; gap: var(--ds-2); margin: 0 0 var(--ds-2) calc(28px + var(--ds-3) + var(--ds-2)); padding: var(--ds-3); border: 1px solid var(--ds-rule); border-radius: var(--ds-radius-md); background: var(--ds-surface-2); }
 .create { display: flex; flex-direction: column; gap: var(--ds-2); margin-block-start: var(--ds-3); padding: var(--ds-3); border: 1px dashed var(--ds-rule-strong); border-radius: var(--ds-radius-md); }
 .createMore { margin: var(--ds-2) 0 0; }

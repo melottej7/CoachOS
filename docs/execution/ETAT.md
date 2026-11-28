@@ -1,6 +1,6 @@
 # État d’exécution
 
-Dernière mise à jour : 2026-11-28 (D-161 à D-201 ; D-200 est sur une autre branche). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
+Dernière mise à jour : 2026-11-28 (D-161 à D-203 ; D-200 et D-202 sont sur d’autres branches). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
 
 ## Où en est CoachOS
 
@@ -46,7 +46,7 @@ Espace élève (D-129 à D-141) et espace coach (D-143 à D-160) refaits en dire
 
 **Interrupteur clair ou sombre (D-198, retour du fondateur du 28 novembre, sans migration, branche `interrupteur-theme`, attend sa Pull Request)** : « Mode sombre » dans le menu du compte du coach, lune ou soleil dans l’en-tête de l’élève ; article d’aide pour chacun.
 
-**Bibliothèque repensée (D-197, D-199, D-201, demande du fondateur du 28 novembre, sans migration, branche `bibliotheque`, attend sa Pull Request)** : plan en quatre tranches dans [BIBLIOTHEQUE.md](BIBLIOTHEQUE.md), accepté par le fondateur. Fait : nom de l’exercice lisible, recherche d’exercices sans accents, exercice écrit à la main rangé sans quitter la séance (D-197) ; **un seul sélecteur d’exercices** en musculation (D-199) : « Exercice » ouvre mes exercices et les machines ensemble, récents, pastilles par groupe, exercices touchés dans l’ordre, création sur place, aperçu ; **« Partir d’une de mes séances »** en tête d’une nouvelle séance, pour un élève ou un groupe, et **« Bloc tout prêt »** à la place des deux menus de modèles (D-201). Suite : B (favoris, migration additive à appliquer en ligne par le fondateur avant la fusion), puis D (bibliothèque rangée). Les parcours de bout en bout acceptent `E2E_PORT` quand le port 3100 est pris par une autre copie de travail.
+**Bibliothèque repensée (D-197, D-199, D-201, D-203, demande du fondateur du 28 novembre, branche `bibliotheque`, attend sa Pull Request et, avant elle, la migration `20261128100000_favorites.sql` en ligne : point 13)** : plan en quatre tranches dans [BIBLIOTHEQUE.md](BIBLIOTHEQUE.md), accepté par le fondateur. Fait : nom de l’exercice lisible, recherche d’exercices sans accents, exercice écrit à la main rangé sans quitter la séance (D-197) ; **un seul sélecteur d’exercices** en musculation (D-199) : « Exercice » ouvre mes exercices et les machines ensemble, récents, pastilles par groupe, exercices touchés dans l’ordre, création sur place, aperçu ; **« Partir d’une de mes séances »** en tête d’une nouvelle séance, pour un élève ou un groupe, et **« Bloc tout prêt »** à la place des deux menus de modèles (D-201) ; **favoris** (D-203) : étoile sur les exercices et les séances types, en tête de la bibliothèque et des deux panneaux. Suite : D (bibliothèque rangée). Les parcours de bout en bout acceptent `E2E_PORT` quand le port 3100 est pris par une autre copie de travail.
 
 **Prochaine tranche** : l’IA réelle répond en ligne depuis le 28 novembre (`/api/health` : `"ai":"claude"`, clé « CoachOS en ligne »). Après la fusion de D-196 : le plan « utilisable d’abord » proposé au fondateur le 28 novembre, à valider : (1) l’IA essayée sur de vrais usages, (2) boucle quotidienne sans friction et bouton « Une idée, un souci ? », (3) mesure du temps gagné, (4) besoins manquants (notifications ; Strava et Garmin quand la société existe), (5) trois à cinq coachs testeurs gratuits, (6) seulement ensuite le paiement, le domaine, les textes légaux et les prix.
 
@@ -90,6 +90,11 @@ Liste unique, dans l’ordre d’utilité. Pour chaque point : ce que c’est, p
 10. **Hygiène des comptes** · 5 minutes · Vercel › Account Settings › Authentication › **« Regenerate »** les codes de récupération (apparus sur une capture) et supprime cette capture. GitHub › ton avatar › **Settings** › **« Developer settings »** › **« Personal access tokens »** › **« Fine-grained tokens »** › le jeton collé dans la conversation (il commence par `github_pat_11CUYS`) › **« Delete »** : il a circulé en clair, il ne doit plus servir.
 11. **Clé Anthropic** · fait le 28 novembre (clé « CoachOS en ligne » dans Vercel, `/api/health` répond `"ai":"claude"` ; coût réel visible sur platform.claude.com). **Facultatif** : vidéos de base des 34 exercices ([VIDEOS_DE_BASE.md](VIDEOS_DE_BASE.md)) ; cocher « Musculation » dans Paramètres › sports encadrés de ton espace si tu veux la musculation.
 12. **Migration de la dictée IA** · **fait le 27 novembre** : `20261127010000_ai_dictation.sql` appliquée en ligne (« Finished supabase db push. »). La migration de l’abonnement (`20261127000000`) devra donc passer avec `npx supabase db push --remote --include-all`.
+13. **Migration des favoris, avant de fusionner la branche `bibliotheque`** · 2 minutes · débloque : la mise en ligne de la bibliothèque repensée (D-197 à D-203). Elle ajoute deux colonnes vides, rien n’est retiré.
+   - Dans le Terminal de l’app, colle cette commande puis Entrée (elle part du dossier de la branche, où se trouve la migration) :
+     `cd /Users/jeromemelotte/Downloads/CoachOS/.claude/worktrees/bibliotheque && npx supabase db push --remote`
+   - Elle doit annoncer une seule migration, `20261128100000_favorites.sql`, puis finir par « Finished supabase db push. ». Si la question Yes/No ne réagit pas, relance en ajoutant ` --yes`. Si elle parle d’autres migrations, n’accepte pas et dis-le-moi.
+   - Colle-moi ce qui s’affiche : je ne pousse la branche et n’ouvre la Pull Request qu’après l’avoir lu.
 
 ## Lancer en local
 

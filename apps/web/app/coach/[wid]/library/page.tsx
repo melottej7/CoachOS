@@ -47,7 +47,7 @@ export default async function Library({ params, searchParams }: { params: Promis
       <Stack as="section" gap={3} aria-label="Séances">
         <LibraryBrowser wid={wid} athletes={athletes} preselect={pour}
           teams={p.teams.filter((t) => !t.archived && t.members > 0).map((t) => ({ id: t.id, name: t.name }))}
-          items={items.map((i) => ({ id: i.id, revision: i.revision, category: i.category, workout: i.workout, meta: i.meta }))} />
+          items={items.map((i) => ({ id: i.id, revision: i.revision, category: i.category, workout: i.workout, meta: i.meta, favorite: i.favorite }))} />
       </Stack>
 
       <Stack as="section" gap={3} aria-labelledby="weeks-title" id="semaines">

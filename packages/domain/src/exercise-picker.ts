@@ -17,6 +17,8 @@ export interface PickerExercise {
   equipment?: ExerciseEquipment[];
   /** Clé de l’exercice de départ ou de machine d’origine : évite de proposer deux fois la même machine. */
   starterKey?: string | null;
+  /** D-203 : favori du coach. */
+  favorite?: boolean;
 }
 
 export type PickerFilter = 'all' | Muscle | 'machines';
@@ -32,6 +34,8 @@ export interface PickerItem {
   /** Ligne secondaire : groupe et matériel, ou muscles et machine. */
   meta: string;
   machine: MachineExercise | null;
+  /** D-203 : favori du coach (jamais pour une machine pas encore dans sa bibliothèque). */
+  favorite: boolean;
   /** Texte de recherche, déjà sans accents. */
   hay: string;
 }
@@ -49,7 +53,7 @@ export function pickerItems(mine: PickerExercise[], gym: PickerGym = 'all'): Pic
     const muscle = e.muscle ?? 'other';
     const gear = (e.equipment ?? []).map((x) => EXERCISE_EQUIPMENT_LABELS[x]).join(', ');
     return {
-      key: `m:${e.id}`, source: 'mine', id: e.id, name: e.name, muscle, machine: null,
+      key: `m:${e.id}`, source: 'mine', id: e.id, name: e.name, muscle, machine: null, favorite: Boolean(e.favorite),
       meta: gear ? `${MUSCLE_SHORT[muscle]} · ${gear}` : MUSCLE_SHORT[muscle],
       hay: foldText(`${e.name} ${MUSCLE_LABELS[muscle]} ${MUSCLE_SHORT[muscle]} ${gear}`),
     };
@@ -60,7 +64,7 @@ export function pickerItems(mine: PickerExercise[], gym: PickerGym = 'all'): Pic
     const m = MACHINE_BY_KEY.get(e.machine);
     if (!m || !machineInGym(m.chains, gym) || keys.has(e.key) || names.has(foldText(e.name))) return [];
     return [{
-      key: `k:${e.key}`, source: 'machine' as const, id: null, name: e.name, muscle: e.muscle, machine: e,
+      key: `k:${e.key}`, source: 'machine' as const, id: null, name: e.name, muscle: e.muscle, machine: e, favorite: false,
       meta: `${e.muscles} · ${m.name}`,
       hay: foldText(`${e.name} ${e.muscles} ${m.name} ${m.en} ${MUSCLE_LABELS[e.muscle]} machine`),
     }];
@@ -88,6 +92,11 @@ export function exactPickerItem(items: PickerItem[], name: string): PickerItem |
 /** Groupes à proposer en pastilles : ceux qui ont au moins un exercice, dans l’ordre habituel. */
 export function pickerMuscles(items: PickerItem[]): Muscle[] {
   return MUSCLES.filter((m) => items.some((i) => i.muscle === m));
+}
+
+/** D-203 : les favoris d’abord, sans changer l’ordre du reste. */
+export function favoritesFirst<T extends { favorite: boolean }>(items: T[]): T[] {
+  return [...items.filter((i) => i.favorite), ...items.filter((i) => !i.favorite)];
 }
 
 /** Les derniers exercices utilisés qui existent encore, du plus récent au plus ancien. */

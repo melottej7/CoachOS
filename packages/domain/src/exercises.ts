@@ -56,6 +56,8 @@ export interface Exercise extends ExerciseInput {
   starterKey: string | null;
   /** D-099 : montrer la vidéo de base CoachOS quand le coach n’a pas mis la sienne. */
   useBaseVideo: boolean;
+  /** D-203 : favori du coach, en tête de la bibliothèque et du sélecteur. */
+  favorite?: boolean;
 }
 
 /**
@@ -359,3 +361,6 @@ export function exerciseFits(exerciseEquipment: readonly ExerciseEquipment[], g:
 export function missingEquipment(exerciseEquipment: readonly ExerciseEquipment[]): string {
   return exerciseEquipment.filter((e) => e !== 'mat').map((e) => EXERCISE_EQUIPMENT_LABELS[e].toLowerCase()).join(' ou ');
 }
+
+/** D-203 : marquer ou retirer un favori (exercice ou séance type). */
+export const favoriteSchema = z.object({ favorite: z.boolean() }).strict();

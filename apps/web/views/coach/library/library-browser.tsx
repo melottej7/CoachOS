@@ -8,9 +8,10 @@ import {
 } from '@coachos/domain';
 import { mutate, newKey } from '@/components/api-client';
 import { Badge, Button, ChipChoice, Cluster, Disclosure, EmptyState, Field, Input, LinkButton, MenuItem, Popover, Select, Stack, Text } from '@/design';
+import { FavoriteButton } from '@/views/coach/favorite-button';
 import s from './library.module.css';
 
-export interface LibraryCard { id: string; revision: number; category: LibraryCategory; workout: LibraryWorkout; meta?: { source: 'foulee'; tier: number; tiers: number; calculated?: boolean } | null }
+export interface LibraryCard { id: string; revision: number; category: LibraryCategory; workout: LibraryWorkout; /** D-203 */ favorite?: boolean; meta?: { source: 'foulee'; tier: number; tiers: number; calculated?: boolean } | null }
 
 const norm = (t: string) => t.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 
@@ -30,7 +31,9 @@ export function LibraryBrowser({ wid, items, athletes, preselect, teams = [] }: 
   const [use, setUse] = useState<string | null>(null);
   const [who, setWho] = useState(preselect ?? athletes[0]?.id ?? '');
   const [busy, setBusy] = useState(false);
-  const shown = items.filter((i) => (!q || norm(i.workout.title).includes(norm(q))) && (!sport || i.workout.sport === sport) && (!cat || i.category === cat));
+  const kept = items.filter((i) => (!q || norm(i.workout.title).includes(norm(q))) && (!sport || i.workout.sport === sport) && (!cat || i.category === cat));
+  // D-203 : les favorites en tête, l’ordre alphabétique ensuite.
+  const shown = [...kept.filter((i) => i.favorite), ...kept.filter((i) => !i.favorite)];
   const athlete = athletes.find((a) => a.id === who);
   const [date, setDate] = useState(() => todayIn(athlete?.timeZone ?? 'Europe/Brussels'));
   const cats = LIBRARY_CATEGORIES.filter((c) => items.some((i) => i.category === c));
@@ -79,6 +82,7 @@ export function LibraryBrowser({ wid, items, athletes, preselect, teams = [] }: 
                   <Badge tone="coach">{LIBRARY_CATEGORY_LABELS[i.category]}</Badge>
                   <span>{SPORT_LABELS[i.workout.sport]}</span>
                   {i.meta?.source === 'foulee' ? <span className={s.src} title="Repère pour toi seul, jamais montré à l’élève">Foulée · palier {i.meta.tier}/{i.meta.tiers}{i.meta.calculated ? ' · calculé' : ''}</span> : null}
+                  <FavoriteButton className={s.cardStar} url={`/api/v1/workspaces/${wid}/templates/${i.id}/favorite`} on={Boolean(i.favorite)} name={i.workout.title} />
                 </div>
                 <h3 className={s.title}>{i.workout.title}</h3>
                 <span className={s.total}>{i.workout.intervals.length ? describeTotals(t) : i.workout.durationSeconds ? `${Math.round(i.workout.durationSeconds / 60)} min` : 'Durée libre'}</span>
