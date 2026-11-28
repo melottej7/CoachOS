@@ -2706,6 +2706,16 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
   - Bibliothèque › Exercices : recherche sans accents, mots dans le désordre, groupe et matériel compris (« elastique tirage »).
 - **Vérifié** : 565 tests, typecheck, construction, 32 parcours de bout en bout (dont le nouveau `exercice-a-la-volee`, coach à 1440 et 390 px, élève à 390 et 1440 px). Aucune route nouvelle : la création passe par `createExercise`, déjà refusée à l’élève (test existant, revérifié dans le parcours).
 
+## D-198 · Interrupteur clair ou sombre à portée de main · 2026-11-28
+
+- **Retour du fondateur** : « je ne trouve pas le mode clair et sombre ». Le choix existait (D-128), mais caché dans Paramètres, Mon compte et le profil de l’élève.
+- **Coach** : ligne « Mode sombre » avec son interrupteur dans le menu du compte (avatar), sur ordinateur comme sur téléphone ; le menu reste ouvert pour voir le changement.
+- **Élève** : une lune dans l’en-tête, à côté de l’aide ; le soleil remet en clair.
+- **Comportement** : l’interrupteur part du thème réellement affiché (choix, sinon celui du système) et le garde sur cet appareil, dans le même cookie que les réglages. « Automatique » reste dans Mon compte et dans le profil.
+- **En-tête** : icônes de 44 px sans écart entre elles, pour que le nom de l’espace tienne à 390 px malgré l’icône de plus.
+- **Aide** : un article « Passer en mode sombre » pour chaque public, trouvé par « sombre », « thème », « nuit ».
+- **Vérifié** : 565 tests (dont la recherche « sombre »), typecheck, construction ; 33 parcours (la page publique a raté une fois sous charge, verte seule), dont `theme.spec.ts` ; navigateur coach et élève à 1440 et 390 px. Aucune route ni droit nouveau.
+
 ## D-199 · Un seul sélecteur d’exercices dans la séance · 2026-11-28
 
 - **Accord du fondateur** sur le plan de [BIBLIOTHEQUE.md](BIBLIOTHEQUE.md) (« Oui, lance A »). Tranche A, sans migration ni route nouvelle.
