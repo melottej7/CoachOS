@@ -78,7 +78,7 @@ export default async function Library({ params, searchParams }: { params: Promis
               </li>
             ))}
           </ul>
-        ) : <Text muted>Aucun bloc pour l’instant. Dans l’éditeur d’une séance, « Ajouter des blocs à ma bibliothèque » enregistre un échauffement ou une série ; « Mon bloc… » l’ajoute ensuite à n’importe quelle séance.</Text>}
+        ) : <Text muted>Aucun bloc pour l’instant. Dans l’éditeur d’une séance, « Ajouter des blocs à ma bibliothèque » enregistre un échauffement ou une série ; « Bloc tout prêt » l’ajoute ensuite à n’importe quelle séance.</Text>}
       </Stack>
     </Stack>
   );

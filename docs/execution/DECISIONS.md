@@ -2716,3 +2716,14 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - **Dans la carte** : « Choisir dans ma bibliothèque » rouvre le même panneau pour remplacer l’exercice.
 - **Mesure** : séance de 5 exercices (3 à moi, 2 machines), 18 gestes → 7.
 - **Vérifié** : 573 tests dont 8 nouveaux du domaine (liste, recherche, doublons, récents), typecheck, construction, 32 parcours de bout en bout ; parcours `selecteur-exercices` (coach 1440 et 390 px, élève 390 et 1440 px, création refusée à l’élève), cinq parcours adaptés ; port des parcours réglable (`E2E_PORT`) pour les copies de travail en parallèle.
+
+## D-201 · Partir d’une séance type sans quitter la semaine ; un seul panneau de blocs · 2026-11-28
+
+- **Tranche C** du plan [BIBLIOTHEQUE.md](BIBLIOTHEQUE.md) (accord du fondateur : « Oui, lance C »). Sans migration ni route nouvelle.
+- **« Partir d’une de mes séances »**, en tête d’une nouvelle séance (élève ou groupe) : un panneau avec recherche sans accents (titre, sport, catégorie, blocs), le sport de la séance en cours choisi d’office, « Récentes » en tête (retenues sur l’appareil, par espace), résumé de chaque séance (total, premiers blocs, palier Foulée).
+- **Un toucher remplit la séance** : titre, sport, déroulé, consignes ; la séance type ne change pas. Si un déroulé existe déjà, on demande avant de le remplacer. Entrée choisit le premier résultat et n’enregistre jamais.
+- **Une recherche trouve aussi dans les autres sports** (« Dans les autres sports ») : le filtre range, il ne cache pas ce qu’on a nommé. Accroc relevé par le parcours automatique.
+- **Comment** : le choix recharge la page avec la séance type (`?template=`, `?modele=`), chemin et droits déjà en place ; la page ne reçoit qu’une liste légère (titre, résumé), pas les 324 déroulés Foulée.
+- **« Bloc tout prêt »** : un seul panneau (« Mes blocs », « Modèles CoachOS », avec leur contenu en clair) remplace les deux menus natifs « Modèle rapide… » et « Mon bloc… ».
+- **Mesure** : reprendre une séance type depuis la semaine d’un élève, 6 gestes et un détour par la Bibliothèque → 2 gestes.
+- **Vérifié** : 578 tests dont 5 nouveaux du domaine, typecheck, construction, 33 parcours (32 verts au passage complet ; `installation`, sans lien avec la tranche, a échoué sur un rechargement pendant que des fichiers changeaient, puis passe relancé seul) ; parcours `seance-type` (coach 1440 et 390 px, élève 390 et 1440 px ; création de séance type refusée à l’élève, 404). Le parcours `selecteur-exercices` vérifie désormais le refus par les droits (404) et non par l’origine de la requête.

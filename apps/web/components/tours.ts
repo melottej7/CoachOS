@@ -46,7 +46,7 @@ export const TOURS: Record<TourId, TourStep[]> = {
     { path: `${C}/calendar`, targets: ['athlete-select'], optional: true, text: 'Choisis ici l’élève dont tu prépares la semaine.' },
     { path: `${C}/calendar`, targets: ['day-add'], action: 'click', text: 'Touche « + Ajouter » pour créer une séance ce jour-là. Je te suis.', href: (w) => `/coach/${w}/calendar` },
     { path: `${C}/athletes/:id/workouts/new`, targets: ['builder'], text: 'Construis la séance bloc par bloc : échauffement, efforts, répétitions et séries, retour au calme.' },
-    { path: `${C}/athletes/:id/workouts/new`, targets: ['presets'], text: 'Pour aller plus vite, pars d’un modèle rapide et ajuste-le.', mood: 'wink' },
+    { path: `${C}/athletes/:id/workouts/new`, targets: ['presets'], text: 'Pour aller plus vite, pars d’un bloc tout prêt (ou d’une de tes séances, en haut) et ajuste.', mood: 'wink' },
     { path: `${C}/athletes/:id/workouts/new`, targets: ['save-draft'], text: 'Enregistre : la séance reste un brouillon invisible pour l’élève tant que tu ne cliques pas sur Publier.' },
     { path: 'any', targets: ['nav-athletes'], text: 'Élèves : tes groupes, et chaque élève classé par groupe, niveau ou urgence, avec sa fiche complète.' },
     { path: 'any', targets: ['nav-review'], text: 'Boîte de réception : les retours de tes élèves (le prévu face au réalisé, puis « traité »), tes messages privés et de groupe, et tes notifications.' },

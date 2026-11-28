@@ -54,4 +54,5 @@ export * from './session-view';
 export * from './roster-import';
 export * from './gym-machines';
 export * from './exercise-picker';
+export * from './template-picker';
 export * from './machine-motion';

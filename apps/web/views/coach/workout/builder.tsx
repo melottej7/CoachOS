@@ -16,6 +16,7 @@ import { QuickNotation } from './quick-notation';
 import { AiDictation } from './ai-dictation';
 import { ExercisePicker, readGym, type Gym, type PickedExercise } from './exercise-picker';
 import type { ExerciseOption } from './exercise-option';
+import { BlockPicker } from './block-picker';
 import s from './builder.module.css';
 
 /** D-096 : exercices de la bibliothèque du coach, proposés dans les blocs de musculation. */
@@ -958,6 +959,8 @@ export function WorkoutBuilder({ wid, sport, value, onChange, refs, athleteFirst
     return x;
   } : null;
   const [mine, setMine] = useState<SavedBlock[]>(library?.blocks ?? []);
+  // D-201 : blocs gardés et modèles CoachOS dans un seul panneau.
+  const [ready, setReady] = useState(false);
   const usable = mine.filter((b) => !b.sport || b.sport === sport);
   const blocks = fromEditor(value);
   const totals = structureTotals(blocks, { sport, refs });
@@ -1119,7 +1122,7 @@ export function WorkoutBuilder({ wid, sport, value, onChange, refs, athleteFirst
           <BlockList blocks={value} sport={sport} depth={0} prefix="" parent={null} refs={refs} dnd={dnd} onChange={onChange} />
         </FoldCtx.Provider>
       ) : (
-        <p className={s.empty}>Aucun bloc pour l’instant. Ajoute une étape, une répétition ou pars d’un modèle.</p>
+        <p className={s.empty}>{strength ? 'Aucun exercice pour l’instant. « Exercice » ouvre ta bibliothèque et les machines.' : 'Aucun bloc pour l’instant. Ajoute une étape, une répétition ou un bloc tout prêt.'}</p>
       )}
       <Cluster gap={2} data-tour="builder-add">
         {strength ? (
@@ -1137,24 +1140,8 @@ export function WorkoutBuilder({ wid, sport, value, onChange, refs, athleteFirst
             ) : null}
           </>
         )}
-        <label className="ds-visually-hidden" htmlFor="preset">Ajouter un modèle</label>
-        <Select id="preset" className={s.auto} value="" data-tour="presets"
-          onChange={(e) => {
-            const p = presets.find((x) => x.id === e.target.value);
-            if (p) add(...toEditor(p.blocks()));
-          }}>
-          <option value="">Modèle rapide…</option>
-          {presets.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
-        </Select>
-        {library ? (
-          <>
-            <label className="ds-visually-hidden" htmlFor="my-block">Ajouter un de mes blocs</label>
-            <Select id="my-block" className={s.auto} value="" disabled={!usable.length}
-              onChange={(e) => { const b = usable.find((x) => x.id === e.target.value); if (b) add(...toEditor(b.blocks)); }}>
-              <option value="">{usable.length ? 'Mon bloc…' : 'Aucun bloc gardé'}</option>
-              {usable.map((b) => <option key={b.id} value={b.id}>{b.title}</option>)}
-            </Select>
-          </>
+        {presets.length || library ? (
+          <Button icon="list" data-tour="presets" title="Tes blocs gardés et les modèles CoachOS : échauffement, série type…" onClick={() => setReady(true)}>Bloc tout prêt</Button>
         ) : null}
       </Cluster>
       {library ? <KeepBlocks wid={library.wid} sport={sport} blocks={blocks} onSaved={(b) => setMine((m) => [...m, b].sort((x, y) => x.title.localeCompare(y.title, 'fr')))} /> : null}
@@ -1184,6 +1171,15 @@ export function WorkoutBuilder({ wid, sport, value, onChange, refs, athleteFirst
       <p className="ds-visually-hidden" aria-live="assertive">{announce}</p>
       {drag?.active ? <div className={s.ghost} style={{ left: drag.x + 12, top: drag.y + 12 }} aria-hidden="true">{drag.label}</div> : null}
       {drag?.active && drop ? <div className={s.drop} style={{ top: drop.top, left: drop.left, width: drop.width }} aria-hidden="true" /> : null}
+      {ready ? (
+        <BlockPicker onClose={() => setReady(false)}
+          mine={library ? usable.map((b) => ({ id: b.id, title: b.title, summary: b.blocks.map((x) => describeBlock(x, b.sport ?? sport)).join(' + ') })) : null}
+          presets={presets.map((x) => ({ id: x.id, title: x.label, summary: x.blocks().map((b) => describeBlock(b, sport)).join(' + ') }))}
+          onPick={(from, id) => {
+            const found = from === 'mine' ? usable.find((x) => x.id === id)?.blocks : presets.find((x) => x.id === id)?.blocks();
+            if (found) add(...toEditor(found));
+          }} />
+      ) : null}
       {picker && wid && createExercise ? (
         <ExercisePicker wid={wid} mode={picker.mode} mine={exercises} gym={gym} onGym={setGym} onClose={() => setPicker(null)}
           inSession={new Set(exerciseNames(blocks))} last={lastDone} gear={gear?.gear ?? null} athleteFirst={gear?.first ?? athleteFirst}

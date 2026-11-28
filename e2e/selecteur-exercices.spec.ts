@@ -133,10 +133,12 @@ test('sélecteur d’exercices : créer, choisir une machine, récents, remplace
   await expect(p.getByText('Presse à cuisses').first()).toBeVisible();
   expect(await overflow(p)).toBe(0);
   await shot(p, 'selecteur-eleve-390');
-  const refused = await p.request.post(`/api/v1/workspaces/${WS_A}/exercises`, { data: { name: `Interdit ${tag}`, muscle: 'legs' }, headers: { 'idempotency-key': `e2e-${tag}` } });
-  expect(refused.status()).toBeGreaterThanOrEqual(400);
-  const refusedToo = await p.request.post(`/api/v1/workspaces/${WS_A}/exercises/machines`, { data: { keys: ['leg-press'] }, headers: { 'idempotency-key': `e2e-m-${tag}` } });
-  expect(refusedToo.status()).toBeGreaterThanOrEqual(400);
+  // Depuis sa page (même origine) : la création est refusée par les droits, pas par l’origine de la requête.
+  const refused = await p.evaluate(async ({ wid, tag }) => {
+    const post = (url: string, body: unknown) => fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', 'idempotency-key': crypto.randomUUID() }, body: JSON.stringify(body) });
+    return [(await post(`/api/v1/workspaces/${wid}/exercises`, { name: `Interdit ${tag}`, muscle: 'legs' })).status, (await post(`/api/v1/workspaces/${wid}/exercises/machines`, { keys: ['presse-a-cuisses'] })).status];
+  }, { wid: WS_A, tag });
+  expect(refused).toEqual([404, 404]);
   await p.setViewportSize({ width: 1440, height: 900 });
   await expect(p.getByText(name).first()).toBeVisible();
   expect(await overflow(p)).toBe(0);

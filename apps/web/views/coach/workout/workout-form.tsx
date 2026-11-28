@@ -2,11 +2,12 @@
 
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
-import { athleteFileHref, SPORT_LABELS, type Block, type References, type Sport, sportsFor, type Modules, type LastDone, SPORT_TITLE_EXAMPLES } from '@coachos/domain';
+import { athleteFileHref, SPORT_LABELS, type Block, type References, type Sport, sportsFor, type Modules, type LastDone, SPORT_TITLE_EXAMPLES, type TemplateOption } from '@coachos/domain';
 import { fromEditor, toEditor, WorkoutBuilder, type AthleteGearInfo, type EBlock, type ExerciseOption, type SavedBlock } from './builder';
 import { fieldError, useIntent } from '@/components/use-intent';
 import { AnchorButton, Banner, Button, Cluster, Field, Grid, Input, Select, Stack, Text, Textarea } from '@/design';
 import { ErrorSummary } from '@/views/error-summary';
+import { TemplatePicker } from './template-picker';
 
 export interface WorkoutFormValues {
   title: string;
@@ -42,13 +43,16 @@ interface Props {
   lastDone?: Record<string, LastDone>;
   /** D-102 : sports proposés selon les modules de l’espace. */
   modules?: Modules;
+  /** D-201 : séances types du coach, pour en partir sans quitter la semaine de l’élève (création seulement). */
+  templates?: TemplateOption[];
 }
 
-export function WorkoutForm({ wid, aid, athleteName, timeZone, initial, edit, cancelHref, refs, returnTo, savedBlocks, exercises, modules, gear, lastDone, ai }: Props) {
+export function WorkoutForm({ wid, aid, athleteName, timeZone, initial, edit, cancelHref, refs, returnTo, savedBlocks, exercises, modules, gear, lastDone, ai, templates }: Props) {
   const router = useRouter();
   const [values, setValues] = useState(initial);
   const [blocks, setBlocks] = useState<EBlock[]>(() => toEditor(initial.intervals ?? [], 'i'));
   const { run, pending, error } = useIntent<{ id: string; workingRevision: number }>();
+  const [fromLibrary, setFromLibrary] = useState(false);
   const set = (k: keyof WorkoutFormValues) => (e: { target: { value: string } }) => setValues((v) => ({ ...v, [k]: e.target.value }));
 
   async function submit(e?: FormEvent) {
@@ -84,6 +88,16 @@ export function WorkoutForm({ wid, aid, athleteName, timeZone, initial, edit, ca
         <ErrorSummary error={error} onRetry={() => void submit()} />
         {conflict ? (
           <Banner tone="warning" title="La séance a changé entre-temps">Ta saisie est conservée ici. <a href={cancelHref}>Voir la version actuelle</a> puis reprends ta modification.</Banner>
+        ) : null}
+        {!edit && templates?.length ? (
+          <Cluster gap={3} align="center">
+            <Button icon="library" onClick={() => setFromLibrary(true)}>Partir d’une de mes séances</Button>
+            <Text as="span" size="sm" muted>{templates.length} séance{templates.length > 1 ? 's' : ''} type{templates.length > 1 ? 's' : ''} · ou écris-la ci-dessous</Text>
+          </Cluster>
+        ) : null}
+        {fromLibrary && templates ? (
+          <TemplatePicker wid={wid} options={templates} sport={values.sport} hasContent={blocks.length > 0} onClose={() => setFromLibrary(false)}
+            hrefFor={(id) => `/coach/${wid}/athletes/${aid}/workouts/new?date=${values.localDate}&template=${id}`} />
         ) : null}
         <Field id="title" label="Titre" error={err('data.title')}>
           <Input id="title" name="title" required maxLength={120} autoFocus value={values.title} onChange={set('title')} placeholder={SPORT_TITLE_EXAMPLES[values.sport as Sport] ?? 'Footing facile'}
