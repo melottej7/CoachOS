@@ -4,7 +4,7 @@ import { openDatabase, setDb } from './db/client';
 import { ATHLETES, USERS, WORKSPACE_A } from './db/fixtures';
 import { SEED_WORKOUTS } from './db/seed';
 import { AppError } from './errors';
-import { addStarterLibrary, applyWeekTemplate, createTemplate, templateFromWorkout, updateTemplate, updateWeekTemplate, weekFromAthlete } from './commands/library';
+import { addStarterLibrary, applyWeekTemplate, createTemplate, setTemplateFavorite, templateFromWorkout, updateTemplate, updateWeekTemplate, weekFromAthlete } from './commands/library';
 import { listLibrary, listWeekTemplates, readTemplate } from './repo/library';
 import { coachWeek } from './repo/coach';
 import { athleteSchedule } from './repo/athlete';
@@ -36,6 +36,27 @@ describe('bibliothèque de séances', () => {
     expect((await readTemplate(USERS.marine, WORKSPACE_A, id))?.workout.title).toBe('12 × 400 m');
     await updateTemplate({ ...meta(USERS.marine), templateId: id }, { expectedRevision: 2, archive: true });
     expect((await listLibrary(USERS.marine, WORKSPACE_A)).some((t) => t.id === id)).toBe(false);
+  });
+
+  it('favori (D-203) : le coach marque et retire sa séance type, la révision ne bouge pas ; personne d’autre n’y touche', async () => {
+    const { id } = (await createTemplate(meta(USERS.marine), { category: 'tempo', workout: { sport: 'running', title: 'Favorite à tester', intervals: [] } })).body as { id: string };
+    expect((await readTemplate(USERS.marine, WORKSPACE_A, id))?.favorite).toBe(false);
+    const on = await setTemplateFavorite({ ...meta(USERS.marine), templateId: id }, { favorite: true });
+    expect(on).toMatchObject({ status: 200, body: { id, favorite: true } });
+    expect(await readTemplate(USERS.marine, WORKSPACE_A, id)).toMatchObject({ favorite: true, revision: 1 });
+    expect((await listLibrary(USERS.marine, WORKSPACE_A)).find((t) => t.id === id)?.favorite).toBe(true);
+    // Droits : l’élève de l’espace, le coach et l’élève d’un autre espace sont refusés ; l’étoile reste.
+    for (const who of [USERS.camille, USERS.hugo, USERS.lea]) {
+      expect(await codeOf(setTemplateFavorite({ ...meta(who), templateId: id }, { favorite: false }))).toBe('RESOURCE_NOT_VISIBLE');
+    }
+    expect((await readTemplate(USERS.marine, WORKSPACE_A, id))?.favorite).toBe(true);
+    expect(await codeOf(setTemplateFavorite({ ...meta(USERS.marine), templateId: id }, {}))).toBe('INVALID_FIELDS');
+    expect(await codeOf(setTemplateFavorite({ ...meta(USERS.marine), templateId: randomUUID() }, { favorite: true }))).toBe('RESOURCE_NOT_VISIBLE');
+    // Modifier la séance garde l’étoile ; archivée, elle ne se marque plus.
+    await updateTemplate({ ...meta(USERS.marine), templateId: id }, { expectedRevision: 1, category: 'threshold' });
+    expect((await readTemplate(USERS.marine, WORKSPACE_A, id))?.favorite).toBe(true);
+    await updateTemplate({ ...meta(USERS.marine), templateId: id }, { expectedRevision: 2, archive: true });
+    expect(await codeOf(setTemplateFavorite({ ...meta(USERS.marine), templateId: id }, { favorite: false }))).toBe('RESOURCE_NOT_VISIBLE');
   });
 
   it('séances de départ ajoutées une seule fois ; une séance d’élève entre dans la bibliothèque', async () => {

@@ -2,21 +2,25 @@
 
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
-import { formatLongDate, SPORT_LABELS, type LibraryWorkout, type Sport, sportsFor, type Modules } from '@coachos/domain';
+import { formatLongDate, SPORT_LABELS, type LibraryWorkout, type Sport, sportsFor, type Modules, type TemplateOption } from '@coachos/domain';
 import { fieldError, useIntent } from '@/components/use-intent';
 import { AnchorButton, Button, Card, Checkbox, Cluster, Field, Grid, Input, Select, Stack, Text, Textarea } from '@/design';
 import { ErrorSummary } from '@/views/error-summary';
 import { fromEditor, toEditor, WorkoutBuilder, type EBlock, type ExerciseOption } from '@/views/coach/workout/builder';
+import { TemplatePicker } from '@/views/coach/workout/template-picker';
 
 // Lot G2 (D-042), refonte Chrono (D-148) : une base commune → un brouillon par élève choisi. Liste exacte des destinataires avant création.
 
 export interface Recipient { id: string; name: string; state: 'invited' | 'active' }
 
-export function GroupSessionForm({ wid, teamId, teamName, members, date, initial, exercises, modules, ai }: {
+export function GroupSessionForm({ wid, teamId, teamName, members, date, initial, exercises, modules, ai, templates }: {
   ai?: boolean;
+  /** D-201 : séances types du coach, pour en partir sans quitter la séance du groupe. */
+  templates?: TemplateOption[];
   modules?: Modules; exercises?: ExerciseOption[];
   wid: string; teamId: string; teamName: string; members: Recipient[]; date: string; initial?: LibraryWorkout;
 }) {
+  const [fromLibrary, setFromLibrary] = useState(false);
   const router = useRouter();
   const { run, pending, error } = useIntent<{ id: string }>();
   const [title, setTitle] = useState(initial?.title ?? '');
@@ -41,6 +45,16 @@ export function GroupSessionForm({ wid, teamId, teamName, members, date, initial
     <form onSubmit={save} noValidate>
       <Stack gap={5}>
         <ErrorSummary error={error} labels={{ 'workout.title': 'Titre', localDate: 'Date', athleteIds: 'Destinataires' }} ids={{ 'workout.title': 'gs-title', localDate: 'gs-date' }} />
+        {templates?.length ? (
+          <Cluster gap={3} align="center">
+            <Button icon="library" onClick={() => setFromLibrary(true)}>Partir d’une de mes séances</Button>
+            <Text as="span" size="sm" muted>{templates.length} séance{templates.length > 1 ? 's' : ''} type{templates.length > 1 ? 's' : ''} · ou écris-la ci-dessous</Text>
+          </Cluster>
+        ) : null}
+        {fromLibrary && templates ? (
+          <TemplatePicker wid={wid} options={templates} sport={sport} hasContent={blocks.length > 0} onClose={() => setFromLibrary(false)}
+            hrefFor={(id) => `/coach/${wid}/groups/${teamId}/sessions/new?date=${localDate}&modele=${id}`} />
+        ) : null}
         <Grid min={200} gap={4}>
           <Field id="gs-date" label="Date" hint="À l’heure locale de chaque élève" error={fieldError(error, 'localDate')}>
             <Input id="gs-date" type="date" required value={localDate} onChange={(e) => setLocalDate(e.target.value)} invalid={!!fieldError(error, 'localDate')} hasHint />

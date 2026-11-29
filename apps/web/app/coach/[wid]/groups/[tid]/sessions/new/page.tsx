@@ -1,13 +1,14 @@
 import { notFound } from 'next/navigation';
-import { addDays, todayIn } from '@coachos/domain';
+import { addDays, templateOption, todayIn } from '@coachos/domain';
 import { requireActor } from '@/server/auth/session';
 import { coachContext, isUuid } from '@/server/repo/context';
 import { teamRecipients } from '@/server/repo/group-sessions';
-import { readTemplate } from '@/server/repo/library';
+import { listLibrary, readTemplate } from '@/server/repo/library';
 import { listExercises } from '@/server/repo/exercises';
 import { Cluster, EmptyState, Eyebrow, Heading, LinkButton, Stack, Text } from '@/design';
 import { GroupSessionForm } from '@/views/coach/group/group-session-form';
 import { aiEnabled } from '@/server/ai/settings';
+import { toExerciseOption } from '@/views/coach/workout/exercise-option';
 
 export const metadata = { title: 'Séance pour un groupe' };
 
@@ -18,10 +19,11 @@ export default async function NewGroupSession({ params, searchParams }: { params
   const actor = await requireActor();
   const ctx = await coachContext(actor.userId, wid);
   if (!ctx || !isUuid(tid)) notFound();
-  const [team, tpl, exercises] = await Promise.all([
+  const [team, tpl, exercises, library] = await Promise.all([
     teamRecipients(actor.userId, wid, tid),
     modele && isUuid(modele) ? readTemplate(actor.userId, wid, modele) : Promise.resolve(null),
     listExercises(actor.userId, wid),
+    listLibrary(actor.userId, wid),
   ]);
   if (!team) notFound();
   const day = date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : addDays(todayIn(ctx.workspace.timeZone), 1);
@@ -34,7 +36,7 @@ export default async function NewGroupSession({ params, searchParams }: { params
         <Text muted>{tpl ? `À partir de « ${tpl.workout.title} ». ` : ''}Un brouillon par élève : tu pourras adapter chaque séance avant de publier.</Text>
       </Stack>
       {team.members.length ? (
-        <GroupSessionForm ai={await aiEnabled(actor.userId, wid)} modules={ctx.modules} exercises={exercises.map((x) => ({ id: x.id, name: x.name }))} wid={wid} teamId={tid} teamName={team.name}
+        <GroupSessionForm key={tpl?.id ?? 'vide'} templates={library.map(templateOption)} ai={await aiEnabled(actor.userId, wid)} modules={ctx.modules} exercises={exercises.map(toExerciseOption)} wid={wid} teamId={tid} teamName={team.name}
           members={team.members.map((m) => ({ id: m.id, name: m.name, state: m.state }))} date={day} initial={tpl?.workout} />
       ) : <EmptyState icon="users" title="Aucun élève suivi dans ce groupe" action={<LinkButton href={`/coach/${wid}/athletes?team=${tid}`} variant="primary">Ajouter des élèves</LinkButton>} />}
     </Stack>

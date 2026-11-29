@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
+import { addExercise } from './exercices';
 
 /**
  * D-165 · Exercice en séries dans un vrai navigateur (exemple du fondateur : 6 × 20 s de planche, 40 s de récupération).
@@ -34,10 +35,10 @@ test('une carte d’exercice : 6 séries de 20 s, 40 s de récupération ; l’�
   await coach.locator('#sport').selectOption('strength');
 
   // « Exercice » : une carte, 3 séries de 10 d’office.
-  await coach.getByRole('button', { name: 'Exercice', exact: true }).click();
+  await addExercise(coach, 'Planche');
   const card = coach.getByRole('group', { name: 'Bloc 1' });
   await expect(card.getByText('3 séries', { exact: true })).toBeVisible();
-  await card.getByLabel('Exercice').fill('Planche');
+  await expect(card.getByLabel('Exercice')).toHaveValue('Planche');
   await card.getByRole('spinbutton', { name: 'Séries', exact: true }).fill('6');
   await card.getByRole('radio', { name: 'Durée' }).check();
   await card.getByLabel('Minutes', { exact: true }).fill('0');

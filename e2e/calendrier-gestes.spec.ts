@@ -8,7 +8,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 const WS_A = '10000000-0000-4000-8000-00000000000a';
 const CAMILLE = '20000000-0000-4000-8000-000000000001';
-const ORIGIN = 'http://localhost:3100';
+const ORIGIN = `http://localhost:${Number(process.env.E2E_PORT) || 3100}`;
 
 /** Lundi de la semaine dans trois semaines, en date locale (AAAA-MM-JJ). */
 function mondayIn3Weeks(): string {

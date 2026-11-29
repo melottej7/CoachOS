@@ -7,8 +7,10 @@ import {
   type Exercise, type ExerciseEquipment, type Muscle,
 } from '@coachos/domain';
 import { mutate, newKey } from '@/components/api-client';
-import { Badge, Banner, Button, Checkbox, ChipChecks, Cluster, EmptyState, Field, Grid, Heading, Input, Select, Stack, Text, Textarea } from '@/design';
+import { Badge, Banner, Button, Checkbox, ChipChecks, ChipChoice, Cluster, EmptyState, Field, Grid, Heading, Input, Select, Stack, Text, Textarea } from '@/design';
 import { ExerciseMedia } from '@/views/athlete/exercise-howto';
+import { FavoriteButton } from '@/views/coach/favorite-button';
+import { MachineCatalog } from './machine-catalog';
 import s from './library.module.css';
 
 // D-096, refonte Chrono (D-154) · Exercices de musculation du coach : chercher, créer, modifier, filmer ou lier une vidéo.
@@ -17,18 +19,31 @@ type Draft = { name: string; muscle: Muscle; equipment: ExerciseEquipment[]; ins
 const empty: Draft = { name: '', muscle: 'legs', equipment: [], instructions: '', videoUrl: '', useBaseVideo: true };
 const toDraft = (e: Exercise): Draft => ({ name: e.name, muscle: e.muscle, equipment: e.equipment, instructions: e.instructions ?? '', videoUrl: e.videoUrl ?? '', useBaseVideo: e.useBaseVideo });
 
+const fold = (v: string) => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+
 export function ExerciseLibrary({ wid, items, ai = false }: { wid: string; items: Exercise[]; ai?: boolean }) {
   const router = useRouter();
   const [q, setQ] = useState('');
-  const [muscle, setMuscle] = useState<Muscle | ''>('');
+  // D-204 : une seule recherche et des pastilles pour mes exercices et les machines de salle à la suite.
+  const [filter, setFilter] = useState<'all' | 'fav' | Muscle>('all');
+  const muscle = filter === 'all' || filter === 'fav' ? null : filter;
   const [open, setOpen] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
   const shown = useMemo(() => {
-    const k = q.trim().toLowerCase();
-    return items.filter((e) => (!muscle || e.muscle === muscle) && (!k || e.name.toLowerCase().includes(k) || (e.instructions ?? '').toLowerCase().includes(k)));
-  }, [items, q, muscle]);
+    // D-197 : sans accents ni majuscules, chaque mot dans n’importe quel ordre ; le groupe et le matériel comptent (« gainage », « elastique »).
+    const words = fold(q).split(/\s+/).filter(Boolean);
+    const kept = items.filter((e) => {
+      if (muscle && e.muscle !== muscle) return false;
+      if (filter === 'fav' && !e.favorite) return false;
+      if (!words.length) return true;
+      const hay = fold(`${e.name} ${MUSCLE_LABELS[e.muscle]} ${MUSCLE_SHORT[e.muscle]} ${e.equipment.map((x) => EXERCISE_EQUIPMENT_LABELS[x]).join(' ')} ${e.instructions ?? ''}`);
+      return words.every((w) => hay.includes(w));
+    });
+    // D-203 : les favoris en tête, l’ordre alphabétique ensuite.
+    return [...kept.filter((e) => e.favorite), ...kept.filter((e) => !e.favorite)];
+  }, [items, q, muscle, filter]);
   const withVideo = items.filter((e) => exerciseHasVideo(e)).length;
 
   async function starter() {
@@ -42,7 +57,7 @@ export function ExerciseLibrary({ wid, items, ai = false }: { wid: string; items
   return (
     <Stack gap={5}>
       <Cluster between gap={3} align="end">
-        <Text muted>{items.length} exercice{items.length > 1 ? 's' : ''}, dont {withVideo} avec vidéo. Tes élèves voient ta vidéo dans leur séance ; sans la tienne, la vidéo CoachOS quand elle existe.</Text>
+        <Text muted>{items.length} exercice{items.length > 1 ? 's' : ''}, dont {withVideo} avec vidéo{items.some((e) => e.favorite) ? `, ${items.filter((e) => e.favorite).length} en favori` : ''}. Tes élèves voient ta vidéo dans leur séance ; sans la tienne, la vidéo CoachOS quand elle existe.</Text>
         <Cluster gap={2}>
           {items.length < 10 ? <Button icon="plus" loading={busy} onClick={() => void starter()}>Ajouter les exercices de départ</Button> : null}
           <Button variant="primary" icon="plus" onClick={() => { setCreating(true); setOpen(null); }}>Nouvel exercice</Button>
@@ -56,17 +71,16 @@ export function ExerciseLibrary({ wid, items, ai = false }: { wid: string; items
         </div>
       ) : null}
 
-      {items.length ? (
-        <div className={s.filters}>
-          <label className="ds-visually-hidden" htmlFor="ex-q">Chercher un exercice</label>
-          <Input id="ex-q" type="search" placeholder="Chercher : squat, gainage, élastique…" value={q} onChange={(e) => setQ(e.target.value)} />
-          <label className="ds-visually-hidden" htmlFor="ex-muscle">Groupe musculaire</label>
-          <Select id="ex-muscle" value={muscle} onChange={(e) => setMuscle(e.target.value as Muscle | '')}>
-            <option value="">Tous les groupes</option>
-            {MUSCLES.map((m) => <option key={m} value={m}>{MUSCLE_SHORT[m]}</option>)}
-          </Select>
-        </div>
-      ) : null}
+      <Stack gap={3}>
+        <label className="ds-visually-hidden" htmlFor="ex-q">Chercher un exercice</label>
+        <Input id="ex-q" type="search" placeholder="Chercher : squat, presse, dos, élastique…" value={q} onChange={(e) => setQ(e.target.value)} />
+        <ChipChoice legend="Groupe" name="ex-group" clearable={false} value={filter} onChange={(v) => setFilter(v ?? 'all')}
+          options={[
+            { value: 'all' as const, label: 'Tous' },
+            ...(items.some((e) => e.favorite) ? [{ value: 'fav' as const, label: 'Favoris' }] : []),
+            ...MUSCLES.map((m) => ({ value: m, label: MUSCLE_SHORT[m] })),
+          ]} />
+      </Stack>
 
       {shown.length ? (
         <ul className={s.list}>
@@ -74,6 +88,7 @@ export function ExerciseLibrary({ wid, items, ai = false }: { wid: string; items
             const own = Boolean(e.clipId || e.videoUrl);
             return (
               <li key={e.id}>
+                <div className={s.exLine}>
                 <button type="button" className={s.exRow} aria-expanded={open === e.id} onClick={() => { setOpen(open === e.id ? null : e.id); setCreating(false); }}>
                   <span className={s.exName}>{e.name}</span>
                   <span className={s.exMeta}>{MUSCLE_SHORT[e.muscle]}{e.equipment.length ? ` · ${e.equipment.map((x) => EXERCISE_EQUIPMENT_LABELS[x]).join(', ')}` : ''}</span>
@@ -82,14 +97,17 @@ export function ExerciseLibrary({ wid, items, ai = false }: { wid: string; items
                       <Badge tone={motionStatus(e.starterKey) === 'validated' ? 'neutral' : 'warning'}>Animation {MOTION_STATUS_LABELS[motionStatus(e.starterKey)!].toLowerCase()}</Badge>
                     ) : null}
                 </button>
+                <FavoriteButton url={`/api/v1/workspaces/${wid}/exercises/${e.id}/favorite`} on={Boolean(e.favorite)} name={e.name} />
+                </div>
                 {open === e.id ? <div className={s.exOpen}><ExerciseForm wid={wid} ai={ai} initial={toDraft(e)} exercise={e} onDone={() => router.refresh()} /></div> : null}
               </li>
             );
           })}
         </ul>
-      ) : items.length ? <Text muted>Aucun exercice pour cette recherche.</Text> : (
+      ) : items.length ? <Text muted>{filter === 'fav' ? 'Aucun favori ne correspond.' : 'Aucun exercice à toi ne correspond. Regarde les machines ci-dessous, ou crée-le avec « Nouvel exercice ».'}</Text> : (
         <EmptyState icon="library" title="Aucun exercice pour l’instant">Ajoute les exercices de départ, puis complète-les avec tes consignes et tes vidéos.</EmptyState>
       )}
+      {filter === 'fav' ? null : <MachineCatalog wid={wid} have={items.flatMap((e) => (e.starterKey ? [e.starterKey] : []))} q={q} muscle={muscle} />}
     </Stack>
   );
 }

@@ -4,7 +4,6 @@ import { coachContext } from '@/server/repo/context';
 import { listExercises } from '@/server/repo/exercises';
 import { Banner, Heading, LinkButton, Stack, Text } from '@/design';
 import { ExerciseLibrary } from '@/views/coach/library/exercises';
-import { MachineCatalog } from '@/views/coach/library/machine-catalog';
 import { aiEnabled } from '@/server/ai/settings';
 
 export const metadata = { title: 'Exercices' };
@@ -20,7 +19,7 @@ export default async function Exercises({ params }: { params: Promise<{ wid: str
     <Stack gap={6}>
       <Stack gap={1}>
         <Heading level={1} size={1}>Exercices</Heading>
-        <Text muted>Tes exercices de musculation, avec tes consignes et tes vidéos. Compose ensuite une séance « Musculation » : tes élèves la suivent à distance, vidéo à l’appui.</Text>
+        <Text muted>Tes exercices de musculation et les machines de salle, avec tes consignes et tes vidéos. Compose ensuite une séance « Musculation » : tes élèves la suivent à distance, vidéo à l’appui.</Text>
       </Stack>
       {!ctx.modules.strength ? (
         <Banner tone="warning" title="La musculation n’est pas cochée dans tes sports encadrés"
@@ -29,7 +28,6 @@ export default async function Exercises({ params }: { params: Promise<{ wid: str
         </Banner>
       ) : null}
       <ExerciseLibrary wid={wid} items={items} ai={await aiEnabled(actor.userId, wid)} />
-      <MachineCatalog wid={wid} have={items.flatMap((e) => (e.starterKey ? [e.starterKey] : []))} />
     </Stack>
   );
 }

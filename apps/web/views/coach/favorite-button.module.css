@@ -1,0 +1,6 @@
+/* D-203 · Étoile de favori : discrète au repos, pleine une fois posée ; cible de 40 px au doigt. */
+.star { flex: none; display: inline-grid; place-items: center; inline-size: 40px; block-size: 40px; padding: 0; border: 0; border-radius: var(--ds-radius-md); background: transparent; color: var(--ds-ink-2); cursor: pointer; }
+.star:hover { background: var(--ds-surface-2); color: var(--ds-ink); }
+.star:focus-visible { outline: 2px solid var(--ds-focus); outline-offset: -2px; }
+.star:disabled { cursor: default; }
+.on, .on:hover { color: var(--ds-warning); }

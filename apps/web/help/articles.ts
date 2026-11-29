@@ -126,7 +126,7 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
     keywords: 'seance ecrire creer editeur bloc exercice serie circuit cardio machine palier repetition recuperation brouillon',
     steps: [
       'Ouvre la semaine d’un élève (Calendrier) et touche un jour, ou « Nouvelle séance ».',
-      'Musculation : « Exercice » (séries, répétitions ou durée, charge, récupération), « Circuit » (plusieurs exercices en tours), « Cardio » (une machine en paliers), « Machines » (choisir dans la salle).',
+      'Musculation : « Exercice » (séries, répétitions ou durée, charge, récupération), « Circuit » (plusieurs exercices en tours), « Cardio » (une machine en paliers). « Exercice » ouvre tes exercices et les machines de salle : cherche, touche-les dans l’ordre, ou crée celui qui manque.',
       'Endurance : « Étape » (durée ou distance, zone) et « Répétition » (fractionné).',
       '« Enregistrer le brouillon » garde la séance sans la montrer ; « Publier pour… » l’envoie à l’élève.',
     ],
@@ -184,9 +184,11 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
     slug: 'bibliotheque', audience: 'coach', theme: 'Séances',
     title: 'Séances types, exercices et vidéos',
     summary: 'Réutiliser tes séances, tenir ta liste d’exercices et filmer tes propres démonstrations.',
-    keywords: 'bibliotheque seance type modele exercice video filmer demonstration machine basic-fit importer',
+    keywords: 'bibliotheque seance type modele exercice video filmer demonstration machine basic-fit importer favori etoile recent',
     steps: [
       'Bibliothèque › Séances types : garde une séance pour la réutiliser chez n’importe quel élève.',
+      'Dans une nouvelle séance, « Partir d’une de mes séances » la remplit d’un toucher, sans quitter la semaine de l’élève.',
+      'L’étoile met un exercice ou une séance type en favori : il passe en tête de la bibliothèque et des panneaux de l’éditeur.',
       'Exercices : consignes, matériel et vidéo de chaque exercice.',
       '« Ajouter ma vidéo (filmée au téléphone) » : une minute au plus (50 Mio) ; seuls toi et tes élèves la voient.',
     ],

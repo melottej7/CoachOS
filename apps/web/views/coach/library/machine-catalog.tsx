@@ -3,8 +3,8 @@
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import {
-  AVAILABILITY_LABELS, chainLabel, GYM_CHAINS, MACHINE_LEVEL_LABELS, MACHINE_MOTIONS, machineInstructions, machineLibrary, MOTION_STATUS_LABELS, motionStatus,
-  type MachineExercise,
+  AVAILABILITY_LABELS, chainLabel, foldText, GYM_CHAINS, MACHINE_LEVEL_LABELS, MACHINE_MOTIONS, machineInstructions, machineLibrary, MOTION_STATUS_LABELS, motionStatus,
+  type MachineExercise, type Muscle,
 } from '@coachos/domain';
 import { mutate, newKey } from '@/components/api-client';
 import { Badge, Banner, Button, Checkbox, Cluster, Disclosure, Heading, Input, Stack, Text } from '@/design';
@@ -16,17 +16,32 @@ import s from './machine-catalog.module.css';
  * D-179 · Bibliothèque des machines de salle, rangée par type de machine : le coach coche les exercices utiles à ses
  * élèves et les ajoute à sa bibliothèque, réglages et consignes compris. « Basic-Fit » n’est qu’une étiquette.
  */
-export function MachineCatalog({ wid, have }: { wid: string; have: string[] }) {
+export function MachineCatalog({ wid, have, q: sharedQ, muscle = null }: {
+  wid: string; have: string[];
+  /** D-204 : recherche de la page Exercices (une seule pour mes exercices et les machines) ; absente : champ propre. */
+  q?: string;
+  /** D-204 : groupe choisi dans les pastilles de la page. */
+  muscle?: Muscle | null;
+}) {
   const router = useRouter();
   const lib = useMemo(() => machineLibrary(), []);
   const owned = useMemo(() => new Set(have), [have]);
-  const [q, setQ] = useState('');
+  const [ownQ, setQ] = useState('');
+  const q = sharedQ ?? ownQ;
   const [bf, setBf] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
-  const k = q.trim().toLowerCase();
-  const match = (e: MachineExercise) => !k || e.name.toLowerCase().includes(k) || e.muscles.toLowerCase().includes(k);
+  // Sans accents ni majuscules, chaque mot dans n’importe quel ordre, nom anglais de la machine compris.
+  const words = foldText(q).split(/\s+/).filter(Boolean);
+  const k = words.length > 0;
+  const match = (e: MachineExercise, machine: { name: string; en: string }) => {
+    if (muscle && e.muscle !== muscle) return false;
+    const hay = foldText(`${e.name} ${e.muscles} ${machine.name} ${machine.en}`);
+    return words.every((w) => hay.includes(w));
+  };
+  const inGym = (chains: Partial<Record<'basic-fit-be', string>>) => !bf || chains['basic-fit-be'] === 'sure' || chains['basic-fit-be'] === 'likely';
+  const anyMatch = lib.some((g) => g.machines.some((m) => inGym(m.machine.chains) && m.exercises.some((e) => match(e, m.machine))));
   const total = lib.reduce((n, g) => n + g.machines.reduce((m, x) => m + x.exercises.length, 0), 0);
 
   async function add() {
@@ -46,16 +61,21 @@ export function MachineCatalog({ wid, have }: { wid: string; have: string[] }) {
           <Heading level={2} size={3} id="machines">Machines de salle</Heading>
           <Text muted>{total} exercices sur machine, avec réglages, consignes, erreur fréquente et alternative si la machine est prise. Coche ceux dont tes élèves ont besoin.</Text>
         </Stack>
-        <div className={s.filters}>
-          <label className="ds-visually-hidden" htmlFor="mc-q">Chercher une machine ou un muscle</label>
-          <Input id="mc-q" type="search" placeholder="Chercher : presse, dos, fessiers…" value={q} onChange={(e) => setQ(e.target.value)} />
+        <div className={sharedQ === undefined ? s.filters : undefined}>
+          {sharedQ === undefined ? (
+            <>
+              <label className="ds-visually-hidden" htmlFor="mc-q">Chercher une machine ou un muscle</label>
+              <Input id="mc-q" type="search" placeholder="Chercher : presse, dos, fessiers…" value={q} onChange={(e) => setQ(e.target.value)} />
+            </>
+          ) : null}
           <Checkbox id="mc-bf" checked={bf} onChange={setBf} label={`Vue ${GYM_CHAINS['basic-fit-be']}`} hint="Machines présentes chez Basic-Fit (sûres ou très probables), avec le nom écrit sur la machine et son numéro dans le club." />
         </div>
         {note ? <Banner tone={note.ok ? 'success' : 'danger'}>{note.text}</Banner> : null}
+        {!anyMatch ? <Text muted>Aucune machine ne correspond{bf ? ' dans la vue Basic-Fit' : ''}.</Text> : null}
         {lib.map((g) => {
           const machines = g.machines
             .filter(({ machine }) => !bf || machine.chains['basic-fit-be'] === 'sure' || machine.chains['basic-fit-be'] === 'likely')
-            .map((m) => ({ ...m, exercises: m.machine.en.toLowerCase().includes(k) && k ? m.exercises : m.exercises.filter(match) }))
+            .map((m) => ({ ...m, exercises: m.exercises.filter((e) => match(e, m.machine)) }))
             .filter((m) => m.exercises.length);
           if (!machines.length) return null;
           return (
@@ -66,7 +86,7 @@ export function MachineCatalog({ wid, have }: { wid: string; have: string[] }) {
                   const bfa = machine.chains['basic-fit-be'];
                   return (
                     <li key={machine.key}>
-                      <Disclosure open={Boolean(k)} summary={<span className={s.summary}>
+                      <Disclosure open={k} summary={<span className={s.summary}>
                         <span className={s.mName}>{machine.name}</span>
                         <span className={s.mMeta}>{bf ? chainLabel(machine) : machine.en} · {exercises.length} exercice{exercises.length > 1 ? 's' : ''}</span>
                         {bfa ? <Badge tone={bfa === 'verify' ? 'neutral' : 'info'}>Basic-Fit · {AVAILABILITY_LABELS[bfa].toLowerCase()}</Badge> : null}

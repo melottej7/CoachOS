@@ -2696,6 +2696,16 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - **Élève** : la fiche dit « Échauffement · 10 min » et ne compte plus ce cardio parmi les exercices. « Suivre » annonce « Échauffement : Tapis de course » puis « Exercice 1 sur 2 », avec « Passer l’échauffement ».
 - **Vérifié** : 11 tests, 565 au total ; typecheck ; construction ; 31 parcours de bout en bout. Navigateur : coach et élève à 1440 et 390 px, de la demande à l’IA au mode Suivre. Aucune route ni droit nouveau.
 
+## D-197 · Bibliothèque d’exercices : audit et trois accrocs corrigés · 2026-11-28
+
+- **Demande du fondateur** : repenser la bibliothèque pour que choisir et créer une séance soit facile, instinctif et fluide. Audit joué au navigateur (trail, salle, club) et plan par tranches dans [BIBLIOTHEQUE.md](BIBLIOTHEQUE.md) ; **le plan attend son accord**.
+- **Constat** : deux portes pour un exercice (« Exercice » avec une liste native, « Machines » avec un panneau), champ du nom de 169 px, aucun récent ni favori, une séance type inaccessible depuis l’éditeur, un exercice absent de la bibliothèque impose de quitter la séance (une dizaine de gestes).
+- **Corrigé tout de suite (réversible, sans migration)** :
+  - le nom de l’exercice prend la largeur de la carte (260 à 420 px) ;
+  - un exercice écrit à la main se range dans la bibliothèque sans quitter la séance : « Ranger dans ma bibliothèque », puis le groupe (deux touchers) ; il est relié et proposé aussitôt dans les exercices suivants ; consignes et vidéo se complètent plus tard ;
+  - Bibliothèque › Exercices : recherche sans accents, mots dans le désordre, groupe et matériel compris (« elastique tirage »).
+- **Vérifié** : 565 tests, typecheck, construction, 32 parcours de bout en bout (dont le nouveau `exercice-a-la-volee`, coach à 1440 et 390 px, élève à 390 et 1440 px). Aucune route nouvelle : la création passe par `createExercise`, déjà refusée à l’élève (test existant, revérifié dans le parcours).
+
 ## D-198 · Interrupteur clair ou sombre à portée de main · 2026-11-28
 
 - **Retour du fondateur** : « je ne trouve pas le mode clair et sombre ». Le choix existait (D-128), mais caché dans Paramètres, Mon compte et le profil de l’élève.
@@ -2705,6 +2715,17 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - **En-tête** : icônes de 44 px sans écart entre elles, pour que le nom de l’espace tienne à 390 px malgré l’icône de plus.
 - **Aide** : un article « Passer en mode sombre » pour chaque public, trouvé par « sombre », « thème », « nuit ».
 - **Vérifié** : 565 tests (dont la recherche « sombre »), typecheck, construction ; 33 parcours (la page publique a raté une fois sous charge, verte seule), dont `theme.spec.ts` ; navigateur coach et élève à 1440 et 390 px. Aucune route ni droit nouveau.
+
+## D-199 · Un seul sélecteur d’exercices dans la séance · 2026-11-28
+
+- **Accord du fondateur** sur le plan de [BIBLIOTHEQUE.md](BIBLIOTHEQUE.md) (« Oui, lance A »). Tranche A, sans migration ni route nouvelle.
+- **Une seule porte** : en musculation, « Exercice » ouvre un panneau (plein écran au téléphone) ; le bouton « Machines » et le panneau D-181 disparaissent, la liste native reste seulement comme aide à la frappe dans la carte.
+- **Dans le panneau** : une recherche pour les exercices du coach et les machines à la fois (sans accents, mots dans le désordre, groupe, matériel, nom anglais de la machine) ; « Récents » en tête (retenus sur l’appareil, par espace) ; pastilles Tous, Machines (salle Basic-Fit ou toutes, vue machine par machine) et groupes présents ; exercices touchés dans l’ordre, retirables, puis « Ajouter N exercices » (3 × 10, repos 1 min 30) ; aperçu (animation ou vidéo, consignes) sans fermer ; « Dernière fois » de l’élève, « Déjà dans la séance », « Matériel absent ».
+- **Ce qui manque se crée sur place** : le nom cherché, puis le groupe (un toucher) ; « Ajouter sans le créer » garde l’écriture libre. Une machine absente de la bibliothèque y entre à l’ajout, sans doublon (clé d’origine ou nom).
+- **Clavier** : Entrée choisit le premier résultat, Entrée sur une recherche vide ajoute ; elle n’enregistre jamais la séance.
+- **Dans la carte** : « Choisir dans ma bibliothèque » rouvre le même panneau pour remplacer l’exercice.
+- **Mesure** : séance de 5 exercices (3 à moi, 2 machines), 18 gestes → 7.
+- **Vérifié** : 573 tests dont 8 nouveaux du domaine (liste, recherche, doublons, récents), typecheck, construction, 32 parcours de bout en bout ; parcours `selecteur-exercices` (coach 1440 et 390 px, élève 390 et 1440 px, création refusée à l’élève), cinq parcours adaptés ; port des parcours réglable (`E2E_PORT`) pour les copies de travail en parallèle.
 
 ## D-200 · Utilisable d’abord, vendre ensuite · 2026-11-28
 
@@ -2718,6 +2739,17 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
   6. seulement ensuite le paiement, le domaine, les textes légaux et les prix.
 - **Reste en vigueur** : paiement éteint en ligne (`COACHOS_BILLING`), rien d’envoyé ni de publié sans geste du coach, base en ligne jamais terrain d’essai.
 
+## D-201 · Partir d’une séance type sans quitter la semaine ; un seul panneau de blocs · 2026-11-28
+
+- **Tranche C** du plan [BIBLIOTHEQUE.md](BIBLIOTHEQUE.md) (accord du fondateur : « Oui, lance C »). Sans migration ni route nouvelle.
+- **« Partir d’une de mes séances »**, en tête d’une nouvelle séance (élève ou groupe) : un panneau avec recherche sans accents (titre, sport, catégorie, blocs), le sport de la séance en cours choisi d’office, « Récentes » en tête (retenues sur l’appareil, par espace), résumé de chaque séance (total, premiers blocs, palier Foulée).
+- **Un toucher remplit la séance** : titre, sport, déroulé, consignes ; la séance type ne change pas. Si un déroulé existe déjà, on demande avant de le remplacer. Entrée choisit le premier résultat et n’enregistre jamais.
+- **Une recherche trouve aussi dans les autres sports** (« Dans les autres sports ») : le filtre range, il ne cache pas ce qu’on a nommé. Accroc relevé par le parcours automatique.
+- **Comment** : le choix recharge la page avec la séance type (`?template=`, `?modele=`), chemin et droits déjà en place ; la page ne reçoit qu’une liste légère (titre, résumé), pas les 324 déroulés Foulée.
+- **« Bloc tout prêt »** : un seul panneau (« Mes blocs », « Modèles CoachOS », avec leur contenu en clair) remplace les deux menus natifs « Modèle rapide… » et « Mon bloc… ».
+- **Mesure** : reprendre une séance type depuis la semaine d’un élève, 6 gestes et un détour par la Bibliothèque → 2 gestes.
+- **Vérifié** : 578 tests dont 5 nouveaux du domaine, typecheck, construction, 33 parcours (32 verts au passage complet ; `installation`, sans lien avec la tranche, a échoué sur un rechargement pendant que des fichiers changeaient, puis passe relancé seul) ; parcours `seance-type` (coach 1440 et 390 px, élève 390 et 1440 px ; création de séance type refusée à l’élève, 404). Le parcours `selecteur-exercices` vérifie désormais le refus par les droits (404) et non par l’origine de la requête.
+
 ## D-202 · Journée réelle : répondre, c’est traiter ; « à préparer » juste · 2026-11-28
 
 - **Pourquoi** : plan D-200, étape 2. Journée jouée en démonstration, élève au téléphone et coach sur ordinateur et téléphone ; les frictions sont corrigées par ordre d’utilité.
@@ -2730,3 +2762,23 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
   - le tiret des séances sans zone garde l’alignement des listes ;
   - l’échelle de ressenti reste cohérente (« facile » jusqu’à 4 sur 10).
 - **Vérifié** : 566 tests (dont « à préparer », qui échoue sans la correction), typecheck, construction ; 34 parcours, dont `repondre-traiter.spec.ts` et `coach-inconnu` mis à jour (Léa à préparer après sa seule séance) ; navigateur coach à 1440 et 390 px, élève à 390 px.
+
+## D-203 · Favoris de la bibliothèque · 2026-11-28
+
+- **Tranche B** du plan [BIBLIOTHEQUE.md](BIBLIOTHEQUE.md) (accord du fondateur : « Lance B d’abord »).
+- **Migration additive** `20261128100000_favorites.sql` : une colonne `favorite` (fausse par défaut) sur `exercises` et sur `templates`. Rien n’est retiré, l’ancien code reste valable. **Appliquée en ligne par le fondateur le 29 novembre**, avant toute fusion (ETAT › Pour le fondateur, point 13).
+- **L’étoile est celle de l’espace**, comme l’exercice ou la séance type : deux coachs d’un même espace voient les mêmes favoris. Choisi pour ne pas créer une table par personne (droits, export et effacement à étendre) tant qu’aucun espace à plusieurs coachs ne le demande.
+- **Deux routes** (contrat OpenAPI à jour) : `PUT …/exercises/{eid}/favorite` et `PUT …/templates/{tid}/favorite`, corps `{ favorite }`. La révision ne bouge pas : ce n’est pas une modification du contenu.
+- **Droits** : le coach de l’espace seulement ; pour une séance type, la sienne ou une partagée. Élève de l’espace, coach et élève d’un autre espace : refusés (404), testé au serveur et au navigateur. Un exercice ou une séance archivés ne se marquent plus.
+- **Interface** : étoile sur chaque exercice (Bibliothèque › Exercices), sur chaque carte de séance type, et dans les deux panneaux de l’éditeur ; favoris en tête des listes, sections « Favoris » et « Favorites » en haut des panneaux. L’affichage change aussitôt et revient en arrière si l’enregistrement échoue.
+- **Limite connue** : quitter la page dans la demi-seconde qui suit un toucher peut annuler l’enregistrement de l’étoile.
+- **Vérifié**, branche principale intégrée (D-200, D-202) : 582 tests (droits et contrat des deux routes compris), typecheck, construction, 37 parcours de bout en bout verts en un passage, dont `favoris` (coach 1440 et 390 px, élève 390 et 1440 px). Migration en ligne : « Finished supabase db push. » lu le 29 novembre, puis `/api/health` `"db":"ok"`. **Non vérifié** : un vrai iPhone.
+
+## D-204 · Bibliothèque rangée : une recherche, des pastilles visibles · 2026-11-29
+
+- **Tranche D**, la dernière du plan [BIBLIOTHEQUE.md](BIBLIOTHEQUE.md) (accord du fondateur : « Lance D d’abord »). Sans migration ni route nouvelle.
+- **Exercices** : une seule recherche pour mes exercices et les machines de salle (il y en avait deux), sans accents, mots dans le désordre, nom anglais de la machine compris ; le menu « Tous les groupes » devient des pastilles (Tous, Favoris s’il y en a, puis les groupes) qui rangent mes exercices et les machines d’un même geste.
+- Les machines restent à la suite, avec leur vue Basic-Fit et leurs cases à cocher ; « Aucune machine ne correspond » le dit quand c’est le cas, et la liste du coach renvoie vers elles quand rien n’est à lui.
+- **Séances types** : sports et catégories en pastilles visibles d’emblée (ils étaient repliés derrière « Filtrer par sport ou catégorie ») ; seuls les sports et catégories présents sont proposés ; la recherche lit aussi le sport et la catégorie.
+- **Non retenu** : fondre les machines et mes exercices dans une liste unique sur cette page. Le catalogue par machine (reconnaître la machine, cocher plusieurs exercices) sert à préparer sa bibliothèque ; la liste unique existe là où on compose, dans le sélecteur de la séance (D-199).
+- **Vérifié** : 582 tests, typecheck, construction, 38 parcours de bout en bout verts en un passage, dont `bibliotheque-rangee` (coach 1440 et 390 px ; l’élève n’ouvre ni les exercices ni les séances types, à 390 et 1440 px). **Non vérifié** : un vrai iPhone.

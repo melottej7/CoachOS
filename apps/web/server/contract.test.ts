@@ -18,7 +18,7 @@ import { confirmBilan, saveAthleteProfile, saveBilanByCoach, saveBilanDraft } fr
 import { saveAthleteReferences } from './commands/athlete-references';
 import { confirmLevel, createGoal, createNote, createTeam, deleteNote, setTeamMember, updateGoal, updateTeam } from './commands/portfolio';
 import { createAppointment, createTask, saveAutoRuleSettings, snoozeAutoTask, updateAppointment, updateTask } from './commands/tasks';
-import { addStarterLibrary, applyWeekTemplate, importLibrary, importProgram, createTemplate, templateFromWorkout, updateTemplate, updateWeekTemplate, weekFromAthlete } from './commands/library';
+import { addStarterLibrary, applyWeekTemplate, importLibrary, importProgram, createTemplate, setTemplateFavorite, templateFromWorkout, updateTemplate, updateWeekTemplate, weekFromAthlete } from './commands/library';
 import { createGroupSession, publishGroupSession, updateGroupBase } from './commands/group-sessions';
 import { openConversation, saveReceipt, saveTeamReceipt, sendMessage, sendTeamMessage, sendTeamVoice, sendVoice } from './commands/messages';
 import { deleteWorkspaceLogo, previewInvitation, saveWorkspaceProfile, setWorkspaceLogo } from './commands/workspace-profile';
@@ -29,7 +29,7 @@ import { buildRegeneration, createProgram, regenContext, regenerateProgram, seen
 import { addPerformance, deletePerformance } from './commands/performances';
 import { applyStripeEvent, openBillingPortal, startCheckout } from './commands/billing';
 import { setStripeFetch } from './billing/stripe';
-import { createExercise, finishExerciseClipUpload, startExerciseClipUpload } from './commands/exercises';
+import { createExercise, finishExerciseClipUpload, setExerciseFavorite, startExerciseClipUpload } from './commands/exercises';
 import { setVideoStore } from './storage/video-store';
 import { setWorkspaceAi } from './ai/settings';
 import { dictateWorkout } from './commands/ai-dictation';
@@ -304,6 +304,12 @@ describe('réponses conformes au contrat OpenAPI', () => {
     check('/workspaces/{wid}/templates', 'post', c.status, c.body);
     const u = await updateTemplate({ ...m(), templateId: (c.body as { id: string }).id }, { expectedRevision: 1, category: 'threshold' });
     check('/workspaces/{wid}/templates/{tid}', 'patch', u.status, u.body);
+    // D-203 : favoris d’une séance type et d’un exercice.
+    const fav = await setTemplateFavorite({ ...m(), templateId: (c.body as { id: string }).id }, { favorite: true });
+    check('/workspaces/{wid}/templates/{tid}/favorite', 'put', fav.status, fav.body);
+    const ex = await createExercise(m(), { name: `Favori du contrat ${randomUUID().slice(0, 8)}` });
+    const favEx = await setExerciseFavorite({ ...m(), exerciseId: (ex.body as { id: string }).id }, { favorite: true });
+    check('/workspaces/{wid}/exercises/{eid}/favorite', 'put', favEx.status, favEx.body);
     const st = await addStarterLibrary(m());
     check('/workspaces/{wid}/templates/starter', 'post', st.status, st.body);
     const im = await importLibrary(m(), { items: [{ category: 'long', workout: { sport: 'running', title: 'Sortie longue importée', intervals: [], durationSeconds: 5400 } }] });

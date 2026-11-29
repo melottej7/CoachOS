@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
+import { addExercise } from './exercices';
 
 /**
  * D-184 · Retour du fondateur : entre les séries, on change souvent la charge. Le coach règle une carte série par série
@@ -31,9 +32,9 @@ test('charge et répétitions série par série : le coach les règle, l’élè
   await coach.goto(`/coach/${WS_A}/athletes/${CAMILLE}/workouts/new?date=${todayBrussels()}`);
   await coach.locator('#title').fill(title);
   await coach.locator('#sport').selectOption('strength');
-  await coach.getByRole('button', { name: 'Exercice', exact: true }).click();
+  await addExercise(coach, 'Tirer latéral');
   const card = coach.getByRole('group', { name: 'Bloc 1' });
-  await card.getByLabel('Exercice').fill('Tirer latéral');
+  await expect(card.getByLabel('Exercice')).toHaveValue('Tirer latéral');
   await card.getByLabel('Nombre de répétitions').fill('12');
   await card.getByLabel('Intensité').selectOption('load');
   await card.getByLabel('Charge en kg').fill('10');

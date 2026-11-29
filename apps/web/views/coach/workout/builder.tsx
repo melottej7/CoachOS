@@ -6,7 +6,7 @@ import {
   personalTarget, sessionView, structureTotals, usesCss, usesFtp, usesVma, ZONE_NAMES, ZONES,
   type Block, type Intensity, type Measure, type Phase, type References, type Sport, type Step, type Zone, exerciseFits, missingEquipment, type AthleteGear, type ExerciseEquipment, exerciseKey, formatShortDate, type LastDone,
   CADENCE_UNIT, MACHINE_DEFAULT_SETTINGS, MACHINE_LABELS, MACHINE_SETTINGS, MACHINES, STAGE_SETTING_LABELS, stageProfile, stagesSeconds,
-  type Cardio, type Machine, type Stage, type StageSetting, fitSetsToTimes, type SetPlan,
+  type Cardio, type Machine, type Stage, type StageSetting, fitSetsToTimes, type SetPlan, MUSCLES, MUSCLE_SHORT, type Muscle,
 } from '@coachos/domain';
 import { canDrop, find, lift, moveBlock, shift, type DropTarget } from '@/components/block-tree';
 import { mutate, newKey } from '@/components/api-client';
@@ -14,14 +14,18 @@ import { Button, Checkbox, Cluster, Field, Icon, IconButton, Input, MenuItem, Po
 import { cx } from '@/design/cx';
 import { QuickNotation } from './quick-notation';
 import { AiDictation } from './ai-dictation';
-import { MachinePicker, readGym, type Gym, type PickedExercise } from './machine-picker';
+import { ExercisePicker, readGym, type Gym, type PickedExercise } from './exercise-picker';
+import type { ExerciseOption } from './exercise-option';
+import { BlockPicker } from './block-picker';
 import s from './builder.module.css';
 
 /** D-096 : exercices de la bibliothèque du coach, proposés dans les blocs de musculation. */
-export interface ExerciseOption { id: string; name: string; equipment?: ExerciseEquipment[] }
+export type { ExerciseOption } from './exercise-option';
 const ExercisesCtx = createContext<ExerciseOption[]>([]);
 /** D-181 : ouvrir le choix d’une machine pour une étape (absent hors d’un espace : bibliothèque de démonstration…). */
 const PickOneCtx = createContext<((onPick: (x: PickedExercise) => void) => void) | null>(null);
+/** D-197 : ranger dans la bibliothèque un exercice écrit à la main, sans quitter la séance. Rend l’exercice créé, ou un message d’échec. */
+const CreateCtx = createContext<((name: string, muscle: Muscle) => Promise<ExerciseOption | string>) | null>(null);
 /** D-111 : matériel de l’élève de la séance (absent pour la bibliothèque et les groupes). */
 export interface AthleteGearInfo { first: string; gear: AthleteGear }
 const GearCtx = createContext<AthleteGearInfo | null>(null);
@@ -586,6 +590,8 @@ function StepEditor({ step, sport, index, refs, onChange, head, tools, series }:
   const perSet = canVary && step.perSet ? fitSetsToTimes(step, series!.sets).perSet ?? null : null;
   const fitSets = (x: EStep): EStep => (series && series.sets > 1 && x.perSet ? { ...fitSetsToTimes(x, series.sets), _k: x._k } : x);
   const pickOne = useContext(PickOneCtx);
+  const create = useContext(CreateCtx);
+  const [shelf, setShelf] = useState<'closed' | 'open' | 'busy' | { done: Muscle } | { failed: string }>('closed');
   const athlete = useContext(GearCtx);
   // D-111 : pour un élève qui a dit où il s’entraîne, les exercices faisables d’abord.
   const fit = (x: ExerciseOption) => exerciseFits(x.equipment ?? [], athlete?.gear ?? null);
@@ -626,17 +632,40 @@ function StepEditor({ step, sport, index, refs, onChange, head, tools, series }:
         {(strength || step.cardio) && step.phase !== 'rest' && step.phase !== 'recovery' ? (
           <div className={s.field}>
             <label className={s.label} htmlFor={`${id}-ex`}>{step.cardio ? 'Nom (facultatif)' : 'Exercice'}</label>
-            <input id={`${id}-ex`} className={s.control} list={`${id}-exl`} maxLength={80} value={step.exercise?.name ?? ''}
+            <input id={`${id}-ex`} className={cx(s.control, s.exName)} list={`${id}-exl`} maxLength={80} value={step.exercise?.name ?? ''}
               placeholder={step.cardio ? MACHINE_LABELS[step.cardio.machine] : exercises.length ? 'Choisis ou écris un exercice' : 'Ex. Squat goblet'}
               onChange={(e) => {
                 const name = e.target.value;
                 const hit = exercises.find((x) => x.name.toLowerCase() === name.trim().toLowerCase());
+                if (shelf !== 'closed' && shelf !== 'busy') setShelf('closed');
                 onChange({ ...step, exercise: name.trim() ? { id: hit?.id ?? null, name: hit?.name ?? name } : null });
               }} />
             <datalist id={`${id}-exl`}>{exercises.map((x) => <option key={x.id} value={x.name} label={fit(x) === false ? 'matériel absent' : undefined} />)}</datalist>
-            {step.exercise && !step.exercise.id && exercises.length ? <span className={s.hint}>Pas dans ta bibliothèque : l’élève verra le nom, sans vidéo.</span> : null}
+            {step.exercise && !step.exercise.id && (exercises.length || create) ? (
+              <span className={s.hint}>Pas dans ta bibliothèque : l’élève verra le nom, sans vidéo.
+                {create && (shelf === 'closed' || (typeof shelf === 'object' && 'failed' in shelf)) ? <Button size="sm" variant="ghost" icon="plus" onClick={() => setShelf('open')}>Ranger dans ma bibliothèque</Button> : null}
+              </span>
+            ) : null}
+            {create && step.exercise && !step.exercise.id && (shelf === 'open' || shelf === 'busy') ? (
+              <span className={s.shelf} role="group" aria-label={`Ranger « ${step.exercise.name.trim()} » dans quel groupe`}>
+                <span className={s.muted}>Dans quel groupe ?</span>
+                {MUSCLES.map((m) => (
+                  <button key={m} type="button" className={s.shelfChip} disabled={shelf === 'busy'}
+                    onClick={async () => {
+                      const name = step.exercise!.name.trim();
+                      setShelf('busy');
+                      const r = await create(name, m);
+                      if (typeof r === 'string') { setShelf({ failed: r }); return; }
+                      setShelf({ done: m });
+                      onChange({ ...step, exercise: { id: r.id, name: r.name } });
+                    }}>{MUSCLE_SHORT[m]}</button>
+                ))}
+              </span>
+            ) : null}
+            {typeof shelf === 'object' && 'done' in shelf && step.exercise?.id ? <span className={s.hint} role="status">Rangé dans ta bibliothèque, groupe « {MUSCLE_SHORT[shelf.done]} ». Consignes et vidéo : Bibliothèque › Exercices, quand tu veux.</span> : null}
+            {typeof shelf === 'object' && 'failed' in shelf ? <span className={cx(s.hint, s.warn)} role="alert">{shelf.failed}</span> : null}
             {pickOne && !step.cardio ? (
-              <span><Button size="sm" variant="ghost" icon="list" onClick={() => pickOne((x) => onChange({ ...step, exercise: { id: x.id, name: x.name } }))}>Choisir une machine</Button></span>
+              <span><Button size="sm" variant="ghost" icon="list" onClick={() => pickOne((x) => { setShelf('closed'); onChange({ ...step, exercise: { id: x.id, name: x.name } }); })}>Choisir dans ma bibliothèque</Button></span>
             ) : null}
             {lastDone ? <span className={s.hint}>Dernière fois : <strong>{lastDone.text}</strong> ({formatShortDate(lastDone.date)})</span> : null}
             {chosen && chosenFits === false && athlete ? (
@@ -913,12 +942,25 @@ export function WorkoutBuilder({ wid, sport, value, onChange, refs, athleteFirst
   // D-181 : exercices de machine entrés dans la bibliothèque pendant cette séance, proposés aussitôt dans les autres étapes.
   const [added, setAdded] = useState<ExerciseOption[]>([]);
   const exercises = [...listed, ...added.filter((a) => !listed.some((x) => x.id === a.id))];
-  const remember = (items: PickedExercise[]) => setAdded((list) => [...list, ...items.filter((x) => !list.some((y) => y.id === x.id))]);
+  const remember = (items: (PickedExercise | ExerciseOption)[]) => setAdded((list) => {
+    const fresh = items.flatMap((x): ExerciseOption[] => (x.id ? [{ ...('option' in x && x.option ? x.option : {}), id: x.id, name: x.name }] : []));
+    return [...list, ...fresh.filter((x, k) => !list.some((y) => y.id === x.id) && fresh.findIndex((y) => y.id === x.id) === k)];
+  });
   const [picker, setPicker] = useState<null | { mode: 'many' } | { mode: 'one'; onPick: (x: PickedExercise) => void }>(null);
   const [gym, setGym] = useState<Gym>('all');
   useEffect(() => { setGym(readGym()); }, []);
   const pickOne = wid ? (onPick: (x: PickedExercise) => void) => setPicker({ mode: 'one', onPick }) : null;
+  // D-197 : un exercice écrit à la main entre dans la bibliothèque en un geste ; il est proposé aussitôt dans les autres étapes.
+  const createExercise = wid ? async (name: string, muscle: Muscle): Promise<ExerciseOption | string> => {
+    const r = await mutate<{ id: string }>('POST', `/api/v1/workspaces/${wid}/exercises`, { name, muscle }, newKey());
+    if (!r.ok) return r.kind === 'network' ? 'Pas de connexion : l’exercice n’est pas rangé. Réessaie.' : (r.fields?.[0]?.rule ?? r.message ?? 'Rangement impossible. Réessaie.');
+    const x: ExerciseOption = { id: r.data.id, name, muscle, equipment: [] };
+    remember([x]);
+    return x;
+  } : null;
   const [mine, setMine] = useState<SavedBlock[]>(library?.blocks ?? []);
+  // D-201 : blocs gardés et modèles CoachOS dans un seul panneau.
+  const [ready, setReady] = useState(false);
   const usable = mine.filter((b) => !b.sport || b.sport === sport);
   const blocks = fromEditor(value);
   const totals = structureTotals(blocks, { sport, refs });
@@ -1057,6 +1099,7 @@ export function WorkoutBuilder({ wid, sport, value, onChange, refs, athleteFirst
   return (
     <ExercisesCtx.Provider value={exercises}>
     <PickOneCtx.Provider value={pickOne}>
+    <CreateCtx.Provider value={createExercise}>
     <GearCtx.Provider value={gear ?? null}>
     <LastCtx.Provider value={lastDone ?? {}}>
     <section className={cx(s.builder, drag?.active && s.sorting)} aria-labelledby="builder-title" data-tour="builder" ref={root}>
@@ -1079,13 +1122,12 @@ export function WorkoutBuilder({ wid, sport, value, onChange, refs, athleteFirst
           <BlockList blocks={value} sport={sport} depth={0} prefix="" parent={null} refs={refs} dnd={dnd} onChange={onChange} />
         </FoldCtx.Provider>
       ) : (
-        <p className={s.empty}>Aucun bloc pour l’instant. Ajoute une étape, une répétition ou pars d’un modèle.</p>
+        <p className={s.empty}>{strength ? 'Aucun exercice pour l’instant. « Exercice » ouvre ta bibliothèque et les machines.' : 'Aucun bloc pour l’instant. Ajoute une étape, une répétition ou un bloc tout prêt.'}</p>
       )}
       <Cluster gap={2} data-tour="builder-add">
         {strength ? (
           <>
-            <Button icon="plus" onClick={() => add(newStrengthRepeat())}>Exercice</Button>
-            {wid ? <Button icon="list" title="Choisir des exercices sur machine, Basic-Fit ou toutes les machines" onClick={() => setPicker({ mode: 'many' })}>{gym === 'all' ? 'Machines' : 'Machines Basic-Fit'}</Button> : null}
+            <Button icon="plus" title="Choisir dans tes exercices et les machines de salle, ou en créer un" onClick={() => (wid ? setPicker({ mode: 'many' }) : add(newStrengthRepeat()))}>Exercice</Button>
             <Button icon="repeat" title="Plusieurs exercices enchaînés, en tours" onClick={() => add(newCircuit())}>Circuit</Button>
             <Button icon="plus" title="Tapis, elliptique, vélo, rameur… en paliers (niveau, vitesse, pente)" onClick={() => add(newCardioStep(value.length ? 'work' : 'warmup'))}>Cardio</Button>
           </>
@@ -1098,24 +1140,8 @@ export function WorkoutBuilder({ wid, sport, value, onChange, refs, athleteFirst
             ) : null}
           </>
         )}
-        <label className="ds-visually-hidden" htmlFor="preset">Ajouter un modèle</label>
-        <Select id="preset" className={s.auto} value="" data-tour="presets"
-          onChange={(e) => {
-            const p = presets.find((x) => x.id === e.target.value);
-            if (p) add(...toEditor(p.blocks()));
-          }}>
-          <option value="">Modèle rapide…</option>
-          {presets.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
-        </Select>
-        {library ? (
-          <>
-            <label className="ds-visually-hidden" htmlFor="my-block">Ajouter un de mes blocs</label>
-            <Select id="my-block" className={s.auto} value="" disabled={!usable.length}
-              onChange={(e) => { const b = usable.find((x) => x.id === e.target.value); if (b) add(...toEditor(b.blocks)); }}>
-              <option value="">{usable.length ? 'Mon bloc…' : 'Aucun bloc gardé'}</option>
-              {usable.map((b) => <option key={b.id} value={b.id}>{b.title}</option>)}
-            </Select>
-          </>
+        {presets.length || library ? (
+          <Button icon="list" data-tour="presets" title="Tes blocs gardés et les modèles CoachOS : échauffement, série type…" onClick={() => setReady(true)}>Bloc tout prêt</Button>
         ) : null}
       </Cluster>
       {library ? <KeepBlocks wid={library.wid} sport={sport} blocks={blocks} onSaved={(b) => setMine((m) => [...m, b].sort((x, y) => x.title.localeCompare(y.title, 'fr')))} /> : null}
@@ -1145,9 +1171,19 @@ export function WorkoutBuilder({ wid, sport, value, onChange, refs, athleteFirst
       <p className="ds-visually-hidden" aria-live="assertive">{announce}</p>
       {drag?.active ? <div className={s.ghost} style={{ left: drag.x + 12, top: drag.y + 12 }} aria-hidden="true">{drag.label}</div> : null}
       {drag?.active && drop ? <div className={s.drop} style={{ top: drop.top, left: drop.left, width: drop.width }} aria-hidden="true" /> : null}
-      {picker && wid ? (
-        <MachinePicker wid={wid} mode={picker.mode} gym={gym} onGym={setGym} onClose={() => setPicker(null)}
-          inSession={new Set(exerciseNames(blocks))}
+      {ready ? (
+        <BlockPicker onClose={() => setReady(false)}
+          mine={library ? usable.map((b) => ({ id: b.id, title: b.title, summary: b.blocks.map((x) => describeBlock(x, b.sport ?? sport)).join(' + ') })) : null}
+          presets={presets.map((x) => ({ id: x.id, title: x.label, summary: x.blocks().map((b) => describeBlock(b, sport)).join(' + ') }))}
+          onPick={(from, id) => {
+            const found = from === 'mine' ? usable.find((x) => x.id === id)?.blocks : presets.find((x) => x.id === id)?.blocks();
+            if (found) add(...toEditor(found));
+          }} />
+      ) : null}
+      {picker && wid && createExercise ? (
+        <ExercisePicker wid={wid} mode={picker.mode} mine={exercises} gym={gym} onGym={setGym} onClose={() => setPicker(null)}
+          inSession={new Set(exerciseNames(blocks))} last={lastDone} gear={gear?.gear ?? null} athleteFirst={gear?.first ?? athleteFirst}
+          onCreate={createExercise}
           onPick={(items) => {
             remember(items);
             if (picker.mode === 'one') { if (items[0]) picker.onPick(items[0]); }
@@ -1158,6 +1194,7 @@ export function WorkoutBuilder({ wid, sport, value, onChange, refs, athleteFirst
     </section>
     </LastCtx.Provider>
     </GearCtx.Provider>
+    </CreateCtx.Provider>
     </PickOneCtx.Provider>
     </ExercisesCtx.Provider>
   );

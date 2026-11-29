@@ -1,8 +1,8 @@
 import { notFound } from 'next/navigation';
-import { isLocalDate, todayIn, weekStart, lastDoneByExercise, loadProgress, parseNotation, sportsFor } from '@coachos/domain';
+import { isLocalDate, todayIn, weekStart, lastDoneByExercise, loadProgress, parseNotation, sportsFor, templateOption } from '@coachos/domain';
 import { requireActor } from '@/server/auth/session';
 import { listAssignedAthletes } from '@/server/repo/coach';
-import { listBlockTemplates, readTemplate } from '@/server/repo/library';
+import { listBlockTemplates, readTemplate, listLibrary } from '@/server/repo/library';
 import { readAthleteReferences } from '@/server/commands/athlete-references';
 import { coachContext, isUuid } from '@/server/repo/context';
 import { listExercises } from '@/server/repo/exercises';
@@ -12,6 +12,7 @@ import { Cluster, Eyebrow, Heading, LinkButton, Stack, Text } from '@/design';
 import { WorkoutForm } from '@/views/coach/workout/workout-form';
 import { AthleteLink } from '@/views/coach/athlete-link';
 import { aiEnabled } from '@/server/ai/settings';
+import { toExerciseOption } from '@/views/coach/workout/exercise-option';
 
 export const metadata = { title: 'Nouvelle séance' };
 
@@ -24,7 +25,7 @@ export default async function NewWorkout({ params, searchParams }: { params: Pro
   if (!athlete) notFound();
   const localDate = date && isLocalDate(date) ? date : todayIn(athlete.timeZone);
   const back = `/coach/${wid}/calendar?athlete=${aid}&week=${weekStart(localDate)}`;
-  const [t, ctx, profile, exercises, gear, history, savedBlocks, refs] = await Promise.all([
+  const [t, ctx, profile, exercises, gear, history, savedBlocks, refs, library] = await Promise.all([
     // Depuis la bibliothèque : la séance part du modèle choisi, modifiable avant enregistrement.
     template && isUuid(template) ? readTemplate(actor.userId, wid, template) : Promise.resolve(null),
     coachContext(actor.userId, wid),
@@ -34,6 +35,7 @@ export default async function NewWorkout({ params, searchParams }: { params: Pro
     strengthHistory(actor.userId, wid, aid),
     listBlockTemplates(actor.userId, wid),
     readAthleteReferences(actor.userId, wid, aid),
+    listLibrary(actor.userId, wid),
   ]);
   const w = t?.workout;
   // D-121 : le sport proposé est celui de l’élève (bilan), sinon le premier du module actif ; jamais « course » par défaut pour un cycliste.
@@ -54,7 +56,8 @@ export default async function NewWorkout({ params, searchParams }: { params: Pro
         {w ? <Text muted>À partir de « {w.title} » (bibliothèque). Ajuste-la pour {first} : la séance de la bibliothèque ne change pas.</Text> : null}
         {fromAi ? <Text muted>Brouillon préparé par l’IA : relis-le et corrige-le ; rien n’est enregistré ni publié tant que tu ne le fais pas.</Text> : null}
       </Stack>
-      <WorkoutForm ai={await aiEnabled(actor.userId, wid)} modules={modules} exercises={exercises.map((x) => ({ id: x.id, name: x.name, equipment: x.equipment }))} gear={gear} lastDone={lastDoneByExercise(loadProgress(history))}
+      {/* D-201 : choisir une séance type recharge la page ; la clé repart d’un formulaire neuf, prérempli. */}
+      <WorkoutForm key={w ? t!.id : 'vide'} templates={library.map(templateOption)} ai={await aiEnabled(actor.userId, wid)} modules={modules} exercises={exercises.map(toExerciseOption)} gear={gear} lastDone={lastDoneByExercise(loadProgress(history))}
         savedBlocks={savedBlocks} refs={refs} wid={wid} aid={aid} athleteName={athlete.displayName} timeZone={athlete.timeZone} cancelHref={back}
         initial={w
           ? { title: w.title, localDate, sport: w.sport, minutes: w.durationSeconds ? String(Math.round(w.durationSeconds / 60)) : '', instructions: w.instructions ?? '', intervals: w.intervals }

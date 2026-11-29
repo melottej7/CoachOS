@@ -1,6 +1,6 @@
 # État d’exécution
 
-Dernière mise à jour : 2026-11-28 (D-161 à D-200). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
+Dernière mise à jour : 2026-11-29 (D-161 à D-204). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
 
 ## Où en est CoachOS
 
@@ -45,6 +45,8 @@ Espace élève (D-129 à D-141) et espace coach (D-143 à D-160) refaits en dire
 **Échauffement sur machine cardio (D-196, retour du fondateur du 28 novembre, sans migration, en ligne par la Pull Request n° 25 ; `/api/health` répond `"db":"ok"` et `"ai":"claude"`)** : en musculation, « échauffement 10' vélo RPE3 », « 10' tapis 6km/h 5% » ou « 10' marche » deviennent un cardio sur machine, échauffement en tête et retour au calme en fin ; consignes de l’IA program-v2 et dictation-v2 ; l’élève lit « Échauffement » dans la fiche et dans « Suivre ».
 
 **Interrupteur clair ou sombre (D-198, retour du fondateur du 28 novembre, sans migration, en ligne par la Pull Request n° 26 ; `/api/health` répond `"db":"ok"`)** : « Mode sombre » dans le menu du compte du coach, lune ou soleil dans l’en-tête de l’élève ; article d’aide pour chacun.
+
+**Bibliothèque repensée (D-197, D-199, D-201, D-203, D-204, demande du fondateur du 28 novembre, branche `bibliotheque`, migration `20261128100000_favorites.sql` appliquée en ligne le 29 novembre, attend sa Pull Request)** : plan en quatre tranches dans [BIBLIOTHEQUE.md](BIBLIOTHEQUE.md), accepté par le fondateur. Fait : nom de l’exercice lisible, recherche d’exercices sans accents, exercice écrit à la main rangé sans quitter la séance (D-197) ; **un seul sélecteur d’exercices** en musculation (D-199) : « Exercice » ouvre mes exercices et les machines ensemble, récents, pastilles par groupe, exercices touchés dans l’ordre, création sur place, aperçu ; **« Partir d’une de mes séances »** en tête d’une nouvelle séance, pour un élève ou un groupe, et **« Bloc tout prêt »** à la place des deux menus de modèles (D-201) ; **favoris** (D-203) : étoile sur les exercices et les séances types, en tête de la bibliothèque et des deux panneaux. **Bibliothèque rangée** (D-204) : une seule recherche pour mes exercices et les machines, pastilles par groupe ; sports et catégories des séances types visibles d’emblée. **Le plan est terminé côté code** ; reste la Pull Request (la migration est en ligne, point 13). Les parcours de bout en bout acceptent `E2E_PORT` quand le port 3100 est pris par une autre copie de travail.
 
 **Journée réelle (D-202, plan D-200 étape 2, sans migration, branche `fluidite-quotidienne`, attend sa Pull Request)** : répondre à un retour le traite et passe au suivant ; « à préparer » ne regarde que les 7 jours après aujourd’hui ; Accueil corrigé (majuscule, « Dans les 7 jours ») ; plus de case « Intensité — libre ».
 
@@ -94,6 +96,7 @@ Liste unique, dans l’ordre d’utilité. Pour chaque point : ce que c’est, p
 10. **Hygiène des comptes** · 5 minutes · Vercel › Account Settings › Authentication › **« Regenerate »** les codes de récupération (apparus sur une capture) et supprime cette capture. GitHub › ton avatar › **Settings** › **« Developer settings »** › **« Personal access tokens »** › **« Fine-grained tokens »** › le jeton collé dans la conversation (il commence par `github_pat_11CUYS`) › **« Delete »** : il a circulé en clair, il ne doit plus servir.
 11. **Clé Anthropic** · fait le 28 novembre (clé « CoachOS en ligne » dans Vercel, `/api/health` répond `"ai":"claude"` ; coût réel visible sur platform.claude.com). **Facultatif** : vidéos de base des 34 exercices ([VIDEOS_DE_BASE.md](VIDEOS_DE_BASE.md)) ; cocher « Musculation » dans Paramètres › sports encadrés de ton espace si tu veux la musculation.
 12. **Migration de la dictée IA** · **fait le 27 novembre** : `20261127010000_ai_dictation.sql` appliquée en ligne (« Finished supabase db push. »). La migration de l’abonnement (`20261127000000`) devra donc passer avec `npx supabase db push --remote --include-all`.
+13. **Migration des favoris** · **fait le 29 novembre** : `20261128100000_favorites.sql` appliquée en ligne par le fondateur (« Finished supabase db push. », lu dans le Terminal). Un premier essai avait échoué à la connexion (« password authentication failed for user cli_login_postgres »), sans rien appliquer ; relancée avec `--yes`, elle est passée. Contrôlé ensuite : `/api/health` répond `"db":"ok"`. La commande part du dossier de la branche (`.claude/worktrees/bibliotheque`), où les réglages de liaison Supabase ont été copiés.
 
 ## Lancer en local
 

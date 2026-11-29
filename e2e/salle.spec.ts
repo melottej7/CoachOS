@@ -25,11 +25,13 @@ test('salle : séance Basic-Fit choisie machine par machine, puis suivie dans un
   await coach.goto(`/coach/${WS_A}/athletes/${CAMILLE}/workouts/new?date=${today()}`);
   await coach.locator('#title').fill(`Salle e2e ${Date.now().toString(36)}`);
   await coach.locator('#sport').selectOption('strength');
-  await coach.getByRole('button', { name: /^Machines/ }).click();
-  const sheet = coach.getByRole('dialog', { name: 'Ajouter des machines' });
+  // D-199 : les machines sont dans le sélecteur unique, sous la pastille « Machines ».
+  await coach.getByRole('button', { name: 'Exercice', exact: true }).click();
+  const sheet = coach.getByRole('dialog', { name: 'Ajouter des exercices' });
+  await sheet.getByRole('radio', { name: 'Machines', exact: true }).click();
   await sheet.getByRole('radio', { name: 'Basic-Fit (Belgique)' }).click();
   // D-185 : recherche par le nom écrit sur la machine, sans accents et dans n’importe quel ordre.
-  const search = sheet.getByRole('searchbox', { name: 'Chercher une machine ou un muscle' });
+  const search = sheet.getByRole('searchbox', { name: 'Chercher un exercice ou une machine' });
   await search.fill('row seated');
   await expect(sheet.getByRole('button', { name: /Rowing assis/ }).first()).toBeVisible();
   await search.fill('developpe assis');
@@ -45,7 +47,12 @@ test('salle : séance Basic-Fit choisie machine par machine, puis suivie dans un
   // Reliés à la bibliothèque : pas d’avertissement « sans vidéo » ; la salle est retenue sur le bouton.
   await expect(coach.locator('input[value="Tirage vertical"]')).toBeVisible();
   await expect(coach.getByText('Pas dans ta bibliothèque')).toHaveCount(0);
-  await expect(coach.getByRole('button', { name: 'Machines Basic-Fit' })).toBeVisible();
+  // La vue « Machines » et la salle sont retenues : le sélecteur se rouvre dessus.
+  await coach.getByRole('button', { name: 'Exercice', exact: true }).click();
+  await expect(sheet.getByRole('radio', { name: 'Machines', exact: true })).toBeChecked();
+  await expect(sheet.getByRole('radio', { name: 'Basic-Fit (Belgique)' })).toBeChecked();
+  await expect(sheet.getByRole('button', { name: /Presse à cuisses.*Déjà dans la séance/ }).first()).toBeVisible();
+  await sheet.getByRole('button', { name: 'Fermer' }).click();
   expect(await overflow(coach)).toBe(0);
   await coach.getByRole('button', { name: 'Enregistrer le brouillon' }).click();
   await coach.waitForURL(/\/workouts\/[0-9a-f-]{36}\?notice=saved/);
