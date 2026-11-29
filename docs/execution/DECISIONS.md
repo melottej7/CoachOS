@@ -2773,3 +2773,12 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - **Interface** : étoile sur chaque exercice (Bibliothèque › Exercices), sur chaque carte de séance type, et dans les deux panneaux de l’éditeur ; favoris en tête des listes, sections « Favoris » et « Favorites » en haut des panneaux. L’affichage change aussitôt et revient en arrière si l’enregistrement échoue.
 - **Limite connue** : quitter la page dans la demi-seconde qui suit un toucher peut annuler l’enregistrement de l’étoile.
 - **Vérifié**, branche principale intégrée (D-200, D-202) : 582 tests (droits et contrat des deux routes compris), typecheck, construction, 37 parcours de bout en bout verts en un passage, dont `favoris` (coach 1440 et 390 px, élève 390 et 1440 px). **Non vérifié** : la migration en ligne (vérification à blanc refusée à l’agent ; le fondateur lance la commande) ; un vrai iPhone.
+
+## D-204 · Bibliothèque rangée : une recherche, des pastilles visibles · 2026-11-29
+
+- **Tranche D**, la dernière du plan [BIBLIOTHEQUE.md](BIBLIOTHEQUE.md) (accord du fondateur : « Lance D d’abord »). Sans migration ni route nouvelle.
+- **Exercices** : une seule recherche pour mes exercices et les machines de salle (il y en avait deux), sans accents, mots dans le désordre, nom anglais de la machine compris ; le menu « Tous les groupes » devient des pastilles (Tous, Favoris s’il y en a, puis les groupes) qui rangent mes exercices et les machines d’un même geste.
+- Les machines restent à la suite, avec leur vue Basic-Fit et leurs cases à cocher ; « Aucune machine ne correspond » le dit quand c’est le cas, et la liste du coach renvoie vers elles quand rien n’est à lui.
+- **Séances types** : sports et catégories en pastilles visibles d’emblée (ils étaient repliés derrière « Filtrer par sport ou catégorie ») ; seuls les sports et catégories présents sont proposés ; la recherche lit aussi le sport et la catégorie.
+- **Non retenu** : fondre les machines et mes exercices dans une liste unique sur cette page. Le catalogue par machine (reconnaître la machine, cocher plusieurs exercices) sert à préparer sa bibliothèque ; la liste unique existe là où on compose, dans le sélecteur de la séance (D-199).
+- **Vérifié** : 582 tests, typecheck, construction, 38 parcours de bout en bout verts en un passage, dont `bibliotheque-rangee` (coach 1440 et 390 px ; l’élève n’ouvre ni les exercices ni les séances types, à 390 et 1440 px). **Non vérifié** : un vrai iPhone.

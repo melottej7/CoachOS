@@ -33,7 +33,8 @@ test('machines : le coach ajoute trois exercices et publie, l’élève voit la 
   const coach = await as(browser, 'Marine Roy', DESKTOP);
   await coach.goto(`/coach/${WS_A}/exercises`);
   await expect(coach.getByRole('heading', { name: 'Machines de salle' })).toBeVisible();
-  const search = coach.getByPlaceholder('Chercher : presse, dos, fessiers…');
+  // D-204 : une seule recherche pour mes exercices et les machines.
+  const search = coach.getByRole('searchbox', { name: 'Chercher un exercice' });
   for (const [q, key] of [['presse', 'presse-a-cuisses'], ['tirage vertical', 'tirage-vertical'], ['assis à la machine', 'developpe-machine']] as const) {
     await search.fill(q);
     await coach.locator(`#mc-${key}`).check();

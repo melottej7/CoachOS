@@ -1,6 +1,6 @@
 # Bibliothèque : audit et plan de refonte (D-197)
 
-Demande du fondateur (28 novembre 2026) : « repenser toute la bibliothèque des exercices : facile, instinctif et fluide dans le choix et la création des séances ». État : **plan accepté par le fondateur le 28 novembre ; tranche 0 (D-197), A (D-199), C (D-201) et B (D-203, migration à appliquer en ligne avant la fusion) faites ; reste D (bibliothèque rangée).**
+Demande du fondateur (28 novembre 2026) : « repenser toute la bibliothèque des exercices : facile, instinctif et fluide dans le choix et la création des séances ». État : **plan accepté par le fondateur le 28 novembre ; les quatre tranches sont faites : 0 (D-197), A (D-199), C (D-201), B (D-203, migration à appliquer en ligne avant la fusion) et D (D-204). Reste la mise en ligne.**
 
 ## Audit (joué au navigateur, données fictives, 1440 et 390 px)
 
@@ -19,6 +19,6 @@ Demande du fondateur (28 novembre 2026) : « repenser toute la bibliothèque des
 - **A · Un seul sélecteur d’exercices dans l’éditeur** (sans migration) · **fait, D-199**. « Exercice » ouvre un panneau : recherche instantanée dans mes exercices et les machines à la fois ; « Récents » en tête ; pastilles par groupe (Jambes, Poussée, Tirage, Gainage, Cardio, Machines) ; on touche les exercices dans l’ordre puis « Ajouter 5 exercices » ; « Créer … » quand rien ne correspond ; aperçu (vidéo, consignes) sans fermer. Le nom dans la carte rouvre le panneau pour remplacer. Séance de 5 exercices : 18 gestes → 7.
 - **B · Favoris** (migration additive : une colonne sur les exercices et les séances types) · **fait, D-203**. Étoile partout ; favoris en tête du sélecteur et de la bibliothèque.
 - **C · Partir d’une séance type sans quitter la semaine** (sans migration) · **fait, D-201**. Dans une séance vide : « Partir d’une de mes séances » (recherche, sport de l’élève d’abord, récentes) ; un toucher la remplit. 6 gestes et un détour → 2 gestes. « Modèle rapide » et « Mon bloc » réunis dans un seul panneau « Ajouter un bloc ».
-- **D · Bibliothèque rangée** (sans migration). Exercices et machines dans une seule liste, pastilles de groupes, favoris en tête, vidéo visible d’un coup d’œil ; séances types avec sports et catégories en pastilles visibles.
+- **D · Bibliothèque rangée** (sans migration) · **fait, D-204** (les machines restent un catalogue à la suite, voir la décision). Exercices et machines dans une seule liste, pastilles de groupes, favoris en tête, vidéo visible d’un coup d’œil ; séances types avec sports et catégories en pastilles visibles.
 
 Ordre conseillé : A, C, B, D. Chaque tranche : tests, parcours, deux rôles à 1440 et 390 px, une décision, un commit sur la branche `bibliotheque`.

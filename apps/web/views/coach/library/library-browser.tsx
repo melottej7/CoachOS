@@ -3,17 +3,16 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import {
-  describeBlock, describeTotals, LIBRARY_CATEGORIES, LIBRARY_CATEGORY_LABELS, SPORT_LABELS, SPORTS, structureTotals, todayIn,
+  describeBlock, describeTotals, foldText, LIBRARY_CATEGORIES, LIBRARY_CATEGORY_LABELS, SPORT_LABELS, SPORTS, structureTotals, todayIn,
   type LibraryCategory, type LibraryWorkout, type Sport,
 } from '@coachos/domain';
 import { mutate, newKey } from '@/components/api-client';
-import { Badge, Button, ChipChoice, Cluster, Disclosure, EmptyState, Field, Input, LinkButton, MenuItem, Popover, Select, Stack, Text } from '@/design';
+import { Badge, Button, ChipChoice, Cluster, EmptyState, Input, LinkButton, MenuItem, Popover, Select, Stack, Text } from '@/design';
 import { FavoriteButton } from '@/views/coach/favorite-button';
 import s from './library.module.css';
 
 export interface LibraryCard { id: string; revision: number; category: LibraryCategory; workout: LibraryWorkout; /** D-203 */ favorite?: boolean; meta?: { source: 'foulee'; tier: number; tiers: number; calculated?: boolean } | null }
 
-const norm = (t: string) => t.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 
 /**
  * CE-B-01, refonte Chrono (D-154) : séances types du coach. Recherche, sport, catégorie ; pour chacune « Utiliser pour un élève »
@@ -31,7 +30,14 @@ export function LibraryBrowser({ wid, items, athletes, preselect, teams = [] }: 
   const [use, setUse] = useState<string | null>(null);
   const [who, setWho] = useState(preselect ?? athletes[0]?.id ?? '');
   const [busy, setBusy] = useState(false);
-  const kept = items.filter((i) => (!q || norm(i.workout.title).includes(norm(q))) && (!sport || i.workout.sport === sport) && (!cat || i.category === cat));
+  // D-204 : chaque mot doit se trouver (titre, sport ou catégorie), sans accents, dans n’importe quel ordre.
+  const words = foldText(q).split(/\s+/).filter(Boolean);
+  const kept = items.filter((i) => {
+    if ((sport && i.workout.sport !== sport) || (cat && i.category !== cat)) return false;
+    const hay = foldText(`${i.workout.title} ${SPORT_LABELS[i.workout.sport]} ${LIBRARY_CATEGORY_LABELS[i.category]}`);
+    return words.every((w) => hay.includes(w));
+  });
+  const sports = SPORTS.filter((x) => items.some((i) => i.workout.sport === x));
   // D-203 : les favorites en tête, l’ordre alphabétique ensuite.
   const shown = [...kept.filter((i) => i.favorite), ...kept.filter((i) => !i.favorite)];
   const athlete = athletes.find((a) => a.id === who);
@@ -58,19 +64,15 @@ export function LibraryBrowser({ wid, items, athletes, preselect, teams = [] }: 
     <Stack gap={4}>
       <label className="ds-visually-hidden" htmlFor="lib-q">Rechercher une séance</label>
       <Input id="lib-q" type="search" placeholder="Rechercher une séance" value={q} onChange={(e) => setQ(e.target.value)} />
-      <Disclosure summary={sport || cat ? 'Filtres actifs' : 'Filtrer par sport ou catégorie'} open={Boolean(sport || cat)}>
-        <Stack gap={3}>
-          <Field id="lib-sport" label="Sport">
-            <Select id="lib-sport" value={sport} onChange={(e) => setSport(e.target.value as Sport | '')}>
-              <option value="">Tous les sports</option>{SPORTS.map((x) => <option key={x} value={x}>{SPORT_LABELS[x]}</option>)}
-            </Select>
-          </Field>
-          {cats.length > 1 ? (
-            <ChipChoice legend="Catégorie" name="lib-cat" value={cat} onChange={setCat} clearLabel="Toutes"
-              options={cats.map((c) => ({ value: c, label: LIBRARY_CATEGORY_LABELS[c] }))} />
-          ) : null}
-        </Stack>
-      </Disclosure>
+      {/* D-204 : sports et catégories visibles d’emblée (ils étaient repliés derrière « Filtrer »). */}
+      {sports.length > 1 ? (
+        <ChipChoice legend="Sport" name="lib-sport" clearable={false} value={sport || 'all'} onChange={(v) => setSport(!v || v === 'all' ? '' : v)}
+          options={[{ value: 'all' as const, label: 'Tous' }, ...sports.map((x) => ({ value: x, label: SPORT_LABELS[x] }))]} />
+      ) : null}
+      {cats.length > 1 ? (
+        <ChipChoice legend="Catégorie" name="lib-cat" clearable={false} value={cat ?? 'all'} onChange={(v) => setCat(!v || v === 'all' ? null : v)}
+          options={[{ value: 'all' as const, label: 'Toutes' }, ...cats.map((c) => ({ value: c, label: LIBRARY_CATEGORY_LABELS[c] }))]} />
+      ) : null}
       <Text size="sm" muted role="status">{shown.length === items.length ? `${items.length} séance${items.length > 1 ? 's' : ''}` : `${shown.length} sur ${items.length}`}</Text>
       {shown.length ? (
         <ul className={s.grid}>
