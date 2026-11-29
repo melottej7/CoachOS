@@ -1,6 +1,6 @@
 # Bibliothèque : audit et plan de refonte (D-197)
 
-Demande du fondateur (28 novembre 2026) : « repenser toute la bibliothèque des exercices : facile, instinctif et fluide dans le choix et la création des séances ». État : **plan accepté par le fondateur le 28 novembre ; les quatre tranches sont faites : 0 (D-197), A (D-199), C (D-201), B (D-203, migration à appliquer en ligne avant la fusion) et D (D-204). Reste la mise en ligne.**
+Demande du fondateur (28 novembre 2026) : « repenser toute la bibliothèque des exercices : facile, instinctif et fluide dans le choix et la création des séances ». État : **plan accepté par le fondateur le 28 novembre ; les quatre tranches sont faites : 0 (D-197), A (D-199), C (D-201), B (D-203, migration appliquée en ligne le 29 novembre) et D (D-204). Reste la Pull Request.**
 
 ## Audit (joué au navigateur, données fictives, 1440 et 390 px)
 

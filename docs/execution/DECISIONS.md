@@ -2766,13 +2766,13 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 ## D-203 · Favoris de la bibliothèque · 2026-11-28
 
 - **Tranche B** du plan [BIBLIOTHEQUE.md](BIBLIOTHEQUE.md) (accord du fondateur : « Lance B d’abord »).
-- **Migration additive** `20261128100000_favorites.sql` : une colonne `favorite` (fausse par défaut) sur `exercises` et sur `templates`. Rien n’est retiré, l’ancien code reste valable. **À appliquer en ligne par le fondateur avant toute fusion** (ETAT › Pour le fondateur, point 13).
+- **Migration additive** `20261128100000_favorites.sql` : une colonne `favorite` (fausse par défaut) sur `exercises` et sur `templates`. Rien n’est retiré, l’ancien code reste valable. **Appliquée en ligne par le fondateur le 29 novembre**, avant toute fusion (ETAT › Pour le fondateur, point 13).
 - **L’étoile est celle de l’espace**, comme l’exercice ou la séance type : deux coachs d’un même espace voient les mêmes favoris. Choisi pour ne pas créer une table par personne (droits, export et effacement à étendre) tant qu’aucun espace à plusieurs coachs ne le demande.
 - **Deux routes** (contrat OpenAPI à jour) : `PUT …/exercises/{eid}/favorite` et `PUT …/templates/{tid}/favorite`, corps `{ favorite }`. La révision ne bouge pas : ce n’est pas une modification du contenu.
 - **Droits** : le coach de l’espace seulement ; pour une séance type, la sienne ou une partagée. Élève de l’espace, coach et élève d’un autre espace : refusés (404), testé au serveur et au navigateur. Un exercice ou une séance archivés ne se marquent plus.
 - **Interface** : étoile sur chaque exercice (Bibliothèque › Exercices), sur chaque carte de séance type, et dans les deux panneaux de l’éditeur ; favoris en tête des listes, sections « Favoris » et « Favorites » en haut des panneaux. L’affichage change aussitôt et revient en arrière si l’enregistrement échoue.
 - **Limite connue** : quitter la page dans la demi-seconde qui suit un toucher peut annuler l’enregistrement de l’étoile.
-- **Vérifié**, branche principale intégrée (D-200, D-202) : 582 tests (droits et contrat des deux routes compris), typecheck, construction, 37 parcours de bout en bout verts en un passage, dont `favoris` (coach 1440 et 390 px, élève 390 et 1440 px). **Non vérifié** : la migration en ligne (vérification à blanc refusée à l’agent ; le fondateur lance la commande) ; un vrai iPhone.
+- **Vérifié**, branche principale intégrée (D-200, D-202) : 582 tests (droits et contrat des deux routes compris), typecheck, construction, 37 parcours de bout en bout verts en un passage, dont `favoris` (coach 1440 et 390 px, élève 390 et 1440 px). Migration en ligne : « Finished supabase db push. » lu le 29 novembre, puis `/api/health` `"db":"ok"`. **Non vérifié** : un vrai iPhone.
 
 ## D-204 · Bibliothèque rangée : une recherche, des pastilles visibles · 2026-11-29
 
