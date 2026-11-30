@@ -62,7 +62,7 @@ Espace élève (D-129 à D-141) et espace coach (D-143 à D-160) refaits en dire
 
 **Suivre à la salle (D-210, retours du fondateur du 30 novembre, sans migration, en ligne par la Pull Request n° 34, 30 novembre ; déploiement Vercel terminé, `/api/health` ok)** : bip 5 s avant la fin d’une récup ; repos libre proposé entre deux séries enchaînées sans repos (« C’est reparti » quand l’élève veut, ou « Me prévenir dans 1 min ») ; le nom d’un exercice ne porte plus ni répétitions ni kilos (lecture remise en ordre, éditeur qui range la dose dans ses champs, consignes IA v3).
 
-**« Une idée, un souci ? » (D-211, plan D-200 étape 2, branche `une-idee`, attend sa Pull Request ; migration additive `20261130200000_product_feedback.sql` à appliquer en ligne avant la fusion, point 17)** : coachs (menu du compte, ⌘K, Aide) et élèves (Aide) écrivent à l’équipe CoachOS ; le message garde la page d’origine, l’espace, le rôle vérifié et l’appareil ; le fondateur les lit sur `/fondateur` (variable `COACHOS_FOUNDER_EMAILS`) et reçoit un e-mail par message.
+**« Une idée, un souci ? » (D-211, plan D-200 étape 2, branche `une-idee`, attend sa Pull Request ; migration additive `20261130200000_product_feedback.sql` appliquée en ligne le 30 novembre, point 17)** : coachs (menu du compte, ⌘K, Aide) et élèves (Aide) écrivent à l’équipe CoachOS ; le message garde la page d’origine, l’espace, le rôle vérifié et l’appareil ; le fondateur les lit sur `/fondateur` (variable `COACHOS_FOUNDER_EMAILS`) et reçoit un e-mail par message.
 
 **Plan en vigueur (D-200, validé par le fondateur le 28 novembre)** : utilisable d’abord, vendre ensuite. (1) l’IA essayée sur de vrais usages ; (2) boucle quotidienne sans friction et bouton « Une idée, un souci ? » ; (3) mesure du temps gagné ; (4) notifications, puis Strava et Garmin quand la société existe ; (5) trois à cinq coachs testeurs gratuits ; (6) seulement ensuite paiement, domaine, textes légaux, prix. L’IA réelle répond en ligne depuis le 28 novembre (`"ai":"claude"`).
 
@@ -115,9 +115,7 @@ Liste unique, dans l’ordre d’utilité. Pour chaque point : ce que c’est, p
 15. **Pull Request « dessins et kilos » (D-207 et D-208)** · **fait le 30 novembre** (Pull Request n° 32).
 16. **Pull Request « Suivre à la salle » (D-210)** · **fait le 30 novembre** (Pull Request n° 34). À essayer sur ton téléphone : l’écran « Repos » entre deux séries sans repos prévu, et le double bip 5 s avant la fin d’une récup (volume allumé). La branche `charge-machine` ne sert plus : ferme sa Pull Request si tu l’avais ouverte.
 17. **« Une idée, un souci ? » (D-211)** · 6 minutes, dans cet ordre :
-    1. **Migration, avant la fusion** (une table neuve, rien d’existant ne change ; Docker inutile). Dans le Terminal, colle :
-       `cd ~/Downloads/CoachOS/.claude/worktrees/theme && git checkout une-idee && npx supabase db push --remote --yes`
-       Attends « Finished supabase db push. ».
+    1. **Migration** · **faite le 30 novembre** (« Finished supabase db push. », lu dans le Terminal).
     2. **Ta variable** : Vercel › ton projet › Settings › Environment Variables › Add : nom `COACHOS_FOUNDER_EMAILS`, valeur : l’adresse e-mail avec laquelle tu te connectes à CoachOS, environnement Production › Save. Tu la tapes toi-même, ne me l’envoie pas.
     3. **Pull Request** de la branche `une-idee` vers `main`, puis fusionne quand c’est vert. Ensuite, dans ton menu du compte : « Idées et soucis reçus ».
 
