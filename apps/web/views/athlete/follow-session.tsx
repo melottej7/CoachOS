@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type RefObject } from 'react';
 import {
   announce, announceExercise, describeIntensity, describeMeasure, exerciseKey, followExercises, followGate, followSequence, followStart, formatElapsed,
-  lastSetLabel, loadChange, PHASE_LABELS, reminderAt, setLabel,
+  isLoadable, lastSetLabel, loadChange, PHASE_LABELS, reminderAt, setLabel,
   machineExercise, machineInstructions, nextOpenPart, swapKey, swappableNames, withSwaps,
   type Block, type Exercise, type FollowExercise, type FollowExtra, type FollowStep, type FollowSwap, type FollowSwaps, type LastDone, type Sport,
 } from '@coachos/domain';
@@ -232,6 +232,17 @@ export function FollowSession({ wid, sid, title, blocks, exercises, backHref, fe
     return next;
   });
 
+  // D-208 : sans charge prévue, la série reprend les kilos notés à la série précédente du même exercice (on ne retape pas 40 à chaque série).
+  const carriedKg = (i: number): number | null => {
+    const ex = seq[i]?.step.exercise;
+    if (!ex) return null;
+    for (let j = i - 1; j >= 0; j--) {
+      const o = seq[j]!.step.exercise;
+      if (o && exerciseKey(o.id, o.name) === exerciseKey(ex.id, ex.name) && log[j]?.kg != null) return log[j]!.kg;
+    }
+    return null;
+  };
+
   const clock = useSessionClock(sid);
   // Quitter cet écran de quelque façon que ce soit (flèche, barre du bas, notification) met la séance en pause, comme « Quitter ».
   // Le délai écarte le faux départ du mode strict de React en développement (monté, démonté, remonté aussitôt).
@@ -387,6 +398,7 @@ export function FollowSession({ wid, sid, title, blocks, exercises, backHref, fe
           onGo={ready} onSkip={skipPart} onPrev={i > 0 ? () => go(i - 1) : null} onChange={() => setSheet('change')} />
       ) : (
         <StepScreen key={i} wid={wid} sid={sid} f={seq[i]!} prev={seq[i - 1] ?? null} next={seq[i + 1] ?? null} exercises={shownExercises} logged={log[i]} lastDone={lastDone}
+          carriedKg={carriedKg(i)}
           paused={clock.paused} pausedAt={clock.pausedAt} pausedFor={clock.pausedFor} started={clock.started} elapsed={clock.elapsed} cues={cues} onBegin={clock.start} entry={entry}
           onPause={clock.pause} onResume={clock.resume} onLog={(v) => note(i, v)} onNext={advance} onPrev={i > 0 ? () => go(i - 1) : null} />
       )}
@@ -423,9 +435,9 @@ function Outline({ dialog, seq, current, onPick }: { dialog: RefObject<HTMLDialo
 
 type Entry = 'manual' | 'flow' | 'ready';
 
-function StepScreen({ wid, sid, f, prev, next, exercises, logged, onLog, onNext, onPrev, onBegin, onPause, onResume, entry, lastDone, paused, pausedAt, pausedFor, started, elapsed, cues }: {
+function StepScreen({ wid, sid, f, prev, next, exercises, logged, carriedKg = null, onLog, onNext, onPrev, onBegin, onPause, onResume, entry, lastDone, paused, pausedAt, pausedFor, started, elapsed, cues }: {
   wid: string; sid: string; f: FollowStep; prev: FollowStep | null; next: FollowStep | null; exercises: Record<string, Exercise>; lastDone: Record<string, LastDone>;
-  logged?: { reps: number | null; kg: number | null }; onLog: (v: { reps: number | null; kg: number | null }) => void;
+  logged?: { reps: number | null; kg: number | null }; carriedKg?: number | null; onLog: (v: { reps: number | null; kg: number | null }) => void;
   onNext: () => void; onPrev: (() => void) | null; onBegin: () => void; onPause: () => void; onResume: () => void; entry: Entry;
   paused: boolean; pausedAt: number | null; pausedFor: number; started: boolean; elapsed: number; cues: Cues;
 }) {
@@ -502,7 +514,8 @@ function StepScreen({ wid, sid, f, prev, next, exercises, logged, onLog, onNext,
         </Stack>
       ) : null}
       {!rest && st.exercise && st.measure.kind === 'reps' ? (
-        <DoneInputs planned={{ reps: st.measure.reps, kg: st.intensity.kind === 'load' ? st.intensity.min : null }} value={logged} onChange={onLog} />
+        <DoneInputs planned={{ reps: st.measure.reps, kg: st.intensity.kind === 'load' ? st.intensity.min : null }} value={logged} onChange={onLog}
+          loadable={isLoadable(ex?.equipment, st.exercise.name)} lastKg={last?.topKg ?? null} carriedKg={carriedKg} />
       ) : null}
       {paused ? (
         // D-172 : la pause se lève au même endroit, sous le pouce ; l’étape reste visible, son chrono figé.
@@ -741,8 +754,20 @@ function Countdown({ sid, index, seconds, start, lead, paused, pausedAt, cues, e
 }
 
 /** « Fait : 10 rép. · 16 kg », prérempli avec le prévu ; l’élève corrige s’il a fait moins ou plus. */
-function DoneInputs({ planned, value, onChange }: { planned: { reps: number; kg: number | null }; value?: { reps: number | null; kg: number | null }; onChange: (v: { reps: number | null; kg: number | null }) => void }) {
-  const v = value ?? { reps: planned.reps, kg: planned.kg };
+/**
+ * Séries notées (D-096, M4). D-208 : les kilos réels se notent aussi quand le coach n’a pas fixé de charge, sur un exercice
+ * qui se charge (machine, haltères, barre) ; sinon « + kg » les ouvre. Les kilos de la dernière fois servent de point de départ.
+ */
+function DoneInputs({ planned, value, onChange, loadable = false, lastKg = null, carriedKg = null }: {
+  planned: { reps: number; kg: number | null }; value?: { reps: number | null; kg: number | null };
+  onChange: (v: { reps: number | null; kg: number | null }) => void; loadable?: boolean; lastKg?: number | null; carriedKg?: number | null;
+}) {
+  // D-208 : sans charge prévue, la série reprend les kilos de la précédente ; ce qui s’affiche est ce qui est noté.
+  const carry = !value && planned.kg === null && carriedKg !== null;
+  useEffect(() => { if (carry) onChange({ reps: planned.reps, kg: carriedKg }); }, [carry]); // eslint-disable-line react-hooks/exhaustive-deps
+  const v = value ?? { reps: planned.reps, kg: planned.kg ?? carriedKg };
+  const [openKg, setOpenKg] = useState(false);
+  const showKg = planned.kg !== null || v.kg !== null || loadable || openKg;
   const num = (t: string, max: number, step = 1) => (t.trim() === '' ? null : Math.max(0, Math.min(max, Math.round(Number(t.replace(',', '.')) / step) * step)));
   const changed = v.reps !== planned.reps || v.kg !== planned.kg;
   return (
@@ -753,12 +778,16 @@ function DoneInputs({ planned, value, onChange }: { planned: { reps: number; kg:
           onChange={(e) => onChange({ ...v, reps: num(e.target.value, 500) })} />
         <span aria-hidden="true">rép.</span>
       </label>
-      {planned.kg !== null || v.kg !== null ? (
+      {showKg ? (
         <label className={s.unit}>
           <input className={s.num} type="number" inputMode="decimal" min={0} max={500} step={0.5} value={v.kg ?? ''} aria-label="Charge utilisée en kg"
+            placeholder={lastKg !== null ? String(lastKg).replace('.', ',') : undefined}
             onChange={(e) => onChange({ ...v, kg: num(e.target.value, 500, 0.5) })} />
           <span aria-hidden="true">kg</span>
         </label>
+      ) : <Button size="sm" variant="ghost" icon="plus" onClick={() => setOpenKg(true)}>kg</Button>}
+      {showKg && v.kg === null && lastKg !== null ? (
+        <Button size="sm" variant="ghost" onClick={() => onChange({ ...v, kg: lastKg })}>{String(lastKg).replace('.', ',')} kg, comme la dernière fois</Button>
       ) : null}
       {changed ? <Button size="sm" variant="ghost" onClick={() => onChange({ reps: planned.reps, kg: planned.kg })}>Comme prévu</Button> : null}
     </div>

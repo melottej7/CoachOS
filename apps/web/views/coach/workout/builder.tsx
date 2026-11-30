@@ -6,7 +6,7 @@ import {
   personalTarget, sessionView, structureTotals, usesCss, usesFtp, usesVma, ZONE_NAMES, ZONES,
   type Block, type Intensity, type Measure, type Phase, type References, type Sport, type Step, type Zone, exerciseFits, missingEquipment, type AthleteGear, type ExerciseEquipment, exerciseKey, formatShortDate, type LastDone,
   CADENCE_UNIT, MACHINE_DEFAULT_SETTINGS, MACHINE_LABELS, MACHINE_SETTINGS, MACHINES, STAGE_SETTING_LABELS, stageProfile, stagesSeconds,
-  type Cardio, type Machine, type Stage, type StageSetting, fitSetsToTimes, type SetPlan, MUSCLES, MUSCLE_SHORT, type Muscle,
+  type Cardio, type Machine, type Stage, type StageSetting, fitSetsToTimes, type SetPlan, MUSCLES, MUSCLE_SHORT, type Muscle, isLoadable,
 } from '@coachos/domain';
 import { canDrop, find, lift, moveBlock, shift, type DropTarget } from '@/components/block-tree';
 import { mutate, newKey } from '@/components/api-client';
@@ -614,9 +614,7 @@ function StepEditor({ step, sport, index, refs, onChange, head, tools, series }:
   const chosen = step.exercise?.id ? allExercises.find((x) => x.id === step.exercise!.id) : undefined;
   const chosenFits = chosen ? fit(chosen) : null;
   // D-208 : un exercice qui se charge (machine, haltères, barre, kettlebell) n’est pas « au poids du corps » sans charge fixée.
-  const loadable = chosen?.equipment?.length
-    ? chosen.equipment.some((e) => e === 'machine' || e === 'dumbbells' || e === 'barbell' || e === 'kettlebell')
-    : /machine|poulie|presse|smith|halt[eè]re|barre|kettlebell|guid[ée]e/i.test(step.exercise?.name ?? '');
+  const loadable = isLoadable(chosen?.equipment, step.exercise?.name);
   const last = useContext(LastCtx);
   const lastDone = step.exercise ? last[exerciseKey(step.exercise.id, step.exercise.name)] : undefined;
   const hint = [

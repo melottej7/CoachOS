@@ -2802,10 +2802,14 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - **Deux routes** (contrat OpenAPI à jour) : `POST …/workouts/{sid}/feedback/ai-reply`, `PUT …/ai-reply/{id}`. Droits : le coach affecté seulement ; élève, autre espace, séance sans retour refusés (404) ; une issue ne se note qu’une fois, par son coach.
 - **Vérifié** : 592 tests (domaine, serveur avec Claude simulé et faux client, droits, contrat), typecheck, construction, 39 parcours de bout en bout verts en un passage, dont `ia-reponse` (coach 1440 et 390 px, élève 390 et 1440 px), en IA simulée. Réunie avec D-205 sur la même branche : 592 tests, typecheck, construction, 40 parcours (39 verts au passage complet ; `palette`, sans lien, a échoué une fois sur un toucher parti avant que la page soit prête, puis passe deux fois seul ; le test attend désormais la page prête). **Non vérifié** : la qualité des réponses de Claude réel sur de vrais retours (à essayer par le fondateur, quelques centimes par réponse).
 
-## D-208 · La charge se choisit d’un geste sur une machine · 2026-11-30
+## D-208 · Les kilos sur machine : prévus d’un geste, réels notés, progression visible · 2026-11-30
 
-- **Retour du fondateur** (photo de l’éditeur) : « je ne peux pas sélectionner de poids alors qu’on est sur une machine ». Le choix « Charge (kg) » existait, caché dans une liste fermée sur « Poids du corps ».
-- **Éditeur** : l’intensité d’un exercice de salle devient trois boutons visibles, la charge d’abord : « Charge (kg) », « Poids du corps », « Effort ressenti ». La charge ouvre le champ des kilos, et le tableau série par série reprend sa colonne kg (D-184).
-- **Machine sans charge fixée** : pour un exercice qui se charge, le deuxième bouton s’appelle « Sans charge fixée » au lieu de « Poids du corps ». Un exercice se charge s’il est en machine, haltères, barre ou kettlebell dans la bibliothèque ; à défaut, d’après son nom.
-- **Lecture** : « 3×10 développé R1'30 « charge à choisir » » (ordre écrit par l’IA) ne colle plus « R1'30 » au nom de l’exercice. La récupération en sort ; la consigne reste à l’exercice.
-- **Vérifié** : 593 tests (dont la lecture dans les deux ordres), typecheck, construction ; navigateur coach à 1440 et 390 px (tirage vertical : boutons, kilos, sans débordement). **Non vérifié** : les parcours de bout en bout (dont séries-charges, adapté aux boutons), le navigateur de test ayant été effacé du Mac.
+- **Retours du fondateur** : « Charge (kg) » introuvable dans une liste fermée sur « Poids du corps » ; puis « l’élève doit pouvoir remplir combien de kg il a vraiment fait, et voir son évolution ».
+- **Coach** : l’intensité d’un exercice de salle devient trois boutons visibles, la charge d’abord. Pour un exercice qui se charge (machine, haltères, barre, kettlebell, sinon d’après le nom), « Sans charge fixée » remplace « Poids du corps ».
+- **Élève, « Suivre »** : le champ des kilos apparaît sur tout exercice qui se charge, même sans charge prévue. Ailleurs, « + kg » l’ouvre.
+  - Les kilos de la série précédente sont repris d’office.
+  - « 42,5 kg, comme la dernière fois » se prend d’un toucher.
+- **Retour rapide** : « Faite » depuis Aujourd’hui emporte les séries notées et les machines changées, comme le retour détaillé (avant, elles restaient sur le téléphone).
+- **Progression** (élève et dossier du coach) : chaque exercice a sa courbe de la meilleure série à côté du texte « 42,5 kg → 45 kg ».
+- **Lecture** : « R1'30 » écrit avant une consigne ne colle plus au nom de l’exercice.
+- **Vérifié** : 595 tests, typecheck, construction ; navigateur à 390 et 1440 px, scène complète (40 puis 45 kg notés, « Faite », courbe chez l’élève et le coach). **Non vérifié** : les parcours de bout en bout, le navigateur de test ayant été effacé du Mac.

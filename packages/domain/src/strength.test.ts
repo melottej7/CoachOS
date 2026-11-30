@@ -266,3 +266,26 @@ describe('D-208 · récupération écrite avant la consigne', () => {
     }
   });
 });
+
+describe('D-208 · kilos réels notés pendant « Suivre »', () => {
+  it('un exercice qui se charge : machine, haltères, barre ; ou d’après son nom', async () => {
+    const { isLoadable } = await import('./exercises');
+    expect(isLoadable(['machine'], 'Tirage')).toBe(true);
+    expect(isLoadable(['bodyweight', 'mat'], 'Presse')).toBe(false);
+    expect(isLoadable([], 'Développé épaules à la machine')).toBe(true);
+    expect(isLoadable(undefined, 'Tirage vertical')).toBe(true);
+    expect(isLoadable(undefined, 'Pompes')).toBe(false);
+  });
+
+  it('le « Faite » rapide emporte les séries notées ; « Pas faite » n’en emporte aucune', async () => {
+    const { quickFeedbackBody } = await import('./quick-feedback');
+    const { applyFollowLog, strengthPlan } = await import('./strength-log');
+    const blocks = parseNotation("3×10 tirage vertical R1'30", 'strength').blocks;
+    const log = applyFollowLog(strengthPlan(blocks), { 0: { reps: 10, kg: 40 }, 2: { reps: 9, kg: 42.5 } });
+    const done = quickFeedbackBody(1, 'completed', 6, { strengthLog: log });
+    expect(done.strengthLog).toEqual(log);
+    expect(done.strengthLog[0]!.sets.some((x) => x.kg === 42.5)).toBe(true);
+    expect(quickFeedbackBody(1, 'missed', null, { strengthLog: log }).strengthLog).toEqual([]);
+    expect(quickFeedbackBody(1, 'completed', 6).strengthLog).toEqual([]);
+  });
+});
