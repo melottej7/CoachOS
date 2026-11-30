@@ -4,7 +4,7 @@
  * Les tables privacy_notices et privacy_notice_views du contrat restent réservées à un texte propre à chaque espace.
  */
 
-export const PRIVACY_VERSION = '2 · 27 novembre 2026'; // v2 (IA-0) : Anthropic sous-traitant de l’assistant IA, à faire relire par un professionnel
+export const PRIVACY_VERSION = '3 · 30 novembre 2026'; // v2 (IA-0) : Anthropic sous-traitant de l’assistant IA ; v3 (D-211) : « Une idée, un souci ? ». À faire relire par un professionnel
 
 export interface NoticeSection {
   id: string;
@@ -38,6 +38,7 @@ export const PRIVACY_SECTIONS: NoticeSection[] = [
       'Tes séances et tes retours : ce que ton coach prévoit, ce que tu as réalisé, durée, distance, effort perçu, ressenti, commentaires, séries et charges en musculation.',
       'Les fichiers de montre que tu importes toi-même : durée, distance et allure sont lus ; la fréquence cardiaque est ignorée.',
       'Tes échanges avec ton coach et ton groupe : messages écrits et vocaux (3 minutes au plus), rendez-vous, notifications.',
+      'Les messages que tu envoies à l’équipe CoachOS par « Une idée, un souci ? » : ton texte, la page d’où il part, le type d’appareil. Lus par l’équipe CoachOS seulement, ni par ton coach ni par les autres élèves.',
       'Un journal technique : qui a fait quelle action et quand, sans le contenu.',
     ],
   },

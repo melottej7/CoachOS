@@ -10,6 +10,8 @@ import { workspaceAlert } from '@/server/commands/workspace-offer';
 import { BillingAlert } from '@/views/billing-alert';
 import { logoUrl } from '@/components/coach-card';
 import { TourHost } from '@/components/tour-host';
+import { founderUnread } from '@/server/commands/product-feedback';
+import { isFounder } from '@/server/founder';
 import { AccountMenu, AppHeader, Avatar, BottomNav, BrandName, CoachRail, CoachShell, RailBrand, type MenuEntry, type NavItem } from '@/design';
 import { CommandPalette, PaletteButton } from '@/views/coach/palette/command-palette';
 import { CoachSectionTabs } from '@/views/coach/section-tabs';
@@ -51,8 +53,14 @@ export default async function CoachLayout({ children, params }: { children: Reac
     { href: '/profile', label: 'Mon compte', icon: 'user' },
     { href: '/choose-workspace', label: 'Changer d’espace', icon: 'arrowRight' },
     { href: `${base}/aide`, label: 'Aide', icon: 'info' }, // D-194
+    { href: `${base}/idee`, label: 'Une idée, un souci ?', icon: 'send', withFrom: true }, // D-211
     { href: `${base}/planning?tour=start`, label: 'Revoir la visite guidée', icon: 'info', tour: 'tour-relaunch' },
   ];
+  // D-211 : le fondateur lit les messages « Une idée, un souci ? » de tous les espaces.
+  if (isFounder(actor)) {
+    const n = await founderUnread(actor.userId);
+    entries.push({ href: '/fondateur', label: n ? `Idées et soucis reçus (${n})` : 'Idées et soucis reçus', icon: 'inbox' });
+  }
   const mark = <Avatar name={ctx.workspace.name} coach src={ws ? logoUrl(ws) : null} size={36} />;
   return (
     <CoachShell

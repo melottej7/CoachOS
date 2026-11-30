@@ -93,6 +93,8 @@ export function CommandPalette({ wid, owner, strength }: { wid: string; owner: b
     // D-194 : l’aide, par sa question (« Inviter tes élèves »), et le centre d’aide.
     const help: Entry[] = [
       { id: 'h-center', group: 'Aide', label: 'Centre d’aide', icon: 'info', href: `${base}/aide`, keywords: 'aide question comment faire' },
+      // D-211 : écrire à l’équipe CoachOS depuis n’importe où.
+      { id: 'h-idee', group: 'Aide', label: 'Une idée, un souci ?', icon: 'send', href: `${base}/idee`, keywords: 'idée souci bug problème suggestion remarque fondateur' },
       ...HELP_ARTICLES.filter((a) => a.audience === 'coach').map((a) => ({ id: `h-${a.slug}`, group: 'Aide', label: a.title, meta: 'aide', icon: 'info' as IconName, href: `${base}/aide/${a.slug}`, keywords: `aide comment ${a.keywords}` })),
     ];
     return [...nav, ...actions, ...people, ...teams, ...tpls, ...help];
@@ -109,7 +111,8 @@ export function CommandPalette({ wid, owner, strength }: { wid: string; owner: b
   function go(e: Entry | undefined) {
     if (!e) return;
     ref.current?.close();
-    router.push(e.href);
+    // D-211 : « Une idée, un souci ? » emporte la page d’où l’on part.
+    router.push(e.id === 'h-idee' ? `${e.href}?depuis=${encodeURIComponent(window.location.pathname)}` : e.href);
   }
 
   function onKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {

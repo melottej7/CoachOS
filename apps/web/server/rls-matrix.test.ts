@@ -84,6 +84,8 @@ const RULES: Record<string, (who: Who, r: Row) => boolean> = {
   // Personnel.
   users: (w, r) => s(r.id) === w.id,
   notification_settings: soi, push_subscriptions: soi, team_reads: soi,
+  // D-211 : « Une idée, un souci ? » : chacun relit les siens ; le fondateur les lit par le serveur, jamais par l’API.
+  product_feedback: soi,
   notifications: (w, r) => soi(w, r) && membre(w, r),
   read_receipts: (w, r) => soi(w, r) && membre(w, r) && dossier(w, r),
   // Séance : le coach affecté voit tout ; l’élève, seulement les versions publiées ou celles auxquelles il a répondu.
@@ -129,6 +131,7 @@ function plan(): Record<string, Row[]> {
     { workspace_id: A, owner_id: ZOE, shared: false }, { workspace_id: B, owner_id: USERS.hugo, shared: true },
   ].map((x, i) => ({ ...x, title: `Séance type ${i + 1}` }));
   for (const t of ['notification_settings', 'notifications', 'push_subscriptions']) p[t] = PEOPLE.map((x) => ({ workspace_id: x.w, user_id: x.user }));
+  p.product_feedback = PEOPLE.map((x) => ({ workspace_id: x.w, user_id: x.user, role: [USERS.camille, USERS.noah, USERS.lea].includes(x.user as never) ? 'athlete' : 'coach', kind: 'idea', message: `Idée de ${NAMES[x.user] ?? 'quelqu’un'}`, page: '/' }));
   p.team_reads = [{ workspace_id: A, team_id: TEAM_A, user_id: USERS.camille }, { workspace_id: A, team_id: TEAM_A, user_id: USERS.marine }, { workspace_id: B, team_id: TEAM_B, user_id: USERS.lea }];
   for (const t of ['invoices', 'subscriptions', 'workspace_profiles']) p[t] = SPACES.map((x) => ({ workspace_id: x.w }));
   p.teams = SPACES.map((x) => ({ workspace_id: x.w, id: x.team, name: `Groupe ${NAMES[x.w]}` }));

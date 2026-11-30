@@ -53,6 +53,9 @@ export default defineConfig({
       VAPID_PUBLIC_KEY: '',
       VAPID_PRIVATE_KEY: '',
       NEXT_TELEMETRY_DISABLED: '1',
+      // D-211 : Hugo Petit (coach de l’espace B) tient le rôle du fondateur, qui lit les messages de tous les espaces.
+      COACHOS_FOUNDER_IDS: '00000000-0000-4000-8000-000000000004',
+      COACHOS_FOUNDER_EMAILS: '',
     },
   },
 });

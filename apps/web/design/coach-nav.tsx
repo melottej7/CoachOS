@@ -86,7 +86,11 @@ export function SectionTabs({ label, items }: { label: string; items: SectionTab
   );
 }
 
-export interface MenuEntry { href: string; label: string; icon: IconName; tour?: string }
+export interface MenuEntry {
+  href: string; label: string; icon: IconName; tour?: string;
+  /** D-211 : ajoute « ?depuis= » la page en cours (« Une idée, un souci ? » sait d’où part le message). */
+  withFrom?: boolean;
+}
 
 /**
  * Menu du compte : qui je suis, réglages, changer d’espace, visite guidée, se déconnecter.
@@ -117,7 +121,7 @@ export function AccountMenu({ trigger, name, role, entries, signOut, placement =
       <div className={cx(s.accountPanel, placement === 'up' ? s.up : s.down)}>
         <div className={s.menuHead}><strong>{name}</strong><span>{role}</span></div>
         {entries.map((e) => (
-          <Link key={e.href} href={e.href} className={s.menuItem} data-tour={e.tour}><Icon name={e.icon} size={18} />{e.label}</Link>
+          <Link key={e.href} href={e.withFrom ? `${e.href}?depuis=${encodeURIComponent(path)}` : e.href} className={s.menuItem} data-tour={e.tour}><Icon name={e.icon} size={18} />{e.label}</Link>
         ))}
         <ThemeMenuSwitch className={s.menuItem} />
         <form action={signOut} method="post">
