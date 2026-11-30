@@ -10,6 +10,7 @@ import { mutate, newKey } from '@/components/api-client';
 import { Badge, Banner, Button, Checkbox, ChipChecks, ChipChoice, Cluster, EmptyState, Field, Grid, Heading, Input, Select, Stack, Text, Textarea } from '@/design';
 import { ExerciseMedia } from '@/views/athlete/exercise-howto';
 import { FavoriteButton } from '@/views/coach/favorite-button';
+import { ExerciseThumb } from '@/views/shared/exercise-thumb';
 import { MachineCatalog } from './machine-catalog';
 import s from './library.module.css';
 
@@ -90,6 +91,7 @@ export function ExerciseLibrary({ wid, items, ai = false }: { wid: string; items
               <li key={e.id}>
                 <div className={s.exLine}>
                 <button type="button" className={s.exRow} aria-expanded={open === e.id} onClick={() => { setOpen(open === e.id ? null : e.id); setCreating(false); }}>
+                  <ExerciseThumb motionKey={e.starterKey} muscle={e.muscle} size="sm" />
                   <span className={s.exName}>{e.name}</span>
                   <span className={s.exMeta}>{MUSCLE_SHORT[e.muscle]}{e.equipment.length ? ` · ${e.equipment.map((x) => EXERCISE_EQUIPMENT_LABELS[x]).join(', ')}` : ''}</span>
                   {own ? <Badge tone="coach">Ta vidéo</Badge> : exerciseHasVideo(e) ? <Badge>Vidéo CoachOS</Badge>
@@ -107,7 +109,7 @@ export function ExerciseLibrary({ wid, items, ai = false }: { wid: string; items
       ) : items.length ? <Text muted>{filter === 'fav' ? 'Aucun favori ne correspond.' : 'Aucun exercice à toi ne correspond. Regarde les machines ci-dessous, ou crée-le avec « Nouvel exercice ».'}</Text> : (
         <EmptyState icon="library" title="Aucun exercice pour l’instant">Ajoute les exercices de départ, puis complète-les avec tes consignes et tes vidéos.</EmptyState>
       )}
-      {filter === 'fav' ? null : <MachineCatalog wid={wid} have={items.flatMap((e) => (e.starterKey ? [e.starterKey] : []))} q={q} muscle={muscle} />}
+      {filter === 'fav' ? null : <MachineCatalog wid={wid} have={items.flatMap((e) => (e.starterKey ? [e.starterKey] : []))} q={q} muscle={muscle} collapsed={!q.trim() && filter === 'all'} />}
     </Stack>
   );
 }

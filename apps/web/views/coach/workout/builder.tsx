@@ -17,6 +17,7 @@ import { AiDictation } from './ai-dictation';
 import { ExercisePicker, readGym, type Gym, type PickedExercise } from './exercise-picker';
 import type { ExerciseOption } from './exercise-option';
 import { BlockPicker } from './block-picker';
+import { ExerciseThumb } from '@/views/shared/exercise-thumb';
 import s from './builder.module.css';
 
 /** D-096 : exercices de la bibliothèque du coach, proposés dans les blocs de musculation. */
@@ -630,8 +631,9 @@ function StepEditor({ step, sport, index, refs, onChange, head, tools, series }:
       </div>
       <div className={s.body}>
         {(strength || step.cardio) && step.phase !== 'rest' && step.phase !== 'recovery' ? (
-          <div className={s.field}>
+          <div className={cx(s.field, s.exField)}>
             <label className={s.label} htmlFor={`${id}-ex`}>{step.cardio ? 'Nom (facultatif)' : 'Exercice'}</label>
+            {chosen && !step.cardio ? <ExerciseThumb motionKey={chosen.starterKey} muscle={chosen.muscle} size="sm" /> : null}
             <input id={`${id}-ex`} className={cx(s.control, s.exName)} list={`${id}-exl`} maxLength={80} value={step.exercise?.name ?? ''}
               placeholder={step.cardio ? MACHINE_LABELS[step.cardio.machine] : exercises.length ? 'Choisis ou écris un exercice' : 'Ex. Squat goblet'}
               onChange={(e) => {
@@ -641,6 +643,11 @@ function StepEditor({ step, sport, index, refs, onChange, head, tools, series }:
                 onChange({ ...step, exercise: name.trim() ? { id: hit?.id ?? null, name: hit?.name ?? name } : null });
               }} />
             <datalist id={`${id}-exl`}>{exercises.map((x) => <option key={x.id} value={x.name} label={fit(x) === false ? 'matériel absent' : undefined} />)}</datalist>
+            {/* D-205 : changer d’exercice d’un geste, juste à côté du nom. */}
+            {pickOne && !step.cardio ? (
+              <Button size="sm" icon="list" aria-label="Choisir dans ma bibliothèque" title="Choisir dans tes exercices et les machines de salle"
+                onClick={() => pickOne((x) => { setShelf('closed'); onChange({ ...step, exercise: { id: x.id, name: x.name } }); })}><span className={s.changeText}>{step.exercise ? 'Changer' : 'Choisir'}</span></Button>
+            ) : null}
             {step.exercise && !step.exercise.id && (exercises.length || create) ? (
               <span className={s.hint}>Pas dans ta bibliothèque : l’élève verra le nom, sans vidéo.
                 {create && (shelf === 'closed' || (typeof shelf === 'object' && 'failed' in shelf)) ? <Button size="sm" variant="ghost" icon="plus" onClick={() => setShelf('open')}>Ranger dans ma bibliothèque</Button> : null}
@@ -664,9 +671,6 @@ function StepEditor({ step, sport, index, refs, onChange, head, tools, series }:
             ) : null}
             {typeof shelf === 'object' && 'done' in shelf && step.exercise?.id ? <span className={s.hint} role="status">Rangé dans ta bibliothèque, groupe « {MUSCLE_SHORT[shelf.done]} ». Consignes et vidéo : Bibliothèque › Exercices, quand tu veux.</span> : null}
             {typeof shelf === 'object' && 'failed' in shelf ? <span className={cx(s.hint, s.warn)} role="alert">{shelf.failed}</span> : null}
-            {pickOne && !step.cardio ? (
-              <span><Button size="sm" variant="ghost" icon="list" onClick={() => pickOne((x) => { setShelf('closed'); onChange({ ...step, exercise: { id: x.id, name: x.name } }); })}>Choisir dans ma bibliothèque</Button></span>
-            ) : null}
             {lastDone ? <span className={s.hint}>Dernière fois : <strong>{lastDone.text}</strong> ({formatShortDate(lastDone.date)})</span> : null}
             {chosen && chosenFits === false && athlete ? (
               <span className={cx(s.hint, s.warn)} role="note"><Icon name="alert" size={14} /> D’après son bilan, {athlete.first} n’a pas le matériel ({missingEquipment(chosen.equipment ?? [])}) : choisis une variante, ou parlez-en ensemble.</span>

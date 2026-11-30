@@ -32,6 +32,8 @@ test('⌘K / Ctrl+K : chercher « Cam », Entrée ouvre la fiche ; bouton de rec
   const t = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'fr-BE', storageState: await context.storageState() });
   const tp = await t.newPage();
   await tp.goto(`/coach/${WS_A}/planning`);
+  // Comme sur ordinateur : attendre la page prête, sinon le toucher peut partir avant que le bouton réagisse.
+  await tp.waitForLoadState('networkidle');
   await tp.getByRole('button', { name: 'Rechercher (⌘K)' }).click();
   await expect(tp.getByRole('dialog', { name: 'Palette de commandes' })).toBeVisible();
   await tp.getByRole('combobox', { name: 'Rechercher' }).fill('semaine de noah');
