@@ -1,7 +1,7 @@
 /* D-205 · Vignette d’exercice : 4 × 3, cadre discret, même place dans toutes les listes. */
 .thumb { flex: none; display: inline-grid; place-items: center; overflow: hidden; border: 1px solid var(--ds-rule); border-radius: var(--ds-radius-sm, 6px); background: var(--ds-surface-2); color: var(--ds-ink-2); }
-.md { inline-size: 56px; block-size: 42px; }
-.sm { inline-size: 44px; block-size: 33px; }
+.md { inline-size: 64px; block-size: 48px; }
+.sm { inline-size: 56px; block-size: 42px; }
 .drawn { background: var(--ds-surface); }
 .svg { display: block; inline-size: 100%; block-size: 100%; }
 .svg :global(svg) { display: block; inline-size: 100%; block-size: 100%; }

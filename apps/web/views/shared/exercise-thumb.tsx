@@ -1,18 +1,19 @@
-import { MACHINE_MOTIONS, motionSvg, type Muscle } from '@coachos/domain';
+import { exerciseMotion, motionThumbSvg, type Muscle } from '@coachos/domain';
 import { cx } from '@/design/cx';
 import s from './exercise-thumb.module.css';
 
 /**
- * D-205 · Petite image d’un exercice dans les listes : l’image d’aperçu de son animation quand il en a une (les 68
- * exercices sur machine, D-179), sinon un pictogramme de son groupe musculaire. Décorative : le nom suit toujours.
+ * D-205, D-207 · Petite image d’un exercice dans les listes : son dessin quand il en a un (les 68 exercices sur
+ * machine, D-179, et les 34 exercices de départ, D-207), sinon un pictogramme de son groupe musculaire (exercices créés
+ * par le coach). Décorative : le nom suit toujours.
  * Les dessins se calculent une fois par exercice ; ils suivent le thème clair ou sombre (couleurs du système).
  */
 const stills = new Map<string, string>();
 function still(key: string): string | null {
-  const spec = MACHINE_MOTIONS[key];
+  const spec = exerciseMotion(key);
   if (!spec) return null;
   let svg = stills.get(key);
-  if (!svg) { svg = motionSvg(spec, { still: true }); stills.set(key, svg); }
+  if (!svg) { svg = motionThumbSvg(spec); stills.set(key, svg); }
   return svg;
 }
 

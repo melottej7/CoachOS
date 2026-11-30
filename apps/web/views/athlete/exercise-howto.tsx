@@ -1,5 +1,5 @@
 import {
-  alternativeName, athleteMotion, BASE_VIDEO_SOURCE_LABELS, chainLabel, gymMachine, MACHINE_LEVEL_LABELS, MACHINE_MOTIONS, machineHowTo, motionStatus, shownVideo, videoEmbed, type Exercise,
+  alternativeName, athleteMotion, BASE_VIDEO_SOURCE_LABELS, chainLabel, gymMachine, MACHINE_LEVEL_LABELS, machineHowTo, motionStatus, shownVideo, videoEmbed, type Exercise, exerciseMotion,
 } from '@coachos/domain';
 import { AnchorButton, Disclosure, MediaVideo, Stack, Text } from '@/design';
 import { MachineMotion } from '@/views/shared/machine-motion';
@@ -22,7 +22,7 @@ export function ExerciseMedia({ wid, exercise, coach = false }: { wid: string; e
   }
   if (!v) {
     const key = exercise.useBaseVideo === false ? null : exercise.starterKey;
-    const spec = athleteMotion(key) ?? (coach && key ? MACHINE_MOTIONS[key] ?? null : null);
+    const spec = athleteMotion(key) ?? (coach && key ? exerciseMotion(key) : null);
     if (!spec) return null;
     const review = motionStatus(spec.key) === 'to_review';
     return <MachineMotion spec={spec} title={exercise.name} caption={review ? 'Animation CoachOS · à relire : tes élèves ne la voient pas encore' : 'Animation CoachOS · touche pour mettre en pause'} />;

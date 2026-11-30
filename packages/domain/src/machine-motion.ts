@@ -7,6 +7,7 @@
  */
 
 import { MORE_MOTIONS } from './machine-motion-specs';
+import { STARTER_MOTION_LIST } from './starter-motion-specs';
 
 export type Pt = readonly [number, number];
 /** Trajet d’un point de contact (mains sur la poignée, pieds sur la plateforme) : en ligne droite ou en arc autour d’un pivot. */
@@ -55,6 +56,8 @@ export interface MotionSpec {
   front?: boolean;
   /** Longueurs propres à l’exercice (cuisse vue de face, raccourcie). */
   limbs?: Partial<Record<'thigh' | 'shin' | 'upperArm' | 'forearm' | 'torso', number>>;
+  /** D-207 : avancement montré par la vignette des listes (0 = départ, par défaut ; 1 = arrivée). */
+  thumb?: number;
 }
 
 /** Longueurs des segments, en unités du dessin (cadre 240 × 180). */
@@ -400,12 +403,47 @@ export const MOTION_REVIEWS: Readonly<Record<string, { validatedBy: string; vali
 export type MotionStatus = 'to_review' | 'validated';
 export const MOTION_STATUS_LABELS: Record<MotionStatus, string> = { to_review: 'À relire', validated: 'Validée' };
 
+/**
+ * D-207 · Vignette des listes : l’image fixe au moment `thumb` (le départ par défaut), recadrée sur la silhouette et
+ * l’appareil (format 4 × 3), pour rester lisible en 56 × 42 px.
+ */
+export function motionThumbSvg(s: MotionSpec): string {
+  const t = s.thumb ?? 0;
+  const pose = poseAt(s, t);
+  const pts: Pt[] = [pose.hip, pose.shoulder, pose.head, pose.knee, pose.ankle, pose.toe, pose.elbow, pose.hand];
+  if (s.front) for (const q of [...pts]) pts.push([2 * pose.pelvis[0] - q[0], q[1]]);
+  for (const m of s.machine) {
+    const base: Pt = 'on' in m && m.on ? pose[m.on] : [0, 0];
+    // Un tapis ou un sol qui traverse tout le cadre ne compte pas : la silhouette reste grande.
+    if (m.k === 'line' && !m.on && Math.abs(m.a[1] - m.b[1]) < 2 && m.a[1] >= 158 && Math.abs(m.b[0] - m.a[0]) > 100) continue;
+    if (m.k === 'line') pts.push(add(base, m.a), add(base, m.b));
+    else if (m.k === 'rect') pts.push(add(base, m.at), add(base, add(m.at, m.size)));
+    else if (m.k === 'circle') pts.push(add(base, [m.at[0] - m.r, m.at[1] - m.r]), add(base, [m.at[0] + m.r, m.at[1] + m.r]));
+    else pts.push(m.from);
+  }
+  const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+  const pad = 8;
+  let x0 = Math.min(...xs) - pad, x1 = Math.max(...xs) + pad, y0 = Math.min(...ys) - pad - BODY.head, y1 = Math.max(Math.max(...ys) + pad, 170);
+  let w = Math.max(x1 - x0, 80), h = Math.max(y1 - y0, 60);
+  if (w / h > 4 / 3) { const nh = (w * 3) / 4; y0 -= (nh - h) / 2; h = nh; } else { const nw = (h * 4) / 3; x0 -= (nw - w) / 2; w = nw; }
+  x1 = x0 + w;
+  return motionSvg(s, { at: t }).replace(/viewBox="[^"]*"/, `viewBox="${x0.toFixed(1)} ${y0.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}"`);
+}
+
+/** D-207 : dessins des 34 exercices de départ, par clé de départ (starterKey). */
+export const STARTER_MOTIONS: Readonly<Record<string, MotionSpec>> = Object.fromEntries(STARTER_MOTION_LIST.map((m) => [m.key, m]));
+
+/** Le dessin d’un exercice, machine ou exercice de départ, d’après sa clé d’origine. */
+export function exerciseMotion(key: string | null | undefined): MotionSpec | null {
+  return key ? MACHINE_MOTIONS[key] ?? STARTER_MOTIONS[key] ?? null : null;
+}
+
 export function motionStatus(key: string, reviews: Readonly<Record<string, unknown>> = MOTION_REVIEWS): MotionStatus | null {
-  if (!MACHINE_MOTIONS[key]) return null;
+  if (!exerciseMotion(key)) return null;
   return reviews[key] ? 'validated' : 'to_review';
 }
 
 /** L’animation à montrer à un élève : seulement si elle est validée. */
 export function athleteMotion(key: string | null | undefined, reviews: Readonly<Record<string, unknown>> = MOTION_REVIEWS): MotionSpec | null {
-  return key && motionStatus(key, reviews) === 'validated' ? MACHINE_MOTIONS[key]! : null;
+  return key && motionStatus(key, reviews) === 'validated' ? exerciseMotion(key) : null;
 }
