@@ -1,5 +1,5 @@
 import {
-  alternativeName, athleteMotion, BASE_VIDEO_SOURCE_LABELS, chainLabel, gymMachine, MACHINE_LEVEL_LABELS, MACHINE_MOTIONS, machineHowTo, motionStatus, shownVideo, videoEmbed, type Exercise,
+  alternativeName, athleteMotion, BASE_VIDEO_SOURCE_LABELS, chainLabel, gymMachine, MACHINE_LEVEL_LABELS, MACHINE_MOTIONS, machineHowTo, motionStatus, shownTips, shownVideo, videoEmbed, type Exercise,
 } from '@coachos/domain';
 import { AnchorButton, Disclosure, MediaVideo, Stack, Text } from '@/design';
 import { MachineMotion } from '@/views/shared/machine-motion';
@@ -33,14 +33,40 @@ export function ExerciseMedia({ wid, exercise, coach = false }: { wid: string; e
   return null;
 }
 
-/** Réglages, trois consignes, erreur fréquente et alternative d’un exercice sur machine. */
-export function MachineSteps({ exercise }: { exercise: Pick<Exercise, 'starterKey' | 'instructions'> }) {
+type TipsFields = Pick<Exercise, 'starterKey'> & { tips?: string | null };
+
+/** D-209 · Conseils de position : ceux du coach, sinon ceux de CoachOS ; rien s’il les a effacés. */
+export function PositionTips({ exercise }: { exercise: TipsFields }) {
+  const tips = shownTips(exercise);
+  if (!tips.length) return null;
+  return (
+    <div className={s.tips}>
+      <p className={s.tipsTitle}>Position</p>
+      <ul className={s.tipList}>{tips.map((t) => <li key={t}>{t}</li>)}</ul>
+    </div>
+  );
+}
+
+/** Y a-t-il quelque chose à lire sous l’exercice : consignes ou conseils de position ? */
+export const hasSteps = (e: (TipsFields & Pick<Exercise, 'instructions'>) | null | undefined): boolean =>
+  Boolean(e && (e.instructions || shownTips(e).length));
+
+/**
+ * Réglages, trois consignes, erreur fréquente et alternative d’un exercice sur machine ; sinon le texte du coach.
+ * D-209 : les conseils de position en tête, sauf `tips={false}` quand ils sont déjà montrés à côté (mode « Suivre »).
+ */
+export function MachineSteps({ exercise, tips = true }: { exercise: TipsFields & Pick<Exercise, 'instructions'>; tips?: boolean }) {
   const how = machineHowTo(exercise);
-  if (!how) return exercise.instructions ? <Text prose size="sm" muted>{exercise.instructions}</Text> : null;
+  const position = tips ? <PositionTips exercise={exercise} /> : null;
+  if (!how) {
+    const text = exercise.instructions ? <Text prose size="sm" muted>{exercise.instructions}</Text> : null;
+    return position && text ? <Stack gap={2}>{position}{text}</Stack> : position ?? text;
+  }
   const m = how.machine;
   const alt = alternativeName(m.alternative);
   return (
     <Stack gap={2}>
+      {position}
       <Text size="sm" muted>{m.muscles} · {MACHINE_LEVEL_LABELS[m.level]}{gymMachine(m.machine) ? ` · sur la machine : « ${chainLabel(gymMachine(m.machine)!)} »` : ''}</Text>
       {how.structured ? (
         <dl className={s.steps}>
@@ -57,7 +83,7 @@ export function MachineSteps({ exercise }: { exercise: Pick<Exercise, 'starterKe
 export function ExerciseHowTo({ wid, exercise }: { wid: string; exercise: Exercise }) {
   const media = ExerciseMedia({ wid, exercise });
   const machine = machineHowTo(exercise);
-  if (!media && !exercise.instructions && !machine) return null;
+  if (!media && !hasSteps(exercise) && !machine) return null;
   return (
     <Disclosure summary={media ? `Voir comment faire · ${exercise.name}` : `Comment faire · ${exercise.name}`}>
       <Stack gap={2}>{media}<MachineSteps exercise={exercise} /></Stack>

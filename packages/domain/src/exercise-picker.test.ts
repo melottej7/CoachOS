@@ -35,7 +35,9 @@ describe('sélecteur d’exercices unique (D-199)', () => {
     const items = pickerItems(mine);
     expect(searchPicker(items, 'developpe')[0]!.name).toBe('Développé militaire');
     expect(searchPicker(items, 'elastique rowing').map((i) => i.name)).toContain('Rowing élastique');
-    expect(searchPicker(items, 'kettlebell').map((i) => i.name)).toEqual(['Squat goblet']);
+    expect(searchPicker(items, 'kettlebell').filter((i) => i.source === 'mine').map((i) => i.name)).toEqual(['Squat goblet']);
+    // D-209 : le catalogue CoachOS hors machines aussi, sans redonner un exercice que le coach a déjà (même nom).
+    expect(searchPicker(items, 'kettlebell').filter((i) => i.source === 'catalog').map((i) => i.name)).toContain('Kettlebell swing');
     expect(searchPicker(items, 'leg press').length).toBeGreaterThan(0);
     expect(searchPicker(items, 'zzzz')).toEqual([]);
   });
