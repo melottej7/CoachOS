@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import { QUICK_REPLIES } from '@coachos/domain';
 import { mutate, newKey } from '@/components/api-client';
 import { useIntent } from '@/components/use-intent';
-import { Button, Cluster, Input, Kbd, Stack, Text } from '@/design';
+import { Badge, Button, Cluster, Input, Kbd, Stack, Text, Textarea } from '@/design';
 import { ErrorSummary } from '@/views/error-summary';
 import { useAction } from '@/views/coach/use-action';
 import s from '@/views/coach/review/review.module.css';
@@ -64,21 +64,43 @@ export function RequeueReview({ wid, rid }: { wid: string; rid: string }) {
  * Répondre en un geste : phrases toutes faites ou texte libre ; le message part seulement quand on clique.
  * D-202 : depuis un retour à traiter (`review`), répondre le marque aussi traité et passe au suivant : répondre, c’est traiter.
  */
-export function QuickReply({ wid, athleteId, first, workoutId, review }: {
+export function QuickReply({ wid, athleteId, first, workoutId, review, ai = false }: {
   wid: string; athleteId: string; first: string; workoutId?: string;
   review?: { sid: string; expectedRevision: number; after: string };
+  /** IA-6 (D-206) : IA allumée pour l’espace et une séance avec un retour : « Proposer une réponse ». */
+  ai?: boolean;
 }) {
   const router = useRouter();
   const [sent, setSent] = useState<string | null>(null);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // IA-6 : la proposition reste un brouillon dans le champ ; son issue (envoyée telle quelle, corrigée, écartée) est notée.
+  const [draft, setDraft] = useState<{ id: string; text: string; adjustment: string; caution: string; source: string } | null>(null);
+  const [aiState, setAiState] = useState<{ busy: boolean; note: string | null }>({ busy: false, note: null });
+  const settle = (outcome: 'sent' | 'edited' | 'dismissed') => {
+    if (!draft) return;
+    void mutate('PUT', `/api/v1/workspaces/${wid}/ai-reply/${draft.id}`, { outcome }, newKey());
+  };
+  async function propose() {
+    if (!workoutId || aiState.busy) return;
+    setAiState({ busy: true, note: null }); setError(null);
+    const r = await mutate<{ suggestionId: string; source: string; status: 'ready' | 'abstain'; reply: string; adjustment: string; caution: string; note: string }>(
+      'POST', `/api/v1/workspaces/${wid}/athletes/${athleteId}/workouts/${workoutId}/feedback/ai-reply`, {}, newKey());
+    if (!r.ok) { setAiState({ busy: false, note: r.kind === 'error' ? r.message : 'Connexion perdue. Réessaie, ou réponds à la main.' }); return; }
+    if (r.data.status !== 'ready') { setAiState({ busy: false, note: r.data.note || 'Rien à proposer pour ce retour.' }); return; }
+    if (draft) settle('dismissed');
+    setDraft({ id: r.data.suggestionId, text: r.data.reply, adjustment: r.data.adjustment, caution: r.data.caution, source: r.data.source });
+    setText(r.data.reply);
+    setAiState({ busy: false, note: null });
+  }
   async function send(body: string) {
     if (!body.trim() || busy) return;
     setBusy(true); setError(null);
     const c = await mutate<{ id: string }>('POST', `/api/v1/workspaces/${wid}/athletes/${athleteId}/conversations`, {}, newKey());
     const r = c.ok ? await mutate('POST', `/api/v1/workspaces/${wid}/conversations/${c.data.id}/messages`, { body, workoutId: workoutId ?? null }, newKey()) : null;
     if (!r?.ok) { setBusy(false); setError('Envoi impossible. Ton texte est gardé : réessaie.'); return; }
+    if (draft) { settle(body === text && body.trim() === draft.text.trim() ? 'sent' : body === text ? 'edited' : 'dismissed'); setDraft(null); }
     setSent(body); setText('');
     if (review) {
       const done = await mutate('POST', `/api/v1/workspaces/${wid}/athletes/${athleteId}/workouts/${review.sid}/feedback/review`, { expectedRevision: review.expectedRevision }, newKey());
@@ -96,13 +118,39 @@ export function QuickReply({ wid, athleteId, first, workoutId, review }: {
       <Cluster gap={2} className={s.quick}>
         {QUICK_REPLIES.map((q) => <Button key={q} size="sm" disabled={busy} onClick={() => void send(q)}>{q}</Button>)}
       </Cluster>
-      <form onSubmit={(e) => { e.preventDefault(); void send(text); }}>
-        <Cluster gap={2} nowrap>
-          <label className="ds-visually-hidden" htmlFor="qr-text">Ta réponse à {first}</label>
-          <Input id="qr-text" maxLength={2000} placeholder="Ou écris ta réponse…" value={text} onChange={(e) => setText(e.target.value)} />
-          <Button type="submit" variant="primary" icon="send" loading={busy} disabled={!text.trim()}>Envoyer</Button>
+      {ai && workoutId ? (
+        <Cluster gap={2} align="center">
+          <Button size="sm" icon="bolt" loading={aiState.busy} disabled={busy} onClick={() => void propose()}>{draft ? 'Proposer une autre réponse' : 'Proposer une réponse (IA)'}</Button>
+          {!draft ? <Text as="span" size="sm" muted>Un brouillon dans ton ton, à relire : rien ne part sans toi.</Text> : null}
         </Cluster>
-      </form>
+      ) : null}
+      {aiState.note ? <Text size="sm" muted role="status">{aiState.note}</Text> : null}
+      {draft ? (
+        <form aria-label="Réponse proposée" onSubmit={(e) => { e.preventDefault(); void send(text); }}>
+          <Stack gap={2}>
+            <Cluster gap={2} align="center">
+              <label className={s.draftLabel} htmlFor="qr-text">Ta réponse à {first}</label>
+              <Badge tone="coach">À relire</Badge>
+              {draft.source === 'simulation' ? <Badge>IA simulée</Badge> : null}
+            </Cluster>
+            <Textarea id="qr-text" className={s.draftArea} maxLength={2000} rows={4} value={text} onChange={(e) => setText(e.target.value)} />
+            {draft.caution ? <Text size="sm" tone="danger" role="note"><strong>À vérifier :</strong> {draft.caution}</Text> : null}
+            {draft.adjustment ? <Text size="sm" muted><strong>Piste pour toi :</strong> {draft.adjustment} <span className={s.private}>(jamais envoyée)</span></Text> : null}
+            <Cluster gap={2}>
+              <Button type="submit" variant="primary" icon="send" loading={busy} disabled={!text.trim()}>Envoyer</Button>
+              <Button variant="ghost" disabled={busy} onClick={() => { settle('dismissed'); setDraft(null); setText(''); }}>Écarter</Button>
+            </Cluster>
+          </Stack>
+        </form>
+      ) : (
+        <form onSubmit={(e) => { e.preventDefault(); void send(text); }}>
+          <Cluster gap={2} nowrap>
+            <label className="ds-visually-hidden" htmlFor="qr-text">Ta réponse à {first}</label>
+            <Input id="qr-text" maxLength={2000} placeholder="Ou écris ta réponse…" value={text} onChange={(e) => setText(e.target.value)} />
+            <Button type="submit" variant="primary" icon="send" loading={busy} disabled={!text.trim()}>Envoyer</Button>
+          </Cluster>
+        </form>
+      )}
       {sent ? <Text size="sm" tone="success" role="status">Envoyé à {first} : « {sent} ». <Link href={`/coach/${wid}/messages/${athleteId}`}>Voir la conversation</Link></Text> : null}
       {error ? <Text size="sm" tone="danger" role="alert">{error}</Text> : null}
     </Stack>

@@ -37,6 +37,7 @@ import { proposeMethod } from './commands/ai-method';
 import { proposeProgramDraft, saveAiProgram } from './commands/ai-program';
 import { askAssistant } from './commands/ai-assistant';
 import { proposeExerciseCues, transcribeProgramDocument } from './commands/ai-library';
+import { proposeFeedbackReply, settleReplySuggestion } from './commands/ai-reply';
 import { applyWeekProposal, weekProposals } from './commands/week-proposals';
 
 // Test de contrat : chaque réponse réelle des commandes est validée contre contracts/openapi.json
@@ -296,6 +297,14 @@ describe('réponses conformes au contrat OpenAPI', () => {
     check('/workspaces/{wid}/teams/{tid}/receipt', 'put', tr.status, tr.body);
     const tv = await sendTeamVoice({ ...m(USERS.marine), teamId: team.id, seconds: 3 }, audio);
     check('/workspaces/{wid}/teams/{tid}/voice', 'post', tv.status, tv.body);
+  });
+
+  it('réponse proposée à un retour (IA-6, D-206) : proposition et issue', async () => {
+    const m = { ...meta(USERS.marine), workspaceId: WORKSPACE_A };
+    const r = await proposeFeedbackReply({ ...m, athleteId: ATHLETES.camille, workoutId: SEED_WORKOUTS.camilleYesterday }, {});
+    check('/workspaces/{wid}/athletes/{aid}/workouts/{sid}/feedback/ai-reply', 'post', r.status, r.body);
+    const o = await settleReplySuggestion({ ...m, idempotencyKey: randomUUID(), suggestionId: (r.body as { suggestionId: string }).suggestionId }, { outcome: 'sent' });
+    check('/workspaces/{wid}/ai-reply/{id}', 'put', o.status, o.body);
   });
 
   it('bibliothèque de séances', async () => {

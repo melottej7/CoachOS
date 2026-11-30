@@ -15,6 +15,7 @@ import { StrengthLog } from '@/views/athlete/strength-log';
 import { MarkReviewed, QuickReply, ReviewKeys, SnoozeReview, TestResultActions } from '@/views/coach/review-actions';
 import s from '@/views/coach/review/review.module.css';
 import { AthleteLink } from '@/views/coach/athlete-link';
+import { aiEnabled } from '@/server/ai/settings';
 
 export const metadata = { title: 'Retour' };
 
@@ -182,7 +183,7 @@ export default async function ReviewDetail({ params, searchParams }: { params: P
       <Card as="section" pad={5} aria-labelledby="treat">
         <Stack gap={5}>
           <Heading level={2} size={4} id="treat">Traiter</Heading>
-          <QuickReply wid={wid} athleteId={item.athleteId} first={first} workoutId={w.id}
+          <QuickReply wid={wid} athleteId={item.athleteId} first={first} workoutId={w.id} ai={await aiEnabled(actor.userId, wid)}
             review={done ? undefined : { sid: w.id, expectedRevision: fb.revision, after: afterReply }} />
           {done ? (
             <Text>Traité le {new Intl.DateTimeFormat('fr-BE', { dateStyle: 'long', timeStyle: 'short', timeZone: w.athlete.timeZone }).format(new Date(fb.reviewedAt!))}.</Text>
