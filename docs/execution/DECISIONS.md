@@ -2812,4 +2812,4 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - **Retour rapide** : « Faite » depuis Aujourd’hui emporte les séries notées et les machines changées, comme le retour détaillé (avant, elles restaient sur le téléphone).
 - **Progression** (élève et dossier du coach) : chaque exercice a sa courbe de la meilleure série à côté du texte « 42,5 kg → 45 kg ».
 - **Lecture** : « R1'30 » écrit avant une consigne ne colle plus au nom de l’exercice.
-- **Vérifié** : 595 tests, typecheck, construction ; navigateur à 390 et 1440 px, scène complète (40 puis 45 kg notés, « Faite », courbe chez l’élève et le coach). **Non vérifié** : les parcours de bout en bout, le navigateur de test ayant été effacé du Mac.
+- **Vérifié** : 595 tests, typecheck, construction ; 41 parcours, dont `kilos-reels.spec.ts` (trois ratés pendant une mise en veille du Mac, verts relancés) ; navigateur à 390 et 1440 px, scène complète (40 puis 45 kg notés, « Faite », courbe chez l’élève et le coach).
