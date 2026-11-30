@@ -1,6 +1,6 @@
 # État d’exécution
 
-Dernière mise à jour : 2026-11-30 (D-161 à D-206). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
+Dernière mise à jour : 2026-11-30 (D-161 à D-208). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
 
 ## Où en est CoachOS
 
@@ -53,6 +53,8 @@ Espace élève (D-129 à D-141) et espace coach (D-143 à D-160) refaits en dire
 **Journée réelle (D-202, plan D-200 étape 2, sans migration, branche `fluidite-quotidienne`, attend sa Pull Request)** : répondre à un retour le traite et passe au suivant ; « à préparer » ne regarde que les 7 jours après aujourd’hui ; Accueil corrigé (majuscule, « Dans les 7 jours ») ; plus de case « Intensité — libre ».
 
 **IA-6 : réponse proposée à un retour (D-206, demande du fondateur du 30 novembre, sans migration, branche `ia-reponse-retour` (avec la finition D-205), attend sa Pull Request)** : sur la page d’un retour, « Proposer une réponse (IA) » écrit un brouillon à relire dans le ton du coach, avec « À vérifier » et « Piste pour toi » pour lui seul ; le coach corrige et envoie, ou écarte. L’issue de chaque proposition est comptée dans Paramètres › IA (première mesure du temps gagné). Suite proposée : la semaine suivante proposée d’après les retours, puis l’IA dans le sélecteur d’exercices (« Décris ta séance »).
+**Charge sur machine (D-208, retour du fondateur du 30 novembre, sans migration, branche `charge-machine`, attend sa Pull Request)** : « Charge (kg) », « Poids du corps » (« Sans charge fixée » pour une machine), « Effort ressenti » en boutons visibles ; « R1'30 » n’est plus collé au nom quand l’IA l’écrit avant la consigne.
+
 **Plan en vigueur (D-200, validé par le fondateur le 28 novembre)** : utilisable d’abord, vendre ensuite. (1) l’IA essayée sur de vrais usages ; (2) boucle quotidienne sans friction et bouton « Une idée, un souci ? » ; (3) mesure du temps gagné ; (4) notifications, puis Strava et Garmin quand la société existe ; (5) trois à cinq coachs testeurs gratuits ; (6) seulement ensuite paiement, domaine, textes légaux, prix. L’IA réelle répond en ligne depuis le 28 novembre (`"ai":"claude"`).
 
 **Prochaine tranche** : traiter d’abord les retours du fondateur sur l’IA (point 0 ci-dessous). Sinon, suite de l’étape 2 : le bouton « Une idée, un souci ? », coach et élève, qui range le message avec la page d’où il part, l’espace et le rôle, sans donnée de santé ; le fondateur les lit dans une liste. À concevoir : table additive ou envoi par e-mail (Resend en ligne, `contact` encore éteint) ; puis la boucle quotidienne jouée de bout en bout par un coach et un élève, chaque friction notée et corrigée.

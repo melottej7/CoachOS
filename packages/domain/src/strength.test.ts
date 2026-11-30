@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   applyFollowLog, asDone, exerciseKey, lastDoneByExercise, availableEquipment, exerciseFits, missingEquipment, modulesOf, sportsFor, BASE_VIDEOS, compareSet, entryVerdict, loadProgress, progressText, strengthLogSchema, strengthPlan, describeBlock, describeTotals, detectVideoType, shownVideo, starterKey, exerciseIdsOf, fitSteps, followSequence, parseNotation, setLabel, presetsFor, STARTER_EXERCISES, structureSchema,
-  structureTotals, toNotation, videoEmbed, type Block,
+  structureTotals, toNotation, videoEmbed, type Block, type RepeatBlock, type Step,
 } from './index';
 
 // D-096 : musculation dans le modèle de séance, la notation, l’export montre et la bibliothèque d’exercices.
@@ -252,3 +252,17 @@ describe('la dernière fois (D-112)', () => {
   });
 });
 
+
+describe('D-208 · récupération écrite avant la consigne', () => {
+  it('« 3×10 développé R1\'30 « charge à choisir » » : la récupération sort du nom, la consigne reste à l’exercice', () => {
+    for (const t of ["3×10 développé épaules à la machine R1'30 « charge à choisir »", "3×10 développé épaules à la machine « charge à choisir » R1'30"]) {
+      const r = parseNotation(t, 'strength');
+      expect(r.errors).toEqual([]);
+      const rep = r.blocks[0] as RepeatBlock;
+      const [ex, rest] = rep.steps as Step[];
+      expect(ex!.exercise?.name).toBe('Développé épaules à la machine');
+      expect(ex!.note).toBe('charge à choisir');
+      expect(rest).toMatchObject({ phase: 'recovery', measure: { kind: 'time', seconds: 90 } });
+    }
+  });
+});
