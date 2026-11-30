@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type RefObject } from 'react';
 import {
   announce, announceExercise, describeIntensity, describeMeasure, exerciseKey, followExercises, followGate, followSequence, followStart, formatElapsed,
-  isLoadable, lastSetLabel, loadChange, PHASE_LABELS, reminderAt, setLabel,
+  followBreather, isLoadable, lastSetLabel, loadChange, PHASE_LABELS, reminderAt, restWarnAt, setLabel,
   machineExercise, machineInstructions, nextOpenPart, swapKey, swappableNames, withSwaps,
   type Block, type Exercise, type FollowExercise, type FollowExtra, type FollowStep, type FollowSwap, type FollowSwaps, type LastDone, type Sport,
 } from '@coachos/domain';
@@ -12,9 +12,9 @@ import { cx } from '@/design/cx';
 import { ExerciseMedia, MachineSteps } from './exercise-howto';
 import { ChangeSheet } from './follow-change';
 import {
-  elapsedOf, followClockKey, followDoneKey, followExtraKey, followGateKey, followLogKey, followPosKey, followSkipKey, followSwapKey, keep, NO_CLOCK, readClock, readDoneParts, readExtras,
-  readFollowLog, readGate, readPos, readRun, readSkipped, readSwaps, writeRun,
-  type ClockState, type FollowLog, type Gate, type Run,
+  elapsedOf, followBreathKey, followClockKey, followDoneKey, followExtraKey, followGateKey, followLogKey, followPosKey, followSkipKey, followSwapKey, keep, NO_CLOCK, readClock, readDoneParts, readExtras,
+  readBreath, readFollowLog, readGate, readPos, readRun, readSkipped, readSwaps, writeRun,
+  type Breath, type ClockState, type FollowLog, type Gate, type Run,
 } from './follow-store';
 import s from './follow-session.module.css';
 
@@ -98,6 +98,8 @@ const SOUNDS = {
   tick: () => beep(660, 110),
   go: () => { beep(880, 120); beep(1320, 280, 0.15); },
   end: () => { beep(988, 150); beep(988, 150, 0.22); beep(1319, 360, 0.44); },
+  // D-210 : 5 s avant la fin d’un repos, deux bips plus graves que le 3-2-1 : « remets-toi en place ».
+  warn: () => { beep(587, 160); beep(587, 160, 0.22); },
 };
 type SoundName = keyof typeof SOUNDS;
 
@@ -203,6 +205,8 @@ export function FollowSession({ wid, sid, title, blocks, exercises, backHref, fe
   const [i, setI] = useState(0);
   // D-172 : l’écran entre deux exercices, gardé pour être retrouvé après un rechargement ; au tout début, la séance s’y ouvre.
   const [gate, setGate] = useState<Gate | null>(null);
+  // D-210 : le repos libre proposé entre deux séries que le coach a enchaînées sans repos, avant l’étape `at`.
+  const [breath, setBreath] = useState<Breath | null>(null);
   const [restored, setRestored] = useState(false);
   useEffect(() => {
     const v = readPos(sid);
@@ -211,10 +215,13 @@ export function FollowSession({ wid, sid, title, blocks, exercises, backHref, fe
     const g = readGate(sid);
     const fresh = at === 0 && readClock(sid).startedAt === null;
     setGate(g && g.at === at ? g : fresh && base[0] && followGate(null, base[0]) ? { at: 0, after: null } : null);
+    const b = readBreath(sid);
+    setBreath(b && b.at === at ? b : null);
     setRestored(true);
   }, [sid, base]);
   useEffect(() => { if (restored) keep(followPosKey(sid), String(i)); }, [i, restored, sid]);
   useEffect(() => { if (restored) keep(followGateKey(sid), gate); }, [gate, restored, sid]);
+  useEffect(() => { if (restored) keep(followBreathKey(sid), breath); }, [breath, restored, sid]);
   const [skipped, setSkipped] = useState<number[]>([]);
   useEffect(() => { setSkipped(readSkipped(sid)); }, [sid]);
   const markSkipped = (k: number, on: boolean) => setSkipped((list) => {
@@ -259,7 +266,7 @@ export function FollowSession({ wid, sid, title, blocks, exercises, backHref, fe
   const cues = useMemo<Cues>(() => ({
     sound: (n) => {
       if (prefsRef.current.sound) SOUNDS[n]();
-      try { navigator.vibrate?.(n === 'tick' ? 60 : n === 'go' ? [120, 60, 120] : [200, 100, 200, 100, 300]); } catch { /* indisponible */ }
+      try { navigator.vibrate?.(n === 'tick' ? 60 : n === 'go' ? [120, 60, 120] : n === 'warn' ? [90, 70, 90] : [200, 100, 200, 100, 300]); } catch { /* indisponible */ }
     },
     voice: (t) => { if (prefsRef.current.voice) say(t); },
   }), []);
@@ -277,6 +284,7 @@ export function FollowSession({ wid, sid, title, blocks, exercises, backHref, fe
     // Entre deux exercices, la séance est en pause : la durée ne compte que le temps d’exercice.
     if (gated) clock.pause();
     setGate(gated ? { at: to, after: o.after ?? null } : null);
+    setBreath(f && !gated && o.flow && followBreather(seq[to - 1], f) ? { at: to, since: Date.now(), until: null, pick: null } : null);
     setEntry(o.flow ? 'flow' : 'manual');
     setI(to);
   };
@@ -396,6 +404,9 @@ export function FollowSession({ wid, sid, title, blocks, exercises, backHref, fe
           nth={{ k: Math.min(coreCount, new Set([...doneParts, ...skipped].filter((x) => x !== curK && !parts[x]?.phase)).size + 1), n: coreCount }} seq={seq} after={gate.after}
           exercises={shownExercises} lastDone={lastDone} started={clock.started} pausedFor={clock.pausedFor} cues={cues} speak={entry === 'flow'}
           onGo={ready} onSkip={skipPart} onPrev={i > 0 ? () => go(i - 1) : null} onChange={() => setSheet('change')} />
+      ) : breath && breath.at === i ? (
+        <BreatherScreen key={`souffle-${i}`} breath={breath} next={seq[i]!} prev={seq[i - 1] ?? null} started={clock.started} paused={clock.paused} cues={cues}
+          onTimer={(sec) => setBreath({ ...breath, pick: sec, until: sec === null ? null : Date.now() + sec * 1000 })} onGo={() => { clock.resume(); setBreath(null); }} onPrev={() => go(i - 1)} onPause={clock.pause} onResume={clock.resume} />
       ) : (
         <StepScreen key={i} wid={wid} sid={sid} f={seq[i]!} prev={seq[i - 1] ?? null} next={seq[i + 1] ?? null} exercises={shownExercises} logged={log[i]} lastDone={lastDone}
           carriedKg={carriedKg(i)}
@@ -500,7 +511,7 @@ function StepScreen({ wid, sid, f, prev, next, exercises, logged, carriedKg = nu
       </Stack>
       {timed ? (
         <Countdown sid={sid} index={f.index} seconds={timed} start={start} lead={!rest} paused={paused} pausedAt={pausedAt} cues={cues}
-          endSound={endSound} endText={endText} onStart={onStart} onEnd={onNext} />
+          endSound={endSound} endText={endText} warn={rest} onStart={onStart} onEnd={onNext} />
       ) : since !== null ? (
         <p className={s.since} aria-label={`Depuis ${formatElapsed(elapsed - since)} sur cette étape`}><Icon name="clock" size={16} />{formatElapsed(elapsed - since)}</p>
       ) : null}
@@ -539,7 +550,7 @@ function StepScreen({ wid, sid, f, prev, next, exercises, logged, carriedKg = nu
             </Button>
           </Cluster>
           {rest ? null : next ? (
-            <Text size="sm" muted>Ensuite : {next.stage && next.stage.k > 1 ? `palier ${next.stage.k}` : isRest(next) ? 'repos' : nameOf(next)}{next.step.measure.kind !== 'open' ? ` · ${describeMeasure(next.step.measure)}` : ''}{next.stage?.settings ? ` · ${next.stage.settings}` : ''}</Text>
+            <Text size="sm" muted>Ensuite : {followBreather(f, next) ? 'repos, puis ' : ''}{next.stage && next.stage.k > 1 ? `palier ${next.stage.k}` : isRest(next) ? 'repos' : nameOf(next)}{next.step.measure.kind !== 'open' ? ` · ${describeMeasure(next.step.measure)}` : ''}{next.stage?.settings ? ` · ${next.stage.settings}` : ''}</Text>
           ) : <Text size="sm" muted>Dernière étape.</Text>}
         </Stack>
       )}
@@ -637,6 +648,103 @@ function UpNext({ f, change }: { f: FollowStep; change?: { from: number; to: num
   );
 }
 
+const BREATH_TIMERS = [60, 90, 120];
+const mmssOf = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+
+/**
+ * D-210 · Repos libre : le coach a enchaîné les séries sans repos, l’app propose quand même de récupérer. Le temps de
+ * repos défile ; l’élève repart quand il veut, ou demande d’être prévenu (1 min, 1 min 30, 2 min) : bip 5 s avant la fin,
+ * 3-2-1, puis la série suivante s’affiche.
+ */
+function BreatherScreen({ breath, next, prev, started, paused, cues, onTimer, onGo, onPrev, onPause, onResume }: {
+  breath: Breath; next: FollowStep; prev: FollowStep | null; started: boolean; paused: boolean; cues: Cues;
+  onTimer: (seconds: number | null) => void; onGo: () => void; onPrev: () => void; onPause: () => void; onResume: () => void;
+}) {
+  const [now, setNow] = useState(() => Date.now());
+  const latest = useRef({ cues, onGo });
+  latest.current = { cues, onGo };
+  const lastLeft = useRef<number | null>(null);
+  useEffect(() => {
+    if (started) cues.voice('Repos. Repars quand tu es prêt.');
+    // À l’arrivée seulement.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  // Une pause de séance arrête le minuteur choisi ; le repos reste libre.
+  useEffect(() => { if (paused && breath.until !== null) onTimer(null); }, [paused]); // eslint-disable-line react-hooks/exhaustive-deps
+  const { until, pick } = breath;
+  useEffect(() => {
+    lastLeft.current = null;
+    let gone = false;
+    const tick = () => {
+      const n = Date.now();
+      setNow(n);
+      if (until === null || gone) return;
+      const left = Math.max(0, Math.ceil((until - n) / 1000));
+      const before = lastLeft.current;
+      if (left === before) return;
+      lastLeft.current = left;
+      if (before === null) return;
+      const c = latest.current.cues;
+      if (left > 0) {
+        if (restWarnAt(pick ?? 0, left)) { c.sound('warn'); c.voice('Prépare-toi.'); }
+        else if (left <= 3) c.sound('tick');
+        return;
+      }
+      gone = true;
+      c.sound('go');
+      setTimeout(() => latest.current.onGo(), 600);
+    };
+    tick();
+    const t = setInterval(tick, 250);
+    return () => { gone = true; clearInterval(t); };
+  }, [until, pick]);
+  const since = Math.max(0, Math.floor((now - breath.since) / 1000));
+  const left = until === null ? null : Math.max(0, Math.ceil((until - now) / 1000));
+
+  return (
+    <section className={cx(s.card, s.rest)} aria-labelledby="fw-name">
+      <Stack gap={2}>
+        <Eyebrow>Récupère</Eyebrow>
+        <h2 id="fw-name" className={s.name}>Repos</h2>
+        <Text muted>Pas de repos fixé : repars quand tu es prêt·e.</Text>
+      </Stack>
+      <div className={s.timer}>
+        <p className={s.clock} role="timer" aria-label={left === null ? `Repos depuis ${mmssOf(since)}` : `Encore ${mmssOf(left)} de repos`}>
+          {left === null ? mmssOf(since) : left === 0 ? 'C’est reparti !' : mmssOf(left)}
+        </p>
+        {left !== null && pick ? <div className={s.timerBar} aria-hidden="true"><span style={{ inlineSize: `${Math.min(1, left / pick) * 100}%` }} /></div> : null}
+        {paused ? null : (
+          <div className={s.breathTimers} role="group" aria-label="Me prévenir dans">
+            <span className={s.breathLabel}>Me prévenir dans</span>
+            {BREATH_TIMERS.map((sec) => {
+              const on = until !== null && pick === sec;
+              return (
+                <Button key={sec} size="sm" variant={on ? 'secondary' : 'ghost'} aria-pressed={on} onClick={() => onTimer(on ? null : sec)}>
+                  {sec % 60 ? `${Math.floor(sec / 60)} min ${sec % 60}` : `${sec / 60} min`}
+                </Button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+      <UpNext f={next} change={loadChange(prev, next)} />
+      {paused ? (
+        <Stack gap={2} className={cx(s.actions, s.pausePanel)} aria-live="polite">
+          <Heading level={3} size={4}>Séance en pause</Heading>
+          <Text size="sm" muted>Le chronomètre est arrêté. Reprends quand tu es prêt·e.</Text>
+          <Button variant="coach" size="lg" icon="play" block onClick={onResume}>Reprendre</Button>
+        </Stack>
+      ) : (
+        <Cluster gap={2} nowrap grow className={s.actions}>
+          <Button size="lg" icon="chevronLeft" onClick={onPrev} aria-label="Étape précédente" className={s.square} />
+          {started ? <Button size="lg" icon="pause" onClick={onPause} aria-label="Mettre la séance en pause" className={s.square} /> : null}
+          <Button size="lg" variant="coach" iconRight="chevronRight" onClick={onGo}>C’est reparti</Button>
+        </Cluster>
+      )}
+    </section>
+  );
+}
+
 /** D-167 · Mise en place avant un effort lancé au doigt : de quoi poser le téléphone et se mettre en position. */
 const LEAD = 5;
 const IDLE: Run = { endAt: null, frozen: null, extra: 0, goAt: null };
@@ -648,9 +756,11 @@ type CountStart = 'auto' | 'lead' | 'idle';
  * rappels vocaux, pause de la séance respectée (D-166) ; mise en place de 5 s avant un effort lancé au doigt (D-167)
  * et à chaque reprise après une pause (D-172) ; à la fin, la séance passe toujours à la suite (D-172).
  */
-function Countdown({ sid, index, seconds, start, lead, paused, pausedAt, cues, endSound, endText, onStart, onEnd }: {
+function Countdown({ sid, index, seconds, start, lead, paused, pausedAt, cues, endSound, endText, warn = false, onStart, onEnd }: {
   sid: string; index: number; seconds: number; start: CountStart; lead: boolean; paused: boolean; pausedAt: number | null; cues: Cues;
   endSound: SoundName | null; endText: string; onStart: () => void; onEnd: () => void;
+  /** D-210 : un repos prévient 5 s avant sa fin. */
+  warn?: boolean;
 }) {
   const [run, setRun] = useState<Run>(() => {
     const saved = readRun(sid, index);
@@ -682,8 +792,8 @@ function Countdown({ sid, index, seconds, start, lead, paused, pausedAt, cues, e
   }, [paused]);
 
   // Les rappels lisent toujours les dernières valeurs, sans relancer la minuterie à chaque affichage.
-  const latest = useRef({ cues, endSound, onEnd, seconds, paused });
-  latest.current = { cues, endSound, onEnd, seconds, paused };
+  const latest = useRef({ cues, endSound, onEnd, seconds, paused, warn });
+  latest.current = { cues, endSound, onEnd, seconds, paused, warn };
   const lastKey = useRef<string | null>(null);
   const ended = useRef(false);
   useEffect(() => {
@@ -707,6 +817,7 @@ function Countdown({ sid, index, seconds, start, lead, paused, pausedAt, cues, e
       if (leadLeft) { if (before && leadLeft <= 3) c.sound('tick'); return; }
       if (before?.startsWith('L')) c.sound('go');
       if (left > 0) {
+        if (before && latest.current.warn && restWarnAt(span / 1000, left)) { c.sound('warn'); c.voice('Prépare-toi.'); return; }
         if (before && left <= 3) c.sound('tick');
         const msg = before ? reminderAt(span / 1000, left) : null;
         if (msg) c.voice(msg);

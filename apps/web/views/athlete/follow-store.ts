@@ -82,6 +82,17 @@ export function readGate(sid: string): Gate | null {
   return v && typeof v.at === 'number' && Number.isInteger(v.at) ? { at: v.at, after: typeof v.after === 'string' ? v.after : null } : null;
 }
 
+// ---------- Repos libre entre deux séries (D-210) ----------
+
+/** Avant l’étape `at` : depuis quand l’élève récupère, la fin et la durée du minuteur qu’il a choisi (null : à son rythme). */
+export interface Breath { at: number; since: number; until: number | null; pick: number | null }
+export const followBreathKey = (sid: string) => `coachos:suivre:${sid}:souffle`;
+export function readBreath(sid: string): Breath | null {
+  const v = json<Partial<Breath>>(followBreathKey(sid));
+  const num = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) ? x : null);
+  return v && typeof v.at === 'number' && Number.isInteger(v.at) && num(v.since) !== null ? { at: v.at, since: v.since!, until: num(v.until), pick: num(v.pick) } : null;
+}
+
 /** D-172 · Exercices passés (rang dans la séance), rappelés en fin de séance pour que l’élève le dise à son coach. */
 export const followSkipKey = (sid: string) => `coachos:suivre:${sid}:passes`;
 export function readSkipped(sid: string): number[] {

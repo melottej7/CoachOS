@@ -2813,3 +2813,11 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - **Progression** (élève et dossier du coach) : chaque exercice a sa courbe de la meilleure série à côté du texte « 42,5 kg → 45 kg ».
 - **Lecture** : « R1'30 » écrit avant une consigne ne colle plus au nom de l’exercice.
 - **Vérifié** : 595 tests, typecheck, construction ; 41 parcours, dont `kilos-reels.spec.ts` (trois ratés pendant une mise en veille du Mac, verts relancés) ; navigateur à 390 et 1440 px, scène complète (40 puis 45 kg notés, « Faite », courbe chez l’élève et le coach).
+
+## D-210 · Suivre à la salle : repos libre, bip avant la fin de la récup, nom d’exercice sans dose · 2026-11-30
+
+- **Retours du fondateur** : « un petit bruit 5 secondes avant la fin d’une récup » ; « si le coach n’a pas mis de repos, proposer quand même du repos, la personne passe quand elle veut » ; « le nom d’un exercice ne doit pas contenir les répétitions et les kilos, c’est à l’intérieur de l’exercice ».
+- **Bip** : 5 s avant la fin d’un repos chronométré (10 s et plus), deux bips plus graves que le 3-2-1, une vibration et « Prépare-toi » si la voix est allumée.
+- **Repos libre** : entre deux séries en répétitions que le coach a enchaînées sans repos, un écran « Repos » s’intercale. Le temps défile, « C’est reparti » quand l’élève veut, ou « Me prévenir dans 1 min · 1 min 30 · 2 min » (même bip, puis la série suivante). Rien entre deux exercices (l’écran « prêt·e ? » le fait déjà), rien pour un effort chronométré (minuterie, D-167). Le fil des étapes et les séries notées ne changent pas.
+- **Nom sans dose** : la lecture remet dans l’ordre « Presse 4x10 60kg », « 3 séries de 10 leg extension », « Développé couché 3 x 8 @ 40kg », « 4×8-10 presse » (fourchette en consigne). Un nom qui garderait des répétitions ou des kilos est refusé à la relecture, jamais enregistré. Dans l’éditeur, ce qui est tapé dans le nom part dans les champs séries, répétitions, charge et récupération. Consignes IA : dictation-v3, program-v3.
+- **Vérifié** : 616 tests, typecheck, construction ; parcours `repos-libre.spec.ts` (éditeur à 1440 px, élève à 390 px, minuteur et bips vérifiés à l’horloge simulée) et les 6 parcours de « Suivre » ; photos regardées (écran Repos, carte du coach).

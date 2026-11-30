@@ -129,6 +129,66 @@ function parseReps(t: string): { measure: Measure; name: string | null; rest: st
   return { measure: { kind: 'reps', reps: Number(m[1]) }, name: null, rest: tail };
 }
 
+const KG = String.raw`\d{1,3}(?:[.,]\d{1,2})?\s*kg\b`;
+const REPS_WORD = String.raw`(?:r[ée]p[ée]titions?|reps?|r[ée]p\.?)(?![a-zà-ÿ])`;
+/** Ajoute une consigne à la fin d’une étape (« … » ou à la suite de celle qui y est déjà). */
+function withNote(part: string, text: string): string {
+  const q = part.match(/«\s*([^»]*?)\s*»\s*$/);
+  return q ? `${part.slice(0, q.index).trimEnd()} « ${[q[1], text].filter(Boolean).join(' · ')} »` : `${part} « ${text} »`;
+}
+
+/**
+ * D-210 · Le nom d’un exercice ne porte ni les répétitions ni les kilos : ils vont dans leurs champs. Une écriture de salle
+ * courante est remise dans l’ordre de la notation avant lecture : « Presse 4x10 60kg R2' », « Développé couché 3 x 8 @ 40kg »,
+ * « leg curl : 3×12, 25 kg », « 3 séries de 10 leg extension », « 4×8-10 presse 60kg », « presse (60 kg) », « 2×12kg » (paire).
+ */
+export function tidyStrengthPart(part: string): string {
+  let t = part.trim();
+  t = t.replace(new RegExp(String.raw`\(\s*(${KG})\s*\)`, 'gi'), '$1');
+  t = t.replace(new RegExp(String.raw`(\S)\s+2\s*[x×*]\s*(${KG})`, 'gi'), '$1 $2');
+  t = t.replace(new RegExp(String.raw`(^|\s)(?:à|@|avec|charge(?:\s+de)?)\s*(?=${KG})`, 'gi'), '$1');
+  t = t.replace(new RegExp(String.raw`\b(\d{1,2})\s*s[ée]ries?\s*(?:de|x|×)\s*(\d{1,3})(?:\s*${REPS_WORD})?`, 'i'), '$1×$2');
+  t = t.replace(new RegExp(String.raw`(\d{1,2}\s*[x×*]\s*\d{1,3})\s*${REPS_WORD}`, 'i'), '$1');
+  // Une fourchette de répétitions : la première est l’objectif, la fourchette reste en consigne.
+  const range = t.match(/(\d{1,2}\s*[x×*]\s*)(\d{1,3})\s*(?:-|–|à)\s*(\d{1,3})(?!\s*(?:kg|['"′″]|k?m\b|%))/i);
+  if (range) t = withNote(t.replace(range[0], `${range[1]}${range[2]}`), `${range[2]} à ${range[3]} répétitions`);
+  // Le nom d’abord : « Presse 4x10 60kg » → « 4x10 Presse 60kg » ; « Presse 10 reps 60kg » → « 10 Presse 60kg ».
+  const head = t.match(/^([a-zà-ÿ][^\d«"()+]*?)\s*[:,–-]?\s*(\d{1,2}\s*[x×*]\s*\d{1,3})(?![\d'"′″]|[.,]\d|\s*(?:km|m)\b)[\s,]*(.*)$/i);
+  if (head && !PHASE_WORDS.some(([re]) => re.test(head[1]!))) t = `${head[2]} ${head[1]!.trim()} ${head[3]}`.trim();
+  else {
+    const reps = t.match(new RegExp(String.raw`^([a-zà-ÿ][^\d«"()+]*?)\s*[:,–-]?\s*(\d{1,3})\s*${REPS_WORD}[\s,]*(.*)$`, 'i'));
+    if (reps) t = `${reps[2]} ${reps[1]!.trim()} ${reps[3]}`.trim();
+  }
+  return t.replace(/\s+/g, ' ');
+}
+
+/** D-210 : des répétitions, des séries ou des kilos restés dans un nom d’exercice. */
+export const NAME_HAS_DOSE = new RegExp(String.raw`\d\s*kg\b|\d\s*[x×*]\s*\d|\b\d+\s*${REPS_WORD}|\bs[ée]ries?\b`, 'i');
+
+/** D-210 · Ce qu’un nom tapé avec sa dose (« Presse 4x10 60kg R1'30 ») range dans les champs ; null s’il n’y a rien à ranger. */
+export interface NameSplit { name: string; sets: number | null; reps: number | null; kg: number | null; restSeconds: number | null; note: string | null }
+export function splitExerciseName(text: string): NameSplit | null {
+  if (!NAME_HAS_DOSE.test(text)) return null;
+  const r = parseNotation(text, 'strength');
+  const b = r.blocks[0];
+  if (r.errors.length || r.blocks.length !== 1 || !b) {
+    // Les kilos seuls (« Leg curl 25kg ») : pas de répétitions à lire, la charge sort du nom.
+    const k = tidyStrengthPart(text).match(new RegExp(String.raw`^(.*?)\s*(\d{1,3}(?:[.,]\d{1,2})?)\s*kg\b\s*(.*)$`, 'i'));
+    const name = k ? exerciseName(`${k[1]} ${k[3]}`) : null;
+    return k && name && !NAME_HAS_DOSE.test(name) ? { name, sets: null, reps: null, kg: Math.round(decimal(k[2]!) * 2) / 2, restSeconds: null, note: null } : null;
+  }
+  const [work, rest] = b.type === 'repeat' ? b.steps : [b];
+  if (!work || work.type !== 'step' || !work.exercise || (b.type === 'repeat' && b.steps.length > 2)) return null;
+  return {
+    name: work.exercise.name,
+    sets: b.type === 'repeat' ? b.times : null,
+    reps: work.measure.kind === 'reps' ? work.measure.reps : null,
+    kg: work.intensity.kind === 'load' ? work.intensity.min : null,
+    restSeconds: rest?.type === 'step' && rest.measure.kind === 'time' ? rest.measure.seconds : null,
+    note: work.note,
+  };
+}
+
 /** D-096 : ce qui reste d’une étape de musculation, une fois la charge lue, est le nom de l’exercice. */
 const exerciseName = (words: string) => {
   const w = words.replace(/[\s,;·]+/g, ' ').replace(/^[\s:–-]+|[\s:–-]+$/g, '').trim().slice(0, 80);
@@ -258,7 +318,13 @@ function parseStep(raw: string, errors: NotationError[], lenient = false, inRepe
   let left = rest.replace(/[\s,;·]+/g, ' ').trim();
   // D-096 : en musculation, les mots restants nomment l’exercice (« 10 squats », « 30" planche »).
   let exercise: Step['exercise'] = null;
-  if (strength && left && phase !== 'recovery' && phase !== 'rest') { const n = exerciseName(left); if (n) exercise = { id: null, name: n }; left = ''; }
+  if (strength && left && phase !== 'recovery' && phase !== 'rest') {
+    const n = exerciseName(left);
+    // D-210 : un nom qui garde des répétitions ou des kilos (« Développé puis 3×8 22kg ») est à réécrire, jamais enregistré tel quel.
+    if (n && !lenient && NAME_HAS_DOSE.test(n)) errors.push({ item: raw, message: `« ${n} » : répétitions ou kilos dans le nom de l’exercice ; écris-les à part, par exemple 3×10 presse 60kg` });
+    if (n) exercise = { id: null, name: n };
+    left = '';
+  }
   if (left) errors.push({ item: raw, message: `« ${left} » non compris dans « ${raw} » (une note s’écrit entre « »)` });
   if (meas.measure.kind === 'time' && (meas.measure.seconds < 1 || meas.measure.seconds > 86400)) errors.push({ item: raw, message: `« ${raw} » : durée hors limites` });
   if (meas.measure.kind === 'distance' && (meas.measure.meters < 1 || meas.measure.meters > 1_000_000)) errors.push({ item: raw, message: `« ${raw} » : distance hors limites` });
@@ -268,8 +334,10 @@ function parseStep(raw: string, errors: NotationError[], lenient = false, inRepe
 type Parsed = ParsedStep | { type: 'repeat'; times: number; steps: Parsed[] };
 
 function parseSeq(text: string, depth: number, errors: NotationError[], lenient = false, strength = false): Parsed[] {
-  const parts = splitTop(text);
-  if (!parts) { errors.push({ item: text, message: 'Parenthèses mal fermées' }); return []; }
+  const top = splitTop(text);
+  if (!top) { errors.push({ item: text, message: 'Parenthèses mal fermées' }); return []; }
+  // D-210 : en salle, une écriture courante (« Presse 4x10 60kg ») est remise dans l’ordre de la notation avant lecture.
+  const parts = strength ? top.map((p) => (p.startsWith('(') ? p : tidyStrengthPart(p))) : top;
   const out: Parsed[] = [];
   const loose: { at: number; text: string }[] = [];
   for (let part of parts) {

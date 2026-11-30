@@ -258,6 +258,17 @@ export function followStart(a: FollowStep | null | undefined, b: FollowStep): Fo
   return 'lead';
 }
 
+/**
+ * D-210 · Repos libre : entre deux séries (ou deux tours) en répétitions que le coach a enchaînées sans repos, l’app
+ * propose quand même de récupérer ; l’élève repart quand il veut. Un effort chronométré s’enchaîne toujours (D-167),
+ * et entre deux exercices, l’écran « prêt·e ? » tient déjà ce rôle (D-172).
+ */
+export function followBreather(a: FollowStep | null | undefined, b: FollowStep | null | undefined): boolean {
+  if (!a || !b || restLike(a) || restLike(b) || a.block !== b.block || a.stage || b.stage) return false;
+  if (a.step.measure.kind !== 'reps') return false;
+  return a.sets.map((p) => p.k).join() !== b.sets.map((p) => p.k).join();
+}
+
 /** D-172 · « Dernière série », « Dernier tour » : la toute dernière d’une carte répétée. */
 export function lastSetLabel(f: FollowStep): string | null {
   if (restLike(f) || !f.sets.length || !f.sets.every((p) => p.k === p.n)) return null;
