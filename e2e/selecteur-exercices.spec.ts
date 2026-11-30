@@ -111,7 +111,8 @@ test('sélecteur d’exercices : créer, choisir une machine, récents, remplace
   await field.fill(name.toUpperCase());
   await expect(coach.getByText('Pas dans ta bibliothèque')).toHaveCount(0);
   await field.fill(`Autre ${tag}`);
-  expect((await field.boundingBox())!.width).toBeGreaterThanOrEqual(250);
+  // D-205 : au téléphone, la vignette et « Changer » partagent la ligne ; le nom garde plus de 200 px (169 avant D-197).
+  expect((await field.boundingBox())!.width).toBeGreaterThanOrEqual(200);
   await coach.getByRole('button', { name: 'Ranger dans ma bibliothèque' }).click();
   await coach.getByRole('group', { name: `Ranger « Autre ${tag} » dans quel groupe` }).getByRole('button', { name: 'Gainage' }).click();
   await expect(coach.getByText('Rangé dans ta bibliothèque, groupe « Gainage ».')).toBeVisible();

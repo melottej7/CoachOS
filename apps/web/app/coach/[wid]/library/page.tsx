@@ -44,7 +44,16 @@ export default async function Library({ params, searchParams }: { params: Promis
         </Cluster>
       </Cluster>
 
-      <Stack as="section" gap={3} aria-label="Séances">
+      {/* D-205 : trois choses vivent sur cette page ; un sommaire pour sauter à chacune. */}
+      <nav aria-label="Sur cette page">
+        <Cluster gap={2}>
+          <LinkButton size="sm" variant="ghost" href="#seances">Séances types · {items.length}</LinkButton>
+          <LinkButton size="sm" variant="ghost" href="#semaines">Semaines types · {weeks.length}</LinkButton>
+          <LinkButton size="sm" variant="ghost" href="#blocs">Mes blocs · {myBlocks.length}</LinkButton>
+        </Cluster>
+      </nav>
+
+      <Stack as="section" gap={3} aria-label="Séances" id="seances">
         <LibraryBrowser wid={wid} athletes={athletes} preselect={pour}
           teams={p.teams.filter((t) => !t.archived && t.members > 0).map((t) => ({ id: t.id, name: t.name }))}
           items={items.map((i) => ({ id: i.id, revision: i.revision, category: i.category, workout: i.workout, meta: i.meta, favorite: i.favorite }))} />

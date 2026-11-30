@@ -9,6 +9,7 @@ import {
 import { mutate, newKey } from '@/components/api-client';
 import { Badge, Banner, Button, Checkbox, Cluster, Disclosure, Heading, Input, Stack, Text } from '@/design';
 import { MachineMotion } from '@/views/shared/machine-motion';
+import { ExerciseThumb } from '@/views/shared/exercise-thumb';
 import { MachineSteps } from '@/views/athlete/exercise-howto';
 import s from './machine-catalog.module.css';
 
@@ -16,17 +17,21 @@ import s from './machine-catalog.module.css';
  * D-179 · Bibliothèque des machines de salle, rangée par type de machine : le coach coche les exercices utiles à ses
  * élèves et les ajoute à sa bibliothèque, réglages et consignes compris. « Basic-Fit » n’est qu’une étiquette.
  */
-export function MachineCatalog({ wid, have, q: sharedQ, muscle = null }: {
+export function MachineCatalog({ wid, have, q: sharedQ, muscle = null, collapsed = false }: {
   wid: string; have: string[];
   /** D-204 : recherche de la page Exercices (une seule pour mes exercices et les machines) ; absente : champ propre. */
   q?: string;
   /** D-204 : groupe choisi dans les pastilles de la page. */
   muscle?: Muscle | null;
+  /** D-205 : replié derrière un bouton tant que le coach ne cherche rien (la page reste courte au téléphone). */
+  collapsed?: boolean;
 }) {
   const router = useRouter();
   const lib = useMemo(() => machineLibrary(), []);
   const owned = useMemo(() => new Set(have), [have]);
   const [ownQ, setQ] = useState('');
+  const [unfolded, setUnfolded] = useState(false);
+  const folded = collapsed && !unfolded;
   const q = sharedQ ?? ownQ;
   const [bf, setBf] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
@@ -61,6 +66,9 @@ export function MachineCatalog({ wid, have, q: sharedQ, muscle = null }: {
           <Heading level={2} size={3} id="machines">Machines de salle</Heading>
           <Text muted>{total} exercices sur machine, avec réglages, consignes, erreur fréquente et alternative si la machine est prise. Coche ceux dont tes élèves ont besoin.</Text>
         </Stack>
+        {folded ? (
+          <span><Button icon="chevronDown" onClick={() => setUnfolded(true)}>Voir les {total} exercices sur machine</Button></span>
+        ) : <>
         <div className={sharedQ === undefined ? s.filters : undefined}>
           {sharedQ === undefined ? (
             <>
@@ -100,11 +108,14 @@ export function MachineCatalog({ wid, have, q: sharedQ, muscle = null }: {
                               return (
                                 <li key={e.key} className={s.ex}>
                                   <Cluster between gap={2} align="start">
-                                    {inLib ? <Text size="sm"><strong>{e.name}</strong> · déjà dans ta bibliothèque</Text> : (
-                                      <Checkbox id={`mc-${e.key}`} checked={picked.includes(e.key)} label={e.name}
-                                        hint={`${e.muscles} · ${MACHINE_LEVEL_LABELS[e.level]}`}
-                                        onChange={(v) => setPicked((p) => (v ? [...p, e.key] : p.filter((x) => x !== e.key)))} />
-                                    )}
+                                    <span className={s.exHead}>
+                                      <ExerciseThumb motionKey={e.key} muscle={e.muscle} size="sm" />
+                                      {inLib ? <Text size="sm"><strong>{e.name}</strong> · déjà dans ta bibliothèque</Text> : (
+                                        <Checkbox id={`mc-${e.key}`} checked={picked.includes(e.key)} label={e.name}
+                                          hint={`${e.muscles} · ${MACHINE_LEVEL_LABELS[e.level]}`}
+                                          onChange={(v) => setPicked((p) => (v ? [...p, e.key] : p.filter((x) => x !== e.key)))} />
+                                      )}
+                                    </span>
                                     {status ? <Badge tone={status === 'validated' ? 'success' : 'warning'}>Animation {MOTION_STATUS_LABELS[status].toLowerCase()}</Badge> : null}
                                   </Cluster>
                                   <Disclosure summary="Voir la fiche">
@@ -127,6 +138,7 @@ export function MachineCatalog({ wid, have, q: sharedQ, muscle = null }: {
             </Stack>
           );
         })}
+        </>}
         {picked.length ? (
           <div className={s.bar}>
             <Button variant="primary" icon="plus" loading={busy} onClick={() => void add()}>

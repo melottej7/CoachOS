@@ -1,6 +1,6 @@
 # État d’exécution
 
-Dernière mise à jour : 2026-11-29 (D-161 à D-204). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
+Dernière mise à jour : 2026-11-30 (D-161 à D-205). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
 
 ## Où en est CoachOS
 
@@ -47,6 +47,8 @@ Espace élève (D-129 à D-141) et espace coach (D-143 à D-160) refaits en dire
 **Interrupteur clair ou sombre (D-198, retour du fondateur du 28 novembre, sans migration, en ligne par la Pull Request n° 26 ; `/api/health` répond `"db":"ok"`)** : « Mode sombre » dans le menu du compte du coach, lune ou soleil dans l’en-tête de l’élève ; article d’aide pour chacun.
 
 **Bibliothèque repensée (D-197, D-199, D-201, D-203, D-204, demande du fondateur du 28 novembre, en ligne par la Pull Request n° 28, 29 novembre ; migration `20261128100000_favorites.sql` appliquée en ligne avant la fusion)** : plan en quatre tranches dans [BIBLIOTHEQUE.md](BIBLIOTHEQUE.md), accepté par le fondateur. Fait : nom de l’exercice lisible, recherche d’exercices sans accents, exercice écrit à la main rangé sans quitter la séance (D-197) ; **un seul sélecteur d’exercices** en musculation (D-199) : « Exercice » ouvre mes exercices et les machines ensemble, récents, pastilles par groupe, exercices touchés dans l’ordre, création sur place, aperçu ; **« Partir d’une de mes séances »** en tête d’une nouvelle séance, pour un élève ou un groupe, et **« Bloc tout prêt »** à la place des deux menus de modèles (D-201) ; **favoris** (D-203) : étoile sur les exercices et les séances types, en tête de la bibliothèque et des deux panneaux. **Bibliothèque rangée** (D-204) : une seule recherche pour mes exercices et les machines, pastilles par groupe ; sports et catégories des séances types visibles d’emblée. **Le plan est terminé et en ligne.** Contrôlé le 29 novembre après le déploiement : `/api/health` répond `"db":"ok"`, les deux routes de favoris répondent 401 sans session, « / », `/login` et `/offres` répondent 200. Pas prouvé : la bibliothèque essayée en ligne par le fondateur avec son compte, ni sur un vrai iPhone. Les parcours de bout en bout acceptent `E2E_PORT` quand le port 3100 est pris par une autre copie de travail.
+
+**Finition de la bibliothèque (D-205, demande du fondateur du 30 novembre, sans migration, branche `finition-bibliotheque`, attend sa Pull Request)** : une petite image pour chaque exercice (dessin de la machine, sinon pictogramme du groupe) dans le sélecteur, la carte de la séance et la bibliothèque ; « Changer » à côté du nom dans la carte ; machines repliées tant qu’on ne cherche rien ; sommaire sur la page Séances types. Suite possible, sur demande : dessins propres aux 34 exercices de départ (animations à relire).
 
 **Journée réelle (D-202, plan D-200 étape 2, sans migration, branche `fluidite-quotidienne`, attend sa Pull Request)** : répondre à un retour le traite et passe au suivant ; « à préparer » ne regarde que les 7 jours après aujourd’hui ; Accueil corrigé (majuscule, « Dans les 7 jours ») ; plus de case « Intensité — libre ».
 

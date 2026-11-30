@@ -12,3 +12,4 @@
 .exercises { display: flex; flex-direction: column; gap: var(--ds-3); }
 .ex { display: flex; flex-direction: column; gap: var(--ds-1); padding-left: var(--ds-2); border-left: 2px solid var(--ds-rule); }
 .bar { position: sticky; bottom: var(--ds-3); display: flex; justify-content: flex-end; z-index: 2; }
+.exHead { display: inline-flex; align-items: flex-start; gap: var(--ds-2); min-inline-size: 0; }

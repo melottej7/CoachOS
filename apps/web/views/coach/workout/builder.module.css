@@ -47,7 +47,15 @@
 .control[aria-invalid='true'] { border-color: var(--ds-danger); }
 input.control { min-width: 0; }
 /* D-197 : le nom de l’exercice se lit en entier ; ranger un exercice écrit à la main, sans quitter la séance. */
-.exName { flex: 1 1 260px; max-inline-size: 420px; }
+.exName { flex: 1 1 220px; max-inline-size: 420px; }
+/* D-205 : la vignette, le nom et « Changer » sur une ligne ; les indications dessous, en pleine largeur. */
+.exField > .hint, .exField > .shelf { flex-basis: 100%; }
+/* Au téléphone : l’étiquette au-dessus, puis vignette, nom et bouton sur une ligne ; le bouton n’a plus que son icône. */
+@media (max-width: 559px) {
+  .exField > .label { flex-basis: 100%; }
+  .exField .exName { flex-basis: 120px; }
+  .changeText { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
 .shelf { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; inline-size: 100%; font-size: var(--ds-text-sm); }
 .shelfChip { min-height: 36px; padding: 0 var(--ds-3); border: 1px solid var(--ds-rule-strong); border-radius: var(--ds-radius-full); background: var(--ds-surface); color: var(--ds-ink); font: inherit; font-size: var(--ds-text-sm); font-weight: 700; cursor: pointer; }
 .shelfChip:hover:not(:disabled) { background: var(--ds-surface-2); }

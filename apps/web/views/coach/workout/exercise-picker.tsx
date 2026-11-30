@@ -11,6 +11,7 @@ import { Badge, Banner, Button, IconButton, Input, Text } from '@/design';
 import { cx } from '@/design/cx';
 import { ExerciseMedia, MachineSteps } from '@/views/athlete/exercise-howto';
 import { FavoriteButton } from '@/views/coach/favorite-button';
+import { ExerciseThumb } from '@/views/shared/exercise-thumb';
 import type { ExerciseOption } from './exercise-option';
 import s from './exercise-picker.module.css';
 
@@ -173,6 +174,7 @@ export function ExercisePicker({ wid, mode, mine, gym, onGym, inSession, last = 
       <li key={rk} className={s.row}>
         <button type="button" className={cx(s.ex, n >= 0 && s.exOn)} aria-pressed={mode === 'many' ? n >= 0 : undefined} disabled={busy} onClick={() => toggle(i)}>
           <span className={s.mark} aria-hidden="true">{n >= 0 ? n + 1 : '+'}</span>
+          <ExerciseThumb motionKey={i.machine ? i.machine.key : o?.starterKey} muscle={i.muscle} />
           <span className={s.exText}>
             <span className={s.exName}>{i.name}</span>
             <span className={s.exMeta}>{i.machine ? `${i.machine.muscles} · ${MACHINE_LEVEL_LABELS[i.machine.level]}` : i.meta}{video ? ' · vidéo' : ''}</span>
