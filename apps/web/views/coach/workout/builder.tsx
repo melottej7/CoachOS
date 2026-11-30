@@ -6,7 +6,7 @@ import {
   personalTarget, sessionView, structureTotals, usesCss, usesFtp, usesVma, ZONE_NAMES, ZONES,
   type Block, type Intensity, type Measure, type Phase, type References, type Sport, type Step, type Zone, exerciseFits, missingEquipment, type AthleteGear, type ExerciseEquipment, exerciseKey, formatShortDate, type LastDone,
   CADENCE_UNIT, MACHINE_DEFAULT_SETTINGS, MACHINE_LABELS, MACHINE_SETTINGS, MACHINES, STAGE_SETTING_LABELS, stageProfile, stagesSeconds,
-  type Cardio, type Machine, type Stage, type StageSetting, fitSetsToTimes, type SetPlan, MUSCLES, MUSCLE_SHORT, type Muscle, isLoadable,
+  type Cardio, type Machine, type Stage, type StageSetting, fitSetsToTimes, type SetPlan, MUSCLES, MUSCLE_SHORT, type Muscle, isLoadable, splitExerciseName,
 } from '@coachos/domain';
 import { canDrop, find, lift, moveBlock, shift, type DropTarget } from '@/components/block-tree';
 import { mutate, newKey } from '@/components/api-client';
@@ -589,7 +589,11 @@ function Tools({ k, index, inside, dnd, onDuplicate, onRemove }: { k: string; in
 // ---------- Étape et répétition ----------
 
 /** D-165 : un exercice en séries (séries, ce qu’on fait par série, charge, récupération entre les séries). */
-interface SeriesControls { sets: number; rest: number; onSets: (n: number) => void; onRest: (seconds: number) => void; onCircuit: () => void }
+interface SeriesControls {
+  sets: number; rest: number; onSets: (n: number) => void; onRest: (seconds: number) => void; onCircuit: () => void;
+  /** D-210 : séries, récupération et exercice changés d’un coup (un nom tapé avec sa dose). */
+  onWhole: (sets: number, rest: number, work: EStep) => void;
+}
 
 function StepEditor({ step, sport, index, refs, onChange, head, tools, series }: { step: EStep; sport: Sport; index: string; refs?: References; onChange: (s: EStep) => void; head: React.ReactNode; tools: React.ReactNode; series?: SeriesControls }) {
   const id = useId();
@@ -657,6 +661,20 @@ function StepEditor({ step, sport, index, refs, onChange, head, tools, series }:
                 const hit = exercises.find((x) => x.name.toLowerCase() === name.trim().toLowerCase());
                 if (shelf !== 'closed' && shelf !== 'busy') setShelf('closed');
                 onChange({ ...step, exercise: name.trim() ? { id: hit?.id ?? null, name: hit?.name ?? name } : null });
+              }}
+              onBlur={(e) => {
+                // D-210 : « Presse 4x10 60kg » tapé dans le nom → « Presse », 4 séries, 10 répétitions, 60 kg dans leurs champs.
+                const x = step.cardio ? null : splitExerciseName(e.target.value);
+                if (!x) return;
+                const hit = exercises.find((o) => o.name.toLowerCase() === x.name.toLowerCase());
+                const w: EStep = {
+                  ...step, exercise: { id: hit?.id ?? null, name: hit?.name ?? x.name },
+                  ...(x.reps !== null ? { measure: { kind: 'reps' as const, reps: x.reps } } : {}),
+                  ...(x.kg !== null ? { intensity: { kind: 'load' as const, min: x.kg, max: null } } : {}),
+                  ...(x.note && !step.note ? { note: x.note } : {}),
+                };
+                if (series && (x.sets !== null || x.restSeconds !== null)) series.onWhole(x.sets ?? series.sets, x.restSeconds ?? series.rest, w);
+                else onChange(w);
               }} />
             <datalist id={`${id}-exl`}>{exercises.map((x) => <option key={x.id} value={x.name} label={fit(x) === false ? 'matériel absent' : undefined} />)}</datalist>
             {/* D-205 : changer d’exercice d’un geste, juste à côté du nom. */}
@@ -848,6 +866,7 @@ function SeriesCard({ block, shape, sport, index, refs, head, tools, onChange }:
         sets: shape.sets, rest,
         onSets: (n) => onChange(seriesBlock(block._k, shape, n, rest, n > 1 ? { ...fitSetsToTimes(shape.work, n), _k: shape.work._k } : withoutSets(shape.work))),
         onRest: (sec) => { setRemembered(sec || remembered); onChange(seriesBlock(block._k, shape, shape.sets, sec, shape.work)); },
+        onWhole: (n, sec, w) => { setRemembered(sec || remembered); onChange(seriesBlock(block._k, shape, n, sec, n > 1 ? { ...fitSetsToTimes(w, n), _k: w._k } : withoutSets(w))); },
         onCircuit: () => onChange({
           type: 'repeat', times: Math.max(2, shape.sets), _k: block._k,
           steps: [shape.sets <= 1 ? { ...shape.work, _k: key() } : shape.work, { ...newStrengthStep('work'), sport: shape.work.sport },

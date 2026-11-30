@@ -12,7 +12,7 @@ import { SPORTS } from './workout';
  * Aucun audio n’est envoyé : seulement le texte, le sport et les repères de l’élève sans nom.
  */
 
-export const AI_DICTATION_PROMPT_VERSION = 'dictation-v2'; // v2 (D-196) : cardio sur machine
+export const AI_DICTATION_PROMPT_VERSION = 'dictation-v3'; // v2 (D-196) : cardio sur machine ; v3 (D-210) : nom d’exercice sans dose
 export const DICTATION_MAX_CHARS = 1000;
 const MAX_LINES = 30;
 
@@ -55,6 +55,7 @@ export const AI_DICTATION_SYSTEM_PROMPT = [
   '- cardio sur machine en salle : la durée, puis la machine (tapis, vélo, elliptique, rameur, stepper, SkiErg) et ses réglages : « échauffement 10\' vélo RPE3 », « 12\' rameur 2\'10/500m », « 10\' tapis 6km/h 5% » ; la marche en salle s’écrit sur le tapis.',
   `Pourcentages de VMA en course : convertis en zone (${pctTable(ZONE_TARGET_PCT)}). Pourcentages de FTP à vélo : écris 95%FTP ou la zone (${pctTable(ZONE_FTP_PCT)}).`,
   'Exercices : appelle listerExercices pour trouver le nom exact dans la bibliothèque du coach ou parmi les machines ; écris ce nom exact. S’il n’existe pas, garde le mot du coach tel quel : n’invente ni exercice, ni charge, ni durée.',
+  'Le nom de l’exercice ne porte ni séries, ni répétitions, ni kilos : ils s’écrivent devant et derrière lui (4×10 presse à cuisses 60kg), jamais « presse à cuisses 4×10 », « 3 séries de 10 » ni « presse 60kg puis 3×8 ». Deux charges différentes : deux lignes.',
   'N’ajoute rien que le coach n’a pas dit. Si une partie est ambiguë, écris-la au plus près et signale-la dans remarque (une phrase, tutoiement).',
   'Si la demande ne décrit pas une séance, réponds status « abstain », lignes vides, et dis dans remarque ce qu’il faut préciser. Ne donne aucun avis médical.',
 ].join('\n');

@@ -70,6 +70,12 @@ export function announceExercise(e: FollowExercise, k: number, n: number, after:
 }
 
 /** Rappels pendant un chrono : à 1 minute de la fin pour les étapes de 3 minutes et plus, à 10 secondes pour celles de 30 secondes et plus, à mi-chemin dès 4 minutes. */
+/** D-210 · Un repos chronométré prévient 5 s avant la fin (un bip à part, puis 3-2-1) : le temps de se remettre en place. */
+export const REST_WARN_SECONDS = 5;
+export function restWarnAt(totalSeconds: number, left: number): boolean {
+  return totalSeconds >= 10 && left === REST_WARN_SECONDS;
+}
+
 export function reminderAt(totalSeconds: number, left: number): string | null {
   if (totalSeconds >= 180 && left === 60) return 'Encore 1 minute.';
   if (totalSeconds >= 30 && left === 10) return 'Encore 10 secondes.';

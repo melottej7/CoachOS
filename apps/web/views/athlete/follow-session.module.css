@@ -77,3 +77,7 @@
 /* D-184 · La charge change à la série suivante. */
 .loadChange { align-self: flex-start; margin-block-start: var(--ds-1); padding: 4px 12px; border-radius: 999px; background: var(--ds-coach); color: var(--ds-on-coach, #fff); font-weight: 700; font-variant-numeric: tabular-nums; }
 .loadChange span { font-weight: 500; opacity: 0.85; }
+
+/* D-210 · Repos libre : « Me prévenir dans 1 min · 1 min 30 · 2 min », sous le temps de repos. */
+.breathTimers { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--ds-1) var(--ds-2); }
+.breathLabel { inline-size: 100%; text-align: center; font-size: var(--ds-text-sm); color: var(--ds-ink-2); }
