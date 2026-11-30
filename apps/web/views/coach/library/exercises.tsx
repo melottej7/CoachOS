@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useMemo, useRef, useState } from 'react';
 import {
-  BASE_VIDEO_SOURCE_LABELS, BASE_VIDEOS, MACHINE_MOTIONS, MOTION_STATUS_LABELS, motionStatus, EXERCISE_CLIP_MAX_BYTES, EXERCISE_CLIP_STORAGE_MAX_BYTES, EXERCISE_CLIP_TYPES, EXERCISE_EQUIPMENT, EXERCISE_EQUIPMENT_LABELS, exerciseHasVideo, MUSCLE_LABELS, MUSCLE_SHORT, MUSCLES,
+  BASE_VIDEO_SOURCE_LABELS, BASE_VIDEOS, defaultTips, MACHINE_MOTIONS, shownTips, splitTips, TIPS_MAX_CHARS, MOTION_STATUS_LABELS, motionStatus, EXERCISE_CLIP_MAX_BYTES, EXERCISE_CLIP_STORAGE_MAX_BYTES, EXERCISE_CLIP_TYPES, EXERCISE_EQUIPMENT, EXERCISE_EQUIPMENT_LABELS, exerciseHasVideo, MUSCLE_LABELS, MUSCLE_SHORT, MUSCLES,
   type Exercise, type ExerciseEquipment, type Muscle,
 } from '@coachos/domain';
 import { mutate, newKey } from '@/components/api-client';
@@ -11,14 +11,16 @@ import { Badge, Banner, Button, Checkbox, ChipChecks, ChipChoice, Cluster, Empty
 import { ExerciseMedia } from '@/views/athlete/exercise-howto';
 import { FavoriteButton } from '@/views/coach/favorite-button';
 import { ExerciseThumb } from '@/views/shared/exercise-thumb';
+import { BodyCatalog } from './body-catalog';
 import { MachineCatalog } from './machine-catalog';
 import s from './library.module.css';
 
 // D-096, refonte Chrono (D-154) · Exercices de musculation du coach : chercher, créer, modifier, filmer ou lier une vidéo.
 
-type Draft = { name: string; muscle: Muscle; equipment: ExerciseEquipment[]; instructions: string; videoUrl: string; useBaseVideo: boolean };
-const empty: Draft = { name: '', muscle: 'legs', equipment: [], instructions: '', videoUrl: '', useBaseVideo: true };
-const toDraft = (e: Exercise): Draft => ({ name: e.name, muscle: e.muscle, equipment: e.equipment, instructions: e.instructions ?? '', videoUrl: e.videoUrl ?? '', useBaseVideo: e.useBaseVideo });
+type Draft = { name: string; muscle: Muscle; equipment: ExerciseEquipment[]; instructions: string; videoUrl: string; useBaseVideo: boolean; tips: string };
+const empty: Draft = { name: '', muscle: 'legs', equipment: [], instructions: '', videoUrl: '', useBaseVideo: true, tips: '' };
+// D-209 : les conseils de position montrés à l’élève (ceux de CoachOS tant que le coach n’y a pas touché), modifiables ici.
+const toDraft = (e: Exercise): Draft => ({ name: e.name, muscle: e.muscle, equipment: e.equipment, instructions: e.instructions ?? '', videoUrl: e.videoUrl ?? '', useBaseVideo: e.useBaseVideo, tips: shownTips(e).join('\n') });
 
 const fold = (v: string) => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 
@@ -109,6 +111,7 @@ export function ExerciseLibrary({ wid, items, ai = false }: { wid: string; items
       ) : items.length ? <Text muted>{filter === 'fav' ? 'Aucun favori ne correspond.' : 'Aucun exercice à toi ne correspond. Regarde les machines ci-dessous, ou crée-le avec « Nouvel exercice ».'}</Text> : (
         <EmptyState icon="library" title="Aucun exercice pour l’instant">Ajoute les exercices de départ, puis complète-les avec tes consignes et tes vidéos.</EmptyState>
       )}
+      {filter === 'fav' ? null : <BodyCatalog wid={wid} have={items.flatMap((e) => (e.starterKey ? [e.starterKey] : []))} haveNames={items.map((e) => e.name)} q={q} muscle={muscle} collapsed={!q.trim() && filter === 'all'} />}
       {filter === 'fav' ? null : <MachineCatalog wid={wid} have={items.flatMap((e) => (e.starterKey ? [e.starterKey] : []))} q={q} muscle={muscle} collapsed={!q.trim() && filter === 'all'} />}
     </Stack>
   );
@@ -135,7 +138,9 @@ function ExerciseForm({ wid, ai = false, initial, exercise, onDone }: { wid: str
     if (r.data.status === 'ready') setCues(r.data); else setCuesError(r.data.note || 'Pas de proposition pour cet exercice.');
   }
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => { setD((x) => ({ ...x, [k]: v })); setSaved(null); };
-  const body = { name: d.name, muscle: d.muscle, equipment: d.equipment, instructions: d.instructions || null, videoUrl: d.videoUrl || null, useBaseVideo: d.useBaseVideo };
+  const body = { name: d.name, muscle: d.muscle, equipment: d.equipment, instructions: d.instructions || null, videoUrl: d.videoUrl || null, useBaseVideo: d.useBaseVideo, tips: d.tips };
+  const coachosTips = defaultTips(exercise?.starterKey);
+  const tipsChanged = coachosTips.length > 0 && splitTips(d.tips).join('\n') !== coachosTips.join('\n');
   const base = exercise?.starterKey ? BASE_VIDEOS[exercise.starterKey] : undefined;
   const motion = exercise?.starterKey ? MACHINE_MOTIONS[exercise.starterKey] : undefined;
   const own = Boolean(exercise?.clipId || d.videoUrl);
@@ -230,6 +235,13 @@ function ExerciseForm({ wid, ai = false, initial, exercise, onDone }: { wid: str
               </Stack>
             ) : null}
           </Stack>
+        ) : null}
+        <Field id={`ex-tips-${id}`} label="Conseils de position"
+          hint={coachosTips.length ? 'Un par ligne, lus par l’élève sur sa fiche et pendant « Suivre la séance ». Proposés par CoachOS : modifie-les ou efface-les, tes consignes ne sont jamais touchées.' : 'Un par ligne, lus par l’élève sur sa fiche et pendant « Suivre la séance ». Ex. « Dos plaqué au dossier », « Expire en poussant ».'}>
+          <Textarea id={`ex-tips-${id}`} rows={3} maxLength={TIPS_MAX_CHARS} value={d.tips} onChange={(e) => set('tips', e.target.value)} hasHint />
+        </Field>
+        {tipsChanged ? (
+          <span><Button size="sm" variant="ghost" icon="repeat" onClick={() => set('tips', coachosTips.join('\n'))}>Reprendre les conseils CoachOS</Button></span>
         ) : null}
         <Field id={`ex-url-${id}`} label="Lien de vidéo" hint="YouTube, Vimeo, Google Drive… (adresse en https://)">
           <Input id={`ex-url-${id}`} type="url" inputMode="url" maxLength={500} value={d.videoUrl} onChange={(e) => set('videoUrl', e.target.value)} placeholder="https://youtu.be/…" hasHint />

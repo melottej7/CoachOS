@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import {
   detectVideoType, favoriteSchema, EXERCISE_CLIP_MAX_BYTES, EXERCISE_CLIP_STORAGE_MAX_BYTES, EXERCISE_CLIP_TYPES, exerciseInputSchema, machineExercise, machineInstructions, parseWith,
-  STARTER_EXERCISES, starterKey, type ExerciseInput, type MachineExercise,
+  catalogExercise, STARTER_EXERCISES, starterKey, storedTips, type ExerciseEquipment, type ExerciseInput, type Muscle,
 } from '@coachos/domain';
 import { z } from 'zod';
 import { commandAs, type Tx } from '../db/client';
@@ -40,9 +40,9 @@ export async function createExercise(meta: Meta, body: unknown): Promise<StoredR
     return idempotent(tx, { workspaceId: wid, actorId: meta.actorId, action: 'exercise.create', key: meta.idempotencyKey, body: v }, async () => {
       if (await nameTaken(tx, wid, v.name, null)) throw invalid([{ path: 'name', rule: 'Un exercice porte déjà ce nom' }]);
       const r = await tx.query<{ id: string; revision: number }>(
-        `insert into public.exercises(workspace_id, owner_id, name, instructions, muscle, equipment, video_url, use_base_video)
-         values ($1, auth.uid(), $2, $3, $4, $5, $6, $7) returning id, revision`,
-        [wid, v.name, v.instructions, v.muscle, v.equipment, v.videoUrl, v.useBaseVideo],
+        `insert into public.exercises(workspace_id, owner_id, name, instructions, muscle, equipment, video_url, use_base_video, tips)
+         values ($1, auth.uid(), $2, $3, $4, $5, $6, $7, $8) returning id, revision`,
+        [wid, v.name, v.instructions, v.muscle, v.equipment, v.videoUrl, v.useBaseVideo, storedTips(v.tips, null) ?? null],
       );
       const x = r.rows[0]!;
       await audit(tx, wid, meta.actorId, 'exercise.create', x.id, meta.requestId);
@@ -74,15 +74,17 @@ export async function updateExercise(meta: Meta & { exerciseId: string }, body: 
   return commandAs(meta.actorId, async (tx) => {
     await requireCoach(tx, wid);
     return idempotent(tx, { workspaceId: wid, actorId: meta.actorId, action: 'exercise.update', key: meta.idempotencyKey, body: { id: meta.exerciseId, ...v } }, async () => {
-      const cur = await tx.query<{ revision: number }>('select revision from public.exercises where workspace_id = $1 and id = $2 for update', [wid, meta.exerciseId]);
+      const cur = await tx.query<{ revision: number; starter_key: string | null }>('select revision, starter_key from public.exercises where workspace_id = $1 and id = $2 for update', [wid, meta.exerciseId]);
       if (!cur.rows[0]) throw notVisible();
       if (cur.rows[0].revision !== v.expectedRevision) throw conflict('Cet exercice a été modifié entre-temps. Recharge la page.', { currentRevision: cur.rows[0].revision });
       if (!v.archive && await nameTaken(tx, wid, v.name, meta.exerciseId)) throw invalid([{ path: 'name', rule: 'Un exercice porte déjà ce nom' }]);
+      const tips = storedTips(v.tips, cur.rows[0].starter_key);
       const r = await tx.query<{ revision: number }>(
         `update public.exercises set name = $3, instructions = $4, muscle = $5, equipment = $6, video_url = $7,
-           archived = coalesce($8, archived), use_base_video = $9, revision = revision + 1
+           archived = coalesce($8, archived), use_base_video = $9, tips = case when $10::boolean then $11::text else tips end, revision = revision + 1
          where workspace_id = $1 and id = $2 returning revision`,
-        [wid, meta.exerciseId, v.name, v.instructions, v.muscle, v.equipment, v.videoUrl, v.archive ?? null, v.useBaseVideo],
+        // D-209 : conseils absents de la demande, inchangés ; ceux de CoachOS recopiés tels quels, de nouveau suivis (null).
+        [wid, meta.exerciseId, v.name, v.instructions, v.muscle, v.equipment, v.videoUrl, v.archive ?? null, v.useBaseVideo, tips !== undefined, tips ?? null],
       );
       await audit(tx, wid, meta.actorId, v.archive ? 'exercise.archive' : 'exercise.update', meta.exerciseId, meta.requestId);
       return { status: 200, body: { id: meta.exerciseId, revision: r.rows[0]!.revision } };
@@ -117,12 +119,20 @@ const machineSchema = z.object({ keys: z.array(z.string().max(80)).min(1, { mess
 /**
  * addMachineExercises · C (D-179) : exercices de la bibliothèque des machines ajoutés à celle du coach, avec leurs
  * réglages et consignes, sans doublon de nom. La clé du catalogue est gardée : l’animation suit, une fois validée.
+ * D-209 : aussi les exercices du catalogue hors machines (départ, gainage et poids du corps), touchés dans le sélecteur.
+ * Leurs conseils de position restent ceux de CoachOS (tips null) tant que le coach n’y touche pas.
  */
 export async function addMachineExercises(meta: Meta, body: unknown): Promise<StoredResponse> {
   const wid = meta.workspaceId;
   const { keys } = parse<{ keys: string[] }>(machineSchema, body);
-  const picked = [...new Set(keys)].map((k) => machineExercise(k));
-  if (picked.some((e) => !e)) throw invalid([{ path: 'keys', rule: 'Exercice inconnu dans la bibliothèque des machines' }]);
+  type Picked = { key: string; name: string; instructions: string; muscle: Muscle; equipment: ExerciseEquipment[]; starter: boolean };
+  const picked = [...new Set(keys)].map((k): Picked | null => {
+    const m = machineExercise(k);
+    if (m) return { key: m.key, name: m.name, instructions: machineInstructions(m), muscle: m.muscle, equipment: ['machine'], starter: false };
+    const c = catalogExercise(k);
+    return c ? { key: c.key, name: c.name, instructions: c.instructions, muscle: c.muscle, equipment: c.equipment, starter: true } : null;
+  });
+  if (picked.some((e) => !e)) throw invalid([{ path: 'keys', rule: 'Exercice inconnu dans le catalogue' }]);
   return commandAs(meta.actorId, async (tx) => {
     await requireCoach(tx, wid);
     return idempotent(tx, { workspaceId: wid, actorId: meta.actorId, action: 'exercise.machines', key: meta.idempotencyKey, body: { keys } }, async () => {
@@ -132,12 +142,12 @@ export async function addMachineExercises(meta: Meta, body: unknown): Promise<St
       let added = 0;
       // D-181 : l’identifiant de chaque exercice demandé (ajouté ou déjà là), pour le relier aussitôt à une séance.
       const items: { key: string; id: string; name: string }[] = [];
-      for (const e of picked as MachineExercise[]) {
+      for (const e of picked as Picked[]) {
         const found = byKey.get(e.key) ?? byName.get(e.name.toLowerCase());
         if (found) { items.push({ key: e.key, id: found.id, name: found.name }); continue; }
         const r = await tx.query<{ id: string }>(
-          `insert into public.exercises(workspace_id, owner_id, name, instructions, muscle, equipment, starter, starter_key) values ($1, auth.uid(), $2, $3, $4, $5, false, $6) returning id`,
-          [wid, e.name, machineInstructions(e), e.muscle, ['machine'], e.key],
+          `insert into public.exercises(workspace_id, owner_id, name, instructions, muscle, equipment, starter, starter_key) values ($1, auth.uid(), $2, $3, $4, $5, $6, $7) returning id`,
+          [wid, e.name, e.instructions, e.muscle, e.equipment, e.starter, e.key],
         );
         const row = { id: r.rows[0]!.id, name: e.name, k: e.key };
         byKey.set(e.key, row); byName.set(e.name.toLowerCase(), row);

@@ -1,5 +1,6 @@
 import { EXERCISE_EQUIPMENT_LABELS, MUSCLE_LABELS, MUSCLE_SHORT, MUSCLES, type ExerciseEquipment, type Muscle } from './exercises';
 import { GYM_MACHINES, MACHINE_EXERCISES, type GymChain, type GymMachine, type MachineExercise } from './gym-machines';
+import { CATALOG_EXERCISES, EXERCISE_LEVEL_LABELS, type CatalogExercise } from './exercise-catalog';
 
 /**
  * D-199 · Un seul sélecteur d’exercices dans l’éditeur de séance : les exercices du coach et les machines de salle dans
@@ -25,15 +26,17 @@ export type PickerFilter = 'all' | Muscle | 'machines';
 export type PickerGym = GymChain | 'all';
 
 export interface PickerItem {
-  /** `m:<id>` pour un exercice du coach, `k:<clé>` pour un exercice de machine pas encore dans sa bibliothèque. */
+  /** `m:<id>` pour un exercice du coach, `k:<clé>` pour un exercice du catalogue (machine ou non) pas encore dans sa bibliothèque. */
   key: string;
-  source: 'mine' | 'machine';
+  source: 'mine' | 'catalog' | 'machine';
   id: string | null;
   name: string;
   muscle: Muscle;
   /** Ligne secondaire : groupe et matériel, ou muscles et machine. */
   meta: string;
   machine: MachineExercise | null;
+  /** D-209 : exercice du catalogue CoachOS hors machines (départ, gainage et poids du corps). */
+  catalog: CatalogExercise | null;
   /** D-203 : favori du coach (jamais pour une machine pas encore dans sa bibliothèque). */
   favorite: boolean;
   /** Texte de recherche, déjà sans accents. */
@@ -47,13 +50,13 @@ export function machineInGym(chains: GymMachine['chains'], gym: PickerGym): bool
 
 const MACHINE_BY_KEY: ReadonlyMap<string, GymMachine> = new Map(GYM_MACHINES.map((m) => [m.key, m]));
 
-/** Les exercices du coach d’abord (ordre alphabétique), puis ceux des machines de la salle qu’il n’a pas encore. */
+/** Les exercices du coach d’abord (ordre alphabétique), puis ceux du catalogue CoachOS et des machines de la salle qu’il n’a pas encore. */
 export function pickerItems(mine: PickerExercise[], gym: PickerGym = 'all'): PickerItem[] {
   const own: PickerItem[] = [...mine].sort((a, b) => a.name.localeCompare(b.name, 'fr')).map((e) => {
     const muscle = e.muscle ?? 'other';
     const gear = (e.equipment ?? []).map((x) => EXERCISE_EQUIPMENT_LABELS[x]).join(', ');
     return {
-      key: `m:${e.id}`, source: 'mine', id: e.id, name: e.name, muscle, machine: null, favorite: Boolean(e.favorite),
+      key: `m:${e.id}`, source: 'mine', id: e.id, name: e.name, muscle, machine: null, catalog: null, favorite: Boolean(e.favorite),
       meta: gear ? `${MUSCLE_SHORT[muscle]} · ${gear}` : MUSCLE_SHORT[muscle],
       hay: foldText(`${e.name} ${MUSCLE_LABELS[muscle]} ${MUSCLE_SHORT[muscle]} ${gear}`),
     };
@@ -64,12 +67,22 @@ export function pickerItems(mine: PickerExercise[], gym: PickerGym = 'all'): Pic
     const m = MACHINE_BY_KEY.get(e.machine);
     if (!m || !machineInGym(m.chains, gym) || keys.has(e.key) || names.has(foldText(e.name))) return [];
     return [{
-      key: `k:${e.key}`, source: 'machine' as const, id: null, name: e.name, muscle: e.muscle, machine: e, favorite: false,
+      key: `k:${e.key}`, source: 'machine' as const, id: null, name: e.name, muscle: e.muscle, machine: e, catalog: null, favorite: false,
       meta: `${e.muscles} · ${m.name}`,
       hay: foldText(`${e.name} ${e.muscles} ${m.name} ${m.en} ${MUSCLE_LABELS[e.muscle]} machine`),
     }];
   });
-  return [...own, ...machines];
+  // D-209 : le catalogue hors machines (départ, gainage et poids du corps) se trouve d’un même geste ; il entre à l’ajout.
+  const catalog: PickerItem[] = CATALOG_EXERCISES.flatMap((e) => {
+    if (keys.has(e.key) || names.has(foldText(e.name))) return [];
+    const gear = e.equipment.map((x) => EXERCISE_EQUIPMENT_LABELS[x]).join(', ');
+    return [{
+      key: `k:${e.key}`, source: 'catalog' as const, id: null, name: e.name, muscle: e.muscle, machine: null, catalog: e, favorite: false,
+      meta: `${e.muscles || MUSCLE_SHORT[e.muscle]} · ${EXERCISE_LEVEL_LABELS[e.level]}`,
+      hay: foldText(`${e.name} ${e.muscles} ${MUSCLE_LABELS[e.muscle]} ${MUSCLE_SHORT[e.muscle]} ${gear} ${e.also ?? ''}`),
+    }];
+  });
+  return [...own, ...catalog, ...machines];
 }
 
 /** Chaque mot doit se trouver, dans n’importe quel ordre ; le filtre garde un groupe (« machines » est une vue à part). */

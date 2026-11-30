@@ -40,6 +40,7 @@ function readRecents(wid: string): string[] {
 
 /** Un exercice choisi : relié à la bibliothèque (`id`), ou écrit tel quel (`id` nul). */
 export interface PickedExercise { id: string | null; name: string; option?: ExerciseOption }
+/** `machineKey` : clé du catalogue CoachOS (machine, ou depuis D-209 départ, gainage et poids du corps) à ajouter à la bibliothèque. */
 interface Chosen { key: string; id: string | null; name: string; machineKey: string | null }
 
 export function ExercisePicker({ wid, mode, mine, gym, onGym, inSession, last = {}, gear = null, athleteFirst, onPick, onCreate, onClose }: {
@@ -87,6 +88,8 @@ export function ExercisePicker({ wid, mode, mine, gym, onGym, inSession, last = 
   const own = words.length ? mineShown : favoritesFirst(mineShown);
   const favorites = !words.length && filter === 'all' ? items.filter((i) => i.favorite) : [];
   const fromGym = shown.filter((i) => i.source === 'machine');
+  // D-209 : le catalogue CoachOS hors machines, montré quand on cherche ou qu’on choisit un groupe (sinon la liste serait sans fin).
+  const fromCatalog = words.length || filter !== 'all' ? shown.filter((i) => i.source === 'catalog') : [];
   const recent = !words.length && filter === 'all' ? recentPickerItems(items.filter((i) => i.source === 'mine'), recents) : [];
   const muscles = pickerMuscles(items);
 
@@ -111,7 +114,7 @@ export function ExercisePicker({ wid, mode, mine, gym, onGym, inSession, last = 
       }))
       .filter((m) => m.rows.length),
   })).filter((g) => g.machines.length);
-  const visible = filter === 'machines' ? groups.flatMap((g) => g.machines.flatMap((m) => m.rows)) : [...own, ...fromGym];
+  const visible = filter === 'machines' ? groups.flatMap((g) => g.machines.flatMap((m) => m.rows)) : [...own, ...fromCatalog, ...fromGym];
 
   const typed = q.trim().slice(0, 80);
   const canCreate = Boolean(typed) && !exactPickerItem(items, typed) && !chosen.some((c) => foldText(c.name) === foldText(typed));
@@ -134,15 +137,18 @@ export function ExercisePicker({ wid, mode, mine, gym, onGym, inSession, last = 
     finish(list.flatMap((c): PickedExercise[] => {
       if (!c.machineKey) return [{ id: c.id, name: c.name, option: c.id ? options.get(c.id) : undefined }];
       const hit = added.get(c.machineKey);
-      const e = byKey.get(c.key)?.machine;
-      return hit ? [{ id: hit.id, name: hit.name, option: { id: hit.id, name: hit.name, muscle: e?.muscle, equipment: ['machine'], starterKey: c.machineKey, useBaseVideo: true } }] : [];
+      const item = byKey.get(c.key);
+      const muscle = item?.machine?.muscle ?? item?.catalog?.muscle;
+      const equipment = item?.catalog ? item.catalog.equipment : ['machine' as const];
+      const instructions = item?.catalog?.instructions ?? null;
+      return hit ? [{ id: hit.id, name: hit.name, option: { id: hit.id, name: hit.name, muscle, equipment, starterKey: c.machineKey, useBaseVideo: true, instructions } }] : [];
     }));
   }
   function pick(c: Chosen) {
     if (mode === 'one') { void confirm([c]); return; }
     setChosen((p) => (p.some((x) => x.key === c.key) ? p.filter((x) => x.key !== c.key) : [...p, c]));
   }
-  const toggle = (i: PickerItem) => pick({ key: i.key, id: i.id, name: i.name, machineKey: i.machine ? i.machine.key : null });
+  const toggle = (i: PickerItem) => pick({ key: i.key, id: i.id, name: i.name, machineKey: i.machine?.key ?? i.catalog?.key ?? null });
   async function create(muscle: Muscle) {
     setBusy(true); setFailed(null);
     const r = await onCreate(typed, muscle);
@@ -168,13 +174,13 @@ export function ExercisePicker({ wid, mode, mine, gym, onGym, inSession, last = 
     const noGear = o && gear ? exerciseFits(o.equipment ?? [], gear) === false : false;
     const video = i.machine ? false : o ? exerciseHasVideo({ videoUrl: o.videoUrl ?? null, clipId: o.clipId ?? null, starterKey: o.starterKey ?? null, useBaseVideo: o.useBaseVideo ?? true }) : false;
     const rk = `${scope}:${i.key}`;
-    const media = { id: i.id ?? '', name: i.name, videoUrl: o?.videoUrl ?? null, clipId: o?.clipId ?? null, starterKey: i.machine ? i.machine.key : o?.starterKey ?? null, useBaseVideo: o?.useBaseVideo ?? true };
-    const empty = !i.machine && !video && !o?.instructions && !o?.starterKey;
+    const media = { id: i.id ?? '', name: i.name, videoUrl: o?.videoUrl ?? null, clipId: o?.clipId ?? null, starterKey: i.machine?.key ?? i.catalog?.key ?? o?.starterKey ?? null, useBaseVideo: o?.useBaseVideo ?? true };
+    const empty = !i.machine && !i.catalog && !video && !o?.instructions && !o?.starterKey && !o?.tips;
     return (
       <li key={rk} className={s.row}>
         <button type="button" className={cx(s.ex, n >= 0 && s.exOn)} aria-pressed={mode === 'many' ? n >= 0 : undefined} disabled={busy} onClick={() => toggle(i)}>
           <span className={s.mark} aria-hidden="true">{n >= 0 ? n + 1 : '+'}</span>
-          <ExerciseThumb motionKey={i.machine ? i.machine.key : o?.starterKey} muscle={i.muscle} />
+          <ExerciseThumb motionKey={i.machine?.key ?? i.catalog?.key ?? o?.starterKey} muscle={i.muscle} />
           <span className={s.exText}>
             <span className={s.exName}>{i.name}</span>
             <span className={s.exMeta}>{i.machine ? `${i.machine.muscles} · ${MACHINE_LEVEL_LABELS[i.machine.level]}` : i.meta}{video ? ' · vidéo' : ''}</span>
@@ -189,7 +195,7 @@ export function ExercisePicker({ wid, mode, mine, gym, onGym, inSession, last = 
         {info === rk ? (
           <div className={s.preview}>
             <ExerciseMedia wid={wid} exercise={media} coach />
-            <MachineSteps exercise={{ starterKey: media.starterKey, instructions: o?.instructions ?? null }} />
+            <MachineSteps exercise={{ starterKey: media.starterKey, instructions: i.catalog?.instructions ?? o?.instructions ?? null, tips: o?.tips }} />
             {empty ? <Text size="sm" muted>Pas encore de consignes ni de vidéo. Tu les ajoutes quand tu veux dans Bibliothèque › Exercices.</Text> : null}
           </div>
         ) : null}
@@ -263,6 +269,12 @@ export function ExercisePicker({ wid, mode, mine, gym, onGym, inSession, last = 
               </section>
             ) : !words.length && filter === 'all' ? (
               <Text size="sm" muted>Aucun exercice à toi pour l’instant : écris un nom pour le créer, ou touche une machine ci-dessous.</Text>
+            ) : null}
+            {fromCatalog.length ? (
+              <section aria-label="Catalogue CoachOS">
+                <h3 className={s.kind}>Catalogue CoachOS</h3>
+                <ul className={s.exercises}>{fromCatalog.map((i) => row(i, 'cat'))}</ul>
+              </section>
             ) : null}
             {fromGym.length ? (
               <section aria-label="Machines de salle">

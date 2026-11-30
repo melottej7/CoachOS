@@ -16,6 +16,8 @@ export interface ExerciseOption {
   useBaseVideo?: boolean;
   /** D-203 : favori du coach. */
   favorite?: boolean;
+  /** D-209 : conseils de position du coach (null : ceux de CoachOS, vide : effacés). */
+  tips?: string | null;
 }
 
 /**
@@ -26,6 +28,6 @@ export function toExerciseOption(x: Exercise): ExerciseOption {
   const standard = machineHowTo({ starterKey: x.starterKey, instructions: x.instructions })?.structured ?? false;
   return {
     id: x.id, name: x.name, equipment: x.equipment, muscle: x.muscle, starterKey: x.starterKey,
-    instructions: standard || !x.instructions ? null : x.instructions.slice(0, 600), videoUrl: x.videoUrl, clipId: x.clipId, useBaseVideo: x.useBaseVideo, favorite: Boolean(x.favorite),
+    instructions: standard || !x.instructions ? null : x.instructions.slice(0, 600), videoUrl: x.videoUrl, clipId: x.clipId, useBaseVideo: x.useBaseVideo, favorite: Boolean(x.favorite), tips: x.tips ?? null,
   };
 }

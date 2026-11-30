@@ -7,3 +7,7 @@
   .steps { grid-template-columns: 1fr; }
   .steps dd { margin-bottom: var(--ds-2); }
 }
+.tips { padding: var(--ds-2) var(--ds-3); border-radius: var(--ds-radius-sm); background: var(--ds-surface-2); }
+.tipsTitle { margin: 0 0 2px; font-size: var(--ds-text-xs); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--ds-ink-2); }
+.tipList { margin: 0; padding-left: 1.1em; list-style: disc; font-size: var(--ds-text-sm); line-height: 1.45; color: var(--ds-ink); }
+.tipList li + li { margin-top: 2px; }

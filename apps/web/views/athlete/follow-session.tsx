@@ -9,7 +9,7 @@ import {
 } from '@coachos/domain';
 import { Button, Cluster, Disclosure, Eyebrow, Heading, Icon, IconButton, LinkButton, Stack, Text, ZoneChip, type ZoneLevel } from '@/design';
 import { cx } from '@/design/cx';
-import { ExerciseMedia, MachineSteps } from './exercise-howto';
+import { ExerciseMedia, hasSteps, MachineSteps, PositionTips } from './exercise-howto';
 import { ChangeSheet } from './follow-change';
 import {
   elapsedOf, followClockKey, followDoneKey, followExtraKey, followGateKey, followLogKey, followPosKey, followSkipKey, followSwapKey, keep, NO_CLOCK, readClock, readDoneParts, readExtras,
@@ -493,11 +493,13 @@ function StepScreen({ wid, sid, f, prev, next, exercises, logged, onLog, onNext,
         <p className={s.since} aria-label={`Depuis ${formatElapsed(elapsed - since)} sur cette étape`}><Icon name="clock" size={16} />{formatElapsed(elapsed - since)}</p>
       ) : null}
       {rest && next ? <UpNext f={next} change={loadChange(prev, next)} /> : null}
-      {media || ex?.instructions ? (
+      {media || hasSteps(ex) ? (
         <Stack gap={2}>
           {media}
+          {/* D-209 : les conseils de position se lisent d’un coup d’œil, sans ouvrir les consignes. */}
+          {ex ? <PositionTips exercise={ex} /> : null}
           {ex?.instructions ? (
-            <Disclosure summary="Consignes" open={!media}><MachineSteps exercise={ex} /></Disclosure>
+            <Disclosure summary="Consignes" open={!media}><MachineSteps exercise={ex} tips={false} /></Disclosure>
           ) : null}
         </Stack>
       ) : null}
@@ -583,10 +585,11 @@ function GateScreen({ wid, f, part, k, n, nth, seq, after, exercises, lastDone, 
         {st.note ? <Text muted>{st.note}</Text> : null}
         {last ? <Text size="sm">La dernière fois : <strong>{last.text}</strong></Text> : null}
       </Stack>
-      {media || ex?.instructions ? (
+      {media || hasSteps(ex) ? (
         <Stack gap={2}>
           {media}
-          {ex?.instructions ? <Disclosure summary="Consignes"><MachineSteps exercise={ex} /></Disclosure> : null}
+          {ex ? <PositionTips exercise={ex} /> : null}
+          {ex?.instructions ? <Disclosure summary="Consignes"><MachineSteps exercise={ex} tips={false} /></Disclosure> : null}
         </Stack>
       ) : null}
       <Stack gap={3} className={s.actions}>
