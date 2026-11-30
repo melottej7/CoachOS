@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  athleteMotion, BODY, jointAngle, LOOP_SECONDS, MACHINE_EXERCISES, MACHINE_MOTIONS, machineExercise, MOTION_REVIEWS, motionStatus, motionSvg, poseAt, progressAt, type Pose,
+  athleteMotion, BODY, exerciseMotion, jointAngle, LOOP_SECONDS, MACHINE_EXERCISES, MACHINE_MOTIONS, machineExercise, MOTION_REVIEWS, motionStatus, motionSvg, motionThumbSvg, poseAt, progressAt, STARTER_EXERCISES, STARTER_MOTIONS, starterKey, type Pose,
 } from './index';
 
 // D-179 : un seul gabarit d’animation ; chaque exercice décrit son départ et son arrivée. Le geste est vérifié ici.
@@ -94,5 +94,50 @@ describe('animations dessinées des machines', () => {
     expect(Object.keys(MOTION_REVIEWS)).toHaveLength(68);
     expect(athleteMotion('tirage-vertical', { 'tirage-vertical': { validatedBy: 'fondateur', validatedOn: '2026-11-26' } })).not.toBeNull();
     expect(motionStatus('inconnu')).toBeNull();
+  });
+});
+
+describe('dessins des exercices de départ (D-207)', () => {
+  const keys = STARTER_EXERCISES.map((s) => starterKey(s[0]));
+
+  it('chaque exercice de départ a son dessin, et seulement eux', () => {
+    expect(keys.filter((k) => !STARTER_MOTIONS[k])).toEqual([]);
+    expect(Object.keys(STARTER_MOTIONS).filter((k) => !keys.includes(k))).toEqual([]);
+    for (const k of keys) expect(exerciseMotion(k)).toBe(STARTER_MOTIONS[k]);
+    expect(exerciseMotion('presse-a-cuisses')).toBe(MACHINE_MOTIONS['presse-a-cuisses']);
+    expect(exerciseMotion('inconnu')).toBeNull();
+  });
+
+  it('membres de longueur constante, mains et pieds à portée, à chaque image', () => {
+    const bad: string[] = [];
+    for (const k of keys) {
+      const s = STARTER_MOTIONS[k]!;
+      const L = { ...BODY, ...s.limbs };
+      for (let i = 0; i <= 40; i++) {
+        const p = poseAt(s, i / 40);
+        expect(d(p.hip, p.knee)).toBeCloseTo(L.thigh, 3);
+        expect(d(p.shoulder, p.elbow)).toBeCloseTo(L.upperArm, 3);
+        if (Math.abs(d(p.knee, p.ankle) - L.shin) > 0.5) bad.push(`${k} : pied`);
+        if (p.reach > 0.5) bad.push(`${k} : main`);
+      }
+    }
+    expect([...new Set(bad)]).toEqual([]);
+  });
+
+  it('à relire tant que le fondateur ne les a pas validés : jamais montrés à un élève avant', () => {
+    for (const k of keys) {
+      expect(motionStatus(k)).toBe('to_review');
+      expect(athleteMotion(k)).toBeNull();
+      expect(athleteMotion(k, { [k]: { validatedBy: 'fondateur', validatedOn: '2026-12-01' } })).toBe(STARTER_MOTIONS[k]);
+    }
+  });
+
+  it('vignette : image fixe recadrée au format 4 × 3', () => {
+    for (const s of [STARTER_MOTIONS.pompes!, STARTER_MOTIONS.squat!, MACHINE_MOTIONS['presse-a-cuisses']!]) {
+      const svg = motionThumbSvg(s);
+      const [, , w, h] = /viewBox="([^"]+)"/.exec(svg)![1]!.split(' ').map(Number);
+      expect(w! / h!).toBeCloseTo(4 / 3, 2);
+      expect(svg).not.toContain('<animate');
+    }
   });
 });
