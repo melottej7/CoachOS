@@ -51,7 +51,11 @@ export async function withBudget<T>(wid: string, actorId: string, reserve: numbe
   return result;
 }
 
-export interface AiMonth { period: string; budgetMicros: number; spentMicros: number; calls: number; claudeCalls: number }
+export interface AiMonth {
+  period: string; budgetMicros: number; spentMicros: number; calls: number; claudeCalls: number;
+  /** IA-6 (D-206) : réponses proposées aux retours, et ce que le coach en a fait. */
+  replies: { proposed: number; sent: number; edited: number; dismissed: number };
+}
 
 /** Consommation du mois pour l’espace (Paramètres) : propositions faites, coût réel, budget. */
 export async function aiMonth(actorId: string, wid: string, now = new Date()): Promise<AiMonth> {
@@ -62,6 +66,15 @@ export async function aiMonth(actorId: string, wid: string, now = new Date()): P
       `select count(*) as calls, count(*) filter (where output->>'source' = 'claude') as claude from public.ai_suggestions
        where workspace_id = $1 and created_at >= $2::date and created_at < ($2::date + interval '1 month')`, [wid, period],
     );
-    return { period, budgetMicros: budgetMicros(), spentMicros: Number(b.rows[0]?.spent_micros ?? 0), calls: Number(c.rows[0]?.calls ?? 0), claudeCalls: Number(c.rows[0]?.claude ?? 0) };
+    const f = await tx.query<{ proposed: string; sent: string; edited: string; dismissed: string }>(
+      `select count(*) filter (where output->'output'->>'status' = 'ready') as proposed, count(*) filter (where state = 'accepted') as sent,
+              count(*) filter (where state = 'updated') as edited, count(*) filter (where state = 'rejected') as dismissed
+       from public.ai_suggestions where workspace_id = $1 and module = 'feedback' and created_at >= $2::date and created_at < ($2::date + interval '1 month')`, [wid, period],
+    );
+    const n = (k: 'proposed' | 'sent' | 'edited' | 'dismissed') => Number(f.rows[0]?.[k] ?? 0);
+    return {
+      period, budgetMicros: budgetMicros(), spentMicros: Number(b.rows[0]?.spent_micros ?? 0), calls: Number(c.rows[0]?.calls ?? 0), claudeCalls: Number(c.rows[0]?.claude ?? 0),
+      replies: { proposed: n('proposed'), sent: n('sent'), edited: n('edited'), dismissed: n('dismissed') },
+    };
   });
 }

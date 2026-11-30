@@ -151,6 +151,8 @@ export default async function Settings({ params, searchParams }: { params: Promi
             <Card pad={5}>
               <Stack gap={3}>
                 <Text><strong>{ai.calls}</strong> proposition{ai.calls > 1 ? 's' : ''} « Ajuster avec l’IA »{ai.claudeCalls !== ai.calls ? ` (dont ${ai.claudeCalls} par Claude)` : ''} · coût réel <strong>{formatUsd(ai.spentMicros)}</strong> sur un budget de {formatUsd(ai.budgetMicros)}.</Text>
+                {/* IA-6 (D-206) : l’aide réelle, mesurée sur ce que le coach fait des réponses proposées. */}
+                <Text size="sm">Réponses proposées aux retours : <strong>{ai.replies.proposed}</strong>{ai.replies.proposed ? <> · envoyées telles quelles <strong>{ai.replies.sent}</strong> · corrigées puis envoyées <strong>{ai.replies.edited}</strong> · écartées <strong>{ai.replies.dismissed}</strong></> : null}</Text>
                 <div role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label="Part du budget IA utilisée"><Meter value={pct} tone={pct >= 90 ? 'signal' : 'coach'} /></div>
                 <Text size="sm" muted>Arrivé au budget, l’IA s’arrête jusqu’au mois suivant ; tout reste faisable à la main. Le budget se règle sur le serveur (COACHOS_AI_MONTHLY_BUDGET_USD). Les coûts viennent des jetons facturés par Anthropic à chaque appel.</Text>
               </Stack>

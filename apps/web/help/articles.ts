@@ -201,11 +201,12 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
     slug: 'retours', audience: 'coach', theme: 'Suivi',
     title: 'Traiter les retours de tes élèves',
     summary: 'Lire ce que l’élève a réalisé, lui répondre et marquer le retour traité.',
-    keywords: 'retour feedback boite reception traiter repondre ressenti realise message',
+    keywords: 'retour feedback boite reception traiter repondre ressenti realise message ia proposer reponse',
     steps: [
       'Boîte de réception › Retours à traiter.',
       'Ouvre un retour : séance prévue, ce qu’il a fait, son ressenti.',
       'Réponds si besoin, puis marque-le traité.',
+      '« Proposer une réponse (IA) » écrit un brouillon dans ton ton, à relire : tu le corriges, tu l’envoies, ou tu l’écartes. Rien ne part sans toi.',
     ],
     tips: ['Les messages de tes élèves et tes notifications sont dans la même Boîte de réception.'],
     links: [{ label: 'Retours à traiter', to: 'review' }],
