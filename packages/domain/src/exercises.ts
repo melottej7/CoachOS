@@ -349,6 +349,15 @@ export function exerciseHasVideo(
 // ---------- Exercice et matériel de l’élève (D-111) ----------
 
 /** Ce dont l’élève dispose, d’après son bilan : lieux de musculation et matériel de maison. */
+/**
+ * D-208 · Un exercice qui se charge (machine, haltères, barre, kettlebell) : on y note des kilos même sans charge prévue.
+ * À défaut d’équipement connu (exercice hors bibliothèque), d’après son nom.
+ */
+export function isLoadable(equipment: readonly ExerciseEquipment[] | undefined, name: string | undefined): boolean {
+  if (equipment?.length) return equipment.some((e) => e === 'machine' || e === 'dumbbells' || e === 'barbell' || e === 'kettlebell');
+  return /machine|poulie|presse|smith|halt[eè]re|barre|kettlebell|guid[ée]e|tirage|d[ée]velopp[ée]|curl|leg ?(press|curl|extension)/i.test(name ?? '');
+}
+
 export interface AthleteGear { places: ('gym' | 'home' | 'outdoor')[]; equipment: string[] }
 
 /** Matériel disponible selon les lieux ; le tapis et le poids du corps sont toujours possibles. */
