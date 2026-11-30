@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { STARTER_EXERCISES } from '@coachos/domain';
+import { catalogExercise, defaultTips, shownTips, STARTER_EXERCISES } from '@coachos/domain';
 import { openDatabase, setDb } from './db/client';
 import { USERS, WORKSPACE_A, WORKSPACE_B } from './db/fixtures';
 import { AppError } from './errors';
@@ -191,5 +191,51 @@ describe('vidéo envoyée directement au stockage (D-173)', () => {
     } finally {
       setVideoStore(undefined);
     }
+  });
+});
+
+describe('conseils de position et catalogue gainage et poids du corps (D-209)', () => {
+  it('ajoutés depuis le sélecteur avec leurs consignes ; conseils CoachOS montrés à l’élève, modifiables et effaçables par le seul coach ; ses consignes jamais touchées', async () => {
+    const r = await addMachineExercises(meta(USERS.marine), { keys: ['hollow-position-creuse', 'chaise', 'leg-extension'] });
+    const items = (r.body as { items: { key: string; id: string }[] }).items;
+    expect(r.body).toMatchObject({ added: 3, skipped: 0 });
+    const id = items.find((x) => x.key === 'hollow-position-creuse')!.id;
+    const ex = (await readExercise(USERS.camille, WORKSPACE_A, id))!;
+    expect(ex).toMatchObject({ name: 'Hollow (position creuse)', muscle: 'core', equipment: ['mat', 'bodyweight'], starter: true, starterKey: 'hollow-position-creuse', tips: null });
+    expect(ex.instructions).toBe(catalogExercise('hollow-position-creuse')!.instructions);
+    expect(shownTips(ex)).toEqual(defaultTips('hollow-position-creuse'));
+    const leg = (await readExercise(USERS.camille, WORKSPACE_A, items.find((x) => x.key === 'leg-extension')!.id))!;
+    expect(shownTips(leg)).toHaveLength(3);
+    expect(await codeOf(addMachineExercises(meta(USERS.marine), { keys: ['inconnu'] }))).toBe('INVALID_FIELDS');
+    expect(await codeOf(addMachineExercises(meta(USERS.camille), { keys: ['chaise'] }))).toBe('RESOURCE_NOT_VISIBLE');
+
+    const upd = (body: Record<string, unknown>, who: string = USERS.marine) => updateExercise({ ...meta(who), exerciseId: id }, { name: 'Hollow (position creuse)', muscle: 'core', equipment: ['mat'], ...body });
+    // Les notes du coach : réécrites par lui seul ; les conseils absents de la demande ne bougent pas.
+    await upd({ instructions: 'Mes notes à moi.', expectedRevision: 1 });
+    expect(await readExercise(USERS.camille, WORKSPACE_A, id)).toMatchObject({ instructions: 'Mes notes à moi.', tips: null });
+    // Ses conseils, un par ligne (puces retirées) ; ses notes restent.
+    await upd({ instructions: 'Mes notes à moi.', tips: '- Reins au sol\n\n• Regarde tes pieds ', expectedRevision: 2 });
+    let now = (await readExercise(USERS.camille, WORKSPACE_A, id))!;
+    expect(now).toMatchObject({ instructions: 'Mes notes à moi.', tips: 'Reins au sol\nRegarde tes pieds' });
+    expect(shownTips(now)).toEqual(['Reins au sol', 'Regarde tes pieds']);
+    await upd({ instructions: 'Mes notes à moi.', expectedRevision: 3 });
+    expect((await readExercise(USERS.camille, WORKSPACE_A, id))?.tips).toBe('Reins au sol\nRegarde tes pieds');
+    // Effacés : l’élève n’en lit plus aucun.
+    await upd({ instructions: 'Mes notes à moi.', tips: '', expectedRevision: 4 });
+    now = (await readExercise(USERS.camille, WORKSPACE_A, id))!;
+    expect(now.tips).toBe('');
+    expect(shownTips(now)).toEqual([]);
+    // Ceux de CoachOS repris tels quels : de nouveau suivis.
+    await upd({ instructions: 'Mes notes à moi.', tips: defaultTips('hollow-position-creuse').join('\n'), expectedRevision: 5 });
+    expect(await readExercise(USERS.camille, WORKSPACE_A, id)).toMatchObject({ tips: null, instructions: 'Mes notes à moi.' });
+    // Droits et bornes : l’élève et un autre espace refusés ; sept lignes refusées ; rien n’a bougé.
+    for (const who of [USERS.camille, USERS.hugo, USERS.lea]) expect(await codeOf(upd({ tips: 'Piraté', expectedRevision: 6 }, who))).toBe('RESOURCE_NOT_VISIBLE');
+    expect(await codeOf(upd({ tips: 'a\nb\nc\nd\ne\nf\ng', expectedRevision: 6 }))).toBe('INVALID_FIELDS');
+    expect(await readExercise(USERS.marine, WORKSPACE_A, id)).toMatchObject({ tips: null, revision: 6 });
+    // Exercice créé par le coach : ses conseils, ou aucun.
+    const own = (await createExercise(meta(USERS.marine), { name: 'Gainage maison', tips: 'Dos plaqué au sol' })).body as { id: string };
+    expect(shownTips((await readExercise(USERS.camille, WORKSPACE_A, own.id))!)).toEqual(['Dos plaqué au sol']);
+    const bare = (await createExercise(meta(USERS.marine), { name: 'Gainage sans conseil', tips: '' })).body as { id: string };
+    expect((await readExercise(USERS.camille, WORKSPACE_A, bare.id))?.tips).toBeNull();
   });
 });

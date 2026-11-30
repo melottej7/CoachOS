@@ -33,6 +33,20 @@ export const EXERCISE_CLIP_TYPES = ['video/mp4', 'video/quicktime', 'video/webm'
 
 const text = (max: number) => z.string().trim().max(max, { message: `${max} caractères au plus` }).nullish().transform((v) => (v ? v : null));
 
+/** D-209 : conseils de position écrits par le coach, un par ligne (voir exercise-catalog.ts). */
+export const TIPS_MAX_CHARS = 500;
+export const TIPS_MAX_LINES = 6;
+
+/** Un conseil par ligne ; les puces et les lignes vides sont retirées. */
+export function splitTips(text: string): string[] {
+  return text.split(/\r?\n/).map((l) => l.replace(/^\s*[-–•*·]\s*/, '').trim()).filter(Boolean);
+}
+
+/** null : ceux de CoachOS ; '' : effacés ; absent : inchangés. */
+const tipsInput = z.string().max(TIPS_MAX_CHARS + 200, { message: `Conseils de position : ${TIPS_MAX_CHARS} caractères au plus` }).nullish()
+  .refine((v) => v == null || splitTips(v).join('\n').length <= TIPS_MAX_CHARS, { message: `Conseils de position : ${TIPS_MAX_CHARS} caractères au plus` })
+  .refine((v) => v == null || splitTips(v).length <= TIPS_MAX_LINES, { message: `Conseils de position : ${TIPS_MAX_LINES} lignes au plus` });
+
 export const exerciseInputSchema = z.object({
   name: z.string().trim().min(1, { message: 'Nom requis' }).max(80, { message: '80 caractères au plus' }),
   instructions: text(1500),
@@ -42,6 +56,7 @@ export const exerciseInputSchema = z.object({
     .transform((v) => (v ? v : null))
     .refine((v) => v === null || /^https:\/\/[^\s]+$/i.test(v), { message: 'Lien de vidéo : adresse commençant par https://' }),
   useBaseVideo: z.boolean().default(true),
+  tips: tipsInput,
 }).strict();
 export type ExerciseInput = z.output<typeof exerciseInputSchema>;
 

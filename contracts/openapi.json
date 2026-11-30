@@ -3329,6 +3329,18 @@
           "useBaseVideo": {
             "type": "boolean",
             "description": "D-099 : montrer la vidéo de base CoachOS quand le coach n’a pas mis la sienne (vrai par défaut)."
+          },
+          "tips": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 700
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "D-209 · Conseils de position, un par ligne (500 caractères, 6 lignes au plus). null : ceux de CoachOS ; chaîne vide : effacés ; absent : inchangés."
           }
         }
       },
@@ -3409,6 +3421,18 @@
           "useBaseVideo": {
             "type": "boolean",
             "description": "D-099 : montrer la vidéo de base CoachOS quand le coach n’a pas mis la sienne (vrai par défaut)."
+          },
+          "tips": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 700
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "D-209 · Conseils de position, un par ligne (500 caractères, 6 lignes au plus). null : ceux de CoachOS ; chaîne vide : effacés ; absent : inchangés."
           }
         }
       },
@@ -29200,7 +29224,7 @@
     "/workspaces/{wid}/exercises/machines": {
       "post": {
         "operationId": "addMachineExercises",
-        "summary": "Exercices de la bibliothèque des machines ajoutés à celle du coach, sans doublon ; rejouer n’ajoute que les manquants (D-179).",
+        "summary": "Exercices du catalogue CoachOS (machines, depuis D-209 aussi départ, gainage et poids du corps) ajoutés à la bibliothèque du coach, sans doublon ; rejouer n’ajoute que les manquants (D-179, D-209).",
         "tags": [
           "exercises"
         ],
