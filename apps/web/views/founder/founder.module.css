@@ -1,0 +1,7 @@
+/* D-211 · Liste du fondateur : une carte par message, le texte d’abord. */
+.list { display: flex; flex-direction: column; gap: var(--ds-3); }
+.item { display: flex; flex-direction: column; gap: var(--ds-2); padding: var(--ds-4); border-radius: var(--ds-radius-lg); background: var(--ds-surface); border: 1px solid var(--ds-rule); }
+.done { opacity: 0.7; }
+.meta { font-size: var(--ds-text-sm); color: var(--ds-ink-2); }
+.message { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--ds-text-md, 1rem); }
+.page { font-family: var(--ds-font-mono, ui-monospace, monospace); font-size: 0.92em; overflow-wrap: anywhere; }

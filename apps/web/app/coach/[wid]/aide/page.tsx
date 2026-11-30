@@ -13,7 +13,10 @@ export default async function CoachHelp({ params, searchParams }: { params: Prom
       <Stack gap={2}>
         <Heading level={1} size={1}>Aide</Heading>
         <Text muted>Comment faire, en quelques lignes, avec un lien vers la bonne page.</Text>
-        <Cluster gap={2}><LinkButton href={`${base}/planning?tour=start`} variant="ghost" size="sm" icon="info">Revoir la visite guidée</LinkButton></Cluster>
+        <Cluster gap={2}>
+          <LinkButton href={`${base}/idee?depuis=${encodeURIComponent(`${base}/aide`)}`} variant="secondary" size="sm" icon="send">Une idée, un souci ?</LinkButton>
+          <LinkButton href={`${base}/planning?tour=start`} variant="ghost" size="sm" icon="info">Revoir la visite guidée</LinkButton>
+        </Cluster>
       </Stack>
       <HelpCenter audience="coach" base={base} initial={(q ?? '').slice(0, 80)} />
     </Stack>

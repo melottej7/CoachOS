@@ -897,6 +897,27 @@ Index secondaires. `expires_at`.
 RLS SELECT. Politique `private` définie dans le SQL. Aucune mutation exposée.
 Trigger. Aucun. Les contrôles dépendant de plusieurs lignes sont transactionnels.
 
+### `product_feedback`
+
+D-211 · « Une idée, un souci ? » : message d’un coach ou d’un élève à l’équipe CoachOS (migration `20261130200000_product_feedback.sql`).
+
+```sql
+id uuid primary key default gen_random_uuid(),
+user_id uuid not null references public.users(id) on delete cascade,
+workspace_id uuid not null references public.workspaces(id) on delete cascade,
+role text not null check (role in ('coach','athlete')),
+kind text not null check (kind in ('idea','problem')),
+message text not null check (length(message) between 3 and 2000),
+page text not null check (length(page) between 1 and 300 and page like '/%'),
+device text check (device is null or device in ('phone','tablet','desktop')),
+status text not null default 'new' check (status in ('new','read','done')),
+created_at timestamptz not null default now()
+```
+
+Index secondaires. `created_at desc` ; `(workspace_id, user_id)`.
+RLS SELECT pour `authenticated` : ses propres lignes seulement (export). Aucune écriture exposée : le serveur insère après vérification du rôle dans l’espace ; le fondateur (variable `COACHOS_FOUNDER_EMAILS`) lit et change `status` par le serveur.
+Effacement. Avec le dossier de la personne dans l’espace (catalogue `PERSON_ERASE`) et avec son compte (cascade).
+
 ## Transactions à implémenter
 
 | Commande | Verrous et contrôles |

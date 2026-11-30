@@ -98,5 +98,7 @@ Contenu d’erreur `error.code`, `error.message`, `error.requestId`, `error.fiel
 | MVP | calendar | `PATCH /workspaces/{wid}/athletes/{aid}/plans/{pid}/blocks/{bid}` | C | title:s | item:block | 20 | Le renommage conserve la période et les séances |
 | MVP | roster | `PATCH /workspaces/{wid}/settings` | O | name:?s, timeZone:?tz | id:u, name:s, timeZone:tz | 15 | Le fuseau par défaut ne modifie pas les séances existantes |
 | V1 | imports | `POST /workspaces/{wid}/athletes/{aid}/imports/{iid}/revert` | C | expectedPreviewHash:s | jobId:u, state:s | 5 | 202, préserver les lignes modifiées depuis puis expliquer les écarts |
+| MVP | product-feedback | `POST /workspaces/{wid}/product-feedback` | CA | space:coach/athlete, kind:idea/problem, message:s, page:?s | id:u, status:new | 10 | D-211 · rôle vérifié dans l’espace ; page réduite au chemin ; 10 messages par heure ; e-mail au fondateur si désigné |
+| MVP | product-feedback | `POST /product-feedback/{fid}/status` | U | status:new/read/done | id:u, status:s | 60 | D-211 · fondateur seul (`COACHOS_FOUNDER_EMAILS`) ; pour tout autre compte, 404 |
 
 Exemples d’erreur et repli. Pour publication périmée, retourner 409 et l’identifiant de la séance parmi les champs autorisés. Pour fournisseur IA indisponible, le job finit en abstention ou état réessayable sans modifier la planification. Pour un événement Stripe hors ordre, obtenir l’abonnement courant avant de projeter les droits. Pour absence d’activité ou quota Strava, le feedback manuel est disponible.

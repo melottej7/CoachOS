@@ -20,6 +20,7 @@ export const LIMITS = {
   'code.email': { max: 5, windowS: 15 * 60 }, // codes faux pour une même adresse : pas de devinette
   'invite.ip': { max: 10, windowS: 60 * 60 }, // comptes élèves créés depuis une invitation
   'preview.ip': { max: 60, windowS: 10 * 60 }, // présentation de l’espace qui invite
+  'idea.user': { max: 10, windowS: 60 * 60 }, // D-211 : « Une idée, un souci ? », dix messages par heure et par compte
 } as const satisfies Record<string, { max: number; windowS: number }>;
 export type Bucket = keyof typeof LIMITS;
 

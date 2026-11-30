@@ -40,6 +40,7 @@ Variables à renseigner dans Vercel (les valeurs viennent de tes comptes et ne p
 | `RESEND_API_KEY`, `EMAIL_FROM` | Envoi des e-mails (ex. `CoachOS <bonjour@ton-domaine.be>`) |
 | `ANTHROPIC_API_KEY`, `COACHOS_AI_MONTHLY_BUDGET_USD` | Facultatif : l’IA, avec un budget mensuel par espace |
 | `COACHOS_CONTACT_EMAIL` | Facultatif : adresse de contact affichée sur la page de confidentialité (sinon, le contact passe par le coach) |
+| `COACHOS_FOUNDER_EMAILS` | Facultatif (D-211) : ton adresse de connexion à CoachOS (plusieurs séparées par des virgules). Ouvre la page « Idées et soucis reçus » (`/fondateur`, entrée dans ton menu du compte) et t’envoie un e-mail à chaque message « Une idée, un souci ? ». Sans elle, les messages sont gardés mais personne ne les lit |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Rappels push (D-118). Dans le Terminal : `cd apps/web && npx web-push generate-vapid-keys` ; `VAPID_SUBJECT` = `mailto:` suivi de ton adresse. Sans elles, la section « Rappels » le dit et ne propose rien |
 
 `DATABASE_URL` : l’adresse du **pooler de transactions** de Supabase (port 6543), qui se termine par `/postgres` sans rien après. Un espace ou un retour à la ligne collé en trop fait répondre `3D000` à `/api/health` ; un mot de passe faux, `28P01`. Après chaque modification d’une variable, Vercel doit reconstruire (un « Push origin » suffit).

@@ -1,6 +1,6 @@
 # État d’exécution
 
-Dernière mise à jour : 2026-11-30 (D-161 à D-210). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
+Dernière mise à jour : 2026-11-30 (D-161 à D-211). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
 
 ## Où en est CoachOS
 
@@ -12,7 +12,7 @@ Dernière mise à jour : 2026-11-30 (D-161 à D-210). Reprendre ici : ce fichier
 
 **Pas prouvé** : la boucle complète en ligne avec un vrai élève (il faut un domaine pour que les e-mails partent vers d’autres adresses) ; réception d’un rappel push sur un téléphone ; suppression d’un compte Auth en ligne ; sauvegarde de la base en ligne (`npm run db:backup`) jamais exécutée (la restauration est essayée en local, D-163) ; migrations automatiques à la construction (variables Vercel à saisir) ; Action GitHub (premier push à venir).
 
-**Chiffres** : `npm test` 622 passés au 30 novembre (3 ignorés sans Docker), typecheck OK, `npm run build` OK, 33 fichiers de parcours de bout en bout (42 parcours, verts le 30 novembre, dont `repos-libre` et les 6 de « Suivre » relancés après D-210 ; navigateur de test retéléchargé le 30 novembre), revue de sécurité du 23 novembre sans faille haute ou moyenne (D-115).
+**Chiffres** : `npm test` 635 passés au 30 novembre (3 ignorés sans Docker), typecheck OK, `npm run build` OK, 34 fichiers de parcours de bout en bout (43 parcours, verts le 30 novembre, dont `une-idee`, `repos-libre` et ceux de « Suivre » relancés ; navigateur de test retéléchargé le 30 novembre), revue de sécurité du 23 novembre sans faille haute ou moyenne (D-115).
 
 **Ce que le produit fait** : la matrice [COUVERTURE.md](COUVERTURE.md) (cible coach et élève, D-024) et les décisions D-001 à D-122 dans [DECISIONS.md](DECISIONS.md). En deux lignes : un coach planifie des séances structurées par sport (zones VMA, FTP, CSS), des programmes générés selon sa méthode, des groupes, des tâches, des relances, des bilans ; l’élève lit sa séance sur téléphone (hors ligne, montre, pas à pas en musculation), envoie son retour, échange avec son coach ; les données personnelles ont leur page, leur export et leur effacement.
 
@@ -62,9 +62,11 @@ Espace élève (D-129 à D-141) et espace coach (D-143 à D-160) refaits en dire
 
 **Suivre à la salle (D-210, retours du fondateur du 30 novembre, sans migration, en ligne par la Pull Request n° 34, 30 novembre ; déploiement Vercel terminé, `/api/health` ok)** : bip 5 s avant la fin d’une récup ; repos libre proposé entre deux séries enchaînées sans repos (« C’est reparti » quand l’élève veut, ou « Me prévenir dans 1 min ») ; le nom d’un exercice ne porte plus ni répétitions ni kilos (lecture remise en ordre, éditeur qui range la dose dans ses champs, consignes IA v3).
 
+**« Une idée, un souci ? » (D-211, plan D-200 étape 2, branche `une-idee`, attend sa Pull Request ; migration additive `20261130200000_product_feedback.sql` appliquée en ligne le 30 novembre, point 17)** : coachs (menu du compte, ⌘K, Aide) et élèves (Aide) écrivent à l’équipe CoachOS ; le message garde la page d’origine, l’espace, le rôle vérifié et l’appareil ; le fondateur les lit sur `/fondateur` (variable `COACHOS_FOUNDER_EMAILS`) et reçoit un e-mail par message.
+
 **Plan en vigueur (D-200, validé par le fondateur le 28 novembre)** : utilisable d’abord, vendre ensuite. (1) l’IA essayée sur de vrais usages ; (2) boucle quotidienne sans friction et bouton « Une idée, un souci ? » ; (3) mesure du temps gagné ; (4) notifications, puis Strava et Garmin quand la société existe ; (5) trois à cinq coachs testeurs gratuits ; (6) seulement ensuite paiement, domaine, textes légaux, prix. L’IA réelle répond en ligne depuis le 28 novembre (`"ai":"claude"`).
 
-**Prochaine tranche** : traiter d’abord les retours du fondateur sur l’IA (point 0 ci-dessous). Sinon, suite de l’étape 2 : le bouton « Une idée, un souci ? », coach et élève, qui range le message avec la page d’où il part, l’espace et le rôle, sans donnée de santé ; le fondateur les lit dans une liste. À concevoir : table additive ou envoi par e-mail (Resend en ligne, `contact` encore éteint) ; puis la boucle quotidienne jouée de bout en bout par un coach et un élève, chaque friction notée et corrigée.
+**Prochaine tranche** : traiter d’abord les retours du fondateur sur l’IA (point 0 ci-dessous) et les premiers messages « Une idée, un souci ? ». Sinon, suite de l’étape 2 : la boucle quotidienne jouée de bout en bout par un coach et un élève, chaque friction notée et corrigée ; puis l’étape 3 (mesure du temps gagné).
 
 ## Pour le fondateur
 
@@ -112,6 +114,10 @@ Liste unique, dans l’ordre d’utilité. Pour chaque point : ce que c’est, p
 14. **Relire les 34 dessins d’exercices** · 10 minutes · Bibliothèque › Exercices : chaque exercice de départ porte « Animation à relire » ; ouvre-le pour voir son animation. Dis-moi « tout validé » ou ceux à corriger : seuls les dessins validés sont montrés à tes élèves dans leur séance (comme pour les machines le 26 novembre).
 15. **Pull Request « dessins et kilos » (D-207 et D-208)** · **fait le 30 novembre** (Pull Request n° 32).
 16. **Pull Request « Suivre à la salle » (D-210)** · **fait le 30 novembre** (Pull Request n° 34). À essayer sur ton téléphone : l’écran « Repos » entre deux séries sans repos prévu, et le double bip 5 s avant la fin d’une récup (volume allumé). La branche `charge-machine` ne sert plus : ferme sa Pull Request si tu l’avais ouverte.
+17. **« Une idée, un souci ? » (D-211)** · 6 minutes, dans cet ordre :
+    1. **Migration** · **faite le 30 novembre** (« Finished supabase db push. », lu dans le Terminal).
+    2. **Ta variable** : Vercel › ton projet › Settings › Environment Variables › Add : nom `COACHOS_FOUNDER_EMAILS`, valeur : l’adresse e-mail avec laquelle tu te connectes à CoachOS, environnement Production › Save. Tu la tapes toi-même, ne me l’envoie pas.
+    3. **Pull Request** de la branche `une-idee` vers `main`, puis fusionne quand c’est vert. Ensuite, dans ton menu du compte : « Idées et soucis reçus ».
 
 ## Lancer en local
 
