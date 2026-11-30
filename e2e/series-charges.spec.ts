@@ -36,7 +36,8 @@ test('charge et répétitions série par série : le coach les règle, l’élè
   const card = coach.getByRole('group', { name: 'Bloc 1' });
   await expect(card.getByLabel('Exercice')).toHaveValue('Tirer latéral');
   await card.getByLabel('Nombre de répétitions').fill('12');
-  await card.getByLabel('Intensité').selectOption('load');
+  // D-208 : la charge est un bouton visible, plus une liste fermée.
+  await card.getByRole('radio', { name: 'Charge (kg)' }).check();
   await card.getByLabel('Charge en kg').fill('10');
   expect(await overflow(coach)).toBe(0);
   await card.getByRole('button', { name: 'Varier d’une série à l’autre' }).click();

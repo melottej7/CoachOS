@@ -2811,6 +2811,18 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - **Limites** : un dessin de profil simplifie certains gestes (planche latérale, mobilité 90/90, dead bug et bird dog animent les deux côtés ensemble). Les exercices créés par le coach gardent le pictogramme de leur groupe.
 - **Vérifié** : 596 tests (dont : chaque exercice de départ a son dessin, membres de longueur constante et mains et pieds à portée à chaque image, jamais montrés à l’élève avant validation, vignette au format 4 × 3), typecheck, construction ; planche des 34 dessins relue au navigateur ; bibliothèque et sélecteur vus à 1440 et 375 px. **Non vérifié** : les parcours de bout en bout (navigateurs de Playwright supprimés du Mac, à réinstaller) et l’élève (rien ne change pour lui avant validation).
 
+## D-208 · Les kilos sur machine : prévus d’un geste, réels notés, progression visible · 2026-11-30
+
+- **Retours du fondateur** : « Charge (kg) » introuvable dans une liste fermée sur « Poids du corps » ; puis « l’élève doit pouvoir remplir combien de kg il a vraiment fait, et voir son évolution ».
+- **Coach** : l’intensité d’un exercice de salle devient trois boutons visibles, la charge d’abord. Pour un exercice qui se charge (machine, haltères, barre, kettlebell, sinon d’après le nom), « Sans charge fixée » remplace « Poids du corps ».
+- **Élève, « Suivre »** : le champ des kilos apparaît sur tout exercice qui se charge, même sans charge prévue. Ailleurs, « + kg » l’ouvre.
+  - Les kilos de la série précédente sont repris d’office.
+  - « 42,5 kg, comme la dernière fois » se prend d’un toucher.
+- **Retour rapide** : « Faite » depuis Aujourd’hui emporte les séries notées et les machines changées, comme le retour détaillé (avant, elles restaient sur le téléphone).
+- **Progression** (élève et dossier du coach) : chaque exercice a sa courbe de la meilleure série à côté du texte « 42,5 kg → 45 kg ».
+- **Lecture** : « R1'30 » écrit avant une consigne ne colle plus au nom de l’exercice.
+- **Vérifié** : 595 tests, typecheck, construction ; 41 parcours, dont `kilos-reels.spec.ts` (trois ratés pendant une mise en veille du Mac, verts relancés) ; navigateur à 390 et 1440 px, scène complète (40 puis 45 kg notés, « Faite », courbe chez l’élève et le coach).
+
 ## D-209 · Conseils de position et catalogue gainage et poids du corps · 2026-11-30
 
 - **Demande du fondateur** (30 novembre) : deux ou trois conseils de position courts sous chaque exercice (« dos plaqué au dossier », « expire en poussant »), lus par l’élève ; et les exercices de gainage et au poids du corps qui manquaient.

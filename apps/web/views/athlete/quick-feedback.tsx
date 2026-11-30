@@ -3,9 +3,13 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { INTENT_LABELS, intentOfRpe, QUICK_EFFORTS, quickFeedbackBody, type Intent, type ResultState } from '@coachos/domain';
+import {
+  adjustForChanges, applyFollowLog, asDone, describeFollowChanges, followExercises, followSequence, INTENT_LABELS, intentOfRpe, QUICK_EFFORTS,
+  quickFeedbackBody, strengthPlan, type Block, type Intent, type ResultState,
+} from '@coachos/domain';
 import { Badge, Banner, Button, Cluster, Grid, Stack, Text } from '@/design';
 import { useIntent } from '@/components/use-intent';
+import { readFollowChanges, readFollowLog } from './follow-store';
 
 /**
  * Retour en 15 secondes (CE-C-03, D-039 ; refonte D-129) : Faite / En partie / Pas faite, puis le ressenti,
@@ -13,8 +17,10 @@ import { useIntent } from '@/components/use-intent';
  */
 const MISSED_DELAY = 5;
 
-export function QuickFeedback({ wid, aid, sid, revision, intent, detailHref, when }: {
+export function QuickFeedback({ wid, aid, sid, revision, intent, detailHref, when, intervals }: {
   wid: string; aid: string; sid: string; revision: number; intent: Intent | null; detailHref: string; when: string;
+  /** D-208 : la séance, pour emporter les séries et les kilos notés pendant « Suivre » (sinon : faites comme prévu). */
+  intervals?: Block[];
 }) {
   const router = useRouter();
   const [state, setState] = useState<ResultState | null>(null);
@@ -29,9 +35,19 @@ export function QuickFeedback({ wid, aid, sid, revision, intent, detailHref, whe
     return () => clearTimeout(t);
   }, [missedIn]);
 
+  // D-208 : séries et kilos réels notés pendant « Suivre », machines changées en commentaire, comme le retour détaillé.
+  function notedOnPhone(s: ResultState) {
+    if (!intervals?.length || s === 'missed' || s === 'postponed') return {};
+    const plan = strengthPlan(intervals);
+    if (!plan.length) return {};
+    const noted = readFollowLog(sid);
+    const changes = readFollowChanges(sid);
+    const base = Object.keys(noted).length ? applyFollowLog(plan, noted) : asDone(plan);
+    return { strengthLog: adjustForChanges(intervals, plan, base, changes), comment: describeFollowChanges(followExercises(followSequence(intervals)), changes) ?? '' };
+  }
   async function send(s: ResultState, rpe: number | null, key: string) {
     setSending(key);
-    const ok = await run('PUT', `/api/v1/workspaces/${wid}/athletes/${aid}/workouts/${sid}/feedback`, quickFeedbackBody(revision, s, rpe));
+    const ok = await run('PUT', `/api/v1/workspaces/${wid}/athletes/${aid}/workouts/${sid}/feedback`, quickFeedbackBody(revision, s, rpe, notedOnPhone(s)));
     setSending(null);
     if (ok) router.refresh();
   }

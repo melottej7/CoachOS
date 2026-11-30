@@ -6,7 +6,7 @@ import {
   personalTarget, sessionView, structureTotals, usesCss, usesFtp, usesVma, ZONE_NAMES, ZONES,
   type Block, type Intensity, type Measure, type Phase, type References, type Sport, type Step, type Zone, exerciseFits, missingEquipment, type AthleteGear, type ExerciseEquipment, exerciseKey, formatShortDate, type LastDone,
   CADENCE_UNIT, MACHINE_DEFAULT_SETTINGS, MACHINE_LABELS, MACHINE_SETTINGS, MACHINES, STAGE_SETTING_LABELS, stageProfile, stagesSeconds,
-  type Cardio, type Machine, type Stage, type StageSetting, fitSetsToTimes, type SetPlan, MUSCLES, MUSCLE_SHORT, type Muscle,
+  type Cardio, type Machine, type Stage, type StageSetting, fitSetsToTimes, type SetPlan, MUSCLES, MUSCLE_SHORT, type Muscle, isLoadable,
 } from '@coachos/domain';
 import { canDrop, find, lift, moveBlock, shift, type DropTarget } from '@/components/block-tree';
 import { mutate, newKey } from '@/components/api-client';
@@ -267,12 +267,15 @@ const INTENSITY_KINDS: { k: Intensity['kind']; label: string }[] = [
   { k: 'none', label: 'Sans cible' }, { k: 'zone', label: 'Zone' }, { k: 'pace', label: 'Allure' },
   { k: 'power', label: 'Puissance' }, { k: 'hr', label: 'Fréquence cardiaque' }, { k: 'rpe', label: 'Effort ressenti' },
 ];
-/** D-096 : musculation, sans charge (poids du corps), charge en kg ou effort ressenti. */
+/**
+ * D-096 : musculation, charge en kg, poids du corps ou effort ressenti.
+ * D-208 : trois boutons visibles, la charge d’abord (une machine se règle en kg), au lieu d’une liste fermée sur « Poids du corps ».
+ */
 const STRENGTH_INTENSITY_KINDS: { k: Intensity['kind']; label: string }[] = [
-  { k: 'none', label: 'Poids du corps' }, { k: 'load', label: 'Charge (kg)' }, { k: 'rpe', label: 'Effort ressenti' },
+  { k: 'load', label: 'Charge (kg)' }, { k: 'none', label: 'Poids du corps' }, { k: 'rpe', label: 'Effort ressenti' },
 ];
 
-function IntensityEditor({ id, i, sport, hideValue = false, onChange }: { id: string; i: Intensity; sport: Sport; hideValue?: boolean; onChange: (i: Intensity) => void }) {
+function IntensityEditor({ id, i, sport, hideValue = false, loadable = false, onChange }: { id: string; i: Intensity; sport: Sport; hideValue?: boolean; loadable?: boolean; onChange: (i: Intensity) => void }) {
   const start = (k: Intensity['kind']): Intensity => {
     switch (k) {
       case 'zone': return { kind: 'zone', zone: 2 };
@@ -290,11 +293,22 @@ function IntensityEditor({ id, i, sport, hideValue = false, onChange }: { id: st
   );
   return (
     <div className={s.field}>
-      <label className={s.label} htmlFor={`${id}-ik`}>Intensité</label>
+      {sport === 'strength' ? <span className={s.label} aria-hidden="true">Intensité</span> : <label className={s.label} htmlFor={`${id}-ik`}>Intensité</label>}
       <span className={s.inline}>
-        <select id={`${id}-ik`} className={s.control} value={i.kind} onChange={(e) => onChange(start(e.target.value as Intensity['kind']))}>
-          {(sport === 'strength' ? STRENGTH_INTENSITY_KINDS : INTENSITY_KINDS).map((o) => <option key={o.k} value={o.k}>{o.label}</option>)}
-        </select>
+        {sport === 'strength' ? (
+          <span id={`${id}-ik`} className={s.seg} role="radiogroup" aria-label="Intensité">
+            {STRENGTH_INTENSITY_KINDS.map((o) => (
+              <label key={o.k} className={s.segItem}>
+                <input type="radio" name={`${id}-intensity`} checked={i.kind === o.k} onChange={() => onChange(start(o.k))} />
+                {o.k === 'none' && loadable ? 'Sans charge fixée' : o.label}
+              </label>
+            ))}
+          </span>
+        ) : (
+          <select id={`${id}-ik`} className={s.control} value={i.kind} onChange={(e) => onChange(start(e.target.value as Intensity['kind']))}>
+            {INTENSITY_KINDS.map((o) => <option key={o.k} value={o.k}>{o.label}</option>)}
+          </select>
+        )}
         {i.kind === 'load' && !hideValue ? (
           <>
             <input aria-label="Charge en kg" type="number" className={cx(s.control, s.num)} min={0.5} max={500} step={0.5} value={i.min}
@@ -599,6 +613,8 @@ function StepEditor({ step, sport, index, refs, onChange, head, tools, series }:
   const exercises = [...allExercises].sort((p, q) => Number(fit(q) !== false) - Number(fit(p) !== false));
   const chosen = step.exercise?.id ? allExercises.find((x) => x.id === step.exercise!.id) : undefined;
   const chosenFits = chosen ? fit(chosen) : null;
+  // D-208 : un exercice qui se charge (machine, haltères, barre, kettlebell) n’est pas « au poids du corps » sans charge fixée.
+  const loadable = isLoadable(chosen?.equipment, step.exercise?.name);
   const last = useContext(LastCtx);
   const lastDone = step.exercise ? last[exerciseKey(step.exercise.id, step.exercise.name)] : undefined;
   const hint = [
@@ -690,7 +706,7 @@ function StepEditor({ step, sport, index, refs, onChange, head, tools, series }:
               </div>
             ) : null}
             <MeasureEditor id={id} m={step.measure} strength={strength} hideValue={Boolean(perSet)} onChange={(m) => onChange(fitSets({ ...step, measure: m }))} />
-            <IntensityEditor id={id} i={step.intensity} sport={strength ? 'strength' : (stepSport ?? 'running')} hideValue={Boolean(perSet)} onChange={(i) => onChange(fitSets({ ...step, intensity: i }))} />
+            <IntensityEditor id={id} i={step.intensity} sport={strength ? 'strength' : (stepSport ?? 'running')} hideValue={Boolean(perSet)} loadable={loadable} onChange={(i) => onChange(fitSets({ ...step, intensity: i }))} />
             {perSet ? (
               <SetsTable id={id} step={step} sets={perSet} onChange={onChange} />
             ) : canVary ? (

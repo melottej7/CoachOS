@@ -1,5 +1,5 @@
 .list { display: flex; flex-direction: column; border: 1px solid var(--ds-rule); border-radius: var(--ds-radius-lg); background: var(--ds-surface); overflow: hidden; }
-.row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--ds-3); align-items: center; padding: var(--ds-3) var(--ds-4); }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: var(--ds-3); align-items: center; padding: var(--ds-3) var(--ds-4); }
 .row + .row, .more { border-top: 1px solid var(--ds-rule); }
 .text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .name { font-weight: 700; overflow-wrap: anywhere; }
@@ -7,3 +7,5 @@
 .bestValue { font-family: var(--ds-font-display); font-weight: 700; font-size: var(--ds-text-xl); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .bestLabel { font-size: var(--ds-text-xs); color: var(--ds-ink-2); }
 .more { padding: var(--ds-3) var(--ds-4); color: var(--ds-ink-2); font-size: var(--ds-text-sm); }
+/* D-208 : courbe de la meilleure série, couleur du coach ; masquée quand il n’y a qu’une séance (rien à comparer). */
+.spark { color: var(--ds-coach); flex: none; }

@@ -1,4 +1,5 @@
 import type { ResultState } from './feedback';
+import type { StrengthEntry } from './strength-log';
 import type { Block, Step } from './structure';
 
 // CE-C-03 (D-039) : retour rapide depuis Aujourd’hui et intention de ressenti portée par la séance.
@@ -48,9 +49,12 @@ export function effortGap(intent: Intent | null, rpe: number | null): -1 | 0 | 1
 }
 
 /** Corps d’un premier retour rapide : l’état et, s’il y a lieu, le ressenti ; le reste vide (complétable ensuite). */
-export function quickFeedbackBody(publishedRevision: number, state: ResultState, rpe: number | null) {
+/** D-208 : le « Faite » rapide emporte aussi les séries notées pendant « Suivre » (kilos réels), comme le retour détaillé. */
+export function quickFeedbackBody(publishedRevision: number, state: ResultState, rpe: number | null, extra: { strengthLog?: StrengthEntry[]; comment?: string } = {}) {
+  const missed = state === 'missed' || state === 'postponed';
   return {
-    publishedRevision, expectedRevision: null, state, durationSeconds: null, distanceM: null, rpe: state === 'missed' ? null : rpe,
-    comment: '', overallFeeling: null, difficulties: [], changes: [], actualSport: null, repeatsDone: [],
+    publishedRevision, expectedRevision: null, state, durationSeconds: null, distanceM: null, rpe: missed ? null : rpe,
+    comment: extra.comment ?? '', overallFeeling: null, difficulties: [], changes: [], actualSport: null, repeatsDone: [],
+    strengthLog: missed ? [] : (extra.strengthLog ?? []),
   };
 }
