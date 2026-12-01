@@ -56,10 +56,12 @@ describe('D-220 · graphique de progression par sport', () => {
     expect(montreal.total).toBe(0);
   });
 
-  it('regroupe course et trail, et ne propose que les sports pratiqués', () => {
+  it('sépare course, trail, triathlon et duathlon, et ne propose que les sports pratiqués', () => {
     const acts = [act('2026-11-30', 'trail'), act('2026-11-25', 'running'), act('2026-11-26', 'strength', { sets: 12, tonnageKg: 2400, meters: 0 })];
-    expect(chartGroups(acts)).toEqual(['all', 'run', 'strength']);
-    expect(activitySeries(acts, 'run', 'distance', '4w', '2026-12-01').total).toBe(20_000);
+    expect(chartGroups(acts)).toEqual(['all', 'run', 'trail', 'strength']);
+    expect(activitySeries(acts, 'run', 'distance', '4w', '2026-12-01').total).toBe(10_000);
+    expect(activitySeries(acts, 'trail', 'distance', '4w', '2026-12-01').total).toBe(10_000);
+    expect(chartGroups([act('2026-11-30', 'triathlon'), act('2026-11-29', 'duathlon')])).toEqual(['all', 'triathlon', 'duathlon']);
     expect(activitySeries(acts, 'all', 'duration', '4w', '2026-12-01').total).toBe(3 * 3600);
     expect(activitySeries(acts, 'strength', 'sets', '4w', '2026-12-01').total).toBe(12);
   });
@@ -69,6 +71,9 @@ describe('D-220 · graphique de progression par sport', () => {
     expect(defaultMetric('run', noDistance)).toBe('duration');
     expect(defaultMetric('run', [act('2026-11-30', 'running')])).toBe('distance');
     expect(defaultMetric('strength', [act('2026-11-30', 'strength', { sets: 4 })])).toBe('sets');
+    // Musculation : les séries passent avant les kilos, même quand les charges sont notées (D-224).
+    expect(defaultMetric('strength', [act('2026-11-30', 'strength', { sets: 4, tonnageKg: 1200 })])).toBe('sets');
+    expect(metricsFor('strength')).toEqual(['sets', 'tonnage', 'duration']);
     expect(metricsFor('all')).toEqual(['duration']);
     expect(activitySeries([], 'all', 'duration', '3m', '2026-12-01').weeks).toHaveLength(13);
     const year = activitySeries([act('2025-12-15', 'running')], 'run', 'distance', '1y', '2026-12-01');
