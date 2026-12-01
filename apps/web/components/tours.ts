@@ -83,3 +83,15 @@ export function matchPath(pattern: string, pathname: string, root: string): bool
   const re = new RegExp('^' + pattern.replace(/:[a-z]+/g, '[^/]+') + '/?$');
   return re.test(pathname);
 }
+
+/**
+ * Bord de la bulle (D-222) : on garde le bord actuel tant qu’il ne cache pas l’élément visé ;
+ * sinon on passe à l’autre bord s’il est libre. Si les deux cachent l’élément, on ne bouge pas.
+ */
+export function choosePlace(cur: 'top' | 'bottom', r: { top: number; bottom: number }, panelH: number, vh: number): 'top' | 'bottom' {
+  const gap = 12;
+  const coversBottom = r.bottom > vh - panelH - gap;
+  const coversTop = r.top < panelH + gap;
+  if (cur === 'bottom') return coversBottom && !coversTop ? 'top' : 'bottom';
+  return coversTop && !coversBottom ? 'bottom' : 'top';
+}

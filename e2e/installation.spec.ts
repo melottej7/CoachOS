@@ -10,6 +10,8 @@ const WS_A = '10000000-0000-4000-8000-00000000000a';
 const PHONE = { width: 390, height: 844 };
 const UA = {
   iphone: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1',
+  // Safari 26 fige « iPhone OS 18_6 » mais garde « Version/26 » (D-222).
+  iphone26: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Mobile/15E148 Safari/604.1',
   android: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
 };
 
@@ -23,6 +25,25 @@ async function camille(browser: Browser, viewport: { width: number; height: numb
 }
 const overflow = (p: Page) => p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 const guide = (p: Page) => p.getByRole('region', { name: 'Installe CoachOS sur ton téléphone' });
+
+test('iPhone, Safari 26 : le bouton rond « ··· » d’abord, et l’autre barre en un toucher (D-222)', async ({ browser }) => {
+  const p = await camille(browser, PHONE, UA.iphone26);
+  await p.goto(`/athlete/${WS_A}/today`);
+  await expect(guide(p)).toBeVisible();
+  await expect(p.getByLabel('Étapes pour')).toHaveValue('ios-safari');
+  const steps = p.getByRole('list', { name: 'Étapes · iPhone ou iPad, avec Safari' });
+  await expect(p.getByRole('radio', { name: 'Un bouton ··· à droite de l’adresse' })).toBeChecked();
+  await expect(steps.getByRole('listitem')).toHaveCount(5);
+  await expect(steps.getByRole('listitem').first().getByRole('img', { name: 'Plus' })).toBeVisible();
+  await expect(steps.getByRole('listitem').nth(1)).toContainText('Partager');
+  expect(await overflow(p)).toBe(0);
+
+  // L’élève voit une barre d’icônes : un toucher sur ce dessin, « Partager » passe en premier.
+  await p.getByText('Une barre d’icônes sous l’adresse').click();
+  await expect(steps.getByRole('listitem')).toHaveCount(4);
+  await expect(steps.getByRole('listitem').first().getByRole('img', { name: 'Partager' })).toBeVisible();
+  await p.context().close();
+});
 
 test('iPhone : la visite mène au guide Safari ; « Plus tard » la range trois jours, « C’est fait » pour de bon', async ({ browser }) => {
   const p = await camille(browser, PHONE, UA.iphone);

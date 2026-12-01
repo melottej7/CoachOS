@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { matchPath, TOURS } from './tours';
+import { choosePlace, matchPath, TOURS } from './tours';
 
 const WEB = path.resolve(import.meta.dirname, '..');
 
@@ -50,5 +50,21 @@ describe('visites du guide CoachOS (CE-C-01)', () => {
         for (const k of Object.keys(s.textFor ?? {})) expect(s.targets).toContain(k);
       }
     }
+  });
+});
+
+describe('bord de la bulle de visite (D-222)', () => {
+  const vh = 844, h = 220;
+  it('reste en bas tant que l’élément visé est au-dessus de la bulle', () => {
+    expect(choosePlace('bottom', { top: 300, bottom: 400 }, h, vh)).toBe('bottom');
+  });
+  it('monte quand la bulle cacherait l’élément visé, et redescend seulement si l’élément est en haut', () => {
+    expect(choosePlace('bottom', { top: 760, bottom: 820 }, h, vh)).toBe('top');
+    expect(choosePlace('top', { top: 400, bottom: 460 }, h, vh)).toBe('top');
+    expect(choosePlace('top', { top: 10, bottom: 60 }, h, vh)).toBe('bottom');
+  });
+  it('ne bouge pas quand l’élément visé occupe tout l’écran', () => {
+    expect(choosePlace('bottom', { top: 0, bottom: 844 }, h, vh)).toBe('bottom');
+    expect(choosePlace('top', { top: 0, bottom: 844 }, h, vh)).toBe('top');
   });
 });
