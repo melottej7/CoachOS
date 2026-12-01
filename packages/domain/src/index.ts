@@ -58,3 +58,4 @@ export * from './exercise-catalog';
 export * from './template-picker';
 export * from './ai-feedback-reply';
 export * from './machine-motion';
+export * from './cycle';

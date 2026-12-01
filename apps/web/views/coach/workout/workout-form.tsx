@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
-import { athleteFileHref, SPORT_LABELS, type Block, type References, type Sport, sportsFor, type Modules, type LastDone, SPORT_TITLE_EXAMPLES, type TemplateOption } from '@coachos/domain';
+import { athleteFileHref, DAY_FLAG_LABEL, SPORT_LABELS, type Block, type References, type Sport, sportsFor, type Modules, type LastDone, SPORT_TITLE_EXAMPLES, type TemplateOption } from '@coachos/domain';
 import { fromEditor, toEditor, WorkoutBuilder, type AthleteGearInfo, type EBlock, type ExerciseOption, type SavedBlock } from './builder';
 import { fieldError, useIntent } from '@/components/use-intent';
 import { AnchorButton, Banner, Button, Cluster, Field, Grid, Input, Select, Stack, Text, Textarea } from '@/design';
@@ -45,9 +45,11 @@ interface Props {
   modules?: Modules;
   /** D-201 : séances types du coach, pour en partir sans quitter la semaine de l’élève (création seulement). */
   templates?: TemplateOption[];
+  /** D-213 : jours « Pas de grosse séance » signalés par l’élève, sans raison. */
+  flagged?: string[];
 }
 
-export function WorkoutForm({ wid, aid, athleteName, timeZone, initial, edit, cancelHref, refs, returnTo, savedBlocks, exercises, modules, gear, lastDone, ai, templates }: Props) {
+export function WorkoutForm({ wid, aid, athleteName, timeZone, initial, edit, cancelHref, refs, returnTo, savedBlocks, exercises, modules, gear, lastDone, ai, templates, flagged = [] }: Props) {
   const router = useRouter();
   const [values, setValues] = useState(initial);
   const [blocks, setBlocks] = useState<EBlock[]>(() => toEditor(initial.intervals ?? [], 'i'));
@@ -104,8 +106,9 @@ export function WorkoutForm({ wid, aid, athleteName, timeZone, initial, edit, ca
             invalid={!!err('data.title')} />
         </Field>
         <Grid min={200} gap={4}>
-          <Field id="localDate" label="Date" error={err('data.localDate')}>
-            <Input id="localDate" type="date" required value={values.localDate} onChange={set('localDate')} invalid={!!err('data.localDate')} />
+          <Field id="localDate" label="Date" error={err('data.localDate')}
+            hint={flagged.includes(values.localDate) ? <strong data-flagged-day>{athleteName.split(' ')[0]} a signalé ce jour : {DAY_FLAG_LABEL.toLowerCase()}.</strong> : undefined}>
+            <Input id="localDate" type="date" required value={values.localDate} onChange={set('localDate')} invalid={!!err('data.localDate')} hasHint={flagged.includes(values.localDate)} />
           </Field>
           <Field id="sport" label="Sport">
             <Select id="sport" value={values.sport} onChange={set('sport')}>

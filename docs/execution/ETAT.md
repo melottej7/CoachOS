@@ -1,6 +1,6 @@
 # État d’exécution
 
-Dernière mise à jour : 2026-12-01 (D-161 à D-212). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
+Dernière mise à jour : 2026-12-01 (D-161 à D-213). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
 
 ## Où en est CoachOS
 
@@ -12,7 +12,7 @@ Dernière mise à jour : 2026-12-01 (D-161 à D-212). Reprendre ici : ce fichier
 
 **Pas prouvé** : la boucle complète en ligne avec un vrai élève (il faut un domaine pour que les e-mails partent vers d’autres adresses) ; réception d’un rappel push sur un téléphone ; suppression d’un compte Auth en ligne ; sauvegarde de la base en ligne (`npm run db:backup`) jamais exécutée (la restauration est essayée en local, D-163) ; migrations automatiques à la construction (variables Vercel à saisir) ; Action GitHub (premier push à venir).
 
-**Chiffres** : `npm test` 639 passés au 1er décembre (3 ignorés sans Docker), typecheck OK, `npm run build` OK, 35 fichiers de parcours de bout en bout (45 parcours ; `journee-reelle`, `aa-fluidite` et `repondre-traiter` relancés le 1er décembre), revue de sécurité du 23 novembre sans faille haute ou moyenne (D-115).
+**Chiffres** : `npm test` 661 passés au 1er décembre après fusion de D-212 et D-213 (3 ignorés sans Docker), typecheck OK, `npm run build` OK, 36 fichiers de parcours de bout en bout (47 parcours ; tous verts le 1er décembre sur la branche du cycle, puis `journee-reelle`, `mon-cycle` et `aa-fluidite` relancés après la fusion), revue de sécurité du 23 novembre sans faille haute ou moyenne (D-115).
 
 **Ce que le produit fait** : la matrice [COUVERTURE.md](COUVERTURE.md) (cible coach et élève, D-024) et les décisions D-001 à D-122 dans [DECISIONS.md](DECISIONS.md). En deux lignes : un coach planifie des séances structurées par sport (zones VMA, FTP, CSS), des programmes générés selon sa méthode, des groupes, des tâches, des relances, des bilans ; l’élève lit sa séance sur téléphone (hors ligne, montre, pas à pas en musculation), envoie son retour, échange avec son coach ; les données personnelles ont leur page, leur export et leur effacement.
 
@@ -66,6 +66,8 @@ Espace élève (D-129 à D-141) et espace coach (D-143 à D-160) refaits en dire
 
 **Journée réelle jouée (D-212, plan D-200 étape 2, sans migration, branche `claude/journee-reelle-50713e`, attend sa Pull Request)** : boucle coach (1440 px) et élève (390 px) jouée en démonstration ; « En partie » et « Pas faite » disent pourquoi en un toucher (et ce qui a changé), lisible dès la file du coach ; réponses rapides selon l’état (plus de « Bravo ! » sous une séance pas faite) ; sport habituel proposé pour une nouvelle séance sans bilan ; « plus aucun retour à traiter » après le dernier. Deux questions au fondateur (point 0 ter).
 
+**« Mon cycle » (D-213, demande du fondateur du 1er décembre, branche `claude/cycle-menstruel-02a8b7`, migration additive `20261201200000_athlete_day_flags.sql` appliquée en ligne le 1er décembre)** : recherche et options dans [CYCLE.md](CYCLE.md), choix du fondateur « Sur son téléphone ». L’élève suit son cycle dans Programme › « Mon cycle » (règles, ressenti, prévision, ses jours difficiles à côté de ses séances, signal doux vers un médecin) ; le carnet reste dans le navigateur de son téléphone. Si elle le décide, son coach voit « Pas de grosse séance » ces jours-là (calendrier, éditeur, séance de groupe), jamais la raison. Politique de confidentialité v4 (à faire relire). Vérifié : tests, typecheck, construction, 45 parcours. Non vérifié : en ligne, sur un vrai iPhone.
+
 **Plan en vigueur (D-200, validé par le fondateur le 28 novembre)** : utilisable d’abord, vendre ensuite. (1) l’IA essayée sur de vrais usages ; (2) boucle quotidienne sans friction et bouton « Une idée, un souci ? » ; (3) mesure du temps gagné ; (4) notifications, puis Strava et Garmin quand la société existe ; (5) trois à cinq coachs testeurs gratuits ; (6) seulement ensuite paiement, domaine, textes légaux, prix. L’IA réelle répond en ligne depuis le 28 novembre (`"ai":"claude"`).
 
 **Prochaine tranche** : traiter d’abord les retours du fondateur sur l’IA (point 0 ci-dessous), les premiers messages « Une idée, un souci ? » et ses réponses au point 0 ter. Sinon, étape 3 du plan D-200 : mesure du temps gagné (sans identité d’élève).
@@ -118,6 +120,11 @@ Liste unique, dans l’ordre d’utilité. Pour chaque point : ce que c’est, p
 15. **Pull Request « dessins et kilos » (D-207 et D-208)** · **fait le 30 novembre** (Pull Request n° 32).
 16. **Pull Request « Suivre à la salle » (D-210)** · **fait le 30 novembre** (Pull Request n° 34). À essayer sur ton téléphone : l’écran « Repos » entre deux séries sans repos prévu, et le double bip 5 s avant la fin d’une récup (volume allumé). La branche `charge-machine` ne sert plus : ferme sa Pull Request si tu l’avais ouverte.
 17. **« Une idée, un souci ? » (D-211)** · **fait le 30 novembre** (migration, variable, Pull Request n° 36). À essayer : envoie-toi « Une idée » depuis ton menu du compte, puis ouvre « Idées et soucis reçus » (même menu) ; tu dois aussi le recevoir par e-mail. Si l’entrée n’apparaît pas, la variable `COACHOS_FOUNDER_EMAILS` n’a pas été prise : Vercel › Deployments › le dernier › Redeploy.
+18. **« Mon cycle » (D-213)** · 5 minutes · migration **faite le 1er décembre** (`20261201200000_athlete_day_flags.sql`, « Finished supabase db push. », lu dans la conversation). Reste :
+   - Pousser la branche `claude/cycle-menstruel-02a8b7` (GitHub Desktop › « Push origin », ou `git push -u origin claude/cycle-menstruel-02a8b7`), puis ouvrir et fusionner sa Pull Request.
+   - Essayer sur ton téléphone avec un compte élève : Programme › « Mon cycle » › règle le carnet › coche « Signaler mes jours difficiles à mon coach » ; côté coach, Calendrier › cet élève : les jours portent « Pas de grosse séance ».
+   - À ajouter à la relecture du point 7 : la section « Aucune donnée de santé chez CoachOS » de `/confidentialite` (v4) et la question de [CYCLE.md](CYCLE.md) : un repère qui revient chaque mois peut-il révéler indirectement une donnée de santé (arrêt C-184/20) ?
+   - En local seulement (si tu essaies sur localhost:3000) : Docker ouvert, puis `npm run supabase:migrate`.
 
 ## Lancer en local
 

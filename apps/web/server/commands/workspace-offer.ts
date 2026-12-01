@@ -32,7 +32,7 @@ const toStanding = (row: Row, now: Date) => standing({
 }, now);
 
 /** D-188 · Ce qu’on peut encore faire dans un espace en lecture seule : régler, exporter ses données, ses notifications. */
-const WRITABLE_WHEN_LOCKED = new Set(['billing', 'privacy', 'push', 'notifications']);
+const WRITABLE_WHEN_LOCKED = new Set(['billing', 'privacy', 'push', 'notifications', 'day-flags']); // D-213 : l’élève protège ses jours difficiles même en lecture seule
 export const READ_ONLY = 'Cet espace est en lecture seule : l’essai ou l’abonnement est terminé. Tout reste consultable et exportable ; le propriétaire de l’espace peut choisir une offre dans Paramètres › Abonnement.';
 
 /** D-188 · Avant toute modification dans un espace : refusée s’il est en lecture seule. Sans paiement ouvert, rien n’est lu. */
