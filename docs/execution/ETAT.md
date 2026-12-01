@@ -1,6 +1,6 @@
 # État d’exécution
 
-Dernière mise à jour : 2026-12-01 (D-161 à D-217). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
+Dernière mise à jour : 2026-12-01 (D-161 à D-218, D-222, D-223). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
 
 ## Où en est CoachOS
 
@@ -92,6 +92,10 @@ Liste unique, dans l’ordre d’utilité. Pour chaque point : ce que c’est, p
 00 bis bis. **Alerte sur ton téléphone à chaque nouvel élève (D-218)** · 3 minutes, c’est en ligne (Pull Request n° 49) · iPhone : CoachOS installée sur l’écran d’accueil et ouverte depuis son icône › 🔔 Notifications › **« Activer les rappels sur cet appareil »** › accepte. Sans cela, tu es prévenu dans CoachOS et par e-mail seulement. Puis inscris un élève d’essai par ton lien : l’alerte doit arriver dans la minute.
 
 00 ter. **Relire les séances CoachOS** · 20 minutes, c’est en ligne (D-214) · Bibliothèque › Séances types › « Séances CoachOS » › filtre un niveau et une méthode à la fois. Dis-moi les séances à retoucher (exercice, séries, repos, consignes) ou une méthode qui manque : je corrige le texte, aucune base à toucher.
+
+00 quater. **Enregistrer ta voix pour le suivi (D-223)** · 10 minutes au calme · fiche [VOIX_A_ENREGISTRER.md](VOIX_A_ENREGISTRER.md) : 28 phrases courtes, une seule prise au Dictaphone, trois secondes de silence entre deux phrases, puis AirDrop vers le Mac et dis-moi le nom du fichier. Je découpe, tu écoutes avant la mise en ligne. Dis-moi aussi si la liste te va : c’est la même que les coachs enregistreront (Paramètres › Ma voix, à construire après ton accord ; il faudra une migration).
+
+00 quinquies. **Revoir la visite et le guide iPhone (D-222)** · 3 minutes, après la mise en ligne · Profil › « Revoir la visite » : la bulle ne doit plus sauter entre deux étapes. Puis la carte « Installe CoachOS » sur ton iPhone : le premier bouton à toucher est le rond « ··· » à droite de l’adresse ; si ton Safari montre une barre d’icônes, touche le second dessin.
 
 0. **Essayer l’IA sur tes vrais usages** · 20 minutes, en ligne · plan D-200, étape 1 · (a) dicte une vraie séance (éditeur de séance › « Dicter ou écrire avec l’IA ») ; (b) demande un vrai programme (dossier d’un élève › « Programme avec l’IA ») ; (c) importe un ancien programme en photo ou PDF (Bibliothèque › « Importer » › « Un programme entier » › « Depuis une photo ou un PDF »). Pour chaque essai, envoie-moi une photo d’écran de ce qui ne va pas : je corrige avant tout le reste. Coût : quelques centimes par dictée, 30 centimes à 1 $ par programme.
 
