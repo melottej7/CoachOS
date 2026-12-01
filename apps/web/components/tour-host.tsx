@@ -3,7 +3,7 @@
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Mascot } from './mascot';
-import { matchPath, placeName, TOURS, type TourId } from './tours';
+import { choosePlace, matchPath, placeName, TOURS, type TourId } from './tours';
 import { Button, cx } from '@/design';
 import c from './tour-host.module.css';
 
@@ -56,6 +56,9 @@ export function TourHost({ space, wid }: { space: 'athlete' | 'coach'; wid: stri
   const dir = useRef<1 | -1>(1);
   const [found, setFound] = useState<string | null>(null);
   const [typing, setTyping] = useState(false);
+  // D-222 : la bulle change de bord seulement quand la page est immobile et qu’elle cacherait l’élément visé.
+  const [place, setPlace] = useState<'top' | 'bottom'>('bottom');
+  const panel = useRef<HTMLDivElement | null>(null);
 
   const save = useCallback((s: State) => {
     setState(s);
@@ -141,9 +144,19 @@ export function TourHost({ space, wid }: { space: 'athlete' | 'coach'; wid: stri
   useEffect(() => {
     if (status !== 'shown' || !target.current) return;
     let frame = 0;
+    let last = '';
+    let still = 0;
     const loop = () => {
       const el = target.current;
-      if (el && el.isConnected) setRect(el.getBoundingClientRect());
+      if (el && el.isConnected) {
+        const r = el.getBoundingClientRect();
+        setRect(r);
+        const sig = `${Math.round(r.top)}:${Math.round(r.height)}`;
+        still = sig === last ? still + 1 : 0;
+        last = sig;
+        // Pendant le défilement doux, l’élément traverse l’écran : attendre qu’il s’arrête (D-222).
+        if (still === 6) setPlace((p) => choosePlace(p, r, panel.current?.offsetHeight ?? 220, window.innerHeight));
+      }
       frame = requestAnimationFrame(loop);
     };
     loop();
@@ -184,52 +197,60 @@ export function TourHost({ space, wid }: { space: 'athlete' | 'coach'; wid: stri
   }, [state, finish]);
 
   const total = state ? TOURS[state.id].length : 0;
-  const onTop = rect ? rect.top + rect.height / 2 > window.innerHeight * 0.55 : false;
+  const onTop = place === 'top';
   const pad = 6;
 
-  const pose = status === 'shown' && rect ? (onTop ? 'point-down' : 'point-up') : 'wave';
   const where = step && status === 'elsewhere' ? placeName(step.path) : null;
+  // D-222 : entre deux étapes (recherche de l’élément suivant), la bulle reste en place avec l’étape précédente
+  // au lieu de disparaître puis de réapparaître ; ses boutons sont inactifs le temps de la recherche.
+  const live = step && state && status !== 'searching' ? { state, step, status, rect, where, found } : null;
+  const lastView = useRef<NonNullable<typeof live> | null>(null);
+  if (!state) lastView.current = null;
+  else if (live) lastView.current = live;
+  const view = live ?? (state ? lastView.current : null);
+  const busy = !live;
+  const pose = view && view.status === 'shown' && view.rect ? (onTop ? 'point-down' : 'point-up') : 'wave';
   const toggleVoice = () => { const v = !voice; setVoice(v); store.set('coachos_tour_voice', v ? '1' : '0'); if (!v && typeof speechSynthesis !== 'undefined') speechSynthesis.cancel(); };
 
   // Refonte Chrono (D-141, D-143) : habillage du design system (clair et sombre), chez l’élève comme chez le coach.
   // Le personnage n’a plus de bouton permanent : il n’apparaît que pendant la visite, relancée depuis le Profil ou le menu du compte.
   return (
     <>
-      {step && state && status !== 'searching' ? (
+      {view ? (
         <>
-          {rect && status === 'shown' ? (
+          {view.rect && view.status === 'shown' ? (
             <div className={c.spot} aria-hidden="true"
-              style={{ top: rect.top - pad, left: rect.left - pad, width: rect.width + pad * 2, height: rect.height + pad * 2 }} />
+              style={{ top: view.rect.top - pad, left: view.rect.left - pad, width: view.rect.width + pad * 2, height: view.rect.height + pad * 2 }} />
           ) : <div className={c.dim} aria-hidden="true" />}
-          <div className={cx(c.panel, onTop ? c.atTop : c.atBottom)} role="dialog" aria-modal="false" aria-label="Visite guidée CoachOS">
+          <div ref={panel} className={cx(c.panel, onTop ? c.atTop : c.atBottom)} role="dialog" aria-modal="false" aria-label="Visite guidée CoachOS" aria-busy={busy || undefined}>
             <div className={c.talk}>
-              <span className={c.mascot} key={`${state.id}-${state.step}`}>
-                <Mascot full size={88} mood={step.mood} pose={pose} talking={typing && status === 'shown'} />
+              <span className={c.mascot} key={`${view.state.id}-${view.state.step}`}>
+                <Mascot full size={88} mood={view.step.mood} pose={pose} talking={typing && view.status === 'shown'} />
               </span>
               <p className={c.bubble} aria-live="polite">
-                {where ? (
-                  <>La suite de la visite se passe sur {where.startsWith('la ') || where.startsWith('une ') ? where : <>la page « {where} »</>}.
-                    <span className={c.where}>{step.href ? 'Je t’y emmène ?' : 'Ouvre-la, je reprendrai là-bas. Tu peux aussi passer cette étape.'}</span></>
-                ) : <Typed text={(found && step.textFor?.[found]) || step.text} onTyping={setTyping} hiddenClass="ds-visually-hidden" />}
+                {view.where ? (
+                  <>La suite de la visite se passe sur {view.where.startsWith('la ') || view.where.startsWith('une ') ? view.where : <>la page « {view.where} »</>}.
+                    <span className={c.where}>{view.step.href ? 'Je t’y emmène ?' : 'Ouvre-la, je reprendrai là-bas. Tu peux aussi passer cette étape.'}</span></>
+                ) : <Typed text={(view.found && view.step.textFor?.[view.found]) || view.step.text} onTyping={setTyping} hiddenClass="ds-visually-hidden" />}
               </p>
             </div>
             <div className={c.bar}>
-              <Button variant="ghost" size="sm" onClick={finish}>{where ? 'Arrêter la visite' : 'Passer'}</Button>
+              <Button variant="ghost" size="sm" onClick={finish}>{view.where ? 'Arrêter la visite' : 'Passer'}</Button>
               <Button variant="ghost" size="sm" icon={voice ? 'check' : undefined} aria-pressed={voice} onClick={toggleVoice}>Voix</Button>
-              <span className={c.progress} role="img" aria-label={`Étape ${state.step + 1} sur ${total}`}>
-                <span className={c.dots} aria-hidden="true">{Array.from({ length: total }, (_, k) => <span key={k} className={k === state.step ? c.on : undefined} />)}</span>
-                <span className={c.count} aria-hidden="true">{state.step + 1} / {total}</span>
+              <span className={c.progress} role="img" aria-label={`Étape ${view.state.step + 1} sur ${total}`}>
+                <span className={c.dots} aria-hidden="true">{Array.from({ length: total }, (_, k) => <span key={k} className={k === view.state.step ? c.on : undefined} />)}</span>
+                <span className={c.count} aria-hidden="true">{view.state.step + 1} / {total}</span>
               </span>
               <span className={c.actions}>
-                {state.step > 0 && !where ? <Button size="sm" onClick={() => go(-1)}>Précédent</Button> : null}
-                {where ? (
-                  step.href
-                    ? <Button variant="coach" size="sm" onClick={() => router.push(step.href!(wid))}>Y aller</Button>
+                {view.state.step > 0 && !view.where ? <Button size="sm" disabled={busy} onClick={() => go(-1)}>Précédent</Button> : null}
+                {view.where ? (
+                  view.step.href
+                    ? <Button variant="coach" size="sm" onClick={() => router.push(view.step.href!(wid))}>Y aller</Button>
                     : <Button variant="coach" size="sm" onClick={() => go(1)}>Passer cette étape</Button>
-                ) : step.action === 'click' && target.current ? (
+                ) : view.step.action === 'click' && target.current ? (
                   <span className={c.hint}>Touche l’élément en surbrillance</span>
                 ) : (
-                  <Button variant="coach" size="sm" onClick={() => go(1)}>{state.step + 1 === total ? 'Terminer' : 'Suivant'}</Button>
+                  <Button variant="coach" size="sm" disabled={busy} onClick={() => go(1)}>{view.state.step + 1 === total ? 'Terminer' : 'Suivant'}</Button>
                 )}
               </span>
             </div>

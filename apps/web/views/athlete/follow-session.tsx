@@ -17,6 +17,7 @@ import {
   type Breath, type ClockState, type FollowLog, type Gate, type Run,
 } from './follow-store';
 import s from './follow-session.module.css';
+import { FOUNDER_VOICE, preloadVoice, speakVoice, stopVoice } from './voice-player';
 
 // ---------- D-166 · Chronomètre de séance (gardé sur ce téléphone : il survit à un rechargement) ----------
 
@@ -66,6 +67,7 @@ function unlockAudio() {
     const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!audio && Ctx) audio = new Ctx();
     if (audio && audio.state !== 'running') void audio.resume().catch(() => undefined);
+    preloadVoice(audio, FOUNDER_VOICE);
   } catch { /* son indisponible */ }
   try {
     if (!voiceReady && 'speechSynthesis' in window) {
@@ -103,18 +105,9 @@ const SOUNDS = {
 };
 type SoundName = keyof typeof SOUNDS;
 
+// D-223 : voix enregistrée (fondateur par défaut) pour les phrases fixes, synthèse pour le reste.
 function say(text: string) {
-  try {
-    const synth = window.speechSynthesis;
-    if (!synth) return;
-    synth.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'fr-FR';
-    u.rate = 1.05;
-    const fr = synth.getVoices().find((v) => v.lang?.toLowerCase().startsWith('fr'));
-    if (fr) u.voice = fr;
-    synth.speak(u);
-  } catch { /* voix indisponible */ }
+  void speakVoice(text, audio, FOUNDER_VOICE);
 }
 
 interface Cues { sound: (n: SoundName) => void; voice: (t: string) => void }
@@ -366,7 +359,7 @@ export function FollowSession({ wid, sid, title, blocks, exercises, backHref, fe
           <Button size="sm" variant={prefs.sound ? 'secondary' : 'ghost'} icon={prefs.sound ? 'volume' : 'volumeOff'} aria-pressed={prefs.sound}
             onClick={() => setPrefs({ ...prefs, sound: !prefs.sound })}>Bips</Button>
           <Button size="sm" variant={prefs.voice ? 'secondary' : 'ghost'} icon="speech" aria-pressed={prefs.voice}
-            onClick={() => { if (prefs.voice) window.speechSynthesis?.cancel(); setPrefs({ ...prefs, voice: !prefs.voice }); }}>Voix</Button>
+            onClick={() => { if (prefs.voice) stopVoice(); setPrefs({ ...prefs, voice: !prefs.voice }); }}>Voix</Button>
         </Cluster>
       </Cluster>
       <Outline dialog={outline} seq={seq} current={i} onPick={(n) => go(n)} />
