@@ -65,3 +65,21 @@ test('coach : la raison se lit dans la file, les réponses rapides suivent l’�
   await n.goto(`/athlete/${WS_A}/messages/coach`);
   await expect(n.getByText('Pas de souci, j’adapte la suite.')).toBeVisible();
 });
+
+// D-215 · choix du fondateur : la sensation à côté de la zone sans VMA ni FTP ; le prénom du coach dans les échanges.
+test('sans FTP, la zone porte sa sensation ; l’élève lit « Marine · Atelier Endurance » dans ses échanges', async ({ browser }) => {
+  const c = await as(browser, /Marine Roy/, DESKTOP);
+  const notation = encodeURIComponent("15' Z1 + 3×(8' Z3 + R4') + 10' Z1");
+  await c.goto(`/coach/${WS_A}/athletes/${NOAH}/workouts/new?date=2026-12-30&sport=cycling&titre=Tempo&notation=${notation}`);
+  await c.getByRole('button', { name: 'Enregistrer le brouillon' }).click();
+  await c.getByRole('button', { name: 'Publier pour Noah' }).click();
+  await expect(c.getByText('Sensation : tu parles par bouts de phrase')).toBeVisible();
+  const sid = c.url().match(/workouts\/([0-9a-f-]{36})/)![1];
+
+  const n = await as(browser, /Noah Dubois/, PHONE);
+  await n.goto(`/athlete/${WS_A}/workouts/${sid}`);
+  await expect(n.getByText('Sensation : tu parles par bouts de phrase')).toBeVisible();
+  await expect(n.getByText('Sensation : très facile').first()).toBeVisible();
+  await n.goto(`/athlete/${WS_A}/messages/coach`);
+  await expect(n.getByRole('heading', { name: 'Marine · Atelier Endurance' })).toBeVisible();
+});

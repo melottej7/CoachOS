@@ -22,7 +22,7 @@ export function ConversationList({ rows, people, searchable }: { rows: Conversat
       {shown.map((r) => (
         <li key={r.key}>
           <Link href={r.href} className={cx(s.row, r.unread > 0 && s.unread)} aria-current={r.active ? 'page' : undefined}>
-            {r.team ? <span className={s.team} aria-hidden="true"><Icon name="users" size={20} /></span> : <Avatar name={r.name} coach={!people} size={44} />}
+            {r.team ? <span className={s.team} aria-hidden="true"><Icon name="users" size={20} /></span> : <Avatar name={r.avatarName ?? r.name} coach={!people} size={44} />}
             <span className={s.text}>
               <span className={s.top}><span className={s.name}>{r.name}</span>{r.when ? <span className={s.when}>{r.when}</span> : null}</span>
               <span className={s.preview}>{r.preview}</span>

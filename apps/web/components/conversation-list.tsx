@@ -4,6 +4,8 @@ export interface ConversationRow {
   key: string;
   href: string;
   name: string;
+  /** D-215 : nom servant aux initiales quand le titre réunit coach et espace (« Marine · Atelier Endurance »). */
+  avatarName?: string;
   team: boolean;
   initials: string;
   preview: string;
