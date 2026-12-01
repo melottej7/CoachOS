@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { formatShortDate, isRoutineReview, matchesReviewFilter, parseReviewFilter, READINESS_COACH, readinessAlert, RESULT_STATE_LABELS, reviewFilterQuery, utcToLocal, WEEKDAY_SHORT } from '@coachos/domain';
+import { CHANGE_LABELS, DIFFICULTY_LABELS, formatShortDate, isRoutineReview, matchesReviewFilter, parseReviewFilter, READINESS_COACH, readinessAlert, RESULT_STATE_LABELS, reviewFilterQuery, utcToLocal, WEEKDAY_SHORT } from '@coachos/domain';
 import { requireActor } from '@/server/auth/session';
 import { coachContext } from '@/server/repo/context';
 import { openReviews } from '@/server/repo/coach';
@@ -76,6 +76,8 @@ export default async function ReviewQueue({ params, searchParams }: { params: Pr
                     <span className={s.rowTitle}>{r.athleteName} · {r.title ?? 'Séance indisponible'}</span>
                     <span className={s.rowMeta}>
                       {r.localDate ? `${formatShortDate(r.localDate)} · ` : ''}{r.resultState ? RESULT_STATE_LABELS[r.resultState] : 'État inconnu'}
+                      {/* D-212 : ce qui a changé et pourquoi, sans ouvrir le retour. */}
+                      {[...r.changes.map((c) => CHANGE_LABELS[c]), ...r.difficulties.map((d) => DIFFICULTY_LABELS[d])].map((l) => ` · ${l.toLowerCase()}`).join('')}
                       {r.rpe !== null ? ` · effort ${r.rpe}/10` : ''}{r.hasComment ? ' · avec commentaire' : ''}
                     </span>
                     {readinessAlert(r.readiness) ? <span><Badge tone="warning" dot>{READINESS_COACH[r.readiness!]}</Badge></span> : null}
