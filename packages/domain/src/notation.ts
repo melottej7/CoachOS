@@ -50,7 +50,8 @@ function splitTop(text: string): string[] | null {
 function parseMeasure(t: string): { measure: Measure; rest: string } | null {
   let m: RegExpMatchArray | null;
   if ((m = t.match(/^libre\b/i))) return { measure: { kind: 'open' }, rest: t.slice(m[0].length) };
-  if ((m = t.match(/^(\d+)\s*h\s*(\d{1,2})?(?:\s*(?:min|mn|'|’))?/i))) {
+  // D-214 : « h » seul (1h, 1h30, 2 h) ; « 3×10 Hip thrust » ou « Hack squat » restent des noms d’exercice.
+  if ((m = t.match(/^(\d+)\s*h(?![a-zà-ÿ])\s*(\d{1,2})?(?:\s*(?:min|mn|'|’))?/i))) {
     return { measure: { kind: 'time', seconds: Number(m[1]) * 3600 + Number(m[2] ?? 0) * 60 }, rest: t.slice(m[0].length) };
   }
   if ((m = t.match(/^(\d+(?:[.,]\d+)?)\s*(km|m)(?![a-zà-ÿ])/i))) {
@@ -253,7 +254,8 @@ function cardioFrom(body: string, seconds: number): { cardio: Cardio; note: stri
 function parseStep(raw: string, errors: NotationError[], lenient = false, inRepeat = false, strength = false): ParsedStep | LooseText | null {
   let t = raw.trim();
   let note: string | null = null;
-  const q = t.match(/[«"]\s*([^»"]*?)\s*[»"]\s*$/);
+  // D-214 : une note « … » d’abord, sinon "…" ; le guillemet des secondes (30" Planche « par côté ») n’ouvre pas la note.
+  const q = t.match(/«\s*([^»]*?)\s*»\s*$/) ?? t.match(/"\s*([^"«»]*?)\s*"\s*$/);
   if (q && !(lenient && /\d\s*"\s*$/.test(t))) { note = q[1]!.slice(0, 200) || null; t = t.slice(0, q.index).trim(); }
   let sport: Sport | null = null;
   const gym = strength;

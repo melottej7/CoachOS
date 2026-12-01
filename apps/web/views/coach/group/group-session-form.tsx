@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
-import { formatLongDate, SPORT_LABELS, type LibraryWorkout, type Sport, sportsFor, type Modules, type TemplateOption } from '@coachos/domain';
+import { COACHOS_SESSION_COUNT, formatLongDate, SPORT_LABELS, type LibraryWorkout, type Sport, sportsFor, type Modules, type TemplateOption } from '@coachos/domain';
 import { fieldError, useIntent } from '@/components/use-intent';
 import { AnchorButton, Button, Card, Checkbox, Cluster, Field, Grid, Input, Select, Stack, Text, Textarea } from '@/design';
 import { ErrorSummary } from '@/views/error-summary';
@@ -23,6 +23,8 @@ export function GroupSessionForm({ wid, teamId, teamName, members, date, initial
   wid: string; teamId: string; teamName: string; members: Recipient[]; date: string; initial?: LibraryWorkout;
 }) {
   const [fromLibrary, setFromLibrary] = useState(false);
+  // D-214 : les séances CoachOS de musculation, quand le module est allumé.
+  const coachosOn = modules?.strength ?? true;
   const router = useRouter();
   const { run, pending, error } = useIntent<{ id: string }>();
   const [title, setTitle] = useState(initial?.title ?? '');
@@ -48,14 +50,14 @@ export function GroupSessionForm({ wid, teamId, teamName, members, date, initial
     <form onSubmit={save} noValidate>
       <Stack gap={5}>
         <ErrorSummary error={error} labels={{ 'workout.title': 'Titre', localDate: 'Date', athleteIds: 'Destinataires' }} ids={{ 'workout.title': 'gs-title', localDate: 'gs-date' }} />
-        {templates?.length ? (
+        {templates?.length || coachosOn ? (
           <Cluster gap={3} align="center">
-            <Button icon="library" onClick={() => setFromLibrary(true)}>Partir d’une de mes séances</Button>
-            <Text as="span" size="sm" muted>{templates.length} séance{templates.length > 1 ? 's' : ''} type{templates.length > 1 ? 's' : ''} · ou écris-la ci-dessous</Text>
+            <Button icon="library" onClick={() => setFromLibrary(true)}>Partir d’une séance type</Button>
+            <Text as="span" size="sm" muted>{templates?.length ? `${templates.length} à toi` : 'Aucune à toi pour l’instant'}{coachosOn ? ` · ${COACHOS_SESSION_COUNT} séances CoachOS` : ''} · ou écris-la ci-dessous</Text>
           </Cluster>
         ) : null}
-        {fromLibrary && templates ? (
-          <TemplatePicker wid={wid} options={templates} sport={sport} hasContent={blocks.length > 0} onClose={() => setFromLibrary(false)}
+        {fromLibrary ? (
+          <TemplatePicker wid={wid} options={templates ?? []} coachos={coachosOn} sport={sport} hasContent={blocks.length > 0} onClose={() => setFromLibrary(false)}
             hrefFor={(id) => `/coach/${wid}/groups/${teamId}/sessions/new?date=${localDate}&modele=${id}`} />
         ) : null}
         <Grid min={200} gap={4}>

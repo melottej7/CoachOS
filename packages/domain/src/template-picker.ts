@@ -1,11 +1,14 @@
+import { COACHOS_METHOD_LABELS, coachosSessions, type CoachosMethod, type CoachosSession } from './coachos-sessions';
 import { foldText } from './exercise-picker';
-import { LIBRARY_CATEGORY_LABELS, type LibraryCategory, type LibraryWorkout } from './library';
+import type { FouleeLevel } from './foulee-library';
+import { LIBRARY_CATEGORY_LABELS, TEMPLATE_LEVEL_LABELS, type LibraryCategory, type LibraryWorkout, type TemplateLevel } from './library';
 import { SPORT_LABELS, type Sport } from './sports';
 import { describeBlock, describeTotals, structureTotals } from './structure';
 
 /**
  * D-201 · Partir d’une séance type sans quitter la semaine de l’élève : la liste légère des séances du coach (titre,
  * sport, catégorie, résumé), sa recherche et les dernières utilisées. Le déroulé complet n’est lu qu’au choix.
+ * D-214 : niveau de chaque séance et séances CoachOS (origine « coachos »), distinctes de celles du coach.
  */
 export interface TemplateOption {
   id: string;
@@ -20,29 +23,66 @@ export interface TemplateOption {
   tier: string | null;
   /** D-203 : favori du coach. */
   favorite: boolean;
+  /** D-214 : niveaux de la séance ; vide = tous niveaux. */
+  levels: TemplateLevel[];
+  /** D-214 : séance du coach, ou séance CoachOS en lecture seule. */
+  origin: 'mine' | 'coachos';
+  /** D-214 : méthode d’une séance CoachOS. */
+  method: CoachosMethod | null;
 }
 
-export function templateOption(t: { id: string; category: LibraryCategory; workout: LibraryWorkout; meta?: { tier: number; tiers: number } | null; favorite?: boolean }): TemplateOption {
-  const w = t.workout;
+const FOULEE_TO_TEMPLATE: Record<FouleeLevel, TemplateLevel> = { D: 'beginner', I: 'intermediate', C: 'advanced' };
+
+/** Niveaux d’une séance du coach : le sien, sinon ceux de la bibliothèque Foulée, sinon tous niveaux. */
+export function templateLevels(t: { level?: TemplateLevel | null; meta?: { source?: string; levels?: FouleeLevel[] } | null }): TemplateLevel[] {
+  if (t.level) return [t.level];
+  const f = t.meta?.levels;
+  return f && f.length < 3 ? [...new Set(f.map((l) => FOULEE_TO_TEMPLATE[l]))] : [];
+}
+
+function summarize(w: LibraryWorkout): { summary: string; blocks: string } {
   const summary = w.intervals.length ? describeTotals(structureTotals(w.intervals, { sport: w.sport }))
     : w.durationSeconds ? `${Math.round(w.durationSeconds / 60)} min` : 'Durée libre';
   const lines = w.intervals.slice(0, 3).map((b) => describeBlock(b, w.sport));
   const blocks = w.intervals.length ? `${lines.join(' + ')}${w.intervals.length > 3 ? ' + …' : ''}` : (w.instructions ?? '').replace(/\s+/g, ' ').trim();
+  return { summary, blocks: blocks.length > 160 ? `${blocks.slice(0, 159)}…` : blocks };
+}
+
+export function templateOption(t: {
+  id: string; category: LibraryCategory; workout: LibraryWorkout; favorite?: boolean; level?: TemplateLevel | null;
+  meta?: { source?: string; tier?: number; tiers?: number; levels?: FouleeLevel[] } | null;
+}): TemplateOption {
+  const w = t.workout;
   return {
-    id: t.id, title: w.title, sport: w.sport, category: t.category, summary,
-    blocks: blocks.length > 160 ? `${blocks.slice(0, 159)}…` : blocks,
-    tier: t.meta ? `palier ${t.meta.tier}/${t.meta.tiers}` : null,
-    favorite: Boolean(t.favorite),
+    id: t.id, title: w.title, sport: w.sport, category: t.category, ...summarize(w),
+    tier: t.meta?.tier && t.meta.tiers ? `palier ${t.meta.tier}/${t.meta.tiers}` : null,
+    favorite: Boolean(t.favorite), levels: templateLevels(t), origin: 'mine', method: null,
   };
 }
 
-/** Chaque mot doit se trouver (titre, sport, catégorie, blocs), sans accents ; le titre qui commence par la recherche d’abord. */
-export function searchTemplates(options: TemplateOption[], q: string, sport: Sport | null = null): TemplateOption[] {
+/** D-214 : une séance CoachOS dans la même liste légère. */
+export function coachosOption(s: CoachosSession): TemplateOption {
+  return {
+    id: s.id, title: s.workout.title, sport: 'strength', category: 'strength', ...summarize(s.workout),
+    tier: null, favorite: false, levels: [s.level], origin: 'coachos', method: s.method,
+  };
+}
+export const coachosOptions = (): TemplateOption[] => coachosSessions().map(coachosOption);
+
+/** Une séance « tous niveaux » convient à chacun ; sinon, le niveau demandé doit y être. */
+export const fitsLevel = (o: { levels: TemplateLevel[] }, level: TemplateLevel | null): boolean => !level || !o.levels.length || o.levels.includes(level);
+
+/**
+ * Chaque mot doit se trouver (titre, sport, catégorie, niveau, méthode, blocs), sans accents ; le titre qui commence par la
+ * recherche d’abord. Le niveau filtre comme le sport.
+ */
+export function searchTemplates(options: TemplateOption[], q: string, sport: Sport | null = null, level: TemplateLevel | null = null): TemplateOption[] {
   const words = foldText(q).split(/\s+/).filter(Boolean);
   const kept = options.filter((o) => {
     if (sport && o.sport !== sport) return false;
+    if (!fitsLevel(o, level)) return false;
     if (!words.length) return true;
-    const hay = foldText(`${o.title} ${SPORT_LABELS[o.sport]} ${LIBRARY_CATEGORY_LABELS[o.category]} ${o.blocks}`);
+    const hay = foldText(`${o.title} ${SPORT_LABELS[o.sport]} ${LIBRARY_CATEGORY_LABELS[o.category]} ${o.levels.map((l) => TEMPLATE_LEVEL_LABELS[l]).join(' ')} ${o.method ? COACHOS_METHOD_LABELS[o.method] : ''} ${o.blocks}`);
     return words.every((w) => hay.includes(w));
   });
   if (!words.length) return kept;

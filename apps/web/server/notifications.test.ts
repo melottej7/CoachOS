@@ -14,7 +14,7 @@ import { fouleeLibrary, fouleeOutdated } from '@coachos/domain';
 import {
   flushNotificationEmails, listNotifications, markAllNotificationsRead, markNotificationRead, resolveNotification, saveNotificationSettings, unreadNotificationCount,
 } from './commands/notifications';
-import { listLibrary } from './repo/library';
+import { fouleeMeta, listLibrary } from './repo/library';
 
 // D-067 : notifications (centre, regroupement, e-mails sans contenu, réglage, liens revérifiés) ; D-068 : import Foulée.
 
@@ -114,7 +114,7 @@ describe('bibliothèque Foulée (D-068)', () => {
     const foulee = lib.filter((i) => i.meta?.source === 'foulee');
     expect(foulee).toHaveLength(324);
     expect(foulee.every((i) => i.workout.instructions === null)).toBe(true); // rien que l’élève lirait (D-077)
-    expect(foulee.filter((i) => i.meta?.calculated)).toHaveLength(168);
+    expect(foulee.filter((i) => fouleeMeta(i.meta)?.calculated)).toHaveLength(168);
     expect(await codeOf(addFouleeLibrary(meta(USERS.camille)))).not.toBe('OK');
     // Séance importée à l’ancienne (note dans les consignes, sans repères) : rejouer l’import la corrige.
     const old = foulee[0]!;

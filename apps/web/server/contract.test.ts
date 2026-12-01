@@ -18,7 +18,7 @@ import { confirmBilan, saveAthleteProfile, saveBilanByCoach, saveBilanDraft } fr
 import { saveAthleteReferences } from './commands/athlete-references';
 import { confirmLevel, createGoal, createNote, createTeam, deleteNote, setTeamMember, updateGoal, updateTeam } from './commands/portfolio';
 import { createAppointment, createTask, saveAutoRuleSettings, snoozeAutoTask, updateAppointment, updateTask } from './commands/tasks';
-import { addStarterLibrary, applyWeekTemplate, importLibrary, importProgram, createTemplate, setTemplateFavorite, templateFromWorkout, updateTemplate, updateWeekTemplate, weekFromAthlete } from './commands/library';
+import { addStarterLibrary, applyWeekTemplate, copyCoachosSession, importLibrary, importProgram, createTemplate, setTemplateFavorite, templateFromWorkout, updateTemplate, updateWeekTemplate, weekFromAthlete } from './commands/library';
 import { createGroupSession, publishGroupSession, updateGroupBase } from './commands/group-sessions';
 import { openConversation, saveReceipt, saveTeamReceipt, sendMessage, sendTeamMessage, sendTeamVoice, sendVoice } from './commands/messages';
 import { deleteWorkspaceLogo, previewInvitation, saveWorkspaceProfile, setWorkspaceLogo } from './commands/workspace-profile';
@@ -321,6 +321,13 @@ describe('réponses conformes au contrat OpenAPI', () => {
     check('/workspaces/{wid}/exercises/{eid}/favorite', 'put', favEx.status, favEx.body);
     const st = await addStarterLibrary(m());
     check('/workspaces/{wid}/templates/starter', 'post', st.status, st.body);
+    // D-214 : copie d’une séance CoachOS (201 la première fois, 200 ensuite).
+    const cos1 = await copyCoachosSession(m(), { sessionId: 'coachos-ppl-push-i' });
+    check('/workspaces/{wid}/templates/coachos', 'post', cos1.status, cos1.body);
+    const cos2 = await copyCoachosSession(m(), { sessionId: 'coachos-ppl-push-i' });
+    check('/workspaces/{wid}/templates/coachos', 'post', cos2.status, cos2.body);
+    const lvl = await createTemplate(m(), { category: 'strength', level: 'advanced', workout: { sport: 'strength', title: 'Séance confirmé', intervals: [] } });
+    check('/workspaces/{wid}/templates', 'post', lvl.status, lvl.body);
     const im = await importLibrary(m(), { items: [{ category: 'long', workout: { sport: 'running', title: 'Sortie longue importée', intervals: [], durationSeconds: 5400 } }] });
     check('/workspaces/{wid}/templates/import', 'post', im.status, im.body);
     const ip = await importProgram(m(), { title: 'Programme importé', weeks: 2, days: [

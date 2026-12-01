@@ -40,9 +40,9 @@ export function Popover({ label, icon, iconOnly, text, align = 'end', children }
 }
 
 /** Ligne d’action dans un menu. */
-export function MenuItem({ onClick, icon, tone, children, disabled }: { onClick: () => void; icon?: IconName; tone?: 'danger'; children: ReactNode; disabled?: boolean }) {
+export function MenuItem({ onClick, icon, tone, children, disabled, pressed }: { onClick: () => void; icon?: IconName; tone?: 'danger'; children: ReactNode; disabled?: boolean; /** Choix à bascule (D-214) */ pressed?: boolean }) {
   return (
-    <button type="button" className={cx(s.item, tone === 'danger' && s.danger)} onClick={onClick} disabled={disabled}>
+    <button type="button" className={cx(s.item, tone === 'danger' && s.danger)} onClick={onClick} disabled={disabled} aria-pressed={pressed}>
       {icon ? <Icon name={icon} size={16} /> : null}{children}
     </button>
   );

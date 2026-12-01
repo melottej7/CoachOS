@@ -1,15 +1,39 @@
-import { templateWeeks, type Block, type FouleeMeta, type LibraryCategory, type Sport, type LibraryWorkout, type WeekDay, type WeekTemplatePayload } from '@coachos/domain';
+import { templateLevelOf, templateWeeks, type Block, type CoachosMeta, type FouleeMeta, type LibraryCategory, type Level, type Sport, type LibraryWorkout, type TemplateLevel, type WeekDay, type WeekTemplatePayload } from '@coachos/domain';
 import { readAs } from '../db/client';
 
 // Lectures de la bibliothèque (D-035), sous RLS : séances de l’auteur (ou partagées dans l’espace).
 
-export interface LibraryItem { id: string; revision: number; category: LibraryCategory; archived: boolean; mine: boolean; workout: LibraryWorkout; updatedAt: string; meta: FouleeMeta | null; /** D-203 */ favorite: boolean }
+/** Métadonnées d’une séance type : palier Foulée (D-068), copie d’une séance CoachOS (D-214), import. */
+export type TemplateMeta = FouleeMeta | CoachosMeta | { source: 'import'; importedAt: string };
+export interface LibraryItem {
+  id: string; revision: number; category: LibraryCategory; archived: boolean; mine: boolean; workout: LibraryWorkout; updatedAt: string; meta: TemplateMeta | null;
+  /** D-203 */ favorite: boolean;
+  /** D-214 : niveau de la séance type ; null = tous niveaux. */ level: TemplateLevel | null;
+}
 
-type Row = { id: string; revision: number; archived: boolean; owner_id: string; payload: { category: LibraryCategory; workout: LibraryWorkout; meta?: FouleeMeta }; created_at: Date; favorite: boolean };
+type Row = { id: string; revision: number; archived: boolean; owner_id: string; payload: { category: LibraryCategory; workout: LibraryWorkout; meta?: TemplateMeta; level?: TemplateLevel }; created_at: Date; favorite: boolean };
 const toItem = (r: Row, uid: string): LibraryItem => ({
   id: r.id, revision: r.revision, category: r.payload.category ?? 'other', archived: r.archived, mine: r.owner_id === uid, workout: r.payload.workout,
-  updatedAt: new Date(r.created_at).toISOString(), meta: r.payload.meta ?? null, favorite: r.favorite,
+  updatedAt: new Date(r.created_at).toISOString(), meta: r.payload.meta ?? null, favorite: r.favorite, level: templateLevelOf(r.payload.level),
 });
+
+/** Le palier Foulée d’une séance type, s’il y en a un. */
+export const fouleeMeta = (m: TemplateMeta | null): FouleeMeta | null => (m?.source === 'foulee' ? m : null);
+
+/**
+ * D-214 · Niveau de l’élève pour proposer les bonnes séances types : celui confirmé par le coach pour chaque sport,
+ * sinon celui de son bilan.
+ */
+export interface AthleteLevels { bySport: Partial<Record<Sport, TemplateLevel>>; fallback: TemplateLevel | null }
+export async function athleteLevels(userId: string, wid: string, aid: string): Promise<AthleteLevels> {
+  return readAs(userId, async (tx) => {
+    const c = await tx.query<{ sport_code: Sport; level: Level }>('select sport_code, level from public.athlete_sport_levels where workspace_id = $1 and athlete_id = $2', [wid, aid]);
+    const p = await tx.query<{ level: Level }>('select level from public.athlete_profiles where workspace_id = $1 and athlete_id = $2', [wid, aid]);
+    const bySport: Partial<Record<Sport, TemplateLevel>> = {};
+    for (const r of c.rows) { const l = templateLevelOf(r.level); if (l) bySport[r.sport_code] = l; }
+    return { bySport, fallback: templateLevelOf(p.rows[0]?.level) };
+  });
+}
 
 export async function listLibrary(userId: string, wid: string, archived = false): Promise<LibraryItem[]> {
   return readAs(userId, async (tx) => {

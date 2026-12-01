@@ -4,6 +4,7 @@ import { requireActor } from '@/server/auth/session';
 import { coachWorkout, type RevisionView } from '@/server/repo/coach';
 import { readAthleteReferences } from '@/server/commands/athlete-references';
 import { exerciseMap } from '@/server/repo/exercises';
+import { athleteLevels } from '@/server/repo/library';
 import {
   AnchorButton, Badge, Banner, Card, Cluster, Eyebrow, Heading, LinkButton, SessionRows, SessionStats, SessionStrip, Stack, Text, type Tone,
 } from '@/design';
@@ -14,8 +15,11 @@ import { AthleteLink } from '@/views/coach/athlete-link';
 
 export const metadata = { title: 'Séance' };
 
-const NOTICES: Record<string, { title: string; text: string }> = {
+const NOTICES: Record<string, { title: string; text: string; tone?: 'success' | 'warning' }> = {
   saved: { title: 'Brouillon enregistré', text: 'Il reste invisible pour l’élève tant qu’il n’est pas publié.' },
+  // D-214 : enregistrée aussi comme séance type, en un geste.
+  'saved-template': { title: 'Brouillon enregistré et ajouté à tes séances types', text: 'Il reste invisible pour l’élève tant qu’il n’est pas publié. Tu retrouveras la séance type dans « Partir d’une séance type ».' },
+  'saved-no-template': { tone: 'warning', title: 'Brouillon enregistré, mais pas ajouté à tes séances types', text: 'Réessaie avec « Ajouter à mes séances types » ci-dessous.' },
   published: { title: 'Séance publiée', text: 'L’élève la voit maintenant dans Aujourd’hui et Programme.' },
 };
 const STATUS_TONE: Record<string, Tone> = { draft: 'neutral', published: 'success', changed: 'warning' };
@@ -52,7 +56,7 @@ export default async function CoachWorkout({ params, searchParams }: { params: P
   const { wid, aid, sid } = await params;
   const { notice } = await searchParams;
   const actor = await requireActor();
-  const [refs, w] = await Promise.all([readAthleteReferences(actor.userId, wid, aid), coachWorkout(actor.userId, wid, aid, sid)]);
+  const [refs, w, lv] = await Promise.all([readAthleteReferences(actor.userId, wid, aid), coachWorkout(actor.userId, wid, aid, sid), athleteLevels(actor.userId, wid, aid)]);
   if (!w) notFound();
   const exercises = await exerciseMap(actor.userId, wid, w.working.intervals, w.published?.intervals ?? []);
   const first = w.athlete.displayName.split(' ')[0] ?? w.athlete.displayName;
@@ -63,7 +67,7 @@ export default async function CoachWorkout({ params, searchParams }: { params: P
   return (
     <Stack gap={6}>
       <Cluster><LinkButton href={back} variant="ghost" size="sm" icon="chevronLeft">Semaine de {first}</LinkButton></Cluster>
-      {n ? <Banner tone="success" title={n.title}>{n.text}</Banner> : null}
+      {n ? <Banner tone={n.tone ?? 'success'} title={n.title}>{n.text}</Banner> : null}
       <Stack gap={3}>
         <Stack gap={1}>
           <Eyebrow tone="coach"><AthleteLink wid={wid} id={aid}>{w.athlete.displayName}</AthleteLink> · {formatLongDate(w.working.localDate)}</Eyebrow>
@@ -77,7 +81,7 @@ export default async function CoachWorkout({ params, searchParams }: { params: P
         <Cluster gap={2}>
           <LinkButton href={`${base}/athletes/${aid}/workouts/${sid}/edit`} variant="primary" icon="edit">Modifier</LinkButton>
           <LinkButton href={`${base}/messages/${aid}?seance=${sid}`} icon="chat">En parler à {first}</LinkButton>
-          <SaveToLibrary wid={wid} aid={aid} sid={sid} />
+          <SaveToLibrary wid={wid} aid={aid} sid={sid} level={lv.bySport[w.working.sport] ?? lv.fallback} strength={w.working.sport === 'strength'} />
           {w.working.canceled ? null : <AnchorButton href={`/media/workspaces/${wid}/athletes/${aid}/workouts/${sid}/fit`} download icon="watch">Fichier FIT</AnchorButton>}
         </Cluster>
       </Stack>

@@ -3,15 +3,19 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import {
-  describeBlock, describeTotals, foldText, LIBRARY_CATEGORIES, LIBRARY_CATEGORY_LABELS, SPORT_LABELS, SPORTS, structureTotals, todayIn,
-  type LibraryCategory, type LibraryWorkout, type Sport,
+  describeBlock, describeTotals, foldText, LIBRARY_CATEGORIES, LIBRARY_CATEGORY_LABELS, SPORT_LABELS, SPORTS, structureTotals, TEMPLATE_LEVEL_LABELS, TEMPLATE_LEVELS, todayIn,
+  type LibraryCategory, type LibraryWorkout, type Sport, type TemplateLevel,
 } from '@coachos/domain';
 import { mutate, newKey } from '@/components/api-client';
 import { Badge, Button, ChipChoice, Cluster, EmptyState, Input, LinkButton, MenuItem, Popover, Select, Stack, Text } from '@/design';
 import { FavoriteButton } from '@/views/coach/favorite-button';
 import s from './library.module.css';
 
-export interface LibraryCard { id: string; revision: number; category: LibraryCategory; workout: LibraryWorkout; /** D-203 */ favorite?: boolean; meta?: { source: 'foulee'; tier: number; tiers: number; calculated?: boolean } | null }
+export interface LibraryCard {
+  id: string; revision: number; category: LibraryCategory; workout: LibraryWorkout; /** D-203 */ favorite?: boolean; meta?: { source: 'foulee'; tier: number; tiers: number; calculated?: boolean } | null;
+  /** D-214 : niveau (null = tous niveaux) et copie d’une séance CoachOS. */
+  level?: TemplateLevel | null; coachos?: boolean;
+}
 
 
 /**
@@ -27,6 +31,7 @@ export function LibraryBrowser({ wid, items, athletes, preselect, teams = [] }: 
   const [q, setQ] = useState('');
   const [sport, setSport] = useState<Sport | ''>('');
   const [cat, setCat] = useState<LibraryCategory | null>(null);
+  const [level, setLevel] = useState<TemplateLevel | 'none' | null>(null);
   const [use, setUse] = useState<string | null>(null);
   const [who, setWho] = useState(preselect ?? athletes[0]?.id ?? '');
   const [busy, setBusy] = useState(false);
@@ -34,7 +39,9 @@ export function LibraryBrowser({ wid, items, athletes, preselect, teams = [] }: 
   const words = foldText(q).split(/\s+/).filter(Boolean);
   const kept = items.filter((i) => {
     if ((sport && i.workout.sport !== sport) || (cat && i.category !== cat)) return false;
-    const hay = foldText(`${i.workout.title} ${SPORT_LABELS[i.workout.sport]} ${LIBRARY_CATEGORY_LABELS[i.category]}`);
+    // D-214 : un niveau montre ses séances et celles « tous niveaux » ; « Sans niveau » retrouve celles à classer.
+    if (level === 'none' ? Boolean(i.level) : level && i.level && i.level !== level) return false;
+    const hay = foldText(`${i.workout.title} ${SPORT_LABELS[i.workout.sport]} ${LIBRARY_CATEGORY_LABELS[i.category]} ${i.level ? TEMPLATE_LEVEL_LABELS[i.level] : ''}`);
     return words.every((w) => hay.includes(w));
   });
   const sports = SPORTS.filter((x) => items.some((i) => i.workout.sport === x));
@@ -43,6 +50,7 @@ export function LibraryBrowser({ wid, items, athletes, preselect, teams = [] }: 
   const athlete = athletes.find((a) => a.id === who);
   const [date, setDate] = useState(() => todayIn(athlete?.timeZone ?? 'Europe/Brussels'));
   const cats = LIBRARY_CATEGORIES.filter((c) => items.some((i) => i.category === c));
+  const leveled = items.some((i) => i.level);
 
   async function act(method: 'POST' | 'PATCH', url: string, body: unknown) {
     setBusy(true);
@@ -53,9 +61,9 @@ export function LibraryBrowser({ wid, items, athletes, preselect, teams = [] }: 
 
   if (!items.length) {
     return (
-      <EmptyState icon="library" title="Ta bibliothèque est vide">
-        Ajoute les séances de départ (fractionné, tempo, côtes, sortie longue, vélo, natation…) puis adapte-les, crée ta première séance,
-        ou importe ta base existante. Une séance déjà créée pour un élève s’ajoute aussi depuis sa page : « Ajouter à la bibliothèque ».
+      <EmptyState icon="library" title="Tu n’as pas encore de séance type">
+        Ajoute les séances de départ (fractionné, tempo, côtes, sortie longue, vélo, natation…), copie une séance CoachOS ci-dessous, crée ta
+        première séance ou importe ta base existante. En créant la séance d’un élève, coche « Ajouter aussi à mes séances types » : elle t’attendra ici.
       </EmptyState>
     );
   }
@@ -73,6 +81,10 @@ export function LibraryBrowser({ wid, items, athletes, preselect, teams = [] }: 
         <ChipChoice legend="Catégorie" name="lib-cat" clearable={false} value={cat ?? 'all'} onChange={(v) => setCat(!v || v === 'all' ? null : v)}
           options={[{ value: 'all' as const, label: 'Toutes' }, ...cats.map((c) => ({ value: c, label: LIBRARY_CATEGORY_LABELS[c] }))]} />
       ) : null}
+      {leveled ? (
+        <ChipChoice legend="Niveau" name="lib-level" clearable={false} value={level ?? 'all'} onChange={(v) => setLevel(!v || v === 'all' ? null : v)}
+          options={[{ value: 'all' as const, label: 'Tous niveaux' }, ...TEMPLATE_LEVELS.map((l) => ({ value: l, label: TEMPLATE_LEVEL_LABELS[l] })), { value: 'none' as const, label: 'Sans niveau' }]} />
+      ) : null}
       <Text size="sm" muted role="status">{shown.length === items.length ? `${items.length} séance${items.length > 1 ? 's' : ''}` : `${shown.length} sur ${items.length}`}</Text>
       {shown.length ? (
         <ul className={s.grid}>
@@ -82,7 +94,9 @@ export function LibraryBrowser({ wid, items, athletes, preselect, teams = [] }: 
               <li key={i.id} className={s.card}>
                 <div className={s.cardTop}>
                   <Badge tone="coach">{LIBRARY_CATEGORY_LABELS[i.category]}</Badge>
+                  {i.level ? <Badge>{TEMPLATE_LEVEL_LABELS[i.level]}</Badge> : null}
                   <span>{SPORT_LABELS[i.workout.sport]}</span>
+                  {i.coachos ? <span className={s.src} title="Copiée depuis les séances CoachOS ; c’est la tienne, modifie-la librement">Copie CoachOS</span> : null}
                   {i.meta?.source === 'foulee' ? <span className={s.src} title="Repère pour toi seul, jamais montré à l’élève">Foulée · palier {i.meta.tier}/{i.meta.tiers}{i.meta.calculated ? ' · calculé' : ''}</span> : null}
                   <FavoriteButton className={s.cardStar} url={`/api/v1/workspaces/${wid}/templates/${i.id}/favorite`} on={Boolean(i.favorite)} name={i.workout.title} />
                 </div>
@@ -110,7 +124,7 @@ export function LibraryBrowser({ wid, items, athletes, preselect, teams = [] }: 
                           {teams.map((t) => (
                             <MenuItem key={t.id} icon="users" onClick={() => { close(); router.push(`/coach/${wid}/groups/${t.id}/sessions/new?modele=${i.id}`); }}>Pour le groupe « {t.name} »</MenuItem>
                           ))}
-                          <MenuItem icon="copy" disabled={busy} onClick={() => { close(); void act('POST', `/api/v1/workspaces/${wid}/templates`, { category: i.category, workout: { ...i.workout, title: `${i.workout.title} (copie)`.slice(0, 120) } }); }}>Dupliquer</MenuItem>
+                          <MenuItem icon="copy" disabled={busy} onClick={() => { close(); void act('POST', `/api/v1/workspaces/${wid}/templates`, { category: i.category, level: i.level ?? null, workout: { ...i.workout, title: `${i.workout.title} (copie)`.slice(0, 120) } }); }}>Dupliquer</MenuItem>
                           <MenuItem icon="trash" tone="danger" disabled={busy} onClick={() => {
                             close();
                             if (window.confirm(`Archiver « ${i.workout.title} » ? Les séances déjà créées ne changent pas.`)) void act('PATCH', `/api/v1/workspaces/${wid}/templates/${i.id}`, { expectedRevision: i.revision, archive: true });
