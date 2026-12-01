@@ -46,7 +46,7 @@ export default async function AthleteLayout({ children, params }: { children: Re
         <ProfileLink href={`${base}/setup`} label={`Mon profil, ${ctx.athlete.displayName}`} tour="tab-profile"><Avatar name={ctx.athlete.displayName} size={34} /></ProfileLink>
       </AppHeader>
       <AthleteColumn>
-        <TabBar label="Espace élève" items={tabs} />
+        <TabBar label="Espace élève" items={tabs} hideOn={['/suivre']} />
         <main id="contenu">
           {billing ? <BillingAlert s={billing} role="athlete" wid={wid} timeZone={ctx.athlete.timeZone} /> : null}
           {children}

@@ -12,7 +12,7 @@ import { logoUrl } from '@/components/coach-card';
 import { TourHost } from '@/components/tour-host';
 import { founderUnread } from '@/server/commands/product-feedback';
 import { isFounder } from '@/server/founder';
-import { AccountMenu, AppHeader, Avatar, BottomNav, BrandName, CoachRail, CoachShell, RailBrand, type MenuEntry, type NavItem } from '@/design';
+import { AccountMenu, AppHeader, Avatar, BottomNav, BrandName, CoachRail, CoachShell, RailBrand, type MenuEntry, type NavItem, ThemeSwitch } from '@/design';
 import { CommandPalette, PaletteButton } from '@/views/coach/palette/command-palette';
 import { CoachSectionTabs } from '@/views/coach/section-tabs';
 
@@ -77,6 +77,7 @@ export default async function CoachLayout({ children, params }: { children: Reac
       top={(
         <AppHeader home={`${base}/planning`} roots={items.map(({ href, also }) => ({ href, also }))} brand={<>{mark}<BrandName>{ctx.workspace.name}</BrandName></>}>
           <PaletteButton variant="header" />
+          <ThemeSwitch />
           <AccountMenu name={actor.displayName} role={role} entries={entries} signOut="/auth/signout" tour="account-menu"
             trigger={<Avatar name={actor.displayName} size={34} />} />
         </AppHeader>

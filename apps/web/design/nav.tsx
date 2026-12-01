@@ -9,9 +9,12 @@ import s from './nav.module.css';
 export interface TabItem { href: string; label: string; icon: IconName; count?: number; also?: string[]; tour?: string }
 
 /** Onglets de l’élève. L’onglet actif suit l’adresse (et ses sous-pages déclarées dans `also`). */
-export function TabBar({ items, label }: { items: TabItem[]; label: string }) {
+export function TabBar({ items, label, hideOn = [] }: { items: TabItem[]; label: string;
+  /** Audit d’usage (T5) : pages où les onglets se retirent (« Suivre » : aucun onglet touchable pendant une série). */
+  hideOn?: string[] }) {
   const path = usePathname() ?? '';
   const active = (t: TabItem) => [t.href, ...(t.also ?? [])].some((p) => path === p || path.startsWith(`${p}/`));
+  if (hideOn.some((p) => path.includes(p))) return null;
   return (
     <nav className={s.tabbar} aria-label={label} style={{ '--n': items.length } as CSSProperties}>
       {items.map((t) => (
