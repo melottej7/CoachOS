@@ -6,11 +6,11 @@ import { ATHLETES, USERS, WORKSPACE_A } from './db/fixtures';
 import { SEED_WORKOUTS } from './db/seed';
 import { AppError } from './errors';
 import { saveFeedback, updateReview } from './commands/feedback';
-import { coachWorkout, openReviewCount, openReviews } from './repo/coach';
+import { coachWorkout, mostFrequent, openReviewCount, openReviews, usualSport } from './repo/coach';
 import { home, portfolio } from './repo/portfolio';
 import { openConversation, sendMessage } from './commands/messages';
 import { TIME_ZONE } from './db/fixtures';
-import { todayIn, weekStart } from '@coachos/domain';
+import { quickFeedbackBody, todayIn, weekStart } from '@coachos/domain';
 
 // D-082 : file des retours. Reporter (date future, retour seul dans la file), remettre, filtre gardé (C09-08).
 
@@ -108,5 +108,25 @@ describe('file des retours (D-082)', () => {
     const w = await coachWorkout(USERS.marine, WORKSPACE_A, ATHLETES.camille, SEED_WORKOUTS.camilleToday);
     expect(w?.feedback?.testSeconds).toBe(1500);
     expect(await codeOf(saveFeedback(fbMeta(SEED_WORKOUTS.camilleToday), { publishedRevision: 1, expectedRevision: 6, state: 'missed', testSeconds: 1500 }))).toBe('INVALID_FIELDS');
+  });
+
+  // D-212 (journée réelle) : « En partie » ou « Pas faite » dit pourquoi en un toucher ; le coach le lit dès la file.
+  it('raisons et changements du retour rapide lus dans la file, pour le seul coach de l’espace', async () => {
+    const noahMeta = { actorId: USERS.noah, idempotencyKey: randomUUID(), requestId: randomUUID(), workspaceId: WORKSPACE_A, athleteId: ATHLETES.noah, workoutId: SEED_WORKOUTS.noahToday } as never;
+    await saveFeedback(noahMeta, quickFeedbackBody(1, 'partial', 6, { difficulties: ['time'], changes: ['shorter'] }));
+    const row = (await openReviews(USERS.marine, WORKSPACE_A)).find((r) => r.workoutId === SEED_WORKOUTS.noahToday);
+    expect(row).toMatchObject({ resultState: 'partial', difficulties: ['time'], changes: ['shorter'], rpe: 6 });
+    // Autre espace : rien ; l’élève ne lit pas la file du coach.
+    expect((await openReviews(USERS.hugo, WORKSPACE_A)).length).toBe(0);
+    expect((await openReviews(USERS.noah, WORKSPACE_A)).length).toBe(0);
+  });
+
+  it('sport habituel d’un élève : le plus fréquent de ses dernières séances, lu par son seul coach', async () => {
+    expect(mostFrequent(['cycling', 'running', 'cycling'])).toBe('cycling');
+    expect(mostFrequent(['strength', 'running'])).toBe('strength');
+    expect(mostFrequent([])).toBeNull();
+    expect(await usualSport(USERS.marine, WORKSPACE_A, ATHLETES.noah)).toBe('cycling');
+    expect(await usualSport(USERS.marine, WORKSPACE_A, ATHLETES.camille)).toBe('running');
+    expect(await usualSport(USERS.hugo, WORKSPACE_A, ATHLETES.noah)).toBeNull();
   });
 });

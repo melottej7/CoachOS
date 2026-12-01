@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { QUICK_REPLIES } from '@coachos/domain';
+import { quickRepliesFor, type ResultState } from '@coachos/domain';
 import { mutate, newKey } from '@/components/api-client';
 import { useIntent } from '@/components/use-intent';
 import { Badge, Button, Cluster, Input, Kbd, Stack, Text, Textarea } from '@/design';
@@ -64,8 +64,12 @@ export function RequeueReview({ wid, rid }: { wid: string; rid: string }) {
  * Répondre en un geste : phrases toutes faites ou texte libre ; le message part seulement quand on clique.
  * D-202 : depuis un retour à traiter (`review`), répondre le marque aussi traité et passe au suivant : répondre, c’est traiter.
  */
-export function QuickReply({ wid, athleteId, first, workoutId, review, ai = false }: {
+export function QuickReply({ wid, athleteId, first, workoutId, review, ai = false, resultState = null, reasonGiven = false }: {
   wid: string; athleteId: string; first: string; workoutId?: string;
+  /** D-212 : réponses toutes faites selon l’état du retour (jamais « Bravo » sous une séance pas faite). */
+  resultState?: ResultState | null;
+  /** L’élève a déjà dit pourquoi (raison touchée ou commentaire) : pas de question « Qu’est-ce qui… ». */
+  reasonGiven?: boolean;
   review?: { sid: string; expectedRevision: number; after: string };
   /** IA-6 (D-206) : IA allumée pour l’espace et une séance avec un retour : « Proposer une réponse ». */
   ai?: boolean;
@@ -116,7 +120,7 @@ export function QuickReply({ wid, athleteId, first, workoutId, review, ai = fals
         ? <>Répondre à {first} en un geste : le message part quand tu cliques, et le retour est marqué traité.</>
         : <>Répondre à {first} en un geste : le message part seulement quand tu cliques.</>}</Text>
       <Cluster gap={2} className={s.quick}>
-        {QUICK_REPLIES.map((q) => <Button key={q} size="sm" disabled={busy} onClick={() => void send(q)}>{q}</Button>)}
+        {quickRepliesFor(resultState, reasonGiven).map((q) => <Button key={q} size="sm" disabled={busy} onClick={() => void send(q)}>{q}</Button>)}
       </Cluster>
       {ai && workoutId ? (
         <Cluster gap={2} align="center">

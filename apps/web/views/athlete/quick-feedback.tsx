@@ -4,18 +4,22 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import {
-  adjustForChanges, applyFollowLog, asDone, describeFollowChanges, followExercises, followSequence, INTENT_LABELS, intentOfRpe, QUICK_EFFORTS,
-  quickFeedbackBody, strengthPlan, type Block, type Intent, type ResultState,
+  adjustForChanges, applyFollowLog, asDone, CHANGE_LABELS, describeFollowChanges, DIFFICULTY_LABELS, followExercises, followSequence, INTENT_LABELS, intentOfRpe,
+  QUICK_CHANGES, QUICK_EFFORTS, QUICK_REASONS, quickFeedbackBody, strengthPlan, type Block, type Change, type Difficulty, type Intent, type ResultState,
 } from '@coachos/domain';
-import { Badge, Banner, Button, Cluster, Grid, Stack, Text } from '@/design';
+import { Badge, Banner, Button, ChipChecks, Cluster, Grid, Stack, Text } from '@/design';
 import { useIntent } from '@/components/use-intent';
 import { readFollowChanges, readFollowLog } from './follow-store';
 
 /**
  * Retour en 15 secondes (CE-C-03, D-039 ; refonte D-129) : Faite / En partie / Pas faite, puis le ressenti,
  * comparé à l’intention de la séance. « Pas faite » part après 5 s, avec « Annuler » (D-178). Le détail reste facultatif.
+ * D-212 : « En partie » et « Pas faite » disent pourquoi en un toucher facultatif (et, en partie, ce qui a changé) ;
+ * toucher une raison pendant le compte à rebours l’arrête : on envoie quand on a fini de choisir.
  */
 const MISSED_DELAY = 5;
+const REASON_OPTIONS = QUICK_REASONS.map((d) => ({ value: d, label: DIFFICULTY_LABELS[d] }));
+const CHANGE_OPTIONS = QUICK_CHANGES.map((c) => ({ value: c, label: CHANGE_LABELS[c] }));
 
 export function QuickFeedback({ wid, aid, sid, revision, intent, detailHref, when, intervals }: {
   wid: string; aid: string; sid: string; revision: number; intent: Intent | null; detailHref: string; when: string;
@@ -28,6 +32,12 @@ export function QuickFeedback({ wid, aid, sid, revision, intent, detailHref, whe
   const { run, pending, error } = useIntent<{ item: { id: string } }>();
   // D-178 · « Pas faite » : compte à rebours avant l’envoi, pour rattraper un mauvais toucher.
   const [missedIn, setMissedIn] = useState<number | null>(null);
+  // D-212 : raisons et changements choisis ; « Pas faite » attend l’envoi dès qu’une raison est touchée.
+  const [reasons, setReasons] = useState<Difficulty[]>([]);
+  const [changes, setChanges] = useState<Change[]>([]);
+  const [missedHold, setMissedHold] = useState(false);
+  const pickMissedReasons = (v: Difficulty[]) => { setReasons(v); setMissedIn(null); setMissedHold(true); };
+  const cancelMissed = () => { setMissedIn(null); setMissedHold(false); setReasons([]); };
   useEffect(() => {
     if (missedIn === null) return;
     if (missedIn === 0) { setMissedIn(null); void send('missed', null, 'missed'); return; }
@@ -47,20 +57,22 @@ export function QuickFeedback({ wid, aid, sid, revision, intent, detailHref, whe
   }
   async function send(s: ResultState, rpe: number | null, key: string) {
     setSending(key);
-    const ok = await run('PUT', `/api/v1/workspaces/${wid}/athletes/${aid}/workouts/${sid}/feedback`, quickFeedbackBody(revision, s, rpe, notedOnPhone(s)));
+    const ok = await run('PUT', `/api/v1/workspaces/${wid}/athletes/${aid}/workouts/${sid}/feedback`, quickFeedbackBody(revision, s, rpe, { ...notedOnPhone(s), difficulties: reasons, changes }));
     setSending(null);
     if (ok) router.refresh();
   }
 
   return (
     <Stack gap={3} aria-live="polite">
-      {missedIn !== null || sending === 'missed' ? (
+      {missedIn !== null || missedHold || sending === 'missed' ? (
         <Stack gap={2}>
           <Text strong size="md">Séance marquée « Pas faite »</Text>
-          <Text size="sm" muted>{sending === 'missed' ? 'Envoi à ton coach…' : `Envoi à ton coach dans ${missedIn} s.`}</Text>
+          <Text size="sm" muted>{sending === 'missed' ? 'Envoi à ton coach…' : missedHold ? 'Touche « Envoyer » quand c’est bon.' : `Envoi à ton coach dans ${missedIn} s.`}</Text>
+          <ChipChecks legend="Pourquoi ?" hint="Facultatif · ton coach adapte la suite" options={REASON_OPTIONS} value={reasons} onChange={pickMissedReasons} />
           <Cluster gap={2}>
-            <Button size="lg" icon="chevronLeft" disabled={sending === 'missed'} onClick={() => setMissedIn(null)}>Annuler</Button>
-            <Button size="lg" variant="ghost" loading={sending === 'missed'} disabled={pending} onClick={() => setMissedIn(0)}>Envoyer maintenant</Button>
+            <Button size="lg" icon="chevronLeft" disabled={sending === 'missed'} onClick={cancelMissed}>Annuler</Button>
+            <Button size="lg" variant={missedHold ? 'primary' : 'ghost'} loading={sending === 'missed'} disabled={pending}
+              onClick={() => { setMissedIn(null); void send('missed', null, 'missed'); }}>{missedHold ? 'Envoyer' : 'Envoyer maintenant'}</Button>
           </Cluster>
         </Stack>
       ) : state === null ? (
@@ -74,6 +86,12 @@ export function QuickFeedback({ wid, aid, sid, revision, intent, detailHref, whe
         </Stack>
       ) : (
         <Stack gap={2}>
+          {state === 'partial' ? (
+            <>
+              <ChipChecks legend="Qu’est-ce qui a changé ?" hint="Facultatif" options={CHANGE_OPTIONS} value={changes} onChange={setChanges} />
+              <ChipChecks legend="Pourquoi ?" hint="Facultatif · ton coach adapte la suite" options={REASON_OPTIONS} value={reasons} onChange={setReasons} />
+            </>
+          ) : null}
           <Cluster between align="baseline">
             <Text strong size="md">Comment l’as-tu ressentie ?</Text>
             {intent ? <Text size="sm" muted>visé : séance {INTENT_LABELS[intent]}</Text> : null}
@@ -85,7 +103,7 @@ export function QuickFeedback({ wid, aid, sid, revision, intent, detailHref, whe
             ))}
           </Grid>
           <Cluster between>
-            <Button variant="ghost" size="sm" icon="chevronLeft" disabled={pending} onClick={() => setState(null)}>Retour</Button>
+            <Button variant="ghost" size="sm" icon="chevronLeft" disabled={pending} onClick={() => { setState(null); setReasons([]); setChanges([]); }}>Retour</Button>
             <Button variant="ghost" size="sm" loading={sending === 'none'} disabled={pending} onClick={() => void send(state, null, 'none')}>Envoyer sans ressenti</Button>
           </Cluster>
         </Stack>

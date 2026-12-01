@@ -2849,6 +2849,17 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - **Base** : migration additive `20261130200000_product_feedback.sql` ; écriture par le serveur seul ; chacun relit ses propres lignes (export) ; effacées avec le dossier ou le compte. Politique de confidentialité v3 (à faire relire).
 - **Vérifié** : 635 tests (dont 9 sur l’envoi, les droits, le contrat, le double clic, l’e-mail, la limite et l’effacement ; matrice des droits en base : chacun ne lit que les siens), typecheck, construction ; parcours `une-idee.spec.ts` (coach à 1440 px, élève à 390 px, fondateur ; la liste est introuvable pour un autre coach) et ceux du menu du compte ; photos regardées. Non vérifié : la migration en ligne et l’e-mail réel (Resend).
 
+## D-212 · Journée réelle jouée : pourquoi en un toucher, réponses selon l’état, sport habituel · 2026-12-01
+
+- **Plan D-200, étape 2** : boucle quotidienne jouée en démonstration (coach à 1440 px : traiter, planifier, publier ; élève à 390 px : trouver, répondre, écrire). Le fondateur n’avait encore aucun retour (IA, « Une idée, un souci ? »).
+- **« En partie » / « Pas faite »** arrivaient sans un mot : le coach devait écrire pour demander. Pastilles facultatives « Qu’est-ce qui a changé ? » (plus courte, moins de répétitions, moins intense, arrêtée) et « Pourquoi ? » (manque de temps, fatigue, météo, motivation, autre ; catégories fermées non médicales, D-025). Toucher une raison arrête le compte à rebours de « Pas faite » : on envoie quand on a fini.
+- **File du coach** : la ligne dit ce qui a changé et pourquoi, sans ouvrir le retour.
+- **Réponses rapides** selon l’état : plus de « Bravo ! 👏 » en un clic sous une séance pas faite ; la question « Qu’est-ce qui… » disparaît si l’élève a déjà dit pourquoi.
+- **Nouvelle séance** : sans bilan, le sport proposé est le plus fréquent de ses 10 dernières séances (un cycliste n’ouvre plus sur « Course à pied »).
+- **Dernier retour traité** : « C’était le dernier : plus aucun retour à traiter », lien vers l’Accueil.
+- Sans migration (colonnes `difficulties` et `changes` existantes).
+- **Vérifié** : 639 tests (raisons, réponses selon l’état, file lue par le seul coach de l’espace, sport habituel invisible d’un autre espace), typecheck, construction ; parcours `journee-reelle.spec.ts` (élève 390 px, coach 1440 px), `aa-fluidite` et `repondre-traiter` ; les deux rôles vus au navigateur à 1440 et 390 px.
+
 ## D-213 · « Mon cycle » : carnet de cycle sur le téléphone, jours « Pas de grosse séance » pour le coach · 2026-12-01
 
 - **Demande du fondateur** : une femme suit son cycle et place ses séances en fonction ; le coach sait seulement qu’il ne faut pas de grosse séance ce jour-là. Recherche, options et choix écrit du fondateur (« Sur son téléphone ») : [CYCLE.md](CYCLE.md).

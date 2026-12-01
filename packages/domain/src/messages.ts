@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { ResultState } from './feedback';
 
 // Messagerie coach élève (CE-H-07, CE-E-02, D-033). Tout envoi reste explicite : jamais de message automatique.
 
@@ -22,6 +23,27 @@ export const QUICK_REPLIES = [
   'Merci pour ton retour, j’ajuste la suite en conséquence.',
   'Bien noté. Écoute tes sensations et lève le pied si besoin.',
 ] as const;
+
+/**
+ * D-212 (journée réelle) : « Bravo ! 👏 » partait en un clic sous une séance pas faite. Les réponses suivent l’état du retour :
+ * séance faite en partie, ou pas faite (reportée comprise). Toujours envoyées sur le seul geste du coach.
+ */
+export const QUICK_REPLIES_PARTIAL = [
+  'Bien joué d’avoir fait ce que tu pouvais 👍',
+  'Pas de souci, j’adapte la suite.',
+  'Qu’est-ce qui t’a freiné·e ? Dis-m’en un mot.',
+  'Bien noté. Écoute tes sensations et lève le pied si besoin.',
+] as const;
+export const QUICK_REPLIES_MISSED = [
+  'Pas de souci, j’adapte la suite.',
+  'Merci de m’avoir prévenu·e. On reprend tranquillement à la prochaine.',
+  'Qu’est-ce qui t’en a empêché·e ? Dis-m’en un mot.',
+] as const;
+/** La question « Qu’est-ce qui… » disparaît quand l’élève a déjà dit pourquoi (raison touchée ou commentaire). */
+export function quickRepliesFor(state: ResultState | null | undefined, reasonGiven = false): readonly string[] {
+  const list = state === 'partial' ? QUICK_REPLIES_PARTIAL : state === 'missed' || state === 'postponed' ? QUICK_REPLIES_MISSED : QUICK_REPLIES;
+  return reasonGiven && list !== QUICK_REPLIES ? list.filter((q) => !q.startsWith('Qu’est-ce qui')) : list;
+}
 
 /** Extrait d’un message pour une liste. */
 export function excerpt(body: string, max = 90): string {
