@@ -21,6 +21,8 @@ const NOTICES: Record<string, { title: string; text: string; tone?: 'success' | 
   'saved-template': { title: 'Brouillon enregistré et ajouté à tes séances types', text: 'Il reste invisible pour l’élève tant qu’il n’est pas publié. Tu retrouveras la séance type dans « Partir d’une séance type ».' },
   'saved-no-template': { tone: 'warning', title: 'Brouillon enregistré, mais pas ajouté à tes séances types', text: 'Réessaie avec « Ajouter à mes séances types » ci-dessous.' },
   published: { title: 'Séance publiée', text: 'L’élève la voit maintenant dans Aujourd’hui et Programme.' },
+  // Audit d’usage (T4) : « Enregistrer et publier » depuis l’éditeur, publication échouée.
+  'saved-not-published': { tone: 'warning', title: 'Brouillon enregistré, mais pas publié', text: 'Réessaie avec « Publier » ci-dessous.' },
 };
 const STATUS_TONE: Record<string, Tone> = { draft: 'neutral', published: 'success', changed: 'warning' };
 
@@ -82,7 +84,8 @@ export default async function CoachWorkout({ params, searchParams }: { params: P
           <LinkButton href={`${base}/athletes/${aid}/workouts/${sid}/edit`} variant="primary" icon="edit">Modifier</LinkButton>
           <LinkButton href={`${base}/messages/${aid}?seance=${sid}`} icon="chat">En parler à {first}</LinkButton>
           <SaveToLibrary wid={wid} aid={aid} sid={sid} level={lv.bySport[w.working.sport] ?? lv.fallback} strength={w.working.sport === 'strength'} />
-          {w.working.canceled ? null : <AnchorButton href={`/media/workspaces/${wid}/athletes/${aid}/workouts/${sid}/fit`} download icon="watch">Fichier FIT</AnchorButton>}
+          {/* Audit d’usage (T4) : une séance de musculation n’a rien à envoyer à une montre. */}
+          {w.working.canceled || w.working.sport === 'strength' ? null : <AnchorButton href={`/media/workspaces/${wid}/athletes/${aid}/workouts/${sid}/fit`} download icon="watch">Fichier FIT</AnchorButton>}
         </Cluster>
       </Stack>
 

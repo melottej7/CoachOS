@@ -7,6 +7,7 @@ import {
   type Block, type Intensity, type Measure, type Phase, type References, type Sport, type Step, type Zone, exerciseFits, missingEquipment, type AthleteGear, type ExerciseEquipment, exerciseKey, formatShortDate, type LastDone,
   CADENCE_UNIT, MACHINE_DEFAULT_SETTINGS, MACHINE_LABELS, MACHINE_SETTINGS, MACHINES, STAGE_SETTING_LABELS, stageProfile, stagesSeconds,
   type Cardio, type Machine, type Stage, type StageSetting, fitSetsToTimes, type SetPlan, MUSCLES, MUSCLE_SHORT, type Muscle, isLoadable, splitExerciseName,
+  catalogToShelve, linkExercisesToMine, matchExercise,
 } from '@coachos/domain';
 import { canDrop, find, lift, moveBlock, shift, type DropTarget } from '@/components/block-tree';
 import { mutate, newKey } from '@/components/api-client';
@@ -152,16 +153,17 @@ const newMixedStrength = (): ERepeat => ({
 });
 
 /** D-096 : un exercice écrit en texte se rattache à la bibliothèque quand le nom correspond. */
-function linkExercises(blocks: Block[], exercises: ExerciseOption[]): Block[] {
-  if (!exercises.length) return blocks;
-  const byName = new Map(exercises.map((x) => [x.name.toLowerCase(), x]));
-  const fix = (b: Block): Block => {
-    if (b.type === 'repeat') return { ...b, steps: b.steps.map(fix) };
+/** Audit d’usage (T4) : nom exact, clé du catalogue, synonyme usuel (« presse », « tirage ») ou début de nom unique. */
+const linkExercises = (blocks: Block[], exercises: ExerciseOption[]): Block[] => linkExercisesToMine(blocks, exercises);
+
+/** Même rapprochement sur les blocs de l’éditeur, sans changer leurs clés (les cartes gardent leur état). */
+function relinkEditor(blocks: EBlock[], mine: ExerciseOption[]): EBlock[] {
+  return blocks.map((b) => {
+    if (b.type === 'repeat') return { ...b, steps: relinkEditor(b.steps, mine) };
     if (!b.exercise || b.exercise.id) return b;
-    const hit = byName.get(b.exercise.name.toLowerCase()) ?? byName.get(b.exercise.name.toLowerCase().replace(/s$/, ''));
-    return hit ? { ...b, exercise: { id: hit.id, name: hit.name } } : b;
-  };
-  return blocks.map(fix);
+    const m = matchExercise(b.exercise.name, mine).mine;
+    return m ? { ...b, exercise: { id: m.id, name: m.name } } : b;
+  });
 }
 
 const newRepeat = (): ERepeat => ({
@@ -1010,6 +1012,29 @@ export function WorkoutBuilder({ wid, sport, value, onChange, refs, athleteFirst
   const [folded, setFolded] = useState<ReadonlySet<string>>(() => new Set());
   const toggleFold = (k: string) => setFolded((f) => { const n = new Set(f); if (n.has(k)) n.delete(k); else n.add(k); return n; });
   const add = (...more: EBlock[]) => { setFolded(new Set(value.map((b) => b._k))); onChange([...value, ...more]); };
+  // Audit d’usage (T4) : une séance écrite d’un coup arrive repliée ; les exercices que CoachOS connaît mais que le coach n’a pas encore se rangent en un geste.
+  const [shelve, setShelve] = useState<ReturnType<typeof catalogToShelve>>([]);
+  const [shelving, setShelving] = useState<false | 'busy' | 'failed'>(false);
+  const applyWritten = (raw: Block[], mode: 'replace' | 'append') => {
+    const bs = linkExercises(raw, exercises);
+    const fresh = toEditor(bs);
+    setFolded(new Set([...(mode === 'replace' ? [] : value.map((b) => b._k)), ...fresh.map((b) => b._k)]));
+    setShelve(catalogToShelve(bs, exercises));
+    setShelving(false);
+    onChange(mode === 'replace' ? fresh : [...value, ...fresh]);
+  };
+  const shelveAll = async () => {
+    if (!wid) return;
+    setShelving('busy');
+    // Par le catalogue (D-179, D-209) : clé, consignes, réglages et conseils de position suivent ; un exercice déjà là n’est pas doublé.
+    const r = await mutate<{ items: { key: string; id: string; name: string }[] }>('POST', `/api/v1/workspaces/${wid}/exercises/machines`, { keys: shelve.map((x) => x.key) }, newKey());
+    if (!r.ok) { setShelving('failed'); return; }
+    const made: ExerciseOption[] = r.data.items.map((it) => ({ id: it.id, name: it.name, starterKey: it.key, muscle: shelve.find((x) => x.key === it.key)?.muscle, equipment: [] }));
+    remember(made);
+    onChange(relinkEditor(valueRef.current, [...exercises, ...made]));
+    setShelve([]);
+    setShelving(false);
+  };
   const allFolded = value.length > 0 && value.every((b) => folded.has(b._k));
   const [drop, setDrop] = useState<(DropTarget & Indicator) | null>(null);
   const [announce, setAnnounce] = useState('');
@@ -1186,10 +1211,20 @@ export function WorkoutBuilder({ wid, sport, value, onChange, refs, athleteFirst
       {library ? <KeepBlocks wid={library.wid} sport={sport} blocks={blocks} onSaved={(b) => setMine((m) => [...m, b].sort((x, y) => x.title.localeCompare(y.title, 'fr')))} /> : null}
       {dictation && wid ? (
         <AiDictation wid={wid} sport={sport} athleteId={dictation.athleteId} hasBlocks={blocks.length > 0}
-          onApply={(raw, mode) => { const bs = linkExercises(raw, exercises); onChange(mode === 'replace' ? toEditor(bs) : [...value, ...toEditor(bs)]); }} />
+          onApply={applyWritten} />
       ) : null}
-      <QuickNotation sport={sport} blocks={blocks} refs={refs}
-        onApply={(raw, mode) => { const bs = linkExercises(raw, exercises); onChange(mode === 'replace' ? toEditor(bs) : [...value, ...toEditor(bs)]); }} />
+      <QuickNotation sport={sport} blocks={blocks} refs={refs} onApply={applyWritten} />
+      {shelve.length && wid ? (
+        <p className={s.hint} role="status">
+          <span>
+            {shelve.length > 1 ? `${shelve.length} exercices que CoachOS connaît ne sont pas encore dans ta bibliothèque` : 'Un exercice que CoachOS connaît n’est pas encore dans ta bibliothèque'} ({shelve.map((x) => x.name).join(', ')}) :
+            {' '}une fois rangé{shelve.length > 1 ? 's' : ''}, {athleteFirst ?? 'l’élève'} aura le dessin et les conseils de position.
+          </span>
+          <Button size="sm" icon="plus" loading={shelving === 'busy'} onClick={() => void shelveAll()}>{shelve.length > 1 ? 'Les ranger' : 'Le ranger'}</Button>
+          <Button size="sm" variant="ghost" disabled={shelving === 'busy'} onClick={() => setShelve([])}>Plus tard</Button>
+          {shelving === 'failed' ? <span className={s.muted}>Rangement impossible pour l’instant. Réessaie.</span> : null}
+        </p>
+      ) : null}
       {view ? (
         <Stack gap={3} className={s.summary} aria-live="polite">
           <Text size="md"><strong>Total :</strong> {describeTotals(totals)}</Text>

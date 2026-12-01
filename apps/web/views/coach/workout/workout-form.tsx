@@ -75,9 +75,12 @@ export function WorkoutForm({ wid, aid, athleteName, timeZone, initial, edit, ca
   const templateLevel = tLevel === null ? athleteLevel ?? '' : tLevel;
   const templateCategory = tCategory ?? categoryFor(values.sport);
 
-  async function submit(e?: FormEvent) {
+  // Audit d’usage (T4) : publier depuis l’éditeur, en un geste, sans passer par la page de la séance.
+  const [publishing, setPublishing] = useState(false);
+  async function submit(e?: FormEvent, publish = false) {
     e?.preventDefault();
     if (finishing) return;
+    setPublishing(publish);
     const minutes = values.minutes.trim() === '' ? null : Number(values.minutes);
     const data = {
       localDate: values.localDate,
@@ -94,8 +97,14 @@ export function WorkoutForm({ wid, aid, athleteName, timeZone, initial, edit, ca
     const result = edit
       ? await run('PATCH', `${base}/${edit.sid}`, { expectedRevision: edit.expectedRevision, data })
       : await run('POST', base, { data });
-    if (!result) return;
+    if (!result) { setPublishing(false); return; }
     let notice = 'saved';
+    if (publish) {
+      setFinishing(true);
+      // La séance est enregistrée ; si la publication échoue, la page de la séance la propose encore.
+      const p = await mutate('POST', `/api/v1/workspaces/${wid}/athletes/${aid}/publications`, { changes: [{ id: result.id, revision: result.workingRevision }] }, newKey());
+      notice = p.ok ? 'published' : 'saved-not-published';
+    }
     if (asTemplate) {
       setFinishing(true);
       // La séance est enregistrée : l’ajout aux séances types vient ensuite ; s’il échoue, la page de la séance le propose encore.
@@ -178,7 +187,10 @@ export function WorkoutForm({ wid, aid, athleteName, timeZone, initial, edit, ca
           ) : null}
         </Stack>
         <Cluster gap={2}>
-          <Button type="submit" variant="primary" icon="check" loading={pending || finishing} data-tour="save-draft">Enregistrer le brouillon</Button>
+          <Button type="submit" variant="primary" icon="check" loading={(pending || finishing) && !publishing} disabled={publishing} data-tour="save-draft">Enregistrer le brouillon</Button>
+          <Button type="button" variant="coach" icon="send" loading={(pending || finishing) && publishing} disabled={(pending || finishing) && !publishing} onClick={() => void submit(undefined, true)}>
+            {edit?.published ? 'Enregistrer et republier' : `Enregistrer et publier pour ${athleteName.split(' ')[0] ?? athleteName}`}
+          </Button>
           <AnchorButton href={cancelHref} variant="ghost">Annuler</AnchorButton>
         </Cluster>
       </Stack>
