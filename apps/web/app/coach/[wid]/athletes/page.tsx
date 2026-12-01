@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { ADHERENCE_LABELS, addDays, daysUntil, formatShortDate, formatWeekday, LEVEL_LABELS, LEVELS, READINESS_COACH, readinessAlert, SPORT_LABELS, SPORTS, urgencyLabel, type Level } from '@coachos/domain';
 import { requireActor } from '@/server/auth/session';
@@ -7,6 +8,8 @@ import { portfolio, type RosterEntry } from '@/server/repo/portfolio';
 import { relances } from '@/server/repo/relances';
 import { archivedAthletes } from '@/server/repo/coach';
 import { RestoreAthlete } from '@/views/coach/athlete/archive-athlete';
+import { readJoinLink, recentJoins } from '@/server/commands/join-links';
+import { JoinLinkCard } from '@/views/coach/roster/join-link';
 import {
   Avatar, Badge, Banner, Button, Cluster, Disclosure, EmptyState, Eyebrow, Heading, Icon, Input, LinkButton, Meter, SegmentedLinks, Select, Stack, Text, type Tone,
 } from '@/design';
@@ -24,6 +27,15 @@ const BY = [
   { k: 'level', label: 'Niveau' },
   { k: 'none', label: 'Liste' },
 ] as const;
+/** Adresse du site telle que le coach l’a ouverte (D-217 : le lien d’invitation s’affiche en entier, prêt à copier). */
+async function pageOrigin(): Promise<string> {
+  const h = await headers();
+  const host = h.get('x-forwarded-host') ?? h.get('host') ?? 'localhost:3000';
+  const local = /^(localhost|127\.0\.0\.1|\[::1\])(:|$)/.test(host);
+  const proto = (h.get('x-forwarded-proto') ?? (local ? 'http' : 'https')).split(',')[0]!.trim();
+  return `${proto}://${host}`;
+}
+
 const URGENCY_TONE: Record<string, Tone> = { Urgent: 'danger', 'À suivre': 'warning', 'À jour': 'neutral' };
 const ADHERENCE_TONE: Record<string, Tone> = { silent: 'danger', at_risk: 'warning', watch: 'info' };
 
@@ -55,7 +67,12 @@ export default async function Roster({ params, searchParams }: { params: Promise
   const ctx = await coachContext(actor.userId, wid);
   if (!ctx) notFound();
   const owner = ctx.role === 'owner';
-  const [{ roster, teams, today }, rl, retired] = await Promise.all([portfolio(actor.userId, wid, ctx.workspace.timeZone), relances(actor.userId, wid), owner ? archivedAthletes(actor.userId, wid) : []]);
+  const [{ roster, teams, today }, rl, retired, joinLink, joins] = await Promise.all([
+    portfolio(actor.userId, wid, ctx.workspace.timeZone), relances(actor.userId, wid), owner ? archivedAthletes(actor.userId, wid) : [],
+    owner ? readJoinLink(actor.userId, wid, await pageOrigin()) : null, recentJoins(actor.userId, wid, 14),
+  ]);
+  // D-217 : élèves arrivés par le lien depuis deux semaines, signalés dans la liste.
+  const joinedByLink = new Set(joins.map((j) => j.athleteId));
   // Bilan produit : élève retiré à l’instant (?retire=…), pour « Annuler ».
   const justRetired = sp.retire ? retired.find((r) => r.id === sp.retire) : undefined;
   // D-104 : statut d’adhésion et relance de chaque élève suivi (D-103).
@@ -123,6 +140,8 @@ export default async function Roster({ params, searchParams }: { params: Promise
           </Cluster>
         ) : null}
       </Cluster>
+
+      {owner ? <JoinLinkCard wid={wid} link={joinLink} coachFirstName={actor.displayName.split(' ')[0] ?? actor.displayName} /> : null}
 
       <Stack as="section" gap={3} aria-labelledby="teams-title" data-tour="teams">
         <Cluster between gap={2}>
@@ -208,6 +227,7 @@ export default async function Roster({ params, searchParams }: { params: Promise
                       <Cluster gap={2}>
                         <Link className={s.rowName} href={`${base}/athletes/${a.id}?from=${encodeURIComponent(here)}`}>{a.name}</Link>
                         {a.state === 'invited' ? <Badge>Invité·e</Badge> : null}
+                        {joinedByLink.has(a.id) ? <Badge tone="info">Arrivé·e par ton lien</Badge> : null}
                         <Badge tone={URGENCY_TONE[u] ?? 'neutral'} dot={u !== 'À jour'}>{u}</Badge>
                         {flagged ? <Badge tone={ADHERENCE_TONE[r!.status] ?? 'neutral'}>{ADHERENCE_LABELS[r!.status]}</Badge>
                           : readinessAlert(a.readiness?.value) ? <Badge tone="warning">{READINESS_COACH[a.readiness!.value]}</Badge> : null}
@@ -234,7 +254,7 @@ export default async function Roster({ params, searchParams }: { params: Promise
         )) : (
           <EmptyState icon="users" title={filtered || searched ? 'Aucun élève ne correspond' : 'Aucun élève pour l’instant'}
             action={!filtered && !searched && owner ? <LinkButton href={`${base}/athletes/new`} variant="primary" icon="plus">Ajouter un élève</LinkButton> : null}>
-            {filtered || searched ? 'Change ou efface la recherche et les filtres.' : 'Ajoute ton premier élève et envoie-lui son lien d’invitation.'}
+            {filtered || searched ? 'Change ou efface la recherche et les filtres.' : owner ? 'Envoie ton lien d’invitation (en haut de cette page) : tes élèves s’inscrivent eux-mêmes. Ou ajoute un élève toi-même.' : 'Le propriétaire de l’espace ajoute les élèves.'}
           </EmptyState>
         )}
         <Text size="sm" muted>Urgence calculée à partir des suivis ouverts : retours à traiter, semaine sans séance publiée, invitation en attente, profil ou niveau à confirmer, tâches en retard.</Text>

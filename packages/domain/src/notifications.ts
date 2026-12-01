@@ -5,7 +5,7 @@ import { z } from 'zod';
  * le type, l’objet et un nombre. Elles s’ouvrent sur l’écran utile après contrôle des droits au moment du clic.
  */
 
-export const NOTIFICATION_KINDS = ['workouts_published', 'message', 'feedback', 'bilan_submitted', 'group_message'] as const;
+export const NOTIFICATION_KINDS = ['workouts_published', 'message', 'feedback', 'bilan_submitted', 'group_message', 'athlete_joined'] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 export type NotificationRole = 'coach' | 'athlete';
 
@@ -35,6 +35,8 @@ export function notificationText(kind: NotificationKind, role: NotificationRole,
     case 'feedback': return `${who} a envoyé un retour de séance`;
     case 'bilan_submitted': return `${who} a envoyé son bilan`;
     // D-076 : fil de groupe, dans l’application seulement (pas d’e-mail : un groupe animé enverrait trop de courriels).
+    // D-217 : arrivée par le lien d’invitation de l’espace (dans l’application et en rappel push, pas d’e-mail).
+    case 'athlete_joined': return `${who} a rejoint ton espace par ton lien d’invitation`;
     case 'group_message': return n > 1 ? `${n} nouveaux messages dans le groupe « ${o.teamName ?? 'Groupe'} »` : `Nouveau message dans le groupe « ${o.teamName ?? 'Groupe'} »`;
   }
 }

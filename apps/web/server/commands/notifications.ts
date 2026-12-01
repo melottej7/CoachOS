@@ -198,6 +198,7 @@ export async function resolveNotification(userId: string, wid: string, nid: stri
         return r.rows[0] ? `/coach/${wid}/review/${r.rows[0].id}` : `/coach/${wid}/athletes/${aid}`;
       }
       case 'bilan_submitted': return assigned ? athleteFileHref(wid, aid, 'bilan') : null; // D-183 : l’onglet Bilan
+      case 'athlete_joined': return assigned ? `/coach/${wid}/athletes/${aid}` : null; // D-217 : son dossier
     }
   });
   return { href };

@@ -20,6 +20,10 @@ export const LIMITS = {
   'code.email': { max: 5, windowS: 15 * 60 }, // codes faux pour une même adresse : pas de devinette
   'invite.ip': { max: 10, windowS: 60 * 60 }, // comptes élèves créés depuis une invitation
   'preview.ip': { max: 60, windowS: 10 * 60 }, // présentation de l’espace qui invite
+  // D-217 · Lien d’invitation de l’espace : un groupe qui s’inscrit ensemble sur le wifi du club passe, un robot non.
+  'join.ip': { max: 20, windowS: 60 * 60 }, // comptes créés par le lien depuis une même connexion internet
+  'join.email': { max: 5, windowS: 60 * 60 }, // essais d’inscription avec une même adresse
+  'join.link': { max: 40, windowS: 60 * 60 }, // essais d’inscription par un même lien, toutes connexions confondues
   'idea.user': { max: 10, windowS: 60 * 60 }, // D-211 : « Une idée, un souci ? », dix messages par heure et par compte
 } as const satisfies Record<string, { max: number; windowS: number }>;
 export type Bucket = keyof typeof LIMITS;

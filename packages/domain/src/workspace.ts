@@ -42,3 +42,14 @@ export const acceptInvitationSchema = z.object({ token: z.string().min(20).max(2
 
 /** Durée de validité d’un lien d’invitation (PRD : 7 jours). */
 export const INVITATION_TTL_DAYS = 7;
+
+/**
+ * D-217 · Lien d’invitation unique de l’espace. L’élève accepte la politique de confidentialité en rejoignant
+ * (case à cocher, jamais pré-cochée) ; le fuseau du téléphone est repris s’il est connu.
+ */
+export const privacyAcceptedSchema = z.literal(true, { message: 'Coche la case pour accepter la politique de confidentialité' });
+export const joinAcceptSchema = z
+  .object({ token: z.string().min(20).max(200), privacyAccepted: privacyAcceptedSchema, timeZone: timeZone.optional() })
+  .strict();
+/** PATCH /workspaces/{wid}/join-link : mettre le lien en pause ou le réactiver. */
+export const joinLinkUpdateSchema = z.object({ paused: z.boolean() }).strict();

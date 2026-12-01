@@ -72,6 +72,8 @@ Espace élève (D-129 à D-141) et espace coach (D-143 à D-160) refaits en dire
 
 **Séances types par niveau et séances CoachOS (D-214, demande du fondateur du 1er décembre, sans migration, **en ligne** par la Pull Request n° 42, 1er décembre ; contrôlé après le déploiement : `/api/health` répond `"ok":true`, la route de copie `POST /templates/coachos` répond 401 sans session et 403 depuis une autre origine)** : niveau (Débutant, Intermédiaire, Confirmé ou tous) sur chaque séance type ; « Ajouter aussi à mes séances types » en enregistrant la séance d’un élève, niveau de l’élève proposé ; « Partir d’une séance type » avec deux onglets (mes séances, séances CoachOS), filtre par niveau réglé sur l’élève ; 50 séances CoachOS de musculation en lecture seule (full body, haut/bas, push-pull-legs, split, force, hypertrophie, circuits, coureurs, gainage), utilisables telles quelles ou copiées pour être modifiées. Deux défauts de lecture de la notation corrigés (« Hip thrust », note après une tenue en secondes).
 
+**Lien d’invitation unique (D-217, demande du fondateur du 1er décembre, branche `claude/lien-invitation`, migration appliquée en ligne le 1er décembre (« Finished supabase db push. »), attend sa Pull Request)** : Élèves › « Ton lien d’invitation » : un seul lien par espace, à copier ou partager (WhatsApp, feuille de partage du téléphone). L’élève l’ouvre, crée son compte (adresse et mot de passe) ou se connecte, coche la politique de confidentialité et arrive chez son coach, sans rien à saisir pour le coach ; pas de doublon s’il rouvre le lien ; « Mettre en pause » ou « Changer de lien » ; le coach est prévenu (notification, Accueil, étiquette « Arrivé·e par ton lien »). Le compte est créé vérifié : ni le domaine ni « Confirm email » ne bloquent. L’invitation élève par élève reste. Migration additive `20261201300000_join_links.sql`. Vérifié : 688 tests, typecheck, construction, parcours `lien-espace` et 10 voisins ; coach et élève vus à 1440 et 390 px. Non vérifié : en ligne.
+
 **Plan en vigueur (D-200, validé par le fondateur le 28 novembre)** : utilisable d’abord, vendre ensuite. (1) l’IA essayée sur de vrais usages ; (2) boucle quotidienne sans friction et bouton « Une idée, un souci ? » ; (3) mesure du temps gagné ; (4) notifications, puis Strava et Garmin quand la société existe ; (5) trois à cinq coachs testeurs gratuits ; (6) seulement ensuite paiement, domaine, textes légaux, prix. L’IA réelle répond en ligne depuis le 28 novembre (`"ai":"claude"`).
 
 **Prochaine tranche** : traiter d’abord les retours du fondateur sur l’IA (point 0 ci-dessous), les premiers messages « Une idée, un souci ? » Sinon, étape 3 du plan D-200 : mesure du temps gagné (sans identité d’élève).
@@ -79,6 +81,12 @@ Espace élève (D-129 à D-141) et espace coach (D-143 à D-160) refaits en dire
 ## Pour le fondateur
 
 Liste unique, dans l’ordre d’utilité. Pour chaque point : ce que c’est, pourquoi, ce que ça débloque, le temps, les clics. Tout le reste avance sans toi.
+
+00. **Lien d’invitation (D-217) : migration, puis Pull Request** · 5 minutes · débloque : tes élèves s’inscrivent eux-mêmes avec un seul lien, **sans attendre le nom de domaine** (ton amie du point 4 peut s’inscrire dès la mise en ligne).
+   - Migration : **faite le 1er décembre** (`20261201300000_join_links.sql`, « Finished supabase db push. » lu dans le Terminal).
+   - Ensuite seulement : dis-moi « Pousse-la pour moi » ; je pousse la branche et j’ouvre la Pull Request ; tu la fusionnes dans GitHub (**« Merge pull request »**).
+   - À essayer en ligne : Élèves › « Créer mon lien d’invitation » › « Copier le lien » ; ouvre-le sur ton téléphone en navigation privée et inscris-toi avec une autre adresse ; tu dois voir la notification et la ligne sur ton Accueil, puis retirer cet élève d’essai.
+   - En local seulement (si tu essaies sur localhost:3000) : Docker ouvert, puis `npm run supabase:migrate`.
 
 00 ter. **Relire les séances CoachOS** · 20 minutes, c’est en ligne (D-214) · Bibliothèque › Séances types › « Séances CoachOS » › filtre un niveau et une méthode à la fois. Dis-moi les séances à retoucher (exercice, séries, repos, consignes) ou une méthode qui manque : je corrige le texte, aucune base à toucher.
 

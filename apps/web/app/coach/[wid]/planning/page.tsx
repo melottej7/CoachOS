@@ -11,6 +11,7 @@ import { home, type HomeTask } from '@/server/repo/portfolio';
 import { relances } from '@/server/repo/relances';
 import { firstSteps, openReviewCount } from '@/server/repo/coach';
 import { coachInbox } from '@/server/repo/messages';
+import { recentJoins } from '@/server/commands/join-links';
 import { isSimpleMode } from '@/server/simple-mode';
 import { FirstSteps } from '@/views/coach/home/first-steps';
 import { Button, Card, Cluster, Disclosure, EmptyState, Eyebrow, Heading, LinkButton, Select, Stack, Text } from '@/design';
@@ -46,9 +47,9 @@ export default async function CoachHome({ params, searchParams }: { params: Prom
   if (!ctx) notFound();
   const tz = ctx.workspace.timeZone;
   const monday = weekStart(sp.week && isLocalDate(sp.week) ? sp.week : todayIn(tz));
-  const [data, rl, pendingReviews, inbox, steps, simple] = await Promise.all([
+  const [data, rl, pendingReviews, inbox, steps, simple, joins] = await Promise.all([
     home(actor.userId, wid, tz, monday), relances(actor.userId, wid), openReviewCount(actor.userId, wid), coachInbox(actor.userId, wid),
-    firstSteps(actor.userId, wid), isSimpleMode(),
+    firstSteps(actor.userId, wid), isSimpleMode(), recentJoins(actor.userId, wid, 7),
   ]);
   const unread = inbox.reduce((k, e) => k + e.unread, 0);
   const today = data.today;
@@ -85,11 +86,19 @@ export default async function CoachHome({ params, searchParams }: { params: Prom
   if (dueToday + overdue) parts.push(`${n(dueToday + overdue, 'tâche', 'tâches', true)}${overdue ? ` (dont ${overdue} en retard)` : ''}`);
   if (appts.length) parts.push(`${n(appts.length, 'rendez-vous', 'rendez-vous')} (${appts.map((a) => a.localTime).join(', ')})`);
   if (toRelance) parts.push(`${n(toRelance, 'élève', 'élèves')} à relancer`);
+  // D-217 : élèves arrivés d’eux-mêmes par le lien d’invitation cette semaine, chacun vers son dossier.
+  const shown = joins.slice(0, 3).map((j) => <Link key={j.athleteId} href={`${base}/athletes/${j.athleteId}`}>{j.name}</Link>);
+  const more = joins.length - shown.length;
+  const arrived = joins.length ? (
+    <> {more ? [...shown.flatMap((x, i) => (i ? [', ', x] : [x])), ` et ${more} autre${more > 1 ? 's' : ''}`] : list(shown)}
+      {' '}{joins.length > 1 ? 'ont' : 'a'} rejoint ton espace par ton lien d’invitation cette semaine.</>
+  ) : null;
   const brief = data.roster.length
     ? (
       <>
         {parts.length ? <>Aujourd’hui, tu as {list(parts)}.</> : 'Rien d’urgent aujourd’hui : tout le monde est en rythme.'}
         {toPlan ? <> <Link href={`${base}/to-plan`}>{N(toPlan, 'élève n’a', 'élèves n’ont')} pas de séance publiée</Link> sur les 7 prochains jours.</> : null}
+        {arrived}
         {invited ? <> <Link href={`${base}/athletes?status=invited`}>{N(invited, 'élève n’a', 'élèves n’ont')} pas encore rejoint ton espace</Link>.</> : null}
         {!simple && load.minutes + apptMin ? <> Environ {formatEstimate(load.minutes + apptMin)} de travail prévu.</> : null}
       </>

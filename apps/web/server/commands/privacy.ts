@@ -177,6 +177,7 @@ const ATHLETE_TABLES = [
   'goals', 'goal_decisions', 'workouts', 'workout_revisions', 'workout_results', 'feedbacks', 'workout_activities', 'review_items',
   'plans', 'plan_blocks', 'publications', 'publication_items', 'conversations', 'messages', 'read_receipts', 'appointments', 'team_athletes', 'imports',
   'athlete_day_flags', // D-213 : jours « Pas de grosse séance » (dates seules)
+  'athlete_joins', // D-217 : arrivée par le lien de l’espace (date, version de la politique acceptée)
 ] as const;
 
 const COACH_TABLES: readonly [table: string, column: string][] = [
