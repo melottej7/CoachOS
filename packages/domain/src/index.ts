@@ -18,6 +18,7 @@ export * from './references';
 export * from './portfolio';
 export * from './messages';
 export * from './library';
+export * from './rearrange';
 export * from './stats';
 export * from './activity-chart';
 export * from './fit';

@@ -11,6 +11,7 @@ import { repoRoot } from './db/migrate';
 import { SEED_WORKOUTS } from './db/seed';
 import { AppError } from './errors';
 import { copyWorkout, discardWorkout, moveWorkout, restoreWorkout } from './commands/workout-moves';
+import { publishWorkouts } from './commands/workouts';
 
 // D-158 · Gestes du calendrier : déplacer, copier, retirer un brouillon, le rétablir ; droits, conflits, contrat OpenAPI.
 
@@ -78,6 +79,30 @@ describe('déplacer une séance (D-158)', () => {
     expect(await codeOf(moveWorkout(meta(USERS.camille, SEED_WORKOUTS.camilleDraft), { expectedRevision: d.working_revision, localDate: addDays(d.local_date, 1) }))).toBe('RESOURCE_NOT_VISIBLE');
     expect(await codeOf(moveWorkout(meta(USERS.marine, SEED_WORKOUTS.camilleDraft), { expectedRevision: d.working_revision, localDate: '2026-02-30' }))).toBe('INVALID_FIELDS');
     expect((await state(SEED_WORKOUTS.camilleDraft)).working_revision).toBe(d.working_revision);
+  });
+});
+
+describe('glisser au calendrier puis publier (D-221)', () => {
+  it('séance publiée glissée puis « Publier » : l’élève voit la nouvelle date ; un coach ne touche qu’aux séances de ses élèves', async () => {
+    const before = await state(SEED_WORKOUTS.noahToday);
+    const sid = SEED_WORKOUTS.noahToday;
+    const aid = before.athlete_id;
+    const to = addDays(before.local_date, 1);
+    const r = await moveWorkout(meta(USERS.marine, sid, aid), { expectedRevision: before.working_revision, localDate: to });
+    const moved = r.body as { workingRevision: number; published: boolean };
+    expect(moved.published).toBe(true);
+    // Le coach d’un autre espace ne publie pas ce déplacement, l’élève non plus.
+    for (const who of [USERS.hugo, USERS.camille]) {
+      expect(await codeOf(publishWorkouts({ actorId: who, workspaceId: WORKSPACE_A, athleteId: aid, idempotencyKey: randomUUID(), requestId: randomUUID() }, { changes: [{ id: sid, revision: moved.workingRevision }] }))).toBe('RESOURCE_NOT_VISIBLE');
+    }
+    await publishWorkouts({ actorId: USERS.marine, workspaceId: WORKSPACE_A, athleteId: aid, idempotencyKey: randomUUID(), requestId: randomUUID() }, { changes: [{ id: sid, revision: moved.workingRevision }] });
+    const after = await state(sid);
+    expect(after.published_revision).toBe(moved.workingRevision);
+    expect(after.local_date).toBe(to);
+    // Un élève d’un autre espace, appelé par le chemin de l’espace A : refusé.
+    expect(await codeOf(moveWorkout(meta(USERS.marine, sid, ATHLETES.lea), { expectedRevision: after.working_revision, localDate: before.local_date }))).toBe('RESOURCE_NOT_VISIBLE');
+    expect(await codeOf(moveWorkout(meta(USERS.hugo, sid, aid), { expectedRevision: after.working_revision, localDate: before.local_date }))).toBe('RESOURCE_NOT_VISIBLE');
+    expect((await state(sid)).local_date).toBe(to);
   });
 });
 

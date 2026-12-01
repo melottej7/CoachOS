@@ -2923,6 +2923,14 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - **Choix par défaut, réversibles** : course et trail ensemble ; triathlon et duathlon en « Enchaînés » ; km et heures ; pas de dénivelé (aucune donnée enregistrée aujourd’hui).
 - Sans migration. Calcul pur dans `packages/domain/src/activity-chart.ts`, composant `design/activity-bars.tsx`, lecture `athleteActivities` (coach affecté ou élève lui-même). **Vérifié** : 7 tests de calcul (semaines du lundi, fuseau, comparaison à date, unités), droits, parcours `progression-graphique` ; vu à 390 et 1440 px, élève et coach, clair et sombre.
 
+## D-221 · Bibliothèque : aperçu, renommer, réordonner ; calendrier : glisser au doigt · 2026-12-01
+
+- **Retours du fondateur** : « cliquer sur une séance et voir les exercices proposés facilement, la modifier et renommer, déplacer un exercice de place » ; « dans un calendrier de séances, juste glisser la séance au jour qu’on veut ».
+- **Bibliothèque** : un clic sur une carte (mes séances, séances types, séances CoachOS) ouvre son aperçu, tel que l’élève le lira (chiffres, exercices, séries, repos, consignes) ; feuille du bas sur téléphone. « Renommer » sur place (crayon, ou ⋯ › « Renommer ») ; l’ordre des exercices change à la poignée (souris et doigt) ou aux flèches du clavier, enregistré aussitôt avec la révision attendue. « Modifier » ouvre l’éditeur. Une séance CoachOS ou partagée se lit seulement : « Copier et modifier ».
+- **Calendrier** : le glisser marchait à la souris seulement ; il passe aux évènements du pointeur. Au doigt : appuyer un instant, puis glisser (la page défile près des bords) ; un balayage fait défiler sans rien déplacer. ⋯ › « Déplacer au… » propose les autres jours en un toucher (« Autre date… » pour une autre semaine). Règles inchangées (D-158) : séance renseignée copiée, jamais déplacée ; révision attendue ; « Annuler » 10 s.
+- **Séance publiée déplacée** : elle attend toujours la republication ; le message propose « Publier » en un toucher (seulement si rien d’autre n’attendait), l’élève voit alors la nouvelle date. La publication reste explicite.
+- Sans migration ni nouvelle route (`PATCH …/templates/{id}`, `…/move`, `…/publications` existants). **Vérifié** : tests domaine (`rearrange`), serveur (renommer et réordonner, droits ; déplacer puis publier, droits), typecheck, construction ; parcours `bibliotheque-apercu` (1440 souris et clavier, 390 au doigt) et `calendrier-gestes` (390 au doigt, défilement, « Publier »). Non vérifié : un vrai iPhone (appui long sous Safari).
+
 ## D-222 · Visite guidée sans saut, guide iPhone pour Safari 26 · 2026-12-01
 
 - **Retours du fondateur** : « Le petit perso de présentation a buggé dans une des transitions » ; « … alors que c’est /// dans l’explication pour iphone ».

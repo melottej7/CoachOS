@@ -1,6 +1,6 @@
 # État d’exécution
 
-Dernière mise à jour : 2026-12-01 (D-161 à D-218, D-220, D-222, D-223). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
+Dernière mise à jour : 2026-12-01 (D-161 à D-218, D-220 à D-223). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
 
 ## Où en est CoachOS
 
@@ -12,7 +12,7 @@ Dernière mise à jour : 2026-12-01 (D-161 à D-218, D-220, D-222, D-223). Repre
 
 **Pas prouvé** : la boucle complète en ligne avec un vrai élève (il faut un domaine pour que les e-mails partent vers d’autres adresses) ; réception d’un rappel push sur un téléphone ; suppression d’un compte Auth en ligne ; sauvegarde de la base en ligne (`npm run db:backup`) jamais exécutée (la restauration est essayée en local, D-163) ; migrations automatiques à la construction (variables Vercel à saisir) ; Action GitHub (premier push à venir).
 
-**Chiffres** : `npm test` 677 passés au 1er décembre après fusion de D-212 à D-215 (3 ignorés sans Docker), typecheck, lint et `npm run build` OK, 38 fichiers de parcours de bout en bout (50 parcours). D-216 : chaque parcours referme ses fenêtres ; deux suites complètes d’affilée vertes (47 sur 47 : 19,4 min sur une copie neuve où `next dev` compile chaque page, 8,5 min ensuite), puis 50 sur 50 en 8,2 min après fusion de D-214, D-215 et D-217 (le plus lent à 25 s). Revue de sécurité du 23 novembre sans faille haute ou moyenne (D-115).
+**Chiffres** : `npm test` 677 passés au 1er décembre après fusion de D-212 à D-215 (3 ignorés sans Docker), typecheck, lint et `npm run build` OK, 38 fichiers de parcours de bout en bout (50 parcours). D-216 : chaque parcours referme ses fenêtres ; deux suites complètes d’affilée vertes (47 sur 47 : 19,4 min sur une copie neuve où `next dev` compile chaque page, 8,5 min ensuite), puis 50 sur 50 en 8,2 min après fusion de D-214, D-215 et D-217 (le plus lent à 25 s). D-221 (branche `claude/biblio-calendrier-31b2c8`) : `npm test` 696 passés, typecheck et construction OK ; suite complète 50 sur 53 en 39,7 min sur une machine chargée par d’autres sessions, les 3 en échec (`coach-inconnu`, `favoris`, `theme`) verts relancés seuls, soit 53 parcours sur 53. Revue de sécurité du 23 novembre sans faille haute ou moyenne (D-115).
 
 **Ce que le produit fait** : la matrice [COUVERTURE.md](COUVERTURE.md) (cible coach et élève, D-024) et les décisions D-001 à D-122 dans [DECISIONS.md](DECISIONS.md). En deux lignes : un coach planifie des séances structurées par sport (zones VMA, FTP, CSS), des programmes générés selon sa méthode, des groupes, des tâches, des relances, des bilans ; l’élève lit sa séance sur téléphone (hors ligne, montre, pas à pas en musculation), envoie son retour, échange avec son coach ; les données personnelles ont leur page, leur export et leur effacement.
 
@@ -82,6 +82,8 @@ Espace élève (D-129 à D-141) et espace coach (D-143 à D-160) refaits en dire
 
 **Prochaine tranche** : traiter d’abord les retours du fondateur sur l’IA (point 0 ci-dessous), les premiers messages « Une idée, un souci ? » Sinon, étape 3 du plan D-200 : mesure du temps gagné (sans identité d’élève).
 
+**Bibliothèque et calendrier plus directs (D-221, branche `claude/biblio-calendrier-31b2c8`, sans migration, Pull Request n° 53 ouverte, construction Vercel verte)** : clic sur une séance de la bibliothèque → aperçu lisible, « Renommer » sur place, exercices réordonnés à la poignée (doigt, souris, clavier) ; calendrier : glisser au doigt (appui d’un instant), « Déplacer au… » en un toucher, « Publier » juste après le déplacement d’une séance publiée. Prochaine action : le fondateur fusionne la Pull Request n° 53, puis contrôle `/api/health`.
+
 ## Pour le fondateur
 
 Liste unique, dans l’ordre d’utilité. Pour chaque point : ce que c’est, pourquoi, ce que ça débloque, le temps, les clics. Tout le reste avance sans toi.
@@ -93,6 +95,7 @@ Liste unique, dans l’ordre d’utilité. Pour chaque point : ce que c’est, p
 
 00 bis bis. **Alerte sur ton téléphone à chaque nouvel élève (D-218)** · 3 minutes, c’est en ligne (Pull Request n° 49) · iPhone : CoachOS installée sur l’écran d’accueil et ouverte depuis son icône › 🔔 Notifications › **« Activer les rappels sur cet appareil »** › accepte. Sans cela, tu es prévenu dans CoachOS et par e-mail seulement. Puis inscris un élève d’essai par ton lien : l’alerte doit arriver dans la minute.
 
+00 quater. **Fusionner puis essayer D-221 (aperçu de la bibliothèque, glisser au doigt)** · 1 minute + 5 minutes · https://github.com/melottej7/CoachOS/pull/53 › **« Merge pull request »** › **« Confirm merge »** (aucune migration) ; après la mise en ligne : Bibliothèque › touche le nom d’une séance : l’aperçu s’ouvre ; crayon = renommer ; poignée ⠿ = changer l’ordre. Calendrier, sur ton iPhone : appuie un instant sur une séance, puis glisse-la sur un autre jour ; ou ⋯ › « Déplacer au… ». Dis-moi si l’appui long est trop court ou trop long.
 00 sexies. **Graphique de progression (D-220)** · 5 minutes, c’est en ligne (Pull Request n° 52) · sur ton téléphone, Progression › « Ton activité » : touche « Course », « 1 an », puis glisse le doigt sur les barres. Dis-moi : (a) course et trail ensemble, ou séparés ? (b) triathlon et duathlon en « Enchaînés », ou répartis par discipline ? (c) le dénivelé te manque-t-il ? (il faut alors l’enregistrer depuis les fichiers de montre, une petite migration) ; (d) en musculation, « kilos soulevés » ou « séries » par défaut ?
 
 00 ter. **Relire les séances CoachOS** · 20 minutes, c’est en ligne (D-214) · Bibliothèque › Séances types › « Séances CoachOS » › filtre un niveau et une méthode à la fois. Dis-moi les séances à retoucher (exercice, séries, repos, consignes) ou une méthode qui manque : je corrige le texte, aucune base à toucher.

@@ -7,8 +7,9 @@ import {
   TEMPLATE_LEVEL_LABELS, TEMPLATE_LEVELS, todayIn, type CoachosMethod, type TemplateLevel,
 } from '@coachos/domain';
 import { mutate, newKey } from '@/components/api-client';
-import { Badge, Button, ChipChoice, Cluster, Heading, Input, LinkButton, Select, Stack, Text } from '@/design';
+import { Badge, Button, ChipChoice, Heading, Input, LinkButton, Stack, Text } from '@/design';
 import { prepareCoachos } from '@/views/coach/workout/coachos-prepare';
+import { TemplatePreview, UseForm } from './template-preview';
 import s from './library.module.css';
 
 /**
@@ -33,6 +34,16 @@ export function CoachosCatalog({ wid, athletes, copies }: {
   const [date, setDate] = useState(() => todayIn(athlete?.timeZone ?? 'Europe/Brussels'));
   const [busy, setBusy] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
+  /** D-221 : séance CoachOS ouverte en aperçu (lecture seule). */
+  const [open, setOpen] = useState<string | null>(null);
+  const opened = open ? all.find((x) => x.id === open) : undefined;
+  const badges = (x: (typeof all)[number]) => (
+    <>
+      <Badge tone="info">CoachOS</Badge>
+      <Badge>{TEMPLATE_LEVEL_LABELS[x.level]}</Badge>
+      <span>{COACHOS_METHOD_LABELS[x.method]}</span>
+    </>
+  );
 
   const words = foldText(q).split(/\s+/).filter(Boolean);
   const shown = all.filter((x) => {
@@ -47,7 +58,7 @@ export function CoachosCatalog({ wid, athletes, copies }: {
     if (r.ok) { router.push(`/coach/${wid}/library/${r.data.id}?copie=coachos`); return; }
     setBusy(null); setFailed(id);
   }
-  async function open(id: string) {
+  async function start(id: string) {
     setBusy(id);
     await prepareCoachos(wid, id);
     router.push(`/coach/${wid}/athletes/${who}/workouts/new?date=${date}&template=${id}`);
@@ -77,22 +88,16 @@ export function CoachosCatalog({ wid, athletes, copies }: {
             return (
               <li key={x.id} className={s.card}>
                 <div className={s.cardTop}>
-                  <Badge tone="info">CoachOS</Badge>
-                  <Badge>{TEMPLATE_LEVEL_LABELS[x.level]}</Badge>
-                  <span>{COACHOS_METHOD_LABELS[x.method]}</span>
+                  {badges(x)}
                 </div>
-                <h3 className={s.title}>{x.workout.title}</h3>
+                <h3 className={s.title}>
+                  <button type="button" className={s.open} onClick={() => setOpen(x.id)} aria-haspopup="dialog">{x.workout.title}</button>
+                </h3>
                 <span className={s.total}>{describeTotals(structureTotals(x.workout.intervals, { sport: 'strength' }))}</span>
                 <ol className={s.blocks}>{x.workout.intervals.map((b, k) => <li key={k}>{describeBlock(b, 'strength')}</li>)}</ol>
                 {use === x.id ? (
-                  <form className={s.use} aria-label={`Utiliser « ${x.workout.title} »`} onSubmit={(e) => { e.preventDefault(); void open(x.id); }}>
-                    <Select id={`cos-who-${x.id}`} aria-label="Pour quel élève" value={who} onChange={(e) => setWho(e.target.value)}>{athletes.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</Select>
-                    <Input id={`cos-date-${x.id}`} aria-label="Date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
-                    <Cluster gap={2}>
-                      <Button type="submit" size="sm" variant="primary" iconRight="arrowRight" disabled={!who} loading={busy === x.id}>Continuer</Button>
-                      <Button size="sm" variant="ghost" onClick={() => setUse(null)}>Annuler</Button>
-                    </Cluster>
-                  </form>
+                  <UseForm label={`Utiliser « ${x.workout.title} »`} idPrefix={`cos-${x.id}`} athletes={athletes} who={who} setWho={setWho} date={date} setDate={setDate}
+                    busy={busy === x.id} onSubmit={() => void start(x.id)} onCancel={() => setUse(null)} />
                 ) : (
                   <div className={s.cardActions}>
                     <Button size="sm" variant="primary" onClick={() => setUse(x.id)} disabled={!athletes.length}>Utiliser pour un élève</Button>
@@ -107,6 +112,27 @@ export function CoachosCatalog({ wid, athletes, copies }: {
           })}
         </ul>
       ) : <Text muted>Aucune séance CoachOS ne correspond.</Text>}
+      {opened ? (
+        <TemplatePreview key={opened.id} wid={wid} workout={opened.workout} badges={badges(opened)} editable={false}
+          onClose={() => { setOpen(null); setUse(null); }}
+          footer={() => (
+            <>
+              <Text as="span" size="sm" muted className={s.peekNote}>Séance CoachOS : copie-la dans tes séances pour la renommer ou changer l’ordre.</Text>
+              {use === opened.id ? (
+                <UseForm label={`Utiliser « ${opened.workout.title} »`} idPrefix={`cpv-${opened.id}`} athletes={athletes} who={who} setWho={setWho} date={date} setDate={setDate}
+                  busy={busy === opened.id} onSubmit={() => void start(opened.id)} onCancel={() => setUse(null)} />
+              ) : (
+                <>
+                  {copies[opened.id]
+                    ? <LinkButton size="sm" href={`/coach/${wid}/library/${copies[opened.id]}`} icon="check">Ouvrir ma copie</LinkButton>
+                    : <Button size="sm" icon="copy" loading={busy === opened.id} disabled={Boolean(busy)} onClick={() => void copy(opened.id)}>Copier et modifier</Button>}
+                  <Button size="sm" variant="primary" onClick={() => setUse(opened.id)} disabled={!athletes.length}>Utiliser pour un élève</Button>
+                </>
+              )}
+              {failed === opened.id ? <Text size="sm" tone="danger" role="alert">Copie impossible. Réessaie.</Text> : null}
+            </>
+          )} />
+      ) : null}
     </Stack>
   );
 }
