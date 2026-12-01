@@ -10,6 +10,8 @@ Branches non fusionnées, déjà prises en compte : `accueil-compact` (D-219, pa
 
 ---
 
+> **Suite donnée (1er décembre 2026)** : les sept tranches sont faites sur la branche `claude/audit-usage-c8e322` (D-225 à D-228), sauf la case « Douleur, gêne » (exclue par D-084 et D-088) et le sommaire de la Bibliothèque (gardé pour le parcours `seances-coachos`). Ordre suivi : T2 et T3, T1 et T6, T4, T5 et T7.
+
 ## 1. Synthèse : les dix changements qui rendraient l’application nettement plus simple
 
 Classés par effet sur l’usage, puis par effort. « Effort » : F = une demi-journée, M = une journée, L = plus.
