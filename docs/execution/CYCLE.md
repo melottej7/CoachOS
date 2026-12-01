@@ -1,6 +1,6 @@
 # Suivre son cycle dans CoachOS · proposition
 
-1er décembre 2026 · **Statut : proposition en attente du choix du fondateur. Aucun code écrit.**
+1er décembre 2026 · **Statut : choix écrit du fondateur le 1er décembre, « Sur son téléphone ». Construit en D-213 (voir DECISIONS.md).**
 
 Demande du fondateur : « Permettre à une femme de suivre son cycle et donc de placer ses entraînements en fonction. »
 
@@ -110,7 +110,7 @@ C’est aussi ce que recommande la science : pas de règle commune, chaque femme
 
 > **Où garder le cycle de l’élève ?** **Sur son téléphone** (recommandé) · **En ligne**, avec un avocat avant la mise en ligne
 
-Une réponse écrite suffit. Rien ne sera codé avant.
+**Réponse du fondateur (1er décembre) : « Sur son téléphone ».**
 
 ## Pour l’agent (version « sur le téléphone »)
 
@@ -118,7 +118,7 @@ Une réponse écrite suffit. Rien ne sera codé avant.
   - prévision des règles à partir de la moyenne des cycles notés, réglage initial tant qu’il en manque ;
   - jours difficiles choisis (décalages par rapport au début des règles), tendances, alerte des 90 jours ;
   - tests de chaque fonction.
-- Carnet en IndexedDB par compte, `navigator.storage.persist()`, export et import d’un fichier. Seuls les repères partent au serveur. Un parcours Playwright échoue si une donnée du carnet quitte le téléphone. Sentry : rien du carnet dans les erreurs.
+- Carnet dans le stockage local du navigateur (`localStorage`, par compte), `navigator.storage.persist()`, export et import d’un fichier. Seuls les repères partent au serveur. Un parcours Playwright échoue si une donnée du carnet quitte le téléphone. Sentry : rien du carnet dans les erreurs.
 - Repères « Pas de grosse séance » : table additive (élève, date, origine « main » ou « carnet », **sans raison**), migration postérieure à `20261130200000`, écriture réservée à l’élève, lecture par les coachs de son espace. Avertissement quand le coach place ou déplace une séance intense, groupe compris. Droits testés.
 - Notice v4 (« Mon cycle » reste sur ton téléphone ; repères sans raison), marquée « à faire relire ». Articles d’aide coach et élève. Vu à 390 et 1440 px.
 

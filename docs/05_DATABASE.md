@@ -931,3 +931,19 @@ Effacement. Avec le dossier de la personne dans l’espace (catalogue `PERSON_ER
 
 Supprimer les dépendants de manière ordonnée quand une demande validée le requiert. Le rôle d’effacement fixe le paramètre transactionnel uniquement dans la procédure contrôlée. La sauvegarde suit sa propre rétention et les suppressions rejouées après restauration. Les FK composées et index uniques couvrent les chemins décrits. Mesurer les plans des requêtes de revue, calendrier et messagerie sur le jeu S27.
 
+### `athlete_day_flags`
+
+D-213 · Jours « Pas de grosse séance » signalés par l’élève à son coach, **sans raison** (migration `20261201200000_athlete_day_flags.sql`). Le carnet « Mon cycle » reste dans le navigateur du téléphone et n’arrive jamais ici : seules des dates, les mêmes qu’un déplacement ou un examen.
+
+```sql
+workspace_id uuid not null,
+athlete_id uuid not null,
+day date not null,
+created_at timestamptz not null default now(),
+primary key (workspace_id, athlete_id, day),
+foreign key (workspace_id, athlete_id) references public.athletes(workspace_id, id) on delete cascade
+```
+
+RLS SELECT pour `authenticated` : l’élève elle-même et son coach affecté (`private.assigned` ou `private.own_athlete`). Aucune écriture exposée : le serveur insère et retire pour l’élève active de l’espace seulement, entre hier et quatre mois.
+Effacement. Les jours passés depuis plus de 30 jours sont retirés à chaque écriture ; le reste avec le dossier (catalogue `workspace_id` + `athlete_id`) et dans l’export de l’élève.
+

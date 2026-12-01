@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState, type DragEvent } from 'react';
-import { dayOfMonth, formatDuration, formatShortDate, formatWeekday, RESULT_STATE_LABELS, SPORT_LABELS, WORKOUT_STATUS_LABELS } from '@coachos/domain';
+import { DAY_FLAG_LABEL, dayOfMonth, formatDuration, formatShortDate, formatWeekday, RESULT_STATE_LABELS, SPORT_LABELS, WORKOUT_STATUS_LABELS } from '@coachos/domain';
 import type { CoachWorkoutCard } from '@/server/repo/coach';
 import { mutate, newKey } from '@/components/api-client';
 import { Badge, Banner, Button, Icon, Input, MenuItem, Popover, Text, Toast, type Tone } from '@/design';
@@ -30,8 +30,10 @@ const readClip = (wid: string): Clip | null => {
  * 10 secondes (aussi ⌘Z / Ctrl+Z). Clavier : ⌘C / Ctrl+C sur une séance la copie, ⌘V / Ctrl+V la colle au jour où l’on est.
  * Rien n’est publié : une séance publiée déplacée attend ta republication.
  */
-export function WeekGrid({ wid, aid, first, days, workouts, today, tourDay }: {
+export function WeekGrid({ wid, aid, first, days, workouts, today, tourDay, flagged = [] }: {
   wid: string; aid: string; first: string; days: string[]; workouts: CoachWorkoutCard[]; today: string; tourDay: string;
+  /** D-213 : jours « Pas de grosse séance » signalés par l’élève, sans raison. */
+  flagged?: string[];
 }) {
   const router = useRouter();
   const base = `/coach/${wid}/athletes/${aid}/workouts`;
@@ -42,6 +44,8 @@ export function WeekGrid({ wid, aid, first, days, workouts, today, tourDay }: {
   const [error, setError] = useState<string | null>(null);
   const [drag, setDrag] = useState<{ id: string; overDay: string | null } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const flags = new Set(flagged);
+  const flagNote = (d: string) => (flags.has(d) ? ` · jour signalé par ${first} : ${DAY_FLAG_LABEL.toLowerCase()}` : '');
 
   useEffect(() => { setClip(readClip(wid)); }, [wid]);
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
@@ -66,7 +70,7 @@ export function WeekGrid({ wid, aid, first, days, workouts, today, tourDay }: {
     if (!r) return;
     router.refresh();
     offerUndo({
-      text: `« ${w.title} » déplacée au ${day(to)}${r.published ? ` · à republier pour que ${first} la voie` : ''}`,
+      text: `« ${w.title} » déplacée au ${day(to)}${r.published ? ` · à republier pour que ${first} la voie` : ''}${flagNote(to)}`,
       run: async () => Boolean(await call(api(`${w.id}/move`), { expectedRevision: r.workingRevision, localDate: r.previousDate })),
     });
   }
@@ -76,7 +80,7 @@ export function WeekGrid({ wid, aid, first, days, workouts, today, tourDay }: {
     if (!r) return;
     router.refresh();
     offerUndo({
-      text: `« ${c.title} » copiée au ${day(to)}, en brouillon`,
+      text: `« ${c.title} » copiée au ${day(to)}, en brouillon${flagNote(to)}`,
       run: async () => Boolean(await call(`/api/v1/workspaces/${wid}/athletes/${r.athleteId}/workouts/${r.id}/discard`, { expectedRevision: 1 })),
     });
   }
@@ -148,11 +152,12 @@ export function WeekGrid({ wid, aid, first, days, workouts, today, tourDay }: {
         {days.map((d) => {
           const items = workouts.filter((w) => w.localDate === d);
           return (
-            <li key={d} data-day={d} className={cx(s.day, d === today && s.today, d < today && s.past, drag?.overDay === d && s.dropTarget)} aria-current={d === today ? 'date' : undefined}
+            <li key={d} data-day={d} data-flagged={flags.has(d) || undefined} className={cx(s.day, d === today && s.today, d < today && s.past, flags.has(d) && s.flagged, drag?.overDay === d && s.dropTarget)} aria-current={d === today ? 'date' : undefined}
               onDragOver={(e) => { if (!drag) return; e.preventDefault(); e.dataTransfer.dropEffect = e.altKey || e.ctrlKey ? 'copy' : 'move'; if (drag.overDay !== d) setDrag({ ...drag, overDay: d }); }}
               onDragLeave={(e) => { if (drag && !e.currentTarget.contains(e.relatedTarget as Node)) setDrag({ ...drag, overDay: null }); }}
               onDrop={(e) => onDrop(e, d)}>
               <h3 className={s.dayHead}><span>{formatWeekday(d)}</span> <strong>{dayOfMonth(d)}</strong>{d === today ? <span className="ds-visually-hidden"> (aujourd’hui)</span> : null}</h3>
+              {flags.has(d) ? <span className={s.flag} title={`${first} a signalé ce jour, sans dire pourquoi`}><Icon name="flag" size={14} />{DAY_FLAG_LABEL}</span> : null}
               {items.length ? (
                 <ul className={s.cards}>
                   {items.map((w) => (
@@ -166,6 +171,7 @@ export function WeekGrid({ wid, aid, first, days, workouts, today, tourDay }: {
                           {w.canceled
                             ? <Badge tone="danger">{w.status === 'published' ? 'Annulée' : 'Annulée · à republier'}</Badge>
                             : <Badge tone={STATUS_TONE[w.status]}>{WORKOUT_STATUS_LABELS[w.status]}</Badge>}
+                          {flags.has(d) && !w.canceled ? <Badge tone="signal">Jour signalé</Badge> : null}
                           {w.feedback ? <Badge tone={w.feedback.reviewed ? 'neutral' : 'signal'} dot={!w.feedback.reviewed}>{RESULT_STATE_LABELS[w.feedback.state]}{w.feedback.reviewed ? ' · traité' : ' · à traiter'}</Badge> : null}
                         </span>
                       </Link>
