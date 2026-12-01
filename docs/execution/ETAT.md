@@ -1,6 +1,6 @@
 # État d’exécution
 
-Dernière mise à jour : 2026-12-01 (D-161 à D-216). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
+Dernière mise à jour : 2026-12-01 (D-161 à D-217). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
 
 ## Où en est CoachOS
 
@@ -12,7 +12,7 @@ Dernière mise à jour : 2026-12-01 (D-161 à D-216). Reprendre ici : ce fichier
 
 **Pas prouvé** : la boucle complète en ligne avec un vrai élève (il faut un domaine pour que les e-mails partent vers d’autres adresses) ; réception d’un rappel push sur un téléphone ; suppression d’un compte Auth en ligne ; sauvegarde de la base en ligne (`npm run db:backup`) jamais exécutée (la restauration est essayée en local, D-163) ; migrations automatiques à la construction (variables Vercel à saisir) ; Action GitHub (premier push à venir).
 
-**Chiffres** : `npm test` 677 passés au 1er décembre après fusion de D-212 à D-215 (3 ignorés sans Docker), typecheck, lint et `npm run build` OK, 37 fichiers de parcours de bout en bout (49 parcours). D-216 : chaque parcours referme ses fenêtres ; deux suites complètes d’affilée vertes (47 sur 47 : 19,4 min sur une copie neuve où `next dev` compile chaque page, 8,5 min ensuite), puis 49 sur 49 en 7,7 min après fusion de D-214 et D-215 (le plus lent à 20 s). Revue de sécurité du 23 novembre sans faille haute ou moyenne (D-115).
+**Chiffres** : `npm test` 677 passés au 1er décembre après fusion de D-212 à D-215 (3 ignorés sans Docker), typecheck, lint et `npm run build` OK, 38 fichiers de parcours de bout en bout (50 parcours). D-216 : chaque parcours referme ses fenêtres ; deux suites complètes d’affilée vertes (47 sur 47 : 19,4 min sur une copie neuve où `next dev` compile chaque page, 8,5 min ensuite), puis 50 sur 50 en 8,2 min après fusion de D-214, D-215 et D-217 (le plus lent à 25 s). Revue de sécurité du 23 novembre sans faille haute ou moyenne (D-115).
 
 **Ce que le produit fait** : la matrice [COUVERTURE.md](COUVERTURE.md) (cible coach et élève, D-024) et les décisions D-001 à D-122 dans [DECISIONS.md](DECISIONS.md). En deux lignes : un coach planifie des séances structurées par sport (zones VMA, FTP, CSS), des programmes générés selon sa méthode, des groupes, des tâches, des relances, des bilans ; l’élève lit sa séance sur téléphone (hors ligne, montre, pas à pas en musculation), envoie son retour, échange avec son coach ; les données personnelles ont leur page, leur export et leur effacement.
 
@@ -72,6 +72,8 @@ Espace élève (D-129 à D-141) et espace coach (D-143 à D-160) refaits en dire
 
 **Séances types par niveau et séances CoachOS (D-214, demande du fondateur du 1er décembre, sans migration, **en ligne** par la Pull Request n° 42, 1er décembre ; contrôlé après le déploiement : `/api/health` répond `"ok":true`, la route de copie `POST /templates/coachos` répond 401 sans session et 403 depuis une autre origine)** : niveau (Débutant, Intermédiaire, Confirmé ou tous) sur chaque séance type ; « Ajouter aussi à mes séances types » en enregistrant la séance d’un élève, niveau de l’élève proposé ; « Partir d’une séance type » avec deux onglets (mes séances, séances CoachOS), filtre par niveau réglé sur l’élève ; 50 séances CoachOS de musculation en lecture seule (full body, haut/bas, push-pull-legs, split, force, hypertrophie, circuits, coureurs, gainage), utilisables telles quelles ou copiées pour être modifiées. Deux défauts de lecture de la notation corrigés (« Hip thrust », note après une tenue en secondes).
 
+**Lien d’invitation unique (D-217, demande du fondateur du 1er décembre, branche `claude/lien-invitation`, migration appliquée en ligne le 1er décembre (« Finished supabase db push. »), attend sa Pull Request)** : Élèves › « Ton lien d’invitation » : un seul lien par espace, à copier ou partager (WhatsApp, feuille de partage du téléphone). L’élève l’ouvre, crée son compte (adresse et mot de passe) ou se connecte, coche la politique de confidentialité et arrive chez son coach, sans rien à saisir pour le coach ; pas de doublon s’il rouvre le lien ; « Mettre en pause » ou « Changer de lien » ; le coach est prévenu (notification, Accueil, étiquette « Arrivé·e par ton lien »). Le compte est créé vérifié : ni le domaine ni « Confirm email » ne bloquent. L’invitation élève par élève reste. Migration additive `20261201300000_join_links.sql`. Vérifié : 688 tests, typecheck, construction, parcours `lien-espace` et 10 voisins ; coach et élève vus à 1440 et 390 px. Non vérifié : en ligne.
+
 **Plan en vigueur (D-200, validé par le fondateur le 28 novembre)** : utilisable d’abord, vendre ensuite. (1) l’IA essayée sur de vrais usages ; (2) boucle quotidienne sans friction et bouton « Une idée, un souci ? » ; (3) mesure du temps gagné ; (4) notifications, puis Strava et Garmin quand la société existe ; (5) trois à cinq coachs testeurs gratuits ; (6) seulement ensuite paiement, domaine, textes légaux, prix. L’IA réelle répond en ligne depuis le 28 novembre (`"ai":"claude"`).
 
 **Prochaine tranche** : traiter d’abord les retours du fondateur sur l’IA (point 0 ci-dessous), les premiers messages « Une idée, un souci ? » Sinon, étape 3 du plan D-200 : mesure du temps gagné (sans identité d’élève).
@@ -79,6 +81,12 @@ Espace élève (D-129 à D-141) et espace coach (D-143 à D-160) refaits en dire
 ## Pour le fondateur
 
 Liste unique, dans l’ordre d’utilité. Pour chaque point : ce que c’est, pourquoi, ce que ça débloque, le temps, les clics. Tout le reste avance sans toi.
+
+00. **Lien d’invitation (D-217) : migration, puis Pull Request** · 5 minutes · débloque : tes élèves s’inscrivent eux-mêmes avec un seul lien, **sans attendre le nom de domaine** (ton amie du point 4 peut s’inscrire dès la mise en ligne).
+   - Migration : **faite le 1er décembre** (`20261201300000_join_links.sql`, « Finished supabase db push. » lu dans le Terminal).
+   - Ensuite seulement : dis-moi « Pousse-la pour moi » ; je pousse la branche et j’ouvre la Pull Request ; tu la fusionnes dans GitHub (**« Merge pull request »**).
+   - À essayer en ligne : Élèves › « Créer mon lien d’invitation » › « Copier le lien » ; ouvre-le sur ton téléphone en navigation privée et inscris-toi avec une autre adresse ; tu dois voir la notification et la ligne sur ton Accueil, puis retirer cet élève d’essai.
+   - En local seulement (si tu essaies sur localhost:3000) : Docker ouvert, puis `npm run supabase:migrate`.
 
 00 ter. **Relire les séances CoachOS** · 20 minutes, c’est en ligne (D-214) · Bibliothèque › Séances types › « Séances CoachOS » › filtre un niveau et une méthode à la fois. Dis-moi les séances à retoucher (exercice, séries, repos, consignes) ou une méthode qui manque : je corrige le texte, aucune base à toucher.
 

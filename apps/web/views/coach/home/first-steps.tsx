@@ -12,8 +12,13 @@ export function FirstSteps({ base, state }: { base: string; state: FirstStepsSta
   const steps: { done: boolean; title: string; text: string; actions: ReactNode }[] = [
     {
       done: state.athletes > 0, title: 'Ajouter tes élèves',
-      text: 'Colle ta liste depuis Google Docs ou un tableur, avec leurs groupes, ou ajoute-les un par un.',
-      actions: <><LinkButton data-tour-end href={`${base}/athletes/import`} size="sm" variant="primary" icon="users">Coller ma liste</LinkButton><LinkButton data-tour-end href={`${base}/athletes/new`} size="sm" icon="plus">Un élève</LinkButton></>,
+      // D-217 : le plus court, ton lien d’invitation ; la liste collée et la fiche une par une restent.
+      text: 'Le plus simple : envoie ton lien d’invitation, chacun s’inscrit lui-même. Ou colle ta liste depuis Google Docs ou un tableur, avec leurs groupes, ou ajoute-les un par un.',
+      actions: <>
+        <LinkButton data-tour-end href={`${base}/athletes#join-link-title`} size="sm" variant="primary" icon="send">Mon lien d’invitation</LinkButton>
+        <LinkButton data-tour-end href={`${base}/athletes/import`} size="sm" icon="users">Coller ma liste</LinkButton>
+        <LinkButton data-tour-end href={`${base}/athletes/new`} size="sm" icon="plus">Un élève</LinkButton>
+      </>,
     },
     {
       done: state.published, title: 'Publier une première séance',
@@ -25,7 +30,7 @@ export function FirstSteps({ base, state }: { base: string; state: FirstStepsSta
     },
     {
       done: state.joined, title: 'Envoyer les invitations',
-      text: 'Chaque élève reçoit son lien par SMS, WhatsApp ou e-mail et trouve ses séances sur son téléphone.',
+      text: 'Chaque élève reçoit ton lien d’invitation, ou son lien personnel, par SMS, WhatsApp ou e-mail et trouve ses séances sur son téléphone.',
       actions: <LinkButton data-tour-end href={`${base}/athletes?status=invited`} size="sm" icon="send">Élèves à inviter</LinkButton>,
     },
     {

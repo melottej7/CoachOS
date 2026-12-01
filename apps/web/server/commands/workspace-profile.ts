@@ -64,7 +64,7 @@ async function publicExtras(tx: Tx, wid: string) {
   return { coachName: x?.coach ?? null, logoVersion: x?.logo ? String(new Date(x.logo).getTime()) : null };
 }
 
-async function buildPublic(tx: Tx, wid: string): Promise<WorkspacePublic | null> {
+export async function buildPublic(tx: Tx, wid: string): Promise<WorkspacePublic | null> {
   const w = await tx.query<{ name: string }>('select name from public.workspaces where id = $1', [wid]);
   if (!w.rows[0]) return null;
   const p = await tx.query<Row>(`select ${columns} from public.workspace_profiles where workspace_id = $1`, [wid]);

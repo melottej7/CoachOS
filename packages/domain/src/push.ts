@@ -9,7 +9,7 @@ import { notificationText, type NotificationKind, type NotificationRole } from '
 /** Types poussés sur l’appareil, selon le rôle du destinataire. */
 export const PUSH_KINDS: Record<NotificationRole, NotificationKind[]> = {
   athlete: ['workouts_published', 'message', 'group_message'],
-  coach: ['message', 'feedback', 'bilan_submitted', 'group_message'],
+  coach: ['message', 'feedback', 'bilan_submitted', 'group_message', 'athlete_joined'],
 };
 
 const https = (u: string) => u.startsWith('https://');

@@ -10,7 +10,7 @@ import s from './notifications.module.css';
 
 // D-067, D-118, refonte Chrono (D-137) : centre de notifications, rappels sur l’appareil et e-mails. Aucun contenu de message.
 
-const ICON: Record<NotificationKind, IconName> = { workouts_published: 'calendar', message: 'chat', feedback: 'check', bilan_submitted: 'edit', group_message: 'users' };
+const ICON: Record<NotificationKind, IconName> = { workouts_published: 'calendar', message: 'chat', feedback: 'check', bilan_submitted: 'edit', group_message: 'users', athlete_joined: 'user' };
 const when = (iso: string, tz: string) => new Intl.DateTimeFormat('fr-BE', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: tz }).format(new Date(iso));
 
 export function NotificationList({ wid, items, timeZone, role = 'athlete' }: {
