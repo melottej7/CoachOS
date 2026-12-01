@@ -1,9 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import { NextResponse, type NextRequest } from 'next/server';
+import { after, NextResponse, type NextRequest } from 'next/server';
 import { normalizeEmail } from '@coachos/domain';
 import { logAuth, sameOrigin } from '@/server/auth/forms';
 import { DEMO_COOKIE, demoAuthEnabled } from '@/server/auth/session';
 import { joinWithLink, registerFromJoinLink } from '@/server/commands/join-links';
+import { flushNotificationEmails } from '@/server/commands/notifications';
+import { flushPushNotifications } from '@/server/commands/push';
 import type { CreateAuthUser } from '@/server/commands/invitations';
 import { sha256 } from '@/server/crypto';
 import { getDb } from '@/server/db/client';
@@ -59,6 +61,12 @@ export async function POST(req: NextRequest) {
       { actorId: reg.userId, idempotencyKey: randomUUID(), requestId },
       { token: reg.token, privacyAccepted: true, ...(reg.timeZone ? { timeZone: reg.timeZone } : {}) },
     );
+    // D-218 : le coach est prévenu tout de suite (e-mail et rappel sur son téléphone), après la réponse, sans la retarder.
+    const origin = new URL(req.url).origin;
+    after(async () => {
+      await flushNotificationEmails(origin).catch(() => undefined);
+      await flushPushNotifications(origin).catch(() => undefined);
+    });
     const res = NextResponse.json(joined.body, { status: 200 });
     if (demo) res.cookies.set(DEMO_COOKIE, reg.userId, { httpOnly: true, sameSite: 'lax', path: '/', secure: false });
     return res;

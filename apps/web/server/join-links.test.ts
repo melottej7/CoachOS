@@ -3,6 +3,8 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { openDatabase, readAs, setDb, type Db } from './db/client';
 import { USERS, WORKSPACE_A, WORKSPACE_B } from './db/fixtures';
 import { AppError } from './errors';
+import { setMailer } from './email/send';
+import { flushNotificationEmails } from './commands/notifications';
 import { LIMITS } from './rate-limit';
 import { PRIVACY_VERSION } from './privacy/notice';
 import type { CreateAuthUser } from './commands/invitations';
@@ -175,6 +177,23 @@ describe('lien d’invitation de l’espace (D-217)', () => {
     expect((await signUp(next, 'Émile', 'emile.lien@demo.coachos.test')).already).toBe(false);
     const live = await db.query<{ n: number }>('select count(*)::int as n from public.join_links where workspace_id = $1 and revoked_at is null', [WORKSPACE_A]);
     expect(live.rows[0]!.n).toBe(1);
+  });
+
+  it('D-218 : le coach reçoit aussi un e-mail à chaque arrivée, sans rien de l’élève hormis son nom', async () => {
+    const mails: { to: string; subject: string; text: string }[] = [];
+    setMailer(async (m) => void mails.push({ to: m.to, subject: m.subject, text: m.text }));
+    // Au plus un e-mail par type toutes les 3 heures (D-067) : les arrivées des tests précédents datent d’avant.
+    await db.query(`update public.notifications set email_state = 'sent', created_at = now() - interval '4 hours' where kind = 'athlete_joined'`);
+    const link = await readJoinLink(USERS.marine, WORKSPACE_A, ORIGIN);
+    const j = await signUp(tokenOf(link!.url), 'Félix', 'felix.lien@demo.coachos.test');
+    const n = await db.query<{ email_state: string }>(`select email_state from public.notifications where kind = 'athlete_joined' and athlete_id = $1`, [j.athleteId]);
+    expect(n.rows.map((r) => r.email_state)).toEqual(['pending']);
+    await flushNotificationEmails(ORIGIN);
+    const mine = mails.filter((m) => m.subject.includes('Félix Lien'));
+    expect(mine).toHaveLength(1);
+    expect(mine[0]!.subject).toMatch(/a rejoint ton espace par ton lien d’invitation/);
+    expect(mine[0]!.text).toContain(`${ORIGIN}/n/${WORKSPACE_A}/`);
+    expect(mine[0]!.text).not.toContain('felix.lien@');
   });
 
   it('limites d’essais réglées par connexion internet, par adresse et par lien', () => {
