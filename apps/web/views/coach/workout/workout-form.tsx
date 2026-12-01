@@ -189,7 +189,7 @@ export function WorkoutForm({ wid, aid, athleteName, timeZone, initial, edit, ca
         <Cluster gap={2}>
           <Button type="submit" variant="primary" icon="check" loading={(pending || finishing) && !publishing} disabled={publishing} data-tour="save-draft">Enregistrer le brouillon</Button>
           <Button type="button" variant="coach" icon="send" loading={(pending || finishing) && publishing} disabled={(pending || finishing) && !publishing} onClick={() => void submit(undefined, true)}>
-            {edit?.published ? 'Enregistrer et republier' : `Enregistrer et publier pour ${athleteName.split(' ')[0] ?? athleteName}`}
+            {edit?.published ? 'Enregistrer et republier' : 'Enregistrer et publier'}
           </Button>
           <AnchorButton href={cancelHref} variant="ghost">Annuler</AnchorButton>
         </Cluster>

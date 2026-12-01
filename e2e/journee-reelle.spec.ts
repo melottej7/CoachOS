@@ -72,6 +72,7 @@ test('sans FTP, la zone porte sa sensation ; l’élève lit « Marine · Atelie
   const notation = encodeURIComponent("15' Z1 + 3×(8' Z3 + R4') + 10' Z1");
   await c.goto(`/coach/${WS_A}/athletes/${NOAH}/workouts/new?date=2026-12-30&sport=cycling&titre=Tempo&notation=${notation}`);
   await c.getByRole('button', { name: 'Enregistrer le brouillon' }).click();
+  await c.waitForURL(/notice=saved/);
   await c.getByRole('button', { name: 'Publier pour Noah' }).click();
   await expect(c.getByText('Sensation : tu parles par bouts de phrase')).toBeVisible();
   const sid = c.url().match(/workouts\/([0-9a-f-]{36})/)![1];

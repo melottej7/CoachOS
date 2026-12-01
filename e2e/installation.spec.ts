@@ -30,6 +30,8 @@ test('iPhone, Safari 26 : le bouton rond « ··· » d’abord, et l’autre ba
   const p = await camille(browser, PHONE, UA.iphone26);
   await p.goto(`/athlete/${WS_A}/today`);
   await expect(guide(p)).toBeVisible();
+  // Audit d’usage (T2) : revue une seconde fois, la carte tient sur une ligne ; on la déplie.
+  await p.getByRole('button', { name: 'Voir les étapes' }).click({ timeout: 2000 }).catch(() => undefined);
   await expect(p.getByLabel('Étapes pour')).toHaveValue('ios-safari');
   const steps = p.getByRole('list', { name: 'Étapes · iPhone ou iPad, avec Safari' });
   await expect(p.getByRole('radio', { name: 'Un bouton ··· à droite de l’adresse' })).toBeChecked();
@@ -57,6 +59,8 @@ test('iPhone : la visite mène au guide Safari ; « Plus tard » la range trois 
   await expect(tour).toHaveCount(0);
 
   await expect(guide(p)).toBeVisible();
+  // Audit d’usage (T2) : revue une seconde fois, la carte tient sur une ligne ; on la déplie.
+  await p.getByRole('button', { name: 'Voir les étapes' }).click({ timeout: 2000 }).catch(() => undefined);
   await expect(p.getByLabel('Étapes pour')).toHaveValue('ios-safari');
   const steps = p.getByRole('list', { name: 'Étapes · iPhone ou iPad, avec Safari' });
   await expect(steps.getByRole('listitem')).toHaveCount(4);
@@ -88,12 +92,16 @@ test('iPhone : la visite mène au guide Safari ; « Plus tard » la range trois 
 test('Android : étapes de Chrome ; ordinateur : l’adresse à ouvrir sur le téléphone ; invitation : les trois étapes', async ({ browser }) => {
   const android = await camille(browser, PHONE, UA.android);
   await android.goto(`/athlete/${WS_A}/today`);
+  // Audit d’usage (T2) : revue une seconde fois, la carte tient sur une ligne ; on la déplie.
+  await android.getByRole('button', { name: 'Voir les étapes' }).click({ timeout: 2000 }).catch(() => undefined);
   await expect(android.getByLabel('Étapes pour')).toHaveValue('android');
   await expect(android.getByRole('list', { name: 'Étapes · Android, avec Chrome' })).toContainText('Installer l’application');
   await android.context().close();
 
   const desk = await camille(browser, { width: 1440, height: 900 });
   await desk.goto(`/athlete/${WS_A}/today`);
+  // Audit d’usage (T2) : revue une seconde fois, la carte tient sur une ligne ; on la déplie.
+  await desk.getByRole('button', { name: 'Voir les étapes' }).click({ timeout: 2000 }).catch(() => undefined);
   await expect(desk.getByLabel('Étapes pour')).toHaveValue('desktop');
   await expect(guide(desk).locator('code')).toHaveText(/\/login$/);
   await desk.context().close();
