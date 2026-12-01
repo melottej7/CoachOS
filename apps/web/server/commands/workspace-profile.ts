@@ -71,6 +71,29 @@ async function buildPublic(tx: Tx, wid: string): Promise<WorkspacePublic | null>
   return { id: wid, name: w.rows[0].name, profile: p.rows[0] ? toProfile(p.rows[0]) : null, ...(await publicExtras(tx, wid)) };
 }
 
+/**
+ * D-215 (choix du fondateur) : nom du coach affecté à l’élève connecté (sinon du propriétaire de l’espace), pour ses
+ * échanges. Comme « Ton coach » (D-139) ; lu pour l’élève lui-même seulement (son compte, son dossier non archivé).
+ */
+export async function myCoachName(userId: string, wid: string): Promise<string | null> {
+  return systemTx(async (tx) => {
+    const r = await tx.query<{ name: string | null }>(
+      `select coalesce(
+         (select u.display_name from public.coach_assignments ca
+            join public.memberships m on m.workspace_id = ca.workspace_id and m.user_id = ca.coach_id and m.active
+            join public.users u on u.id = ca.coach_id
+          where ca.workspace_id = a.workspace_id and ca.athlete_id = a.id and ca.starts_at <= now() and (ca.ends_at is null or ca.ends_at > now())
+          order by ca.starts_at, ca.coach_id limit 1),
+         (select u.display_name from public.memberships m join public.users u on u.id = m.user_id
+          where m.workspace_id = a.workspace_id and m.role = 'owner' and m.active limit 1)) as name
+       from public.athletes a
+       where a.workspace_id = $1 and a.user_id = $2 and a.state <> 'archived'`,
+      [wid, userId],
+    );
+    return r.rows[0]?.name ?? null;
+  });
+}
+
 /** Lecture par un membre de l’espace (coach ou athlète) : présentation sous RLS, puis compléments publics. */
 export async function readWorkspacePublic(userId: string, wid: string): Promise<WorkspacePublic | null> {
   const visible = await readAs(userId, async (tx) => {

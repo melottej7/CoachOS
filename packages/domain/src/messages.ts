@@ -45,6 +45,16 @@ export function quickRepliesFor(state: ResultState | null | undefined, reasonGiv
   return reasonGiven && list !== QUICK_REPLIES ? list.filter((q) => !q.startsWith('Qu’est-ce qui')) : list;
 }
 
+/**
+ * D-215 (choix du fondateur) : l’élève lit le prénom de son coach à côté de l’espace, « Marine · Atelier Endurance ».
+ * Sans nom connu, ou si l’espace porte déjà ce prénom, le nom de l’espace seul.
+ */
+export function coachThreadName(coachName: string | null | undefined, workspaceName: string): string {
+  const first = coachName?.trim().split(/\s+/)[0];
+  if (!first || workspaceName.toLocaleLowerCase('fr').includes(first.toLocaleLowerCase('fr'))) return workspaceName;
+  return `${first} · ${workspaceName}`;
+}
+
 /** Extrait d’un message pour une liste. */
 export function excerpt(body: string, max = 90): string {
   const one = body.replace(/\s+/g, ' ').trim();

@@ -7,10 +7,10 @@ import s from './chat-header.module.css';
  * En-tête de conversation (refonte Chrono, D-135) : retour, avatar, nom, sous-titre, actions.
  * Bilan produit : avec `href`, l’avatar et le nom mènent à la fiche (élève, groupe, présentation du coach).
  */
-export function ChatHeader({ back, backLabel = 'Retour', name, team, people, subtitle, actions, href, hrefLabel }: { back: string; backLabel?: string; name: string; team?: boolean; people?: boolean; subtitle?: string; actions?: ReactNode; href?: string; hrefLabel?: string }) {
+export function ChatHeader({ back, backLabel = 'Retour', name, avatarName, team, people, subtitle, actions, href, hrefLabel }: { back: string; backLabel?: string; name: string; /** D-215 : initiales d’une personne quand le titre réunit coach et espace. */ avatarName?: string; team?: boolean; people?: boolean; subtitle?: string; actions?: ReactNode; href?: string; hrefLabel?: string }) {
   const identity = (
     <>
-      {team ? <span className={s.team} aria-hidden="true"><Icon name="users" size={20} /></span> : <Avatar name={name} coach={!people} size={40} />}
+      {team ? <span className={s.team} aria-hidden="true"><Icon name="users" size={20} /></span> : <Avatar name={avatarName ?? name} coach={!people} size={40} />}
       <div className={s.who}>
         <h1 className={s.name}>{name}</h1>
         {subtitle ? <p className={s.sub}>{subtitle}</p> : null}
