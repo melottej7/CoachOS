@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 import { isLocalDate, todayIn, weekStart, lastDoneByExercise, loadProgress, parseNotation, sportsFor, templateOption } from '@coachos/domain';
 import { requireActor } from '@/server/auth/session';
-import { listAssignedAthletes } from '@/server/repo/coach';
+import { listAssignedAthletes, usualSport } from '@/server/repo/coach';
 import { listBlockTemplates, readTemplate, listLibrary } from '@/server/repo/library';
 import { readAthleteReferences } from '@/server/commands/athlete-references';
 import { coachContext, isUuid } from '@/server/repo/context';
@@ -25,7 +25,7 @@ export default async function NewWorkout({ params, searchParams }: { params: Pro
   if (!athlete) notFound();
   const localDate = date && isLocalDate(date) ? date : todayIn(athlete.timeZone);
   const back = `/coach/${wid}/calendar?athlete=${aid}&week=${weekStart(localDate)}`;
-  const [t, ctx, profile, exercises, gear, history, savedBlocks, refs, library] = await Promise.all([
+  const [t, ctx, profile, exercises, gear, history, savedBlocks, refs, library, usual] = await Promise.all([
     // Depuis la bibliothèque : la séance part du modèle choisi, modifiable avant enregistrement.
     template && isUuid(template) ? readTemplate(actor.userId, wid, template) : Promise.resolve(null),
     coachContext(actor.userId, wid),
@@ -36,12 +36,15 @@ export default async function NewWorkout({ params, searchParams }: { params: Pro
     listBlockTemplates(actor.userId, wid),
     readAthleteReferences(actor.userId, wid, aid),
     listLibrary(actor.userId, wid),
+    usualSport(actor.userId, wid, aid),
   ]);
   const w = t?.workout;
   // D-121 : le sport proposé est celui de l’élève (bilan), sinon le premier du module actif ; jamais « course » par défaut pour un cycliste.
+  // D-212 : sans bilan, celui de ses dernières séances.
   const modules = ctx?.modules ?? { endurance: true, strength: true };
   const allowed = sportsFor(modules);
-  const defaultSport = profile?.sport && allowed.includes(profile.sport) ? profile.sport : (allowed[0] ?? 'running');
+  const defaultSport = profile?.sport && allowed.includes(profile.sport) ? profile.sport
+    : usual && allowed.includes(usual) ? usual : (allowed[0] ?? 'running');
   const first = athlete.displayName.split(' ')[0] ?? athlete.displayName;
   // IA-4 (D-192) : brouillon de séance de l’assistant (sport, titre, notation) ; relu ici, rien n’est enregistré sans le coach.
   const aiSport = sportParam && (allowed as string[]).includes(sportParam) ? (sportParam as typeof defaultSport) : null;

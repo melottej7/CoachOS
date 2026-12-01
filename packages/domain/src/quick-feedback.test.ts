@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { saveFeedbackSchema } from './feedback';
-import { effortGap, quickFeedbackBody, sessionIntent } from './quick-feedback';
+import { CHANGES, DIFFICULTIES, saveFeedbackSchema } from './feedback';
+import { QUICK_REPLIES, QUICK_REPLIES_PARTIAL, quickRepliesFor } from './messages';
+import { effortGap, QUICK_CHANGES, QUICK_REASONS, quickFeedbackBody, sessionIntent } from './quick-feedback';
 import type { Block } from './structure';
 
 const step = (phase: string, intensity: object): Block => ({ type: 'step', phase, sport: null, measure: { kind: 'time', seconds: 600 }, intensity, cadence: null, note: null } as unknown as Block);
@@ -29,5 +30,34 @@ describe('intention de séance et écart de ressenti (D-039)', () => {
     expect(saveFeedbackSchema.safeParse(quickFeedbackBody(1, 'partial', null)).success).toBe(true);
     expect(quickFeedbackBody(1, 'missed', 8).rpe).toBeNull();
     expect(saveFeedbackSchema.safeParse(quickFeedbackBody(1, 'missed', 8)).success).toBe(true);
+  });
+
+  it('D-212 : « En partie » et « Pas faite » disent pourquoi en un toucher, « Faite » ne porte rien', () => {
+    const partial = quickFeedbackBody(1, 'partial', 6, { difficulties: ['time', 'time'], changes: ['shorter'] });
+    expect(saveFeedbackSchema.safeParse(partial).success).toBe(true);
+    expect(partial.difficulties).toEqual(['time']);
+    expect(partial.changes).toEqual(['shorter']);
+    // Une séance pas faite ne décrit pas ce qui a changé (le schéma le refuserait) ; la raison reste.
+    const missed = quickFeedbackBody(1, 'missed', null, { difficulties: ['fatigue'], changes: ['stopped'] });
+    expect(saveFeedbackSchema.safeParse(missed).success).toBe(true);
+    expect(missed.difficulties).toEqual(['fatigue']);
+    expect(missed.changes).toEqual([]);
+    const done = quickFeedbackBody(1, 'completed', 4, { difficulties: ['weather'], changes: ['easier'] });
+    expect(done.difficulties).toEqual([]);
+    expect(done.changes).toEqual([]);
+    expect(QUICK_REASONS.every((r) => (DIFFICULTIES as readonly string[]).includes(r))).toBe(true);
+    expect(QUICK_CHANGES.every((c) => (CHANGES as readonly string[]).includes(c))).toBe(true);
+  });
+
+  it('D-212 : les réponses rapides du coach suivent l’état du retour (jamais « Bravo » sous une séance pas faite)', () => {
+    expect(quickRepliesFor('completed')).toBe(QUICK_REPLIES);
+    expect(quickRepliesFor(null)).toBe(QUICK_REPLIES);
+    expect(quickRepliesFor('partial').some((q) => q.startsWith('Bravo'))).toBe(false);
+    expect(quickRepliesFor('missed').some((q) => q.startsWith('Bravo') || q.startsWith('Bien joué'))).toBe(false);
+    expect(quickRepliesFor('postponed')).toBe(quickRepliesFor('missed'));
+    expect(quickRepliesFor('missed').some((q) => q.startsWith('Qu’est-ce qui'))).toBe(true);
+    expect(quickRepliesFor('missed', true).some((q) => q.startsWith('Qu’est-ce qui'))).toBe(false);
+    expect(quickRepliesFor('partial', true).length).toBe(QUICK_REPLIES_PARTIAL.length - 1);
+    expect(quickRepliesFor('completed', true)).toBe(QUICK_REPLIES);
   });
 });

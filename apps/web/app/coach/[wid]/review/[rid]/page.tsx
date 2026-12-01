@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import {
   matchesReviewFilter, parseReviewFilter, reviewFilterQuery, snoozeChoices, todayIn, CHANGE_LABELS, describeBlock, DIFFICULTY_LABELS, FEELING_LABELS,
@@ -107,9 +108,14 @@ export default async function ReviewDetail({ params, searchParams }: { params: P
   return (
     <Stack gap={6}>
       <Cluster><LinkButton href={back.href} variant="ghost" size="sm" icon="chevronLeft">{back.label}</LinkButton></Cluster>
-      {notice === 'reviewed' && done ? <Banner tone="success" title="Retour marqué comme traité" /> : null}
+      {/* D-212 : après le dernier retour, dire que la file est vide et proposer la suite de la journée. */}
+      {(notice === 'reviewed' || notice === 'repondu') && done ? (
+        <Banner tone="success" title={notice === 'repondu' ? 'Réponse envoyée, retour traité' : 'Retour marqué comme traité'}
+          action={!next && from !== 'calendar' ? <Link href={`${base}/planning`}>Retour à l’accueil</Link> : undefined}>
+          {!next && from !== 'calendar' ? (fq ? 'Plus aucun retour à traiter avec ce filtre.' : 'C’était le dernier : plus aucun retour à traiter.') : undefined}
+        </Banner>
+      ) : null}
       {notice === 'enchaine' ? <Banner tone="success" title="Retour précédent traité · voici le suivant" /> : null}
-      {notice === 'repondu' && done ? <Banner tone="success" title="Réponse envoyée, retour traité" /> : null}
       {notice === 'repondu-suivant' ? <Banner tone="success" title="Réponse envoyée, retour précédent traité · voici le suivant" /> : null}
       <Stack gap={2}>
         <Eyebrow tone="coach"><AthleteLink wid={wid} id={item.athleteId}>{item.athleteName}</AthleteLink>{observed ? ` · ${formatLongDate(observed.localDate)}` : ''}</Eyebrow>
@@ -183,7 +189,7 @@ export default async function ReviewDetail({ params, searchParams }: { params: P
       <Card as="section" pad={5} aria-labelledby="treat">
         <Stack gap={5}>
           <Heading level={2} size={4} id="treat">Traiter</Heading>
-          <QuickReply wid={wid} athleteId={item.athleteId} first={first} workoutId={w.id} ai={await aiEnabled(actor.userId, wid)}
+          <QuickReply wid={wid} athleteId={item.athleteId} first={first} workoutId={w.id} resultState={fb.state} reasonGiven={fb.difficulties.length > 0 || Boolean(fb.comment)} ai={await aiEnabled(actor.userId, wid)}
             review={done ? undefined : { sid: w.id, expectedRevision: fb.revision, after: afterReply }} />
           {done ? (
             <Text>Traité le {new Intl.DateTimeFormat('fr-BE', { dateStyle: 'long', timeStyle: 'short', timeZone: w.athlete.timeZone }).format(new Date(fb.reviewedAt!))}.</Text>
