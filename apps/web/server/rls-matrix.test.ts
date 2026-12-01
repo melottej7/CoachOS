@@ -55,6 +55,8 @@ const RULES: Record<string, (who: Who, r: Row) => boolean> = {
   athlete_performances: dossier, athlete_profile_drafts: dossier, athlete_profile_versions: dossier, athlete_profiles: dossier,
   athlete_references: dossier, athlete_sport_levels: dossier, conversations: dossier, feedbacks: dossier, goals: dossier,
   messages: dossier, workout_activities: dossier, workout_results: dossier,
+  // D-213 : jours « Pas de grosse séance » (dates seules) : l’élève et son coach affecté.
+  athlete_day_flags: dossier,
   // Travail du coach sur un élève : son coach affecté seulement, jamais l’élève.
   appointments: suivi, goal_decisions: suivi, plan_blocks: suivi, plans: suivi, review_items: suivi, team_athletes: suivi, workouts: suivi,
   // Notes et propositions personnelles du coach affecté.
@@ -115,7 +117,7 @@ function plan(): Record<string, Row[]> {
     decided_by: f.coach, confirmed_by: f.coach, saved_by: f.coach, updated_by: f.coach, ...extra(f),
   }));
   const p: Record<string, Row[]> = {};
-  for (const t of ['ai_suggestions', 'appointments', 'athlete_performances', 'athlete_profile_drafts', 'athlete_profile_versions',
+  for (const t of ['ai_suggestions', 'appointments', 'athlete_day_flags', 'athlete_performances', 'athlete_profile_drafts', 'athlete_profile_versions',
     'athlete_profiles', 'athlete_references', 'athlete_sport_levels', 'coach_notes', 'conversations', 'dna_candidates', 'feedbacks',
     'goal_decisions', 'goals', 'messages', 'plan_blocks', 'plans', 'review_items', 'workout_activities', 'workout_results']) p[t] = byAthlete();
   p.workout_activities = byAthlete(() => ({ duration_seconds: 600 }));

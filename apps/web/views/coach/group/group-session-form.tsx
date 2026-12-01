@@ -13,7 +13,9 @@ import { TemplatePicker } from '@/views/coach/workout/template-picker';
 
 export interface Recipient { id: string; name: string; state: 'invited' | 'active' }
 
-export function GroupSessionForm({ wid, teamId, teamName, members, date, initial, exercises, modules, ai, templates }: {
+export function GroupSessionForm({ wid, teamId, teamName, members, date, initial, exercises, modules, ai, templates, flagged = {} }: {
+  /** D-213 : jours « Pas de grosse séance » par élève, sans raison. */
+  flagged?: Record<string, string[]>;
   ai?: boolean;
   /** D-201 : séances types du coach, pour en partir sans quitter la séance du groupe. */
   templates?: TemplateOption[];
@@ -34,6 +36,7 @@ export function GroupSessionForm({ wid, teamId, teamName, members, date, initial
   const toggle = (id: string) => setChosen((x) => { const n = new Set(x); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const picked = members.filter((m) => chosen.has(m.id));
   const left = members.filter((m) => !chosen.has(m.id));
+  const signaled = picked.filter((m) => flagged[m.id]?.includes(localDate));
   const first = (n: string) => n.split(' ')[0];
 
   async function save(e: FormEvent) {
@@ -58,7 +61,8 @@ export function GroupSessionForm({ wid, teamId, teamName, members, date, initial
             hrefFor={(id) => `/coach/${wid}/groups/${teamId}/sessions/new?date=${localDate}&modele=${id}`} />
         ) : null}
         <Grid min={200} gap={4}>
-          <Field id="gs-date" label="Date" hint="À l’heure locale de chaque élève" error={fieldError(error, 'localDate')}>
+          <Field id="gs-date" label="Date" error={fieldError(error, 'localDate')}
+            hint={signaled.length ? <>À l’heure locale de chaque élève. <strong data-flagged-day>Jour signalé « pas de grosse séance » par {signaled.map((m) => first(m.name)).join(', ')}.</strong></> : 'À l’heure locale de chaque élève'}>
             <Input id="gs-date" type="date" required value={localDate} onChange={(e) => setLocalDate(e.target.value)} invalid={!!fieldError(error, 'localDate')} hasHint />
           </Field>
           <Field id="gs-sport" label="Sport">

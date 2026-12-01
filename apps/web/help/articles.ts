@@ -226,6 +226,24 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
     ],
   },
 
+  {
+    slug: 'jours-signales', audience: 'coach', theme: 'Suivi',
+    title: 'Jours « Pas de grosse séance »',
+    summary: 'Un élève signale un jour où éviter une grosse séance : tu le vois dans son calendrier, sans la raison.',
+    keywords: 'jour signale pas de grosse seance indisponible cycle regles menstruel fatigue deplacement examen eviter intensite',
+    steps: [
+      'Calendrier › l’élève : le jour porte « Pas de grosse séance », et un bandeau liste ceux des six semaines à venir.',
+      'Placer ou déplacer une séance ce jour-là te le rappelle ; « Annuler » la remet où elle était.',
+      'L’éditeur de séance et la séance de groupe préviennent aussi quand la date choisie est signalée.',
+    ],
+    tips: [
+      'L’élève ne dit pas pourquoi, et n’a pas à le faire : déplacement, examen ou jour difficile de son cycle donnent le même repère.',
+      'Cycle menstruel : la science ne donne pas de règle commune (pas de « phase idéale ») ; chaque sportive connaît ses jours difficiles. Ne demande pas de détails.',
+      'Si une élève te parle d’absence de règles depuis plusieurs mois, oriente-la vers un médecin ou une sage-femme : ce peut être un signe de manque d’énergie (on mange trop peu pour ce qu’on dépense).',
+    ],
+    links: [{ label: 'Calendrier', to: 'calendar' }],
+  },
+
   // ---------- Coach · Compte ----------
   {
     slug: 'abonnement', audience: 'coach', theme: 'Compte et données',
@@ -322,6 +340,35 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
       'Les séries notées pendant le suivi sont reprises ; la durée vient du chrono.',
     ],
     tips: ['Ton coach reçoit ton retour aussitôt.'],
+  },
+  {
+    slug: 'mon-cycle', audience: 'athlete', theme: 'Mon programme',
+    title: 'Suivre ton cycle avec « Mon cycle »',
+    summary: 'Règles, ressenti et jours difficiles à côté de tes séances, sur ton téléphone seulement.',
+    keywords: 'cycle regles menstruel periode symptomes douleurs fatigue prevision jours difficiles contraception pilule carnet',
+    steps: [
+      'Programme › « Mon cycle » : indique le premier jour de tes dernières règles, la durée de ton cycle et tes jours difficiles.',
+      'Touche « Mes règles ont commencé » quand elles arrivent ; note ce que tu ressens si tu veux. La prévision s’affine sur tes vrais cycles.',
+      'Coche « Signaler mes jours difficiles à mon coach » : il verra « Pas de grosse séance » ces jours-là, sans savoir pourquoi.',
+    ],
+    tips: [
+      'Ton carnet reste sur ce téléphone : ni ton coach, ni CoachOS, ni l’IA ne le voient. Pour changer de téléphone, exporte-le puis importe-le.',
+      'Installe CoachOS sur ton écran d’accueil : sur iPhone, Safari peut effacer les données d’un site qu’on n’a pas ouvert depuis 7 jours.',
+      'Ce n’est ni une méthode de contraception, ni un avis médical. Si tes règles ne viennent plus depuis trois mois, parles-en à un médecin ou une sage-femme.',
+    ],
+    links: [{ label: 'Mon cycle', to: 'cycle' }],
+  },
+  {
+    slug: 'jours-sans-grosse-seance', audience: 'athlete', theme: 'Mon programme',
+    title: 'Prévenir ton coach d’un jour sans grosse séance',
+    summary: 'Un déplacement, un examen, un jour difficile : ton coach le voit, sans la raison.',
+    keywords: 'jour indisponible pas de grosse seance prevenir coach deplacement examen fatigue alleger decaler',
+    steps: [
+      'Programme › « Jours sans grosse séance » › choisis la date › « Ajouter ».',
+      'Ton coach voit « Pas de grosse séance » ce jour-là dans son calendrier. « Retirer » l’enlève.',
+    ],
+    tips: ['Pour en parler, écris-lui dans Échanges.'],
+    links: [{ label: 'Programme', to: 'schedule' }, { label: 'Échanges', to: 'messages' }],
   },
   {
     slug: 'messages', audience: 'athlete', theme: 'Mon coach',

@@ -123,4 +123,7 @@ test('séances types par niveau : séances CoachOS copiées ou utilisées, séan
   await p.goto(`/athlete/${WS_A}/workouts/${sid}`);
   await expect(p.getByRole('heading', { name: title })).toBeVisible();
   expect(await overflow(p)).toBe(0);
+  // Fermer ses fenêtres : les parcours suivants ne portent pas leur charge.
+  await p.context().close();
+  await coach.context().close();
 });

@@ -88,3 +88,9 @@
 .paste:focus-visible { outline: 2px solid var(--ds-focus); outline-offset: 2px; }
 @media (max-width: 1099px) { .paste { grid-column: 2; } }
 .menuForm { display: flex; flex-direction: column; gap: var(--ds-2); padding: var(--ds-1); }
+
+/* D-213 · Jour « Pas de grosse séance » signalé par l’élève, sans raison. */
+.flagged { border-color: var(--ds-signal); background: color-mix(in srgb, var(--ds-signal-soft) 55%, var(--ds-surface)); }
+.flag { display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; padding: 2px 8px; border-radius: 999px; background: var(--ds-signal-soft); color: var(--ds-signal-text); font-size: var(--ds-text-xs); font-weight: 700; line-height: 1.4; }
+@media (max-width: 1099px) { .flag { grid-column: 2; } }
+@media (min-width: 1100px) { .flag { white-space: normal; } }

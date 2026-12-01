@@ -3,6 +3,7 @@ import { addDays, coachosSession, linkCatalogExercises, templateOption, todayIn,
 import { requireActor } from '@/server/auth/session';
 import { coachContext, isUuid } from '@/server/repo/context';
 import { teamRecipients } from '@/server/repo/group-sessions';
+import { dayFlagsOf } from '@/server/commands/day-flags';
 import { listLibrary, readTemplate } from '@/server/repo/library';
 import { listExercises } from '@/server/repo/exercises';
 import { Cluster, EmptyState, Eyebrow, Heading, LinkButton, Stack, Text } from '@/design';
@@ -32,6 +33,8 @@ export default async function NewGroupSession({ params, searchParams }: { params
   const base: LibraryWorkout | undefined = tpl?.workout
     ?? (cos ? { ...cos.workout, intervals: linkCatalogExercises(cos.workout.intervals as Block[], mineByKey) as LibraryWorkout['intervals'] } : undefined);
   const day = date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : addDays(todayIn(ctx.workspace.timeZone), 1);
+  // D-213 : jours « Pas de grosse séance » des membres, pour prévenir le coach sur la date choisie.
+  const flagged = await dayFlagsOf(actor.userId, wid, team.members.map((m) => m.id), addDays(day, -60), addDays(day, 120));
   return (
     <Stack gap={6} className="ds-narrow-wide">
       <Cluster><LinkButton href={`/coach/${wid}/group-sessions`} variant="ghost" size="sm" icon="chevronLeft">Séances de groupe</LinkButton></Cluster>
@@ -42,7 +45,7 @@ export default async function NewGroupSession({ params, searchParams }: { params
       </Stack>
       {team.members.length ? (
         <GroupSessionForm key={tpl?.id ?? cos?.id ?? 'vide'} templates={library.map(templateOption)} ai={await aiEnabled(actor.userId, wid)} modules={ctx.modules} exercises={exercises.map(toExerciseOption)} wid={wid} teamId={tid} teamName={team.name}
-          members={team.members.map((m) => ({ id: m.id, name: m.name, state: m.state }))} date={day} initial={base} />
+          members={team.members.map((m) => ({ id: m.id, name: m.name, state: m.state }))} date={day} initial={base} flagged={flagged} />
       ) : <EmptyState icon="users" title="Aucun élève suivi dans ce groupe" action={<LinkButton href={`/coach/${wid}/athletes?team=${tid}`} variant="primary">Ajouter des élèves</LinkButton>} />}
     </Stack>
   );

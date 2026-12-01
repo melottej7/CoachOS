@@ -1,8 +1,9 @@
 import Link from 'next/link';
 import { goalsAwaitingProgram } from '@/server/commands/programs';
-import { addDays, formatShortDate, formatWeekRange, isLocalDate, RESULT_STATE_LABELS, todayIn, weekDates, weekStart } from '@coachos/domain';
+import { addDays, DAY_FLAG_LABEL, formatShortDate, formatWeekday, formatWeekRange, isLocalDate, RESULT_STATE_LABELS, todayIn, weekDates, weekStart } from '@coachos/domain';
 import { requireActor } from '@/server/auth/session';
 import { coachWeek, listAssignedAthletes, openReviews } from '@/server/repo/coach';
+import { dayFlags } from '@/server/commands/day-flags';
 import { weekProposals } from '@/server/commands/week-proposals';
 import { listWeekTemplates } from '@/server/repo/library';
 import { Avatar, Banner, Card, Cluster, EmptyState, Eyebrow, Heading, IconLinkButton, LinkButton, Stack, Text } from '@/design';
@@ -40,13 +41,17 @@ export default async function Calendar({ params, searchParams }: { params: Promi
   const today = todayIn(athlete.timeZone);
   const monday = weekStart(sp.week && isLocalDate(sp.week) ? sp.week : today);
   const days = weekDates(monday);
-  const [week, reviews, weekTemplates, adapt, awaiting] = await Promise.all([
+  const ahead = addDays(today, 41);
+  const [week, reviews, weekTemplates, adapt, awaiting, flags] = await Promise.all([
     coachWeek(actor.userId, wid, athlete.id, days[0]!, days[6]!),
     openReviews(actor.userId, wid, athlete.id),
     listWeekTemplates(actor.userId, wid),
     athlete.state === 'active' ? weekProposals(actor.userId, wid, athlete.id, monday) : Promise.resolve(null),
     goalsAwaitingProgram(actor.userId, wid, athlete.id),
+    // D-213 : jours « Pas de grosse séance » de la semaine affichée et des six semaines à venir.
+    dayFlags(actor.userId, wid, athlete.id, days[0]! < today ? days[0]! : today, days[6]! > ahead ? days[6]! : ahead),
   ]);
+  const upcomingFlags = flags.filter((d) => d >= today && d <= ahead);
   // Une séance annulée jamais publiée n’a rien à montrer ; annulée après publication, elle attend la republication (D-063).
   const workouts = week.filter((w) => !(w.canceled && w.publishedRevision === null));
   const weekHref = (m: string) => `${base}/calendar?athlete=${athlete.id}&week=${m}`;
@@ -80,12 +85,17 @@ export default async function Calendar({ params, searchParams }: { params: Promi
           L’objectif « {g.title} » est validé. Génère le programme qui permet de l’atteindre : tu relis les risques, rien n’est publié.
         </Banner>
       ))}
+      {upcomingFlags.length ? (
+        <Banner tone="info" title={`${first} a signalé ${upcomingFlags.length > 1 ? `${upcomingFlags.length} jours` : 'un jour'} « ${DAY_FLAG_LABEL.toLowerCase()} »`}>
+          {upcomingFlags.map((d) => `${formatWeekday(d)} ${formatShortDate(d)}`).join(', ')}. Évite d’y placer une grosse séance ; {first} n’a pas à dire pourquoi.
+        </Banner>
+      ) : null}
       {sp.notice === 'program' ? <Banner tone="success" title="Programme créé en brouillons">Semaine par semaine. Relis, ajuste, puis « Publier la semaine » quand tout te convient.</Banner> : null}
       {sp.notice === 'regenerated' ? <Banner tone="success" title="Semaines régénérées en brouillons">Les séances déjà publiées et modifiées attendent ta republication (« Publier la semaine »).</Banner> : null}
 
       <Stack as="section" gap={4} aria-labelledby="week-title">
         <h2 id="week-title" className="ds-visually-hidden">Séances de la semaine du {formatShortDate(monday)}</h2>
-        <WeekGrid wid={wid} aid={athlete.id} first={first} days={days} workouts={workouts} today={today} tourDay={tourDay} />
+        <WeekGrid wid={wid} aid={athlete.id} first={first} days={days} workouts={workouts} today={today} tourDay={tourDay} flagged={flags} />
         <Text size="sm" muted>Brouillon : invisible pour {first} · Publiée : visible · Modifiée : {first} lit encore la version publiée, à republier.</Text>
         <WeekTools wid={wid} athleteId={athlete.id} first={first} monday={monday} hasSessions={workouts.some((w) => !w.canceled)}
           drafts={drafts.map((w) => ({ id: w.id, revision: w.workingRevision, title: w.title, localDate: w.localDate, changed: w.status === 'changed' }))}

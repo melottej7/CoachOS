@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import {
-  athleteFileHref, COACHOS_SESSION_COUNT, LIBRARY_CATEGORIES, LIBRARY_CATEGORY_LABELS, SPORT_LABELS, TEMPLATE_LEVEL_LABELS, TEMPLATE_LEVELS, type Block, type LibraryCategory, type References, type Sport,
+  athleteFileHref, COACHOS_SESSION_COUNT, DAY_FLAG_LABEL, LIBRARY_CATEGORIES, LIBRARY_CATEGORY_LABELS, SPORT_LABELS, TEMPLATE_LEVEL_LABELS, TEMPLATE_LEVELS, type Block, type LibraryCategory, type References, type Sport,
   sportsFor, type Modules, type LastDone, SPORT_TITLE_EXAMPLES, type TemplateLevel, type TemplateOption,
 } from '@coachos/domain';
 import { fromEditor, toEditor, WorkoutBuilder, type AthleteGearInfo, type EBlock, type ExerciseOption, type SavedBlock } from './builder';
@@ -49,6 +49,8 @@ interface Props {
   modules?: Modules;
   /** D-201 : séances types du coach, pour en partir sans quitter la semaine de l’élève (création seulement). */
   templates?: TemplateOption[];
+  /** D-213 : jours « Pas de grosse séance » signalés par l’élève, sans raison. */
+  flagged?: string[];
   /** D-214 : niveau de l’élève par sport (filtre des séances types, niveau proposé à l’enregistrement). */
   levels?: { bySport: Partial<Record<Sport, TemplateLevel>>; fallback: TemplateLevel | null };
 }
@@ -56,7 +58,7 @@ interface Props {
 /** D-214 : catégorie proposée pour une séance enregistrée comme séance type. */
 const categoryFor = (sport: Sport): LibraryCategory => (sport === 'strength' ? 'strength' : 'endurance');
 
-export function WorkoutForm({ wid, aid, athleteName, timeZone, initial, edit, cancelHref, refs, returnTo, savedBlocks, exercises, modules, gear, lastDone, ai, templates, levels }: Props) {
+export function WorkoutForm({ wid, aid, athleteName, timeZone, initial, edit, cancelHref, refs, returnTo, savedBlocks, exercises, modules, gear, lastDone, ai, templates, flagged = [], levels }: Props) {
   const router = useRouter();
   const [values, setValues] = useState(initial);
   const [blocks, setBlocks] = useState<EBlock[]>(() => toEditor(initial.intervals ?? [], 'i'));
@@ -134,8 +136,9 @@ export function WorkoutForm({ wid, aid, athleteName, timeZone, initial, edit, ca
             invalid={!!err('data.title')} />
         </Field>
         <Grid min={200} gap={4}>
-          <Field id="localDate" label="Date" error={err('data.localDate')}>
-            <Input id="localDate" type="date" required value={values.localDate} onChange={set('localDate')} invalid={!!err('data.localDate')} />
+          <Field id="localDate" label="Date" error={err('data.localDate')}
+            hint={flagged.includes(values.localDate) ? <strong data-flagged-day>{athleteName.split(' ')[0]} a signalé ce jour : {DAY_FLAG_LABEL.toLowerCase()}.</strong> : undefined}>
+            <Input id="localDate" type="date" required value={values.localDate} onChange={set('localDate')} invalid={!!err('data.localDate')} hasHint={flagged.includes(values.localDate)} />
           </Field>
           <Field id="sport" label="Sport">
             <Select id="sport" value={values.sport} onChange={set('sport')}>

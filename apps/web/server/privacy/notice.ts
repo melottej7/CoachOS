@@ -4,7 +4,7 @@
  * Les tables privacy_notices et privacy_notice_views du contrat restent réservées à un texte propre à chaque espace.
  */
 
-export const PRIVACY_VERSION = '3 · 30 novembre 2026'; // v2 (IA-0) : Anthropic sous-traitant de l’assistant IA ; v3 (D-211) : « Une idée, un souci ? ». À faire relire par un professionnel
+export const PRIVACY_VERSION = '4 · 1er décembre 2026'; // v2 (IA-0) : Anthropic sous-traitant de l’assistant IA ; v3 (D-211) : « Une idée, un souci ? » ; v4 (D-213) : « Mon cycle » sur le téléphone, jours « Pas de grosse séance ». À faire relire par un professionnel
 
 export interface NoticeSection {
   id: string;
@@ -38,15 +38,18 @@ export const PRIVACY_SECTIONS: NoticeSection[] = [
       'Tes séances et tes retours : ce que ton coach prévoit, ce que tu as réalisé, durée, distance, effort perçu, ressenti, commentaires, séries et charges en musculation.',
       'Les fichiers de montre que tu importes toi-même : durée, distance et allure sont lus ; la fréquence cardiaque est ignorée.',
       'Tes échanges avec ton coach et ton groupe : messages écrits et vocaux (3 minutes au plus), rendez-vous, notifications.',
+      'Les jours « Pas de grosse séance » que tu signales à ton coach : la date seule, sans raison. Ils sont effacés 30 jours après.',
       'Les messages que tu envoies à l’équipe CoachOS par « Une idée, un souci ? » : ton texte, la page d’où il part, le type d’appareil. Lus par l’équipe CoachOS seulement, ni par ton coach ni par les autres élèves.',
       'Un journal technique : qui a fait quelle action et quand, sans le contenu.',
     ],
   },
   {
     id: 'sante',
-    title: 'Aucune donnée de santé',
+    title: 'Aucune donnée de santé chez CoachOS',
     paragraphs: [
       'CoachOS ne te pose aucune question sur ta santé (douleur, blessure, aptitude, fréquence cardiaque maximale) et n’enregistre pas ces informations. Si tu en parles dans un message, elles restent dans l’échange avec ton coach et ne sont pas exploitées par l’outil.',
+      '« Mon cycle », si tu choisis de l’utiliser : ton carnet (règles, ressenti, réglages) est enregistré uniquement dans le navigateur de ton téléphone. Il n’est jamais envoyé à CoachOS, ni à ton coach, ni à l’IA. Tu l’exportes, l’importes ou l’effaces toi-même depuis « Mon cycle ». Supprimer ton compte ne l’efface pas de ton téléphone : efface-le depuis « Mon cycle ».',
+      'Si tu le décides, ton coach voit seulement « Pas de grosse séance » sur tes jours difficiles : la date, jamais la raison, comme pour un déplacement ou un examen. Tu peux retirer ces jours ou couper ce partage à tout moment.',
     ],
   },
   {
@@ -105,7 +108,7 @@ export const PRIVACY_SECTIONS: NoticeSection[] = [
 export function privacySummary(): string {
   const lines = [
     'CoachOS garde uniquement ce qui sert à ton suivi sportif : compte, profil et bilan, séances et retours, fichiers de montre importés, échanges avec ton coach, journal technique sans contenu.',
-    'Aucune donnée de santé n’est demandée ni enregistrée. Aucune publicité, aucune revente, aucun traceur.',
+    'Aucune donnée de santé n’est demandée ni enregistrée : le carnet « Mon cycle » reste sur ton téléphone ; ton coach ne voit que des jours « Pas de grosse séance », sans raison. Aucune publicité, aucune revente, aucun traceur.',
     'Tes données sont vues par ton coach, les coachs qu’il affecte et toi. Prestataires : Supabase et Vercel (Union européenne), Resend (e-mails), Anthropic (assistant IA) seulement si l’IA est allumée dans l’espace, sans ton nom ni tes messages.',
     'Tu peux télécharger tes données, corriger ton profil et demander l’effacement depuis Profil › Mes données. Texte complet : /confidentialite.',
   ];
