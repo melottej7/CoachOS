@@ -2923,6 +2923,14 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - **Choix par défaut, réversibles** : course et trail ensemble ; triathlon et duathlon en « Enchaînés » ; km et heures ; pas de dénivelé (aucune donnée enregistrée aujourd’hui).
 - Sans migration. Calcul pur dans `packages/domain/src/activity-chart.ts`, composant `design/activity-bars.tsx`, lecture `athleteActivities` (coach affecté ou élève lui-même). **Vérifié** : 7 tests de calcul (semaines du lundi, fuseau, comparaison à date, unités), droits, parcours `progression-graphique` ; vu à 390 et 1440 px, élève et coach, clair et sombre.
 
+## D-221 · Bibliothèque : aperçu, renommer, réordonner ; calendrier : glisser au doigt · 2026-12-01
+
+- **Retours du fondateur** : « cliquer sur une séance et voir les exercices proposés facilement, la modifier et renommer, déplacer un exercice de place » ; « dans un calendrier de séances, juste glisser la séance au jour qu’on veut ».
+- **Bibliothèque** : un clic sur une carte (mes séances, séances types, séances CoachOS) ouvre son aperçu, tel que l’élève le lira (chiffres, exercices, séries, repos, consignes) ; feuille du bas sur téléphone. « Renommer » sur place (crayon, ou ⋯ › « Renommer ») ; l’ordre des exercices change à la poignée (souris et doigt) ou aux flèches du clavier, enregistré aussitôt avec la révision attendue. « Modifier » ouvre l’éditeur. Une séance CoachOS ou partagée se lit seulement : « Copier et modifier ».
+- **Calendrier** : le glisser marchait à la souris seulement ; il passe aux évènements du pointeur. Au doigt : appuyer un instant, puis glisser (la page défile près des bords) ; un balayage fait défiler sans rien déplacer. ⋯ › « Déplacer au… » propose les autres jours en un toucher (« Autre date… » pour une autre semaine). Règles inchangées (D-158) : séance renseignée copiée, jamais déplacée ; révision attendue ; « Annuler » 10 s.
+- **Séance publiée déplacée** : elle attend toujours la republication ; le message propose « Publier » en un toucher (seulement si rien d’autre n’attendait), l’élève voit alors la nouvelle date. La publication reste explicite.
+- Sans migration ni nouvelle route (`PATCH …/templates/{id}`, `…/move`, `…/publications` existants). **Vérifié** : tests domaine (`rearrange`), serveur (renommer et réordonner, droits ; déplacer puis publier, droits), typecheck, construction ; parcours `bibliotheque-apercu` (1440 souris et clavier, 390 au doigt) et `calendrier-gestes` (390 au doigt, défilement, « Publier »). Non vérifié : un vrai iPhone (appui long sous Safari).
+
 ## D-222 · Visite guidée sans saut, guide iPhone pour Safari 26 · 2026-12-01
 
 - **Retours du fondateur** : « Le petit perso de présentation a buggé dans une des transitions » ; « … alors que c’est /// dans l’explication pour iphone ».
@@ -2937,3 +2945,10 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - **Voix du fondateur** : une seule prise au Dictaphone (fiche `VOIX_A_ENREGISTRER.md`), découpée aux silences par `scripts/voix-fondateur.mjs` (volume égalisé, AAC), fichiers statiques `apps/web/public/voix/fondateur/`. Vide tant que la prise n’est pas arrivée : comportement inchangé.
 - **Voix du coach** : proposée, pas construite (Paramètres › Ma voix, même liste, stockage par espace, migration) ; attend l’accord du fondateur sur la liste.
 - Sans migration. **Vérifié** : 698 tests (9 nouveaux, dont 6 pour la voix : découpage d’une annonce, phrases fixes couvertes, repli sur la synthèse), typecheck, construction, 51 parcours (2 échecs côté coach au premier passage, verts à la relance) ; dans le navigateur, une fausse prise faite avec la voix du Mac a été découpée en 28 fichiers et jouée dans « Suivre » (enregistrement puis synthèse, dans l’ordre), puis retirée. Non vérifié : la vraie voix du fondateur, la lecture sur iPhone (bouton silencieux : la voix enregistrée passe comme les bips).
+
+## D-224 · Graphique de progression : un sport par puce, séries d’abord en musculation · 2026-12-01
+
+- **Choix du fondateur** (réponses au point 00 sexies) : le trail se lit au dénivelé, il a sa puce à part ; triathlon et duathlon ont chacun la leur (plus de « Enchaînés ») ; en musculation, le graphique s’ouvre sur les séries, les kilos soulevés restent un choix.
+- **Dénivelé** : il arrivera avec Strava et Garmin (plan D-200, étape 4). D’ici là, la puce « Trail » montre distance et durée. Entre-temps possible si un élève de trail le demande : lire le dénivelé du fichier de montre déjà importé (D-048), avec une migration additive.
+- Choix d’appareil enregistrés avant ce changement (« Enchaînés ») : ignorés sans erreur, le graphique reprend le sport principal.
+- Sans migration. Fichier : `packages/domain/src/activity-chart.ts`.

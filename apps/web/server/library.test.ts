@@ -9,7 +9,7 @@ import { athleteLevels, listLibrary, listWeekTemplates, readTemplate } from './r
 import { listExercises } from './repo/exercises';
 import { coachWeek } from './repo/coach';
 import { athleteSchedule } from './repo/athlete';
-import { addDays, coachosSession, todayIn, weekStart, type Block, type Step } from '@coachos/domain';
+import { addDays, coachosSession, coachosSessions, moveItem, todayIn, weekStart, type Block, type Step } from '@coachos/domain';
 import { TIME_ZONE } from './db/fixtures';
 
 // Bibliothèque de séances (D-035).
@@ -37,6 +37,27 @@ describe('bibliothèque de séances', () => {
     expect((await readTemplate(USERS.marine, WORKSPACE_A, id))?.workout.title).toBe('12 × 400 m');
     await updateTemplate({ ...meta(USERS.marine), templateId: id }, { expectedRevision: 2, archive: true });
     expect((await listLibrary(USERS.marine, WORKSPACE_A)).some((t) => t.id === id)).toBe(false);
+  });
+
+  it('aperçu (D-221) : renommer sur place et changer l’ordre des exercices ; révision suivie ; personne d’autre n’y touche', async () => {
+    const base = coachosSessions().find((x) => x.workout.intervals.length >= 3)!.workout;
+    const { id } = (await createTemplate(meta(USERS.marine), { category: 'strength', workout: base })).body as { id: string };
+    const ordered = moveItem(base.intervals, 0, 2);
+    const r = await updateTemplate({ ...meta(USERS.marine), templateId: id }, { expectedRevision: 1, workout: { ...base, title: 'Bas du corps · ma version', intervals: ordered } });
+    expect(r.body).toMatchObject({ id, revision: 2 });
+    const t = await readTemplate(USERS.marine, WORKSPACE_A, id);
+    expect(t?.workout.title).toBe('Bas du corps · ma version');
+    expect(t?.workout.intervals).toEqual(ordered);
+    expect(t?.workout.intervals).not.toEqual(base.intervals);
+    // Deux gestes qui se suivent : le second part de la révision rendue par le premier ; une révision périmée est refusée.
+    await updateTemplate({ ...meta(USERS.marine), templateId: id }, { expectedRevision: 2, workout: { ...base, title: 'Bas du corps · ma version', intervals: moveItem(ordered, 2, 0) } });
+    expect(await codeOf(updateTemplate({ ...meta(USERS.marine), templateId: id }, { expectedRevision: 2, workout: { ...base, intervals: ordered } }))).toBe('CONFLICT_OR_QUOTA');
+    expect((await readTemplate(USERS.marine, WORKSPACE_A, id))?.workout.intervals).toEqual(base.intervals);
+    // Droits : l’élève de l’espace, le coach et l’élève d’un autre espace ne renomment ni ne réordonnent ; rien ne change.
+    for (const who of [USERS.camille, USERS.hugo, USERS.lea]) {
+      expect(await codeOf(updateTemplate({ ...meta(who), templateId: id }, { expectedRevision: 3, workout: { ...base, title: 'Piraté', intervals: ordered } }))).toBe('RESOURCE_NOT_VISIBLE');
+    }
+    expect(await readTemplate(USERS.marine, WORKSPACE_A, id)).toMatchObject({ revision: 3, workout: { title: 'Bas du corps · ma version' } });
   });
 
   it('favori (D-203) : le coach marque et retire sa séance type, la révision ne bouge pas ; personne d’autre n’y touche', async () => {

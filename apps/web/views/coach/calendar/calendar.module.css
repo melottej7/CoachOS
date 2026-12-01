@@ -80,7 +80,13 @@
 .cardWrap { position: relative; }
 .cardWrap .card { padding-right: 44px; }
 .cardMenu { position: absolute; top: 4px; right: 4px; }
-.cardWrap[draggable='true'] { cursor: grab; }
+.cardWrap[data-grab] { cursor: grab; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.cardWrap[data-grab] .card { -webkit-touch-callout: none; }
+/* D-221 · séance tenue : elle suit le pointeur ; le jour visé s’allume. */
+.sorting, .sorting * { cursor: grabbing; -webkit-user-select: none; user-select: none; }
+.ghost { position: fixed; z-index: 70; pointer-events: none; transform: translate(-50%, calc(-100% - 12px)); max-inline-size: min(280px, 80vw); padding: var(--ds-2) var(--ds-3); border-radius: var(--ds-radius); border-left: 4px solid var(--ds-coach); background: var(--ds-surface); color: var(--ds-ink); box-shadow: var(--ds-shadow-lg); font-weight: 700; font-size: var(--ds-text-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.narrowHint { display: none; }
+@media (max-width: 559px) { .narrowHint { display: block; } }
 .dragging { opacity: .45; }
 .dropTarget { border-color: var(--ds-coach); box-shadow: inset 0 0 0 2px var(--ds-coach); background: var(--ds-coach-soft); }
 .paste { align-self: stretch; display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 40px; padding: 0 var(--ds-2); border: 1px dashed var(--ds-coach); border-radius: var(--ds-radius); background: transparent; color: var(--ds-coach-text); font: inherit; font-size: var(--ds-text-sm); font-weight: 700; cursor: pointer; }

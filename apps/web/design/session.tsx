@@ -62,13 +62,23 @@ function Stages({ stages, bars }: { stages: string[]; bars: { seconds: number; h
 }
 
 /** Une ligne par bloc : zone, ce qu’il faut faire, la cible traduite pour l’élève. */
-export function SessionRows({ view, extra }: { view: SessionView; extra?: (row: SessionRow) => ReactNode }) {
+export function SessionRows({ view, extra, lead, row: rowProps, label }: {
+  view: SessionView; extra?: (row: SessionRow) => ReactNode;
+  /** D-221 : avant la pastille (poignée pour changer l’ordre). */
+  lead?: (row: SessionRow, i: number) => ReactNode;
+  /** D-221 : clé stable, classe et attributs de chaque ligne (liste triable). */
+  row?: (i: number) => { key?: string; className?: string; data?: string };
+  label?: string;
+}) {
   if (!view.rows.length) return null;
   return (
-    <ol className={s.rows}>
-      {view.rows.map((r, i) => (
-        <li key={i} className={r.stages.length ? `${s.row} ${s.rowTall}` : s.row}>
-          {r.zone ? <ZoneChip zone={z(r.zone)} size="lg" /> : <span className={s.badge}>{r.badge ?? <Icon name="clock" size={16} />}</span>}
+    <ol className={s.rows} aria-label={label}>
+      {view.rows.map((r, i) => {
+        const p = rowProps?.(i);
+        const chip = r.zone ? <ZoneChip zone={z(r.zone)} size="lg" /> : <span className={s.badge}>{r.badge ?? <Icon name="clock" size={16} />}</span>;
+        return (
+        <li key={p?.key ?? i} data-row={p?.data} className={[s.row, r.stages.length ? s.rowTall : '', p?.className ?? ''].filter(Boolean).join(' ')}>
+          {lead ? <span className={s.lead}>{lead(r, i)}{chip}</span> : chip}
           <span className={s.rowText}>
             <span className={s.rowTitle}>{keep(r.title)}</span>
             {r.detail ? <span className={s.rowDetail}>{keep(r.detail)}</span> : null}
@@ -79,7 +89,8 @@ export function SessionRows({ view, extra }: { view: SessionView; extra?: (row: 
           {extra?.(r) ? <span className={s.rowExtra}>{extra(r)}</span> : null}
           {r.target ? <span className={s.rowTarget}>{r.target.replace(/ (\/km|\/100 m|W)$/, '')}<small>{/\/100 m$/.test(r.target) ? '/100 m' : /W$/.test(r.target) ? 'watts' : '/km'}</small></span> : null}
         </li>
-      ))}
+        );
+      })}
     </ol>
   );
 }

@@ -61,3 +61,39 @@
 .exLine > .exRow { flex: 1; min-width: 0; }
 .exLine > :last-child { margin-inline-end: var(--ds-2); }
 .cardStar { margin-inline-start: auto; margin-block: -8px; margin-inline-end: -8px; }
+
+/* D-221 · Carte ouverte d’un clic : tout le cadre ouvre l’aperçu, les boutons restent au-dessus. */
+.card { position: relative; transition: border-color var(--ds-fast) var(--ds-ease); }
+.card:hover { border-color: var(--ds-ink-2); }
+.card:has(.open:focus-visible) { outline: 2px solid var(--ds-focus, var(--ds-coach)); outline-offset: 2px; }
+.open { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.open::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+.open:focus-visible { outline: none; }
+.cardActions, .use, .cardStar, .cardTop a, .cardTop button { position: relative; z-index: 1; }
+.peek { font-size: var(--ds-text-sm); font-weight: 600; color: var(--ds-coach-text, var(--ds-ink-2)); }
+
+/* D-221 · Aperçu d’une séance (panneau ; feuille du bas sur téléphone). */
+.sheet { inline-size: min(680px, calc(100vw - 24px)); max-block-size: calc(100dvh - 32px); margin: auto; padding: 0; border: 1px solid var(--ds-rule-strong); border-radius: var(--ds-radius-xl); background: var(--ds-surface); color: var(--ds-ink); box-shadow: var(--ds-shadow-lg); overflow: hidden; }
+.sheet[open] { display: flex; flex-direction: column; }
+.sheet::backdrop { background: var(--ds-overlay, rgb(0 0 0 / .45)); }
+.sheetHead { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--ds-3); padding: var(--ds-4) var(--ds-3) var(--ds-3) var(--ds-5); border-bottom: 1px solid var(--ds-rule); }
+.sheetTitle { display: flex; flex-direction: column; gap: var(--ds-2); flex: 1; min-width: 0; }
+.sheetName { margin: 0; font-family: var(--ds-font-display); font-weight: 700; font-size: var(--ds-text-xl); line-height: 1.2; overflow-wrap: anywhere; }
+.sheetBody { flex: 1; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: var(--ds-4); padding: var(--ds-4) var(--ds-5); }
+.sheetFoot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-2) var(--ds-3); padding: var(--ds-3) var(--ds-5) calc(var(--ds-3) + env(safe-area-inset-bottom)); border-top: 1px solid var(--ds-rule); }
+.sheetActions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-2); margin-inline-start: auto; }
+.sheetActions > form { inline-size: 100%; margin: 0; padding: 0; }
+.rename { display: flex; flex-direction: column; gap: var(--ds-2); }
+.notes { margin: 0; white-space: pre-line; overflow-wrap: anywhere; color: var(--ds-ink); }
+@media (max-width: 559px) {
+  .sheet { inline-size: 100vw; max-inline-size: 100vw; max-block-size: 92dvh; margin: auto 0 0; border-radius: var(--ds-radius-xl) var(--ds-radius-xl) 0 0; border-bottom: 0; }
+  .sheetHead { padding-inline-start: var(--ds-4); }
+  .sheetBody, .sheetFoot { padding-inline: var(--ds-4); }
+  .sheetActions { inline-size: 100%; }
+}
+.grip { display: inline-flex; align-items: center; justify-content: center; inline-size: 32px; block-size: 44px; margin-inline-start: calc(var(--ds-2) * -1); padding: 0; border: 0; border-radius: var(--ds-radius-sm); background: none; color: var(--ds-ink-2); cursor: grab; touch-action: none; }
+.grip:hover { background: var(--ds-surface-2); color: var(--ds-ink); }
+.grip:focus-visible { outline: 2px solid var(--ds-focus, var(--ds-coach)); outline-offset: 0; }
+.sorting, .sorting * { cursor: grabbing; user-select: none; -webkit-user-select: none; }
+.rowDragging { background: var(--ds-coach-soft, var(--ds-surface-2)); box-shadow: inset 3px 0 0 var(--ds-coach); }
+.peekNote { flex-basis: 100%; }
