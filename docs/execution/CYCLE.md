@@ -9,7 +9,7 @@ Demande du fondateur : « Permettre à une femme de suivre son cycle et donc de 
 - **La science ne donne pas de règle générale** du type « entraîne-toi fort en début de cycle ». En moyenne, l’effet des phases sur la performance est minime et les preuves sont faibles. Les chercheurs recommandent une approche **individuelle** : chaque femme observe ce que son propre cycle lui fait.
 - **Ce qui aide vraiment** : noter ses règles et ses symptômes, voir ses propres tendances au fil des mois et oser dire à son coach « aujourd’hui, allège ». Près de 9 sportives sur 10 ont des symptômes (fatigue, douleurs, humeur), mais les trois quarts n’en parlent jamais à leur coach.
 - **Le cycle est une donnée de santé** (RGPD, article 9). Le garder sur nos serveurs ferait tomber la promesse actuelle de CoachOS (« aucune donnée de santé ») et exigerait un avocat avant la mise en ligne.
-- **Ma recommandation : option A + C**, un carnet de cycle qui reste sur le téléphone de l’élève, que ni le coach, ni CoachOS, ni l’IA ne voient, plus un bouton « Demander d’alléger ou de décaler », ouvert à tous les élèves et qui ne dit jamais pourquoi.
+- **Proposition révisée après ta précision (section 7)** : l’élève règle et suit son cycle comme dans une appli dédiée et choisit ses jours difficiles. Dans le calendrier de l’élève, le coach voit seulement « Pas de grosse séance » ces jours-là. Il ne reste qu’une décision : garder le cycle **sur son téléphone** (recommandé) ou **en ligne**.
 
 ## 1. Ce que dit la science
 
@@ -59,73 +59,68 @@ Résumé non juridique, à faire valider.
 - **Qui est responsable ?** Aujourd’hui, la notice dit que **le coach est responsable des données de son espace**. Avec des données de cycle en base, chaque coach porterait la responsabilité de données de santé. Un avocat doit dire si CoachOS doit plutôt devenir responsable de ce carnet.
 - **Sécurité** : chiffrement, accès réservé à l’élève, notification d’une fuite sous 72 h, sauvegardes protégées (aujourd’hui `db:backup` copie la base en clair sur ton Mac).
 
-## 6. Trois options
+## 6. Ce que tu veux (précisé le 1er décembre)
 
-|  | **A. Carnet sur le téléphone** | **B. Carnet en ligne, partage au choix** | **C. « Demander d’alléger », sans cycle** |
-|---|---|---|---|
-| Pour l’élève | Règles, symptômes, prévision, tendances, alerte, à côté de ses séances | Pareil, retrouvé sur tous ses appareils | Demande d’alléger ou de décaler une séance |
-| Pour le coach | Il reçoit seulement « alléger ou décaler ? » (avec C) | Il voit ce qu’elle choisit de partager | Il reçoit « alléger ou décaler ? » |
-| Promesse « aucune donnée de santé » | Reste vraie sur nos serveurs, à reformuler | Tombe, notice à réécrire | Inchangée |
-| Avocat ou DPO | Relire un paragraphe de la notice | **Obligatoire avant la mise en ligne** (responsable, consentement, AIPD) | Rien de neuf |
-| Effort | Une tranche | Trois tranches + avocat | Une demi-tranche |
-| Risque principal | Carnet perdu si elle change de téléphone sans l’exporter | Fuite de données de santé, responsabilité du coach, pression pour partager | Ne répond pas à la demande « cycle » |
+> Une femme intègre son cycle à son planning et le suit comme dans une appli dédiée. Le coach sait seulement qu’il ne faut pas placer de grosse séance ce jour-là. Chaque femme vit son cycle différemment.
 
-### Option A · Carnet de cycle sur le téléphone
+C’est aussi ce que recommande la science : pas de règle commune, chaque femme indique **ses** jours difficiles.
 
-- **« Mon cycle »** dans le menu de l’élève, **éteint par défaut**. Elle l’allume elle-même, après un écran clair : « Ce carnet reste sur ce téléphone. Ni ton coach, ni CoachOS, ni l’IA ne le voient. » Pas de question sur le sexe dans CoachOS : tout élève peut l’allumer.
-- **Noter en deux touches** :
-  - « Règles aujourd’hui » (légères, moyennes, abondantes) ;
-  - symptômes facultatifs : fatigue, douleurs au ventre, maux de tête, humeur, sommeil, ventre gonflé, seins sensibles ;
-  - une case « Je prends une contraception hormonale » : pas de prévision des règles dans ce cas, seulement les symptômes.
-- **Prévision prudente** après deux cycles notés : « Prochaines règles probablement entre le 12 et le 15 », calculée sur ses propres cycles. Jamais de jour d’ovulation ni de « phase » affirmée. Mention : « Ce n’est pas une méthode de contraception. »
-- **Ses tendances** : « Les deux premiers jours de tes règles, tu notes souvent de la fatigue (4 cycles sur 5). »
-- **Placer ses entraînements** : dans sa semaine, un repère discret les jours où elle note souvent des symptômes, visible d’elle seule. Si une séance intense tombe sur l’un d’eux, une proposition : « Demander à ton coach d’alléger ou de décaler ? »
-- **Alerte santé** : plus de règles notées depuis 90 jours (hors contraception), ou cycles très irréguliers. Message neutre vers un médecin ou une sage-femme, deux lignes sur le REDs.
-- **Garder son carnet** : « Exporter mon carnet » (un fichier), « Importer » sur un nouveau téléphone, « Effacer mon carnet ». Le carnet ne passe pas d’un appareil à l’autre. Sur iPhone, Safari peut effacer les données d’un site resté 7 jours sans visite ; l’app installée sur l’écran d’accueil a son propre compteur, d’où le rappel « Installe CoachOS » et l’export.
-- **Coach** : il ne voit rien du carnet, ni même si l’élève l’utilise (pour éviter toute pression). Un article d’aide « Le cycle de tes élèves : ce qu’il faut savoir » : pas de règle générale, écouter, ne pas demander de détails, orienter en cas d’alerte.
+## 7. La proposition
 
-### Option B · Carnet en ligne, privé, partage au choix
+### Côté élève : « Mon cycle »
 
-- Tout ce que fait A, mais **enregistré en base** (Irlande, chiffré) : elle retrouve son carnet sur tous ses appareils et ne le perd pas en changeant de téléphone.
-- **Privé par défaut.** Elle peut partager avec son coach, en choisissant le niveau :
-  1. rien (par défaut) ;
-  2. ses jours de règles ;
-  3. ses jours de règles et ses symptômes.
+- **Elle l’allume elle-même** dans son menu (éteint par défaut). CoachOS ne demande le sexe de personne : tout élève peut l’allumer.
+- **Réglage en trente secondes** :
+  - date du début de ses dernières règles ;
+  - durée habituelle de son cycle (28 jours par défaut) et de ses règles (5 jours) ;
+  - une case « Je prends une contraception hormonale ».
+- **Ses jours difficiles, à sa façon** : elle coche ce qui la concerne, par exemple « les deux premiers jours de règles » ou « les deux jours avant ». Aucune règle n’est imposée.
+- **Chaque mois** :
+  - un toucher pour « Mes règles ont commencé » ;
+  - des symptômes facultatifs (fatigue, douleurs, humeur, sommeil…).
 
-  Elle coupe le partage quand elle veut, avec un effet immédiat. Chaque accord est daté et gardé.
-- Le coach voit un repère discret dans le calendrier de l’élève, seulement si elle a partagé.
-- Jamais envoyé à l’IA, jamais dans un e-mail ni une notification, inclus dans l’export et l’effacement.
-- **Avant la mise en ligne** : avocat ou délégué à la protection des données pour désigner le responsable (coach ou CoachOS), rédiger le consentement, faire l’AIPD, régler les mineures, la conservation, les sauvegardes chiffrées et la question HDS pour les élèves en France. Compter quelques centaines à quelques milliers d’euros.
+  La prévision s’affine sur ses vrais cycles, comme dans une appli dédiée.
+- **Un seul calendrier** pour ses règles prévues, ses jours difficiles et ses séances. Une séance intense prévue un jour difficile est signalée : « Demander à ton coach de la déplacer ? »
+- **Ses tendances** au fil des mois (« les deux premiers jours, tu notes souvent de la fatigue »). Si ses règles ne viennent plus depuis 90 jours (hors contraception), un message doux l’invite à en parler à un médecin ou une sage-femme.
 
-### Option C · « Demander d’alléger ou de décaler », sans donnée de cycle
+### Côté coach : « Pas de grosse séance »
 
-- Avant une séance, **tout élève** (homme ou femme) peut toucher « Demander d’alléger ou de décaler ». On ne lui demande **jamais pourquoi** : règles, fatigue, travail, enfant malade, c’est la même demande.
-- Le coach la reçoit dans « À traiter », ajuste la séance et répond.
-- Complète l’existant (« Peux-tu faire tes séances à 100 % ? », ressenti de 1 à 5 dans le retour).
-- Seule, elle ne garde aucune mémoire du cycle : l’élève doit tenir son cycle dans une autre appli.
+- Dans le calendrier de l’élève, sur les six prochaines semaines, les jours qu’elle signale portent le repère **« Pas de grosse séance »**. Jamais les mots « règles » ou « cycle ».
+- Si le coach place ou déplace une séance intense ce jour-là, CoachOS le prévient : « Jour signalé par Élise : pas de grosse séance. Déplacer · Garder quand même ». Même chose pour une séance de groupe.
+- **Le même repère sert à tout** : elle peut aussi marquer un jour à la main (déplacement, examen, travail de nuit). Le coach ne sait donc jamais pourquoi, ni si elle utilise « Mon cycle ».
+- **Elle garde la main** : elle voit exactement les jours envoyés, peut en retirer un et couper l’envoi quand elle veut. Les repères disparaissent alors aussitôt.
+- L’IA ne reçoit pas ces repères pour l’instant.
 
-## 7. Ma recommandation : A + C, puis B seulement si les testeuses le demandent
+### Ta seule décision : où garder son cycle ?
 
-- **Utile tout de suite** aux femmes : leur cycle, leurs tendances et leurs séances au même endroit, plus une façon simple de demander d’alléger sans se justifier. C’est ce que la science et le consensus UEFA recommandent.
-- **Sans risque juridique nouveau** : aucune donnée de cycle ne quitte le téléphone, la promesse reste vraie pour nos serveurs, rien ne part à l’IA. Un seul paragraphe de notice à faire relire, déjà marqué « à faire relire ».
-- **Dans l’esprit de D-200** : utilisable d’abord. Si de vraies élèves demandent à partager avec leur coach ou à retrouver leur carnet sur deux appareils, on passe à B avec un avocat et une AIPD, preuves d’usage à l’appui.
-- **Effort** : une à deux tranches. Pas de migration pour le carnet ; une petite migration additive pour la demande « alléger ou décaler ».
+|  | **Sur son téléphone** (recommandé pour démarrer) | **En ligne** |
+|---|---|---|
+| Pour elle | Tout ce qui est décrit au-dessus. Un seul téléphone : pour en changer, elle exporte son carnet (un fichier) puis l’importe sur le nouveau. | Pareil, sur tous ses appareils, sans rien exporter. |
+| Ce qui arrive chez CoachOS | Seulement les jours « Pas de grosse séance », sans raison. | Son cycle et ses symptômes : une donnée de santé. |
+| Ce que demande la loi | Un paragraphe de la notice à reformuler et à faire relire. | Avocat ou délégué à la protection des données **avant la mise en ligne** : consentement explicite, analyse d’impact, responsable (coach ou CoachOS), sauvegardes chiffrées. |
+| Délai | Une à deux tranches, en ligne dès que tout est vérifié. | Le même travail, plus l’avocat avant la mise en ligne. |
+
+**Ma recommandation : sur son téléphone pour démarrer.** Les femmes l’ont tout de suite et la promesse de CoachOS reste vraie. Si des élèves demandent ensuite à retrouver leur carnet sur plusieurs appareils, on le passera en ligne avec un avocat. Le carnet pourra alors être transféré.
+
+**À faire confirmer dans les deux cas** : le repère revient chaque mois. Or, selon la Cour de justice de l’Union européenne (arrêt C-184/20, 2022), une donnée qui révèle **indirectement** la santé peut compter comme donnée de santé. D’où un repère identique pour toutes les raisons, sans le mot « cycle ». L’avocat dira si cela suffit.
 
 **Point existant à signaler** (hors de cette tranche) : la notice dit que l’IA ne reçoit « aucune donnée de santé », mais le commentaire d’un retour peut lui être envoyé quand le coach demande un brouillon de réponse. Si une élève y écrit « j’ai mes règles » ou « mal au genou », ces mots partent à l’IA. À faire relire par l’avocat, ou à filtrer.
 
 ## 8. Ta décision
 
-> **Quelle option choisis-tu ?**
-> **A + C** (recommandé) · **B** · **C seule** · **rien pour l’instant**
+> **Où garder le cycle de l’élève ?** **Sur son téléphone** (recommandé) · **En ligne**, avec un avocat avant la mise en ligne
 
-Une réponse écrite suffit (par exemple « A + C »). Rien ne sera codé avant.
+Une réponse écrite suffit. Rien ne sera codé avant.
 
-## Pour l’agent (option A + C)
+## Pour l’agent (version « sur le téléphone »)
 
-- Domaine pur dans `@coachos/domain` : fenêtre des prochaines règles (moyenne et écart des cycles notés, minimum deux cycles), tendances par jour de cycle, signal d’alerte (90 jours, irrégularité), avec tests.
-- Stockage IndexedDB par compte, `navigator.storage.persist()`, aucune requête réseau ; parcours Playwright qui échoue si une requête part pendant l’usage du carnet. Sentry : aucun contenu du carnet dans les erreurs ni les fils d’Ariane.
-- Demande « alléger ou décaler » : migration additive postérieure à `20261130200000`, droits élève et coach testés, sans champ « raison ».
-- Notice v4 : section « Aucune donnée de santé » reformulée, marquée « à faire relire ». Article d’aide coach et élève. Vu à 390 et 1440 px.
+- Domaine pur dans `@coachos/domain` :
+  - prévision des règles à partir de la moyenne des cycles notés, réglage initial tant qu’il en manque ;
+  - jours difficiles choisis (décalages par rapport au début des règles), tendances, alerte des 90 jours ;
+  - tests de chaque fonction.
+- Carnet en IndexedDB par compte, `navigator.storage.persist()`, export et import d’un fichier. Seuls les repères partent au serveur. Un parcours Playwright échoue si une donnée du carnet quitte le téléphone. Sentry : rien du carnet dans les erreurs.
+- Repères « Pas de grosse séance » : table additive (élève, date, origine « main » ou « carnet », **sans raison**), migration postérieure à `20261130200000`, écriture réservée à l’élève, lecture par les coachs de son espace. Avertissement quand le coach place ou déplace une séance intense, groupe compris. Droits testés.
+- Notice v4 (« Mon cycle » reste sur ton téléphone ; repères sans raison), marquée « à faire relire ». Articles d’aide coach et élève. Vu à 390 et 1440 px.
 
 ## Sources
 
@@ -140,6 +135,7 @@ Une réponse écrite suffit (par exemple « A + C »). Rien ne sera codé avant.
 - Consensus CIO sur le REDs, 2023 : [PubMed 37752011](https://pubmed.ncbi.nlm.nih.gov/37752011/) · [CIO, en français](https://olympics.com/cio/news/cio-publie-nouvelle-declaration-consensus-carence-energetique-relative-dans-le-sport)
 - TrainingPeaks et Garmin : [aide TrainingPeaks](https://help.trainingpeaks.com/hc/en-us/articles/35848563077901-Women-s-Health-Tracking-with-Garmin-Connect) · [Garmin](https://www.garmin.com/en-GB/blog/why-train-with-your-menstrual-cycle/)
 - Privacy International sur les applis de règles : [2019](https://www.privacyinternational.org/long-read/3196/no-bodys-business-mine-how-menstruations-apps-are-sharing-your-data) · [2025](https://privacyinternational.org/sites/default/files/2025-05/period%20tracking%20with%20recs.pdf)
+- Cour de justice de l’UE, C-184/20, 2022 (donnée révélant indirectement une donnée sensible) : [commentaire Bird & Bird](https://twobirds.com/en/insights/2022/global/what-is-in-a-name-cjeu)
 - CNIL : [données de santé des sportifs](https://cnil.fr/fr/sportifs-quels-cas-et-conditions-collecte-des-donnees-de-sante) · [applis de santé](https://cnil.fr/fr/applications-mobiles-en-sante-et-protection-des-donnees-personnelles-les-questions-se-poser) · [liste des AIPD](https://www.cnil.fr/sites/default/files/atoms/files/liste-traitements-avec-aipd-requise-v2.pdf)
 - Autorité belge, AIPD : [guide](https://www.autoriteprotectiondonnees.be/publications/guide-analyse-d-impact-relative-a-la-protection-des-donnees.pdf)
 - HDS : [ANS](https://esante.gouv.fr/produits-services/cybersecurite/hds)
