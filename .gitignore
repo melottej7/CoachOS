@@ -11,5 +11,6 @@ backups/
 .next-demo/
 .next-vente/
 .next-fluidite/
+.next-audit/
 test-results/
 playwright-report/
