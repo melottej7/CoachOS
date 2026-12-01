@@ -1,6 +1,6 @@
 # État d’exécution
 
-Dernière mise à jour : 2026-12-01 (D-161 à D-218, D-222, D-223). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
+Dernière mise à jour : 2026-12-01 (D-161 à D-218, D-220, D-222, D-223). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
 
 ## Où en est CoachOS
 
@@ -76,6 +76,8 @@ Espace élève (D-129 à D-141) et espace coach (D-143 à D-160) refaits en dire
 
 **Prévenir le coach à chaque arrivée (D-218, retour du fondateur du 1er décembre, sans migration, **en ligne** par la Pull Request n° 49, 1er décembre ; `/api/health` `"db":"ok"`)** : l’e-mail et le rappel d’une arrivée par le lien partent tout de suite (ils attendaient l’action suivante d’un autre) ; l’arrivée part aussi par e-mail ; la carte du lien dit comment activer les rappels sur le téléphone.
 
+**Graphique de progression par sport (D-220, retour du fondateur du 1er décembre, sans migration, branche `claude/progression-graphique-fb43c9`, pas encore en ligne)** : carte « Ton activité » façon Strava en tête de Progression (élève) et « Activité par sport » dans le dossier de l’élève (coach) : puces de sport, 4 semaines, 3 mois ou 1 an, barres par semaine, total et écart à date, détail de la semaine touchée. Vérifié en local (démo, 390 et 1440 px, clair et sombre) ; choix par défaut à confirmer par le fondateur (point 00 sexies).
+
 **Plan en vigueur (D-200, validé par le fondateur le 28 novembre)** : utilisable d’abord, vendre ensuite. (1) l’IA essayée sur de vrais usages ; (2) boucle quotidienne sans friction et bouton « Une idée, un souci ? » ; (3) mesure du temps gagné ; (4) notifications, puis Strava et Garmin quand la société existe ; (5) trois à cinq coachs testeurs gratuits ; (6) seulement ensuite paiement, domaine, textes légaux, prix. L’IA réelle répond en ligne depuis le 28 novembre (`"ai":"claude"`).
 
 **Prochaine tranche** : traiter d’abord les retours du fondateur sur l’IA (point 0 ci-dessous), les premiers messages « Une idée, un souci ? » Sinon, étape 3 du plan D-200 : mesure du temps gagné (sans identité d’élève).
@@ -90,6 +92,8 @@ Liste unique, dans l’ordre d’utilité. Pour chaque point : ce que c’est, p
    - En local seulement (si tu essaies sur localhost:3000) : Docker ouvert, puis `npm run supabase:migrate`.
 
 00 bis bis. **Alerte sur ton téléphone à chaque nouvel élève (D-218)** · 3 minutes, c’est en ligne (Pull Request n° 49) · iPhone : CoachOS installée sur l’écran d’accueil et ouverte depuis son icône › 🔔 Notifications › **« Activer les rappels sur cet appareil »** › accepte. Sans cela, tu es prévenu dans CoachOS et par e-mail seulement. Puis inscris un élève d’essai par ton lien : l’alerte doit arriver dans la minute.
+
+00 sexies. **Graphique de progression (D-220)** · 5 minutes, après la Pull Request · sur ton téléphone, Progression › « Ton activité » : touche « Course », « 1 an », puis glisse le doigt sur les barres. Dis-moi : (a) course et trail ensemble, ou séparés ? (b) triathlon et duathlon en « Enchaînés », ou répartis par discipline ? (c) le dénivelé te manque-t-il ? (il faut alors l’enregistrer depuis les fichiers de montre, une petite migration) ; (d) en musculation, « kilos soulevés » ou « séries » par défaut ?
 
 00 ter. **Relire les séances CoachOS** · 20 minutes, c’est en ligne (D-214) · Bibliothèque › Séances types › « Séances CoachOS » › filtre un niveau et une méthode à la fois. Dis-moi les séances à retoucher (exercice, séries, repos, consignes) ou une méthode qui manque : je corrige le texte, aucune base à toucher.
 

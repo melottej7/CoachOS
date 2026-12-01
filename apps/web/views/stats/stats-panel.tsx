@@ -15,7 +15,7 @@ function delta(value: number | null | undefined, unit: 'pts' | 'pct' | 'rpe', we
   return { dir: t === 'stable' ? 'flat' : (value ?? 0) > 0 ? 'up' : 'down', text: `${t[0]!.toUpperCase()}${t.slice(1)} par rapport aux ${weeks} semaines d’avant` };
 }
 
-export function StatsPanel({ s: st, weeks, periodHref, you, delta: d }: { s: StatsSummary; weeks: number; periodHref: (w: number) => string; you: boolean; delta?: PeriodDelta }) {
+export function StatsPanel({ s: st, weeks, periodHref, you, delta: d, volumeBars = true }: { s: StatsSummary; weeks: number; periodHref: (w: number) => string; you: boolean; delta?: PeriodDelta; volumeBars?: boolean }) {
   const any = st.weeks.some((w) => w.planned);
   return (
     <Stack gap={5}>
@@ -50,11 +50,11 @@ export function StatsPanel({ s: st, weeks, periodHref, you, delta: d }: { s: Sta
 
       {any ? (
         <Stack gap={5}>
-          <WeekBars title={`Volume par semaine sur ${weeks} semaines : prévu et réalisé`} legend={{ track: 'Prévu', fill: 'Réalisé' }}
+          {volumeBars ? <WeekBars title={`Volume par semaine sur ${weeks} semaines : prévu et réalisé`} legend={{ track: 'Prévu', fill: 'Réalisé' }}
             bars={st.weeks.map((w) => ({
               key: w.monday, label: day(w.monday), track: Math.round(w.plannedSeconds / 60), fill: Math.round(w.doneSeconds / 60),
               detail: `Semaine du ${day(w.monday)} : ${hours(w.doneSeconds)} réalisées sur ${hours(w.plannedSeconds)} prévues · ${w.done} séance${w.done > 1 ? 's' : ''} faite${w.done > 1 ? 's' : ''} sur ${w.planned}`,
-            }))} />
+            }))} /> : null}
           {st.load ? (
             <WeekBars unit="points" title={`Charge d’entraînement par semaine sur ${weeks} semaines`} legend={{ fill: 'Charge (minutes × effort)' }}
               bars={st.weeks.map((w) => ({

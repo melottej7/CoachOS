@@ -1,0 +1,20 @@
+.wrap { display: flex; flex-direction: column; gap: var(--ds-4); min-width: 0; }
+.chips { display: flex; gap: var(--ds-2); overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--ds-1)); padding: 2px var(--ds-1); }
+.chips::-webkit-scrollbar { display: none; }
+.chip { flex: none; min-height: 40px; padding: 0 var(--ds-4); border: 1px solid var(--ds-rule-strong); border-radius: var(--ds-radius-full); background: var(--ds-surface); color: var(--ds-ink); font: inherit; font-weight: 600; cursor: pointer; }
+.chip:hover { border-color: var(--ds-ink-2); }
+.chip[aria-pressed='true'] { border-color: var(--ds-coach); background: var(--ds-coach); color: var(--ds-on-coach); }
+.chip:focus-visible, .segment:focus-visible { outline: 2px solid var(--ds-focus); outline-offset: 2px; }
+.controls { display: flex; flex-wrap: wrap; gap: var(--ds-2) var(--ds-3); align-items: center; justify-content: space-between; }
+.segmented { display: inline-flex; padding: 3px; gap: 2px; border-radius: var(--ds-radius); background: var(--ds-surface-2); }
+.segment { min-height: 36px; padding: 0 var(--ds-3); border: 0; border-radius: 8px; background: transparent; color: var(--ds-ink-2); font: inherit; font-size: var(--ds-text-sm); font-weight: 600; cursor: pointer; white-space: nowrap; }
+.segment:hover { color: var(--ds-ink); }
+.segment[aria-pressed='true'] { background: var(--ds-surface); color: var(--ds-ink); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12); }
+.head { display: flex; flex-direction: column; gap: 2px; }
+.total { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--ds-3); }
+.big { font-family: var(--ds-font-display); font-size: var(--ds-text-3xl); font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--ds-ink); }
+.sub { font-size: var(--ds-text-sm); color: var(--ds-ink-2); }
+.delta { margin: 0; font-size: var(--ds-text-sm); font-weight: 600; color: var(--ds-ink-2); }
+.delta[data-dir='up'] { color: var(--ds-coach-text); }
+.week { margin: 0; padding: var(--ds-2) var(--ds-3); border-radius: var(--ds-radius-sm); background: var(--ds-surface-2); font-size: var(--ds-text-sm); font-weight: 600; color: var(--ds-ink); font-variant-numeric: tabular-nums; }
+.hint { margin: 0; font-size: var(--ds-text-sm); color: var(--ds-ink-2); }

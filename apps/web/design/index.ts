@@ -14,6 +14,7 @@ export { CoachRail, RailBrand, BottomNav, SectionTabs, AccountMenu, type NavItem
 export { SessionStats, SessionStrip, SessionRows } from './session';
 export { LinkList, LinkListItem } from './list';
 export { Disclosure, MediaVideo } from './disclosure';
+export { ActivityBars } from './activity-bars';
 export { SegmentedLinks, WeekDays, MonthGrid, type CalendarDay, type CalendarItem } from './calendar';
 export { WeekBars, type ChartBar } from './chart';
 export { DataTable } from './table';
