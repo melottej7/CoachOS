@@ -20,7 +20,7 @@ export function NotificationList({ wid, items, timeZone, role = 'athlete' }: {
   const router = useRouter();
   const all = useIntent<unknown>();
   const unread = items.filter((n) => !n.read).length;
-  if (!items.length) return <EmptyState icon="bell" title="Rien de neuf">{role === 'coach' ? 'Tu seras prévenu·e ici quand un élève envoie un retour, un bilan ou un message.' : 'Tu seras prévenu·e ici quand ton coach publie une séance ou t’écrit.'}</EmptyState>;
+  if (!items.length) return <EmptyState icon="bell" title="Rien de neuf">{role === 'coach' ? 'Tu seras prévenu·e ici quand un élève arrive par ton lien, envoie un retour, un bilan ou un message.' : 'Tu seras prévenu·e ici quand ton coach publie une séance ou t’écrit.'}</EmptyState>;
   return (
     <Stack gap={3}>
       <Cluster between gap={2}>
@@ -148,7 +148,7 @@ export function PushSettings({ wid, publicKey, devices, role = 'athlete' }: { wi
 
   return (
     <Stack gap={3}>
-      <Text size="sm" muted>{role === 'coach' ? 'Une alerte courte quand un élève envoie un retour, un bilan ou un message. Jamais le texte du message.' : 'Une alerte courte quand ton coach publie une séance, t’écrit ou écrit au groupe. Jamais le texte du message.'}</Text>
+      <Text size="sm" muted>{role === 'coach' ? 'Une alerte courte quand un élève arrive par ton lien, envoie un retour, un bilan ou un message. Jamais le texte du message.' : 'Une alerte courte quand ton coach publie une séance, t’écrit ou écrit au groupe. Jamais le texte du message.'}</Text>
       {note ? <Text size="sm">{note}</Text> : state === 'on' ? (
         <Cluster between gap={2}>
           <Badge tone="success" dot>Activés sur cet appareil{count > 1 ? ` · ${count} appareils` : ''}</Badge>

@@ -14,7 +14,7 @@ export interface JoinLinkData { id: string; url: string; paused: boolean; create
  * D-217 · Le lien d’invitation unique de l’espace, en tête de la page Élèves (propriétaire seulement) : le créer, le copier,
  * le partager (feuille de partage du téléphone, WhatsApp), le mettre en pause ou le changer.
  */
-export function JoinLinkCard({ wid, link, coachFirstName }: { wid: string; link: JoinLinkData | null; coachFirstName: string }) {
+export function JoinLinkCard({ wid, link, coachFirstName, pushDevices = 0 }: { wid: string; link: JoinLinkData | null; coachFirstName: string; pushDevices?: number }) {
   const router = useRouter();
   const { run, pending, error } = useIntent<JoinLinkData>();
   const [copied, setCopied] = useState(false);
@@ -77,6 +77,15 @@ export function JoinLinkCard({ wid, link, coachFirstName }: { wid: string; link:
             <Text size="sm" muted>
               {link.arrivals ? `${link.arrivals} élève${link.arrivals > 1 ? 's' : ''} arrivé${link.arrivals > 1 ? 's' : ''} par ce lien` : 'Personne n’est encore arrivé par ce lien'} · créé le {formatShortDate(link.createdAt.slice(0, 10))}
             </Text>
+            {/* D-218 : comment le coach est prévenu d’une arrivée, et ce qu’il manque pour l’être sur son téléphone. */}
+            {pushDevices ? (
+              <Text size="sm" muted>À chaque arrivée, tu es prévenu·e : notification dans CoachOS, e-mail et rappel sur ton téléphone.</Text>
+            ) : (
+              <Banner tone="info" title="Être prévenu·e sur ton téléphone">
+                À chaque arrivée, tu reçois déjà une notification dans CoachOS et un e-mail. Pour une alerte sur ton téléphone : ouvre CoachOS installée sur ton écran d’accueil › Notifications › « Activer les rappels sur cet appareil ».{' '}
+                <Link href={`/coach/${wid}/notifications#rappels`}>Activer les rappels</Link>
+              </Banner>
+            )}
             <Disclosure summary="Mettre en pause ou changer de lien">
               <Stack gap={3}>
                 <Text size="sm">

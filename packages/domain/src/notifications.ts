@@ -12,7 +12,7 @@ export type NotificationRole = 'coach' | 'athlete';
 /** Types envoyés aussi par e-mail avec le réglage « essentiels », selon le rôle du destinataire. */
 export const EMAIL_KINDS: Record<NotificationRole, NotificationKind[]> = {
   athlete: ['workouts_published', 'message'],
-  coach: ['message', 'feedback'],
+  coach: ['message', 'feedback', 'athlete_joined'], // D-218 : arrivée par le lien, aussi par e-mail
 };
 /** Un seul e-mail par type et par personne dans cette fenêtre (C25-07) ; les suivants restent dans l’application. */
 export const EMAIL_WINDOW_HOURS = 3;
@@ -35,7 +35,7 @@ export function notificationText(kind: NotificationKind, role: NotificationRole,
     case 'feedback': return `${who} a envoyé un retour de séance`;
     case 'bilan_submitted': return `${who} a envoyé son bilan`;
     // D-076 : fil de groupe, dans l’application seulement (pas d’e-mail : un groupe animé enverrait trop de courriels).
-    // D-217 : arrivée par le lien d’invitation de l’espace (dans l’application et en rappel push, pas d’e-mail).
+    // D-217, D-218 : arrivée par le lien d’invitation de l’espace (dans l’application, par e-mail et en rappel push).
     case 'athlete_joined': return `${who} a rejoint ton espace par ton lien d’invitation`;
     case 'group_message': return n > 1 ? `${n} nouveaux messages dans le groupe « ${o.teamName ?? 'Groupe'} »` : `Nouveau message dans le groupe « ${o.teamName ?? 'Groupe'} »`;
   }
