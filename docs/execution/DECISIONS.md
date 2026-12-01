@@ -2905,3 +2905,12 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - **L’invitation nominative reste** (« Ajouter un élève », « Ajouter plusieurs élèves ») pour préparer une fiche, un groupe ou des séances avant l’arrivée ; le lien crée toujours sa propre fiche.
 - **Migration additive** `20261201300000_join_links.sql` : tables `join_links` (serveur seul) et `athlete_joins` (dossier), type de notification `athlete_joined`.
 - **Vérifié** : 688 tests (9 nouveaux : création, pause, remplacement, inscription, doublon, compte existant, coach, élève retiré, limites ; contrat des 4 opérations ; matrice des droits, `join_links` illisible par tous les profils), typecheck, construction ; parcours `lien-espace` et 10 voisins verts ; vus au navigateur : coach à 1440 et 390 px, élève à 390 et 1440 px. Non vérifié : en ligne (migration à appliquer).
+
+## D-219 · Accueil du coach : « Ajouter un élève », « À faire » en lignes courtes, IA à la demande · 2026-12-01
+
+- **Retours du fondateur** : « un bouton ajouter un élève présent dans l’accueil » ; « dans à faire, juste une notification courte de la tâche, pour avoir beaucoup plus vite une vue d’ensemble » ; « demander à l’IA doit prendre moins de place, c’est une option qu’on ouvre si on veut parler ».
+- **Une ligne de gestes** : « Ajouter un élève » (propriétaire), « Tâche », « Rendez-vous », « Demander à l’IA ». Un seul panneau ouvert à la fois, sous les boutons. « Ajouter un élève » ouvre le lien d’invitation (D-217), prêt à copier ou partager, puis « Remplir sa fiche moi-même » et « Ajouter plusieurs élèves ».
+- **« À faire »** : chaque tâche tient sur une ligne (quoi · pour qui, échéance et priorité) avec son action principale : « Planifier l’appel », « Ouvrir » ou « Terminé ». Un toucher déplie la raison, les notes, le dossier de l’élève et les autres actions (créneau, plus tard, reporter…). Rien n’est retiré.
+- **L’IA** est repliée sur l’Accueil : elle s’ouvre au bouton, curseur dans la question, puis « Fermer ». La page Assistant et ⌘K sont inchangées.
+- **Sans migration.** `pageOrigin` est partagé (`server/page-origin.ts`).
+- **Vérifié** : 688 tests, typecheck, construction. Parcours `accueil-compact` (1440 et 390 px), `ia-assistant`, `aa-fluidite`, `coach-inconnu`, `lien-espace` verts. Coach vu à 1440 et 390 px. Côté élève : rien ne change.

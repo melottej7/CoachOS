@@ -1,6 +1,6 @@
 # État d’exécution
 
-Dernière mise à jour : 2026-12-01 (D-161 à D-217). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
+Dernière mise à jour : 2026-12-01 (D-161 à D-219). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
 
 ## Où en est CoachOS
 
@@ -73,6 +73,14 @@ Espace élève (D-129 à D-141) et espace coach (D-143 à D-160) refaits en dire
 **Séances types par niveau et séances CoachOS (D-214, demande du fondateur du 1er décembre, sans migration, **en ligne** par la Pull Request n° 42, 1er décembre ; contrôlé après le déploiement : `/api/health` répond `"ok":true`, la route de copie `POST /templates/coachos` répond 401 sans session et 403 depuis une autre origine)** : niveau (Débutant, Intermédiaire, Confirmé ou tous) sur chaque séance type ; « Ajouter aussi à mes séances types » en enregistrant la séance d’un élève, niveau de l’élève proposé ; « Partir d’une séance type » avec deux onglets (mes séances, séances CoachOS), filtre par niveau réglé sur l’élève ; 50 séances CoachOS de musculation en lecture seule (full body, haut/bas, push-pull-legs, split, force, hypertrophie, circuits, coureurs, gainage), utilisables telles quelles ou copiées pour être modifiées. Deux défauts de lecture de la notation corrigés (« Hip thrust », note après une tenue en secondes).
 
 **Lien d’invitation unique (D-217, demande du fondateur du 1er décembre, branche `claude/lien-invitation`, migration appliquée en ligne le 1er décembre, **en ligne** par la Pull Request n° 47, 1er décembre ; contrôlé : `/rejoindre` répond 200, `/api/health` `"db":"ok"`, la route d’arrivée répond 401 sans session)** : Élèves › « Ton lien d’invitation » : un seul lien par espace, à copier ou partager (WhatsApp, feuille de partage du téléphone). L’élève l’ouvre, crée son compte (adresse et mot de passe) ou se connecte, coche la politique de confidentialité et arrive chez son coach, sans rien à saisir pour le coach ; pas de doublon s’il rouvre le lien ; « Mettre en pause » ou « Changer de lien » ; le coach est prévenu (notification, Accueil, étiquette « Arrivé·e par ton lien »). Le compte est créé vérifié : ni le domaine ni « Confirm email » ne bloquent. L’invitation élève par élève reste. Migration additive `20261201300000_join_links.sql`. Vérifié : 688 tests, typecheck, construction, parcours `lien-espace` et 10 voisins ; coach et élève vus à 1440 et 390 px. Non vérifié : en ligne.
+
+**Accueil du coach plus court (D-219, retours du fondateur du 1er décembre, branche `accueil-compact`, sans migration)** : une ligne de gestes (« Ajouter un élève », « Tâche », « Rendez-vous », « Demander à l’IA »), un seul panneau ouvert à la fois. « Ajouter un élève » ouvre le lien d’invitation prêt à copier. « À faire » montre une ligne par tâche avec son action principale ; un toucher déplie le détail. L’IA est repliée jusqu’à ce qu’on l’ouvre. Vérifié : tests, typecheck, construction, parcours ; coach à 1440 et 390 px.
+
+**Retours du fondateur du 1er décembre encore à traiter, une conversation chacun** :
+- élève : le personnage de présentation saute pendant une transition ; le guide d’installation iPhone montre « … » au lieu du bon bouton ; la voix du suivi (celle du fondateur, et la voix enregistrée du coach) ;
+- élève : graphique dans « Progression », avec le choix du sport, inspiré de Strava ;
+- coach : bibliothèque (ouvrir une séance, voir ses exercices, la modifier, la renommer, déplacer un exercice) et calendrier (glisser une séance vers un autre jour).
+La notification d’arrivée par le lien se traite dans D-218 (branche `claude/arrivee-push`).
 
 **Plan en vigueur (D-200, validé par le fondateur le 28 novembre)** : utilisable d’abord, vendre ensuite. (1) l’IA essayée sur de vrais usages ; (2) boucle quotidienne sans friction et bouton « Une idée, un souci ? » ; (3) mesure du temps gagné ; (4) notifications, puis Strava et Garmin quand la société existe ; (5) trois à cinq coachs testeurs gratuits ; (6) seulement ensuite paiement, domaine, textes légaux, prix. L’IA réelle répond en ligne depuis le 28 novembre (`"ai":"claude"`).
 

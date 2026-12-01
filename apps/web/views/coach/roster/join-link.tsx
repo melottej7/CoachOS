@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { formatShortDate } from '@coachos/domain';
 import { useIntent } from '@/components/use-intent';
 import { AnchorButton, Badge, Banner, Button, Card, Cluster, Disclosure, Heading, Input, Stack, Text } from '@/design';
@@ -14,7 +14,11 @@ export interface JoinLinkData { id: string; url: string; paused: boolean; create
  * D-217 · Le lien d’invitation unique de l’espace, en tête de la page Élèves (propriétaire seulement) : le créer, le copier,
  * le partager (feuille de partage du téléphone, WhatsApp), le mettre en pause ou le changer.
  */
-export function JoinLinkCard({ wid, link, coachFirstName }: { wid: string; link: JoinLinkData | null; coachFirstName: string }) {
+export function JoinLinkCard({ wid, link, coachFirstName, footer }: {
+  wid: string; link: JoinLinkData | null; coachFirstName: string;
+  /** Accueil (D-218) : les autres façons d’ajouter un élève, sous le lien. */
+  footer?: ReactNode;
+}) {
   const router = useRouter();
   const { run, pending, error } = useIntent<JoinLinkData>();
   const [copied, setCopied] = useState(false);
@@ -100,6 +104,7 @@ export function JoinLinkCard({ wid, link, coachFirstName }: { wid: string; link:
             </Disclosure>
           </Stack>
         )}
+        {footer}
       </Stack>
     </Card>
   );

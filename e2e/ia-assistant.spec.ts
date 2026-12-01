@@ -21,6 +21,10 @@ async function as(browser: Browser, who: string, viewport: { width: number; heig
 test('demander à l’IA : réponse courte, tâche proposée créée par le coach, palette', async ({ browser }) => {
   const coach = await as(browser, 'Marine Roy', { width: 390, height: 844 });
   await coach.goto(`/coach/${WS_A}/planning`);
+  // D-218 : replié sur l’Accueil, il s’ouvre à la demande.
+  await expect(coach.getByLabel('Demander à l’IA')).toHaveCount(0);
+  await coach.getByRole('button', { name: 'Demander à l’IA' }).click();
+  await expect(coach.getByLabel('Demander à l’IA')).toBeFocused();
   await coach.getByRole('button', { name: 'Qui n’a pas fait ses séances cette semaine ?' }).click();
   await expect(coach.getByText('IA simulée', { exact: true })).toBeVisible();
   await expect(coach.getByText(/séance.*(manquée|sans retour)|Personne n’a de séance manquée/).first()).toBeVisible();
