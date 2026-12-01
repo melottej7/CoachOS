@@ -80,7 +80,7 @@ Espace élève (D-129 à D-141) et espace coach (D-143 à D-160) refaits en dire
 
 **Prochaine tranche** : traiter d’abord les retours du fondateur sur l’IA (point 0 ci-dessous), les premiers messages « Une idée, un souci ? » Sinon, étape 3 du plan D-200 : mesure du temps gagné (sans identité d’élève).
 
-**Bibliothèque et calendrier plus directs (D-221, branche `claude/biblio-calendrier-31b2c8`, sans migration, non poussée)** : clic sur une séance de la bibliothèque → aperçu lisible, « Renommer » sur place, exercices réordonnés à la poignée (doigt, souris, clavier) ; calendrier : glisser au doigt (appui d’un instant), « Déplacer au… » en un toucher, « Publier » juste après le déplacement d’une séance publiée. Prochaine action : Pull Request vers `main` (le fondateur pousse).
+**Bibliothèque et calendrier plus directs (D-221, branche `claude/biblio-calendrier-31b2c8`, sans migration, Pull Request n° 53 ouverte, construction Vercel verte)** : clic sur une séance de la bibliothèque → aperçu lisible, « Renommer » sur place, exercices réordonnés à la poignée (doigt, souris, clavier) ; calendrier : glisser au doigt (appui d’un instant), « Déplacer au… » en un toucher, « Publier » juste après le déplacement d’une séance publiée. Prochaine action : le fondateur fusionne la Pull Request n° 53, puis contrôle `/api/health`.
 
 ## Pour le fondateur
 
@@ -93,7 +93,7 @@ Liste unique, dans l’ordre d’utilité. Pour chaque point : ce que c’est, p
 
 00 bis bis. **Alerte sur ton téléphone à chaque nouvel élève (D-218)** · 3 minutes, c’est en ligne (Pull Request n° 49) · iPhone : CoachOS installée sur l’écran d’accueil et ouverte depuis son icône › 🔔 Notifications › **« Activer les rappels sur cet appareil »** › accepte. Sans cela, tu es prévenu dans CoachOS et par e-mail seulement. Puis inscris un élève d’essai par ton lien : l’alerte doit arriver dans la minute.
 
-00 quater. **Essayer l’aperçu de la bibliothèque et le glisser au doigt (D-221)** · 5 minutes, après la mise en ligne · Bibliothèque › touche le nom d’une séance : l’aperçu s’ouvre ; crayon = renommer ; poignée ⠿ = changer l’ordre. Calendrier, sur ton iPhone : appuie un instant sur une séance, puis glisse-la sur un autre jour ; ou ⋯ › « Déplacer au… ». Dis-moi si l’appui long est trop court ou trop long.
+00 quater. **Fusionner puis essayer D-221 (aperçu de la bibliothèque, glisser au doigt)** · 1 minute + 5 minutes · https://github.com/melottej7/CoachOS/pull/53 › **« Merge pull request »** › **« Confirm merge »** (aucune migration) ; après la mise en ligne : Bibliothèque › touche le nom d’une séance : l’aperçu s’ouvre ; crayon = renommer ; poignée ⠿ = changer l’ordre. Calendrier, sur ton iPhone : appuie un instant sur une séance, puis glisse-la sur un autre jour ; ou ⋯ › « Déplacer au… ». Dis-moi si l’appui long est trop court ou trop long.
 
 00 ter. **Relire les séances CoachOS** · 20 minutes, c’est en ligne (D-214) · Bibliothèque › Séances types › « Séances CoachOS » › filtre un niveau et une méthode à la fois. Dis-moi les séances à retoucher (exercice, séries, repos, consignes) ou une méthode qui manque : je corrige le texte, aucune base à toucher.
 
