@@ -2,7 +2,7 @@ import { expect, test, type Browser, type Page } from './contextes';
 
 /**
  * D-203 · Favoris de la bibliothèque. Le coach (1440 px) pose une étoile sur un exercice et sur une séance type : ils
- * passent en tête de la bibliothèque, du sélecteur d’exercices et de « Partir d’une de mes séances » ; l’étoile se
+ * passent en tête de la bibliothèque, du sélecteur d’exercices et de « Partir d’une séance type » ; l’étoile se
  * retire depuis le sélecteur. Au téléphone (390 px), rien ne déborde. L’élève ne peut pas y toucher.
  */
 const WS_A = '10000000-0000-4000-8000-00000000000a';
@@ -55,10 +55,10 @@ test('favoris : l’étoile met un exercice et une séance type en tête, partou
   await expect(coach.getByRole('button', { name: `Retirer « ${seance} » des favoris` })).toHaveAttribute('aria-pressed', 'true');
   expect(await overflow(coach)).toBe(0);
 
-  // Dans une nouvelle séance : « Favorites » en tête de « Partir d’une de mes séances ».
+  // Dans une nouvelle séance : « Favorites » en tête de « Partir d’une séance type ».
   await coach.goto(`/coach/${WS_A}/athletes/${CAMILLE}/workouts/new?date=${today()}`);
-  await coach.getByRole('button', { name: 'Partir d’une de mes séances' }).click();
-  const types = coach.getByRole('dialog', { name: 'Partir d’une de mes séances' });
+  await coach.getByRole('button', { name: 'Partir d’une séance type' }).click();
+  const types = coach.getByRole('dialog', { name: 'Partir d’une séance type' });
   // La séance type est en course à pied, le sport proposé d’office pour Camille.
   await expect(types.getByRole('region', { name: 'Favorites' }).getByRole('button', { name: new RegExp(`^${seance}`) })).toBeVisible();
   await shot(coach, 'favoris-seances-1440');

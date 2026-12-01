@@ -4,11 +4,12 @@ import { openDatabase, setDb } from './db/client';
 import { ATHLETES, USERS, WORKSPACE_A } from './db/fixtures';
 import { SEED_WORKOUTS } from './db/seed';
 import { AppError } from './errors';
-import { addStarterLibrary, applyWeekTemplate, createTemplate, setTemplateFavorite, templateFromWorkout, updateTemplate, updateWeekTemplate, weekFromAthlete } from './commands/library';
-import { listLibrary, listWeekTemplates, readTemplate } from './repo/library';
+import { addStarterLibrary, applyWeekTemplate, copyCoachosSession, createTemplate, setTemplateFavorite, templateFromWorkout, updateTemplate, updateWeekTemplate, weekFromAthlete } from './commands/library';
+import { athleteLevels, listLibrary, listWeekTemplates, readTemplate } from './repo/library';
+import { listExercises } from './repo/exercises';
 import { coachWeek } from './repo/coach';
 import { athleteSchedule } from './repo/athlete';
-import { addDays, todayIn, weekStart } from '@coachos/domain';
+import { addDays, coachosSession, todayIn, weekStart, type Block, type Step } from '@coachos/domain';
 import { TIME_ZONE } from './db/fixtures';
 
 // Bibliothèque de séances (D-035).
@@ -66,6 +67,53 @@ describe('bibliothèque de séances', () => {
     const t = (await templateFromWorkout({ ...meta(USERS.marine), athleteId: ATHLETES.camille, workoutId: SEED_WORKOUTS.camilleYesterday }, { category: 'endurance' })).body as { id: string };
     expect((await readTemplate(USERS.marine, WORKSPACE_A, t.id))).toMatchObject({ category: 'endurance', workout: { title: 'Endurance fondamentale' } });
     expect(await codeOf(templateFromWorkout({ ...meta(USERS.hugo), athleteId: ATHLETES.camille, workoutId: SEED_WORKOUTS.camilleYesterday }, {}))).toBe('RESOURCE_NOT_VISIBLE');
+  });
+
+  it('niveau (D-214) : donné à la création, à l’enregistrement depuis un élève, changé puis retiré', async () => {
+    const c = (await createTemplate(meta(USERS.marine), { category: 'strength', level: 'beginner', workout: { sport: 'strength', title: 'Full body niveau 1', intervals: [] } })).body as { id: string };
+    expect((await readTemplate(USERS.marine, WORKSPACE_A, c.id))?.level).toBe('beginner');
+    expect(await codeOf(createTemplate(meta(USERS.marine), { level: 'expert', workout }))).toBe('INVALID_FIELDS');
+    await updateTemplate({ ...meta(USERS.marine), templateId: c.id }, { expectedRevision: 1, category: 'other' });
+    expect((await readTemplate(USERS.marine, WORKSPACE_A, c.id))?.level).toBe('beginner'); // absent : le niveau reste
+    await updateTemplate({ ...meta(USERS.marine), templateId: c.id }, { expectedRevision: 2, level: 'advanced' });
+    expect((await readTemplate(USERS.marine, WORKSPACE_A, c.id))?.level).toBe('advanced');
+    await updateTemplate({ ...meta(USERS.marine), templateId: c.id }, { expectedRevision: 3, level: null });
+    expect((await readTemplate(USERS.marine, WORKSPACE_A, c.id))?.level).toBeNull();
+    const f = (await templateFromWorkout({ ...meta(USERS.marine), athleteId: ATHLETES.camille, workoutId: SEED_WORKOUTS.camilleYesterday }, { category: 'endurance', level: 'intermediate' })).body as { id: string };
+    expect(await readTemplate(USERS.marine, WORKSPACE_A, f.id)).toMatchObject({ level: 'intermediate', category: 'endurance' });
+    // Niveau de l’élève : lu par son coach seulement.
+    const lv = await athleteLevels(USERS.marine, WORKSPACE_A, ATHLETES.camille);
+    expect(lv).toHaveProperty('bySport');
+    expect(await athleteLevels(USERS.hugo, WORKSPACE_A, ATHLETES.camille)).toEqual({ bySport: {}, fallback: null });
+  });
+
+  it('séance CoachOS (D-214) : copiée une fois, exercices ajoutés et reliés ; jamais par un élève ni un autre espace', async () => {
+    const id = 'coachos-fb-machines-a';
+    const src = coachosSession(id)!;
+    const r = await copyCoachosSession(meta(USERS.marine), { sessionId: id });
+    expect(r.status).toBe(201);
+    const { id: tid } = r.body as { id: string };
+    const t = (await readTemplate(USERS.marine, WORKSPACE_A, tid))!;
+    expect(t).toMatchObject({ level: 'beginner', category: 'strength', meta: { source: 'coachos', session: id }, workout: { title: src.workout.title, sport: 'strength' } });
+    // Chaque exercice de la copie est relié à un exercice du coach, qui garde la clé du catalogue (dessin, conseils).
+    const flat = (bs: Block[]): Step[] => bs.flatMap((b) => (b.type === 'repeat' ? flat(b.steps) : [b]));
+    const linked = flat(t.workout.intervals as Block[]).flatMap((x) => (x.exercise ? [x.exercise] : []));
+    expect(linked.length).toBeGreaterThan(4);
+    expect(linked.every((e) => e.id)).toBe(true);
+    const mine = await listExercises(USERS.marine, WORKSPACE_A);
+    for (const k of src.keys) expect(mine.some((x) => x.starterKey === k)).toBe(true);
+    // Deuxième demande : la copie existante, rien de doublé.
+    const again = await copyCoachosSession(meta(USERS.marine), { sessionId: id });
+    expect(again).toMatchObject({ status: 200, body: { id: tid, existing: true } });
+    expect((await listExercises(USERS.marine, WORKSPACE_A)).length).toBe(mine.length);
+    // La séance CoachOS d’origine ne change pas quand le coach modifie sa copie.
+    await updateTemplate({ ...meta(USERS.marine), templateId: tid }, { expectedRevision: 1, workout: { ...t.workout, title: 'Ma version' } });
+    expect(coachosSession(id)!.workout.title).toBe('Full body machines A');
+    expect(await codeOf(copyCoachosSession(meta(USERS.marine), { sessionId: 'coachos-nexiste-pas' }))).toBe('INVALID_FIELDS');
+    expect(await codeOf(copyCoachosSession(meta(USERS.marine), { sessionId: tid }))).toBe('INVALID_FIELDS');
+    expect(await codeOf(copyCoachosSession(meta(USERS.camille), { sessionId: id }))).toBe('RESOURCE_NOT_VISIBLE');
+    expect(await codeOf(copyCoachosSession(meta(USERS.hugo), { sessionId: id }))).toBe('RESOURCE_NOT_VISIBLE');
+    expect(await readTemplate(USERS.hugo, WORKSPACE_A, tid)).toBeNull();
   });
 
   it('semaine type (D-051) : enregistrée depuis un élève, appliquée à un autre en brouillons, renommée puis archivée', async () => {

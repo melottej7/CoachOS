@@ -2,7 +2,7 @@ import { expect, test, type Browser, type Page } from './contextes';
 
 /**
  * D-201 · Partir d’une séance type sans quitter la semaine de l’élève. Le coach (1440 px) ouvre une nouvelle séance,
- * touche « Partir d’une de mes séances », cherche sans accents et remplit la séance d’un toucher ; il ajoute un « bloc
+ * touche « Partir d’une séance type », cherche sans accents et remplit la séance d’un toucher ; il ajoute un « bloc
  * tout prêt » depuis le panneau unique. Au téléphone (390 px), la dernière séance utilisée est en tête, pour un groupe
  * aussi. L’élève (390 px) lit la séance publiée.
  */
@@ -50,8 +50,8 @@ test('séance type : remplir la séance d’un toucher, sans quitter la semaine 
 
   // Depuis la semaine de Camille : une séance vide, puis sa séance type en deux gestes.
   await coach.goto(`/coach/${WS_A}/athletes/${CAMILLE}/workouts/new?date=${today()}`);
-  await coach.getByRole('button', { name: 'Partir d’une de mes séances' }).click();
-  const sheet = coach.getByRole('dialog', { name: 'Partir d’une de mes séances' });
+  await coach.getByRole('button', { name: 'Partir d’une séance type' }).click();
+  const sheet = coach.getByRole('dialog', { name: 'Partir d’une séance type' });
   const search = sheet.getByRole('searchbox', { name: 'Chercher une séance type' });
   await expect(search).toBeFocused();
   // Le sport de la séance en cours est choisi d’office ; la recherche ignore les accents et l’ordre des mots.
@@ -86,7 +86,7 @@ test('séance type : remplir la séance d’un toucher, sans quitter la semaine 
   expect(await overflow(coach)).toBe(0);
 
   // Changer d’avis : la séance a un déroulé, on demande avant de le remplacer.
-  await coach.getByRole('button', { name: 'Partir d’une de mes séances' }).click();
+  await coach.getByRole('button', { name: 'Partir d’une séance type' }).click();
   await expect(sheet.getByRole('region', { name: 'Récentes' }).getByRole('button', { name: new RegExp(`^${hills}`) })).toBeVisible();
   await search.fill(tempo);
   coach.once('dialog', (d) => { expect(d.message()).toContain(`Remplacer ce que tu as commencé par « ${tempo} »`); void d.dismiss(); });
@@ -103,8 +103,8 @@ test('séance type : remplir la séance d’un toucher, sans quitter la semaine 
   // Au téléphone, pour un groupe : la dernière séance utilisée est en tête ; un toucher la charge.
   await coach.setViewportSize({ width: 390, height: 844 });
   await coach.goto(`/coach/${WS_A}/groups/${tid}/sessions/new`);
-  await coach.getByRole('button', { name: 'Partir d’une de mes séances' }).click();
-  await sheet.getByRole('radio', { name: 'Tous' }).click();
+  await coach.getByRole('button', { name: 'Partir d’une séance type' }).click();
+  await sheet.getByRole('radio', { name: 'Tous', exact: true }).click();
   const recent = sheet.getByRole('region', { name: 'Récentes' }).getByRole('button', { name: new RegExp(`^${hills}`) });
   await expect(recent).toBeVisible();
   expect(await overflow(coach)).toBe(0);
@@ -128,7 +128,7 @@ test('séance type : remplir la séance d’un toucher, sans quitter la semaine 
   })).status, WS_A);
   expect(refused).toBe(404);
   await p.goto(`/coach/${WS_A}/athletes/${CAMILLE}/workouts/new`);
-  await expect(p.getByRole('button', { name: 'Partir d’une de mes séances' })).toHaveCount(0);
+  await expect(p.getByRole('button', { name: 'Partir d’une séance type' })).toHaveCount(0);
   await p.setViewportSize({ width: 1440, height: 900 });
   await p.goto(`/athlete/${WS_A}/workouts/${sid}`);
   await expect(p.getByRole('heading', { name: hills })).toBeVisible();

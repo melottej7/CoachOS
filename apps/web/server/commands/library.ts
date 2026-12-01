@@ -1,11 +1,13 @@
 import {
   addDays, applyWeekSchema, importLibrarySchema, type ImportLibraryInput, importProgramSchema, type ImportProgramInput, createBlockTemplateSchema, createTemplateSchema, favoriteSchema, fouleeLibrary, type FouleeMeta, parseWith, starterLibrary, updateTemplateSchema, updateWeekTemplateSchema, weekFromAthleteSchema, weekStart,
-  type BlockTemplatePayload, type LibraryCategory, type LibraryWorkout, type WeekDay, type WeekTemplatePayload,
+  coachosSession, copyCoachosSchema, linkCatalogExercises, templateFromWorkoutSchema,
+  type Block, type BlockTemplatePayload, type CoachosMeta, type LibraryCategory, type LibraryWorkout, type TemplateLevel, type WeekDay, type WeekTemplatePayload,
 } from '@coachos/domain';
 import { commandAs, type Tx } from '../db/client';
 import { conflict, invalid, notVisible } from '../errors';
 import { audit, idempotent, type StoredResponse } from './idempotency';
 import { requireAssigned, requireCoach } from './portfolio';
+import { ensureCatalogExercises } from './exercises';
 import { insertRevision } from './workouts';
 
 // Bibliothèque de séances (CE-B-01, D-035) : table `templates` (kind = 'workout'), visible par son auteur.
@@ -19,22 +21,24 @@ const parse = <T>(schema: Parameters<typeof parseWith>[0], body: unknown): T => 
   return p.value as T;
 };
 
-async function insertTemplate(tx: Tx, wid: string, category: LibraryCategory, workout: LibraryWorkout, meta?: FouleeMeta): Promise<{ id: string; revision: number }> {
+async function insertTemplate(tx: Tx, wid: string, category: LibraryCategory, workout: LibraryWorkout, meta?: FouleeMeta | CoachosMeta, level?: TemplateLevel | null): Promise<{ id: string; revision: number }> {
+  // D-214 : le niveau (Débutant, Intermédiaire, Confirmé) vit dans la charge utile ; absent = tous niveaux.
+  const payload = { category, workout, ...(level ? { level } : {}), ...(meta ? { meta } : {}) };
   const r = await tx.query<{ id: string; revision: number }>(
     `insert into public.templates(workspace_id, owner_id, kind, title, payload) values ($1, auth.uid(), 'workout', $2, $3::jsonb) returning id, revision`,
-    [wid, workout.title, JSON.stringify(meta ? { category, workout, meta } : { category, workout })],
+    [wid, workout.title, JSON.stringify(payload)],
   );
   return r.rows[0]!;
 }
 
 /** createTemplate · C : nouvelle séance de bibliothèque. */
 export async function createTemplate(meta: Meta, body: unknown): Promise<StoredResponse> {
-  const v = parse<{ category: LibraryCategory; workout: LibraryWorkout }>(createTemplateSchema, body);
+  const v = parse<{ category: LibraryCategory; workout: LibraryWorkout; level: TemplateLevel | null }>(createTemplateSchema, body);
   const wid = meta.workspaceId;
   return commandAs(meta.actorId, async (tx) => {
     await requireCoach(tx, wid);
     return idempotent(tx, { workspaceId: wid, actorId: meta.actorId, action: 'template.create', key: meta.idempotencyKey, body }, async () => {
-      const t = await insertTemplate(tx, wid, v.category, v.workout);
+      const t = await insertTemplate(tx, wid, v.category, v.workout, undefined, v.level);
       await audit(tx, wid, meta.actorId, 'template.create', t.id, meta.requestId);
       return { status: 201, body: t };
     });
@@ -43,12 +47,12 @@ export async function createTemplate(meta: Meta, body: unknown): Promise<StoredR
 
 /** updateTemplate · C : l’auteur modifie, reclasse ou archive ; révision attendue (409 sinon). */
 export async function updateTemplate(meta: Meta & { templateId: string }, body: unknown): Promise<StoredResponse> {
-  const v = parse<{ expectedRevision: number; category?: LibraryCategory; workout?: LibraryWorkout; archive?: boolean }>(updateTemplateSchema, body);
+  const v = parse<{ expectedRevision: number; category?: LibraryCategory; workout?: LibraryWorkout; level?: TemplateLevel | null; archive?: boolean }>(updateTemplateSchema, body);
   const wid = meta.workspaceId;
   return commandAs(meta.actorId, async (tx) => {
     await requireCoach(tx, wid);
     return idempotent(tx, { workspaceId: wid, actorId: meta.actorId, action: 'template.update', key: meta.idempotencyKey, body: { id: meta.templateId, ...v } }, async () => {
-      const cur = await tx.query<{ revision: number; payload: { category: LibraryCategory; workout: LibraryWorkout } }>(
+      const cur = await tx.query<{ revision: number; payload: { category: LibraryCategory; workout: LibraryWorkout; level?: TemplateLevel } }>(
         `select revision, payload from public.templates where workspace_id = $1 and id = $2 and owner_id = auth.uid() and kind = 'workout' for update`,
         [wid, meta.templateId],
       );
@@ -57,6 +61,8 @@ export async function updateTemplate(meta: Meta & { templateId: string }, body: 
       if (t.revision !== v.expectedRevision) throw conflict('Cette séance a été modifiée ailleurs. Recharge la page.', { revision: t.revision });
       // Les métadonnées (ex. niveaux et phases Foulée, D-068) restent avec la séance modifiée.
       const payload = { ...t.payload, category: v.category ?? t.payload.category, workout: v.workout ?? t.payload.workout };
+      // D-214 : null retire le niveau ; absent, il reste.
+      if (v.level !== undefined) { if (v.level) payload.level = v.level; else delete payload.level; }
       const r = await tx.query<{ id: string; revision: number }>(
         `update public.templates set title = $3, payload = $4::jsonb, archived = coalesce($5, archived), revision = revision + 1
          where workspace_id = $1 and id = $2 returning id, revision`,
@@ -210,11 +216,11 @@ export async function importProgram(meta: Meta, body: unknown): Promise<StoredRe
 
 /** templateFromWorkout · C : enregistre dans la bibliothèque la version de travail d’une séance d’un élève affecté. */
 export async function templateFromWorkout(meta: Meta & { athleteId: string; workoutId: string }, body: unknown): Promise<StoredResponse> {
-  const category = parse<{ category: LibraryCategory }>(createTemplateSchema.pick({ category: true }), body).category;
+  const { category, level } = parse<{ category: LibraryCategory; level: TemplateLevel | null }>(templateFromWorkoutSchema, body);
   const wid = meta.workspaceId;
   return commandAs(meta.actorId, async (tx) => {
     await requireAssigned(tx, wid, meta.athleteId);
-    return idempotent(tx, { workspaceId: wid, actorId: meta.actorId, action: 'template.from-workout', key: meta.idempotencyKey, body: { sid: meta.workoutId, category } }, async () => {
+    return idempotent(tx, { workspaceId: wid, actorId: meta.actorId, action: 'template.from-workout', key: meta.idempotencyKey, body: { sid: meta.workoutId, category, level } }, async () => {
       const r = await tx.query<{ sport_code: LibraryWorkout['sport']; title: string; instructions: string | null; duration_seconds: number | null; distance_m: number | null; intervals: LibraryWorkout['intervals'] }>(
         `select r.sport_code, r.title, nullif(r.instructions, '') as instructions, r.duration_seconds, r.distance_m, r.intervals
          from public.workouts w join public.workout_revisions r
@@ -226,9 +232,36 @@ export async function templateFromWorkout(meta: Meta & { athleteId: string; work
       if (!x) throw notVisible();
       const t = await insertTemplate(tx, wid, category, {
         sport: x.sport_code, title: x.title, instructions: x.instructions, durationSeconds: x.duration_seconds, distanceM: x.distance_m, intervals: x.intervals ?? [],
-      });
+      }, undefined, level);
       await audit(tx, wid, meta.actorId, 'template.from-workout', t.id, meta.requestId);
       return { status: 201, body: t };
+    });
+  });
+}
+
+/**
+ * copyCoachosSession · C (D-214) : copie une séance CoachOS dans les séances types du coach, pour la modifier. Ses exercices
+ * rejoignent la bibliothèque du coach (dessins et conseils suivent) et y sont reliés. Déjà copiée et active : rien de plus,
+ * la copie existante est rendue.
+ */
+export async function copyCoachosSession(meta: Meta, body: unknown): Promise<StoredResponse> {
+  const { sessionId } = parse<{ sessionId: string }>(copyCoachosSchema, body);
+  const s = coachosSession(sessionId);
+  if (!s) throw invalid([{ path: 'sessionId', rule: 'Séance CoachOS inconnue' }]);
+  const wid = meta.workspaceId;
+  return commandAs(meta.actorId, async (tx) => {
+    await requireCoach(tx, wid);
+    return idempotent(tx, { workspaceId: wid, actorId: meta.actorId, action: 'template.coachos', key: meta.idempotencyKey, body: { sessionId } }, async () => {
+      const have = await tx.query<{ id: string; revision: number }>(
+        `select id, revision from public.templates where workspace_id = $1 and owner_id = auth.uid() and kind = 'workout' and not archived
+           and payload->'meta'->>'source' = 'coachos' and payload->'meta'->>'session' = $2 limit 1`, [wid, s.id],
+      );
+      if (have.rows[0]) return { status: 200, body: { ...have.rows[0], existing: true } };
+      const { items } = await ensureCatalogExercises(tx, wid, s.keys);
+      const intervals = linkCatalogExercises(s.workout.intervals as Block[], new Map(items.map((i) => [i.key, i]))) as LibraryWorkout['intervals'];
+      const t = await insertTemplate(tx, wid, 'strength', { ...s.workout, intervals }, { source: 'coachos', session: s.id }, s.level);
+      await audit(tx, wid, meta.actorId, 'template.coachos', t.id, meta.requestId);
+      return { status: 201, body: { ...t, existing: false } };
     });
   });
 }
