@@ -29,9 +29,43 @@ const ICONS = {
   dotsH: <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="4.5" cy="10" r="1.6" /><circle cx="10" cy="10" r="1.6" /><circle cx="15.5" cy="10" r="1.6" /></svg>,
   dotsV: <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="4.5" r="1.6" /><circle cx="10" cy="10" r="1.6" /><circle cx="10" cy="15.5" r="1.6" /></svg>,
   menu: <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" /></svg>,
+  // D-222 : bouton rond « ··· » de Safari 26 (barre compacte, à droite de l’adresse).
+  more: <svg viewBox="0 0 20 20" aria-hidden="true"><circle className="ring" cx="10" cy="10" r="8.2" /><circle cx="6.4" cy="10" r="1.3" /><circle cx="10" cy="10" r="1.3" /><circle cx="13.6" cy="10" r="1.3" /></svg>,
 };
 function Key({ icon, label }: { icon: keyof typeof ICONS; label: string }) {
   return <span className={s.key} role="img" aria-label={label}>{ICONS[icon]}</span>;
+}
+
+/**
+ * D-222 : depuis iOS 26, Safari range « Partager » derrière le bouton rond « ··· », à droite de la barre d’adresse.
+ * Avant, « Partager » était dans la barre du bas. On devine la version (Safari garde « Version/26 » dans son identité)
+ * et l’élève corrige d’un toucher en choisissant le dessin qui ressemble à son écran.
+ */
+type SafariBar = 'compact' | 'classic';
+export function guessSafariBar(ua: string): SafariBar {
+  const v = /Version\/(\d+)/.exec(ua);
+  return v && Number(v[1]) < 26 ? 'classic' : 'compact';
+}
+/** Petit dessin de la barre du bas de Safari, le bouton à toucher entouré. */
+function BarPicture({ bar }: { bar: SafariBar }) {
+  return bar === 'compact' ? (
+    <svg className={s.bar} viewBox="0 0 150 34" aria-hidden="true">
+      <circle className={s.barBtn} cx="17" cy="17" r="12" /><path className={s.barGlyph} d="M19 12l-5 5 5 5" />
+      <rect className={s.barBtn} x="34" y="5" width="82" height="24" rx="12" /><rect className={s.barText} x="50" y="15" width="50" height="4" rx="2" />
+      <circle className={s.barBtn} cx="133" cy="17" r="12" />
+      <circle className={s.barDot} cx="128.5" cy="17" r="1.5" /><circle className={s.barDot} cx="133" cy="17" r="1.5" /><circle className={s.barDot} cx="137.5" cy="17" r="1.5" />
+      <circle className={s.barHit} cx="133" cy="17" r="15.5" />
+    </svg>
+  ) : (
+    <svg className={s.bar} viewBox="0 0 150 34" aria-hidden="true">
+      <rect className={s.barBtn} x="2" y="3" width="146" height="28" rx="8" />
+      <path className={s.barGlyph} d="M17 12l-5 5 5 5M41 12l5 5-5 5" />
+      <path className={s.barGlyph} d="M75 9v11M71.5 12.5 75 9l3.5 3.5M72 15.5h-2a1.2 1.2 0 0 0-1.2 1.2v7a1.2 1.2 0 0 0 1.2 1.2h10a1.2 1.2 0 0 0 1.2-1.2v-7a1.2 1.2 0 0 0-1.2-1.2h-2" />
+      <path className={s.barGlyph} d="M101 11.5c3-1.5 6-1.5 8 0v12c-2-1.5-5-1.5-8 0zM109 11.5c2-1.5 5-1.5 8 0v12c-3-1.5-6-1.5-8 0z" />
+      <rect className={s.barGlyph} x="128" y="11" width="10" height="10" rx="2" /><path className={s.barGlyph} d="M131 9h8.5a1.5 1.5 0 0 1 1.5 1.5V19" />
+      <circle className={s.barHit} cx="75" cy="17" r="13.5" />
+    </svg>
+  );
 }
 const B = ({ children }: { children: ReactNode }) => <strong className={s.ui}>{children}</strong>;
 
@@ -41,7 +75,7 @@ const GUIDES: Record<Guide, { label: string; steps: ReactNode[] }> = {
   'ios-safari': {
     label: 'iPhone ou iPad, avec Safari',
     steps: [
-      <>Touche le bouton <B>Partager</B> <Key icon="share" label="Partager" /> dans la barre de Safari, en bas de l’écran (sur iPad : en haut à droite). Tu ne le vois pas ? Touche d’abord <Key icon="dotsH" label="Plus" /> en bas à droite, puis <B>Partager</B>.</>,
+      <>Touche le bouton <B>Partager</B> <Key icon="share" label="Partager" /> au milieu de la barre du bas de Safari (sur iPad : en haut à droite).</>,
       <>Dans le menu qui s’ouvre, fais défiler vers le bas et touche <B>Sur l’écran d’accueil</B> <Key icon="add" label="Ajouter" /> (selon ton iPhone : <B>Ajouter à l’écran d’accueil</B>).</>,
       <>Si « Ouvrir en tant qu’app web » est proposé, laisse-le activé. Touche <B>Ajouter</B> en haut à droite.</>,
       OPEN_ICON,
@@ -97,6 +131,16 @@ const COACH_DESKTOP: ReactNode[] = [
   <>Sur ton téléphone, ouvre l’adresse ci-dessous (envoie-la-toi par message ou par e-mail avec le bouton « Copier l’adresse »).</>,
   <>Connecte-toi avec ton adresse e-mail et ton mot de passe, puis ouvre « Mon compte » : ce guide t’y attend, avec les étapes pour ton téléphone.</>,
 ];
+/** D-222 : Safari 26 et suivants (barre compacte par défaut). */
+const IOS_SAFARI_COMPACT: ReactNode[] = [
+  <>Touche le bouton rond <Key icon="more" label="Plus" /> à droite de la barre d’adresse, en bas de l’écran (sur iPad : en haut à droite).</>,
+  <>Dans le menu, touche <B>Partager</B> <Key icon="share" label="Partager" />.</>,
+  <>Fais défiler vers le bas et touche <B>Sur l’écran d’accueil</B> <Key icon="add" label="Ajouter" /> (selon ton iPhone : <B>Ajouter à l’écran d’accueil</B>).</>,
+  <>Laisse « Ouvrir en tant qu’app web » activé, puis touche <B>Ajouter</B> en haut à droite.</>,
+  OPEN_ICON,
+];
+const BAR_LABEL: Record<SafariBar, string> = { compact: 'Un bouton ··· à droite de l’adresse', classic: 'Une barre d’icônes sous l’adresse' };
+
 const ORDER: Guide[] = ['ios-safari', 'ios-other', 'android', 'android-samsung', 'in-app', 'desktop'];
 
 /**
@@ -111,12 +155,14 @@ export function InstallGuide({ variant, audience = 'athlete' }: { variant: 'toda
   const [justInstalled, setJustInstalled] = useState(false);
   const [copied, setCopied] = useState(false);
   const [url, setUrl] = useState('');
+  const [bar, setBar] = useState<SafariBar>('compact');
 
   useEffect(() => {
     const e = currentInstallEnv();
     setEnv(e);
     if (e !== 'installed') setGuide(e);
     setUrl(`${window.location.origin}/login`);
+    setBar(guessSafariBar(navigator.userAgent));
     const later = Number(store.get(LATER) ?? 0);
     setHidden(variant === 'today' && (e === 'installed' || store.get(DONE) === '1' || Date.now() - later < LATER_MS));
     setCanPrompt(Boolean(deferred));
@@ -155,7 +201,8 @@ export function InstallGuide({ variant, audience = 'athlete' }: { variant: 'toda
     try { await navigator.clipboard.writeText(url); setCopied(true); window.setTimeout(() => setCopied(false), 2500); } catch { /* copie refusée : l’adresse reste affichée */ }
   }
   const close = (key: string, value: string) => { store.set(key, value); setHidden(true); };
-  const g = audience === 'coach' && guide === 'desktop' ? { ...GUIDES.desktop, steps: COACH_DESKTOP } : GUIDES[guide];
+  const g = audience === 'coach' && guide === 'desktop' ? { ...GUIDES.desktop, steps: COACH_DESKTOP }
+    : guide === 'ios-safari' && bar === 'compact' ? { ...GUIDES['ios-safari'], steps: IOS_SAFARI_COMPACT } : GUIDES[guide];
   const oneTap = canPrompt && (guide === 'android' || guide === 'android-samsung' || guide === 'desktop');
   const showUrl = guide === 'desktop' || guide === 'in-app' || guide === 'ios-other';
 
@@ -175,6 +222,19 @@ export function InstallGuide({ variant, audience = 'athlete' }: { variant: 'toda
           </select>
         </div>
 
+        {guide === 'ios-safari' ? (
+          <fieldset className={s.bars}>
+            <legend>En bas de ton Safari, tu vois :</legend>
+            {(['compact', 'classic'] as const).map((b) => (
+              <label key={b} className={s.barChoice}>
+                <input type="radio" name={`${id}-bar`} value={b} checked={bar === b} onChange={() => setBar(b)} />
+                <BarPicture bar={b} />
+                <span>{BAR_LABEL[b]}</span>
+              </label>
+            ))}
+          </fieldset>
+        ) : null}
+
         {oneTap ? (
           <Stack gap={2}>
             <Button variant="coach" size="lg" icon="download" onClick={() => void promptInstall()}>Installer CoachOS</Button>
@@ -184,7 +244,7 @@ export function InstallGuide({ variant, audience = 'athlete' }: { variant: 'toda
 
         <ol className={s.steps} aria-label={`Étapes · ${g.label}`}>
           {g.steps.map((step, i) => (
-            <li key={`${guide}-${i}`}><span className={s.num} aria-hidden="true">{i + 1}</span><span>{step}</span></li>
+            <li key={`${guide}-${bar}-${i}`}><span className={s.num} aria-hidden="true">{i + 1}</span><span>{step}</span></li>
           ))}
         </ol>
 

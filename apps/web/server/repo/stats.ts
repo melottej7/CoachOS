@@ -1,4 +1,4 @@
-import { addDays, comparePeriods, summarize, type GoalState, type LocalDate, type PeriodDelta, type Sport, type StatItem, type StatsSummary , type StrengthEntry } from '@coachos/domain';
+import { addDays, comparePeriods, summarize, toDoneActivity, weekStart, type DoneActivity, type GoalState, type LocalDate, type PeriodDelta, type Sport, type StatItem, type StatsSummary , type StrengthEntry } from '@coachos/domain';
 import { commandAs } from '../db/client';
 
 // Statistiques d’un élève (D-037) : coach affecté ou élève lui-même. Séances publiées seulement (jamais les brouillons).
@@ -75,5 +75,38 @@ export async function strengthHistory(userId: string, wid: string, aid: string):
       [wid, aid],
     );
     return r.rows.map((x) => ({ date: x.local_date, log: x.strength_log }));
+  });
+}
+
+/**
+ * D-220 · Séances faites des deux dernières années (période affichée et période d’avant), pour le graphique par sport.
+ * Même contrôle que les statistiques : coach affecté ou élève lui-même ; séances publiées seulement.
+ */
+export async function athleteActivities(userId: string, wid: string, aid: string, today: string): Promise<DoneActivity[] | null> {
+  const from = addDays(weekStart(today), -7 * 104);
+  return commandAs(userId, async (tx) => {
+    const ok = await tx.query<{ ok: boolean }>('select (private.assigned($1, $2) or private.own_athlete($1, $2)) as ok', [wid, aid]);
+    if (!ok.rows[0]?.ok) return null;
+    const rows = await tx.query<{
+      local_date: string; sport_code: DoneActivity['sport']; canceled: boolean; duration_seconds: number | null; distance_m: number | null;
+      state: 'completed' | 'partial'; done_seconds: number | null; done_meters: number | null; strength_log: StrengthEntry[] | null;
+    }>(
+      `select to_char(r.local_date, 'YYYY-MM-DD') as local_date, r.sport_code, r.canceled, r.duration_seconds, r.distance_m,
+              res.state, res.duration_seconds as done_seconds, res.distance_m as done_meters, f.strength_log
+       from public.workouts w
+       join public.workout_revisions r on r.workspace_id = w.workspace_id and r.athlete_id = w.athlete_id and r.workout_id = w.id and r.number = w.published_revision
+       join public.workout_results res on res.workspace_id = w.workspace_id and res.athlete_id = w.athlete_id and res.workout_id = w.id
+       left join public.feedbacks f on f.workspace_id = res.workspace_id and f.athlete_id = res.athlete_id and f.result_id = res.id
+       where w.workspace_id = $1 and w.athlete_id = $2 and w.published_revision is not null and not r.canceled
+         and res.state in ('completed', 'partial') and r.local_date between $3::date and $4::date`,
+      [wid, aid, from, addDays(weekStart(today), 6)],
+    );
+    return rows.rows.flatMap((x) => {
+      const a = toDoneActivity({
+        localDate: x.local_date, sport: x.sport_code, canceled: x.canceled, state: x.state, plannedSeconds: x.duration_seconds, plannedMeters: x.distance_m,
+        doneSeconds: x.done_seconds, doneMeters: x.done_meters, strength: x.strength_log,
+      });
+      return a ? [a] : [];
+    });
   });
 }

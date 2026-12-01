@@ -4,11 +4,12 @@ import {
 } from '@coachos/domain';
 import { requireActor } from '@/server/auth/session';
 import { athleteContext } from '@/server/repo/context';
-import { athleteStats, strengthHistory } from '@/server/repo/stats';
+import { athleteActivities, athleteStats, strengthHistory } from '@/server/repo/stats';
 import { readPerformances } from '@/server/commands/performances';
 import { Card, Cluster, Eyebrow, Heading, LinkButton, Stack, Text } from '@/design';
 import { StatsPanel } from '@/views/stats/stats-panel';
 import { LoadProgress } from '@/views/stats/load-progress';
+import { ActivityChart } from '@/views/stats/activity-chart';
 import s from './progress.module.css';
 
 export const metadata = { title: 'Progression' };
@@ -27,10 +28,11 @@ export default async function Progress({ params, searchParams }: { params: Promi
   const weeks = [4, 8, 12].includes(Number(periode)) ? Number(periode) : 8;
   const from = addDays(weekStart(today), -7 * (weeks - 1));
   const to = addDays(weekStart(today), 6);
-  const [data, history, results] = await Promise.all([
+  const [data, history, results, acts] = await Promise.all([
     athleteStats(actor.userId, wid, aid, from, to, today),
     strengthHistory(actor.userId, wid, aid),
     readPerformances(actor.userId, wid, aid),
+    athleteActivities(actor.userId, wid, aid, today),
   ]);
   if (!data) notFound();
   const loads = loadProgress(history);
@@ -69,7 +71,14 @@ export default async function Progress({ params, searchParams }: { params: Promi
         </Card>
       )}
 
-      <StatsPanel s={data.summary} delta={data.delta} weeks={weeks} periodHref={(n) => `/athlete/${wid}/progress?periode=${n}`} you />
+      <Card pad={5} as="section" aria-labelledby="mon-activite">
+        <Stack gap={4}>
+          <Heading level={2} size={4} id="mon-activite">Ton activité</Heading>
+          <ActivityChart acts={acts ?? []} today={today} you />
+        </Stack>
+      </Card>
+
+      <StatsPanel volumeBars={false} s={data.summary} delta={data.delta} weeks={weeks} periodHref={(n) => `/athlete/${wid}/progress?periode=${n}`} you />
 
       {loads.length ? (
         <Stack as="section" gap={3} aria-labelledby="mes-charges">
