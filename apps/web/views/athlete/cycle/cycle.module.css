@@ -1,0 +1,50 @@
+/* D-213 · « Mon cycle » : calendrier, listes de jours, formulaires. */
+
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--ds-4); }
+.dateSmall { width: auto; min-width: 150px; }
+
+.flagList { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.flagList > li { display: flex; align-items: center; justify-content: space-between; gap: var(--ds-3); min-height: 44px; padding: var(--ds-2) 0; }
+.flagList > li + li { border-top: 1px solid var(--ds-rule); }
+.flagList > li > span { min-width: 0; overflow-wrap: anywhere; }
+
+.addFlag { display: flex; flex-direction: column; gap: var(--ds-2); }
+.addFlag input { width: auto; min-width: 150px; }
+
+/* Calendrier de six semaines */
+.grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.days { list-style: none; margin: 0; padding: 0; }
+.head { text-align: center; font-family: var(--ds-font-display); font-weight: 600; font-size: var(--ds-text-xs); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ds-ink-2); padding-bottom: 2px; }
+.cell { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 46px; border-radius: var(--ds-radius-sm); background: var(--ds-surface-2); border: 2px solid transparent; }
+.num { font-family: var(--ds-font-display); font-weight: 700; font-variant-numeric: tabular-nums; font-size: var(--ds-text-sm); line-height: 1; }
+.marks { display: flex; gap: 3px; min-height: 7px; align-items: center; }
+.past { opacity: 0.7; }
+.today { border-color: var(--ds-ink); }
+.today .num { text-decoration: underline; text-underline-offset: 3px; }
+.period { background: var(--ds-danger-soft); color: var(--ds-danger); }
+.predicted { background: transparent; border: 2px dashed var(--ds-danger); }
+.today.predicted { border-style: solid; border-color: var(--ds-ink); outline: 2px dashed var(--ds-danger); outline-offset: -6px; }
+.hard { box-shadow: inset 0 -5px 0 var(--ds-signal); }
+.session { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--ds-ink); }
+.coach { display: inline-block; width: 7px; height: 7px; border-radius: 2px; background: var(--ds-coach); }
+
+.legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--ds-2) var(--ds-4); font-size: var(--ds-text-sm); color: var(--ds-ink-2); }
+.legend > li { display: inline-flex; align-items: center; gap: 6px; }
+.key { display: inline-block; width: 16px; height: 14px; border-radius: 4px; background: var(--ds-surface-2); border: 2px solid transparent; }
+.key.period { background: var(--ds-danger-soft); border-color: var(--ds-danger-soft); }
+.key.predicted { background: transparent; border: 2px dashed var(--ds-danger); }
+.key.hard { background: var(--ds-surface-2); }
+
+.trends { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: var(--ds-2); }
+
+/* Bouton fichier : même allure qu’un bouton secondaire, champ caché mais accessible au clavier. */
+.fileButton { position: relative; display: inline-flex; align-items: center; min-height: var(--ds-control); padding: 0 var(--ds-4); border-radius: var(--ds-radius); border: 1px solid var(--ds-rule-strong); background: var(--ds-surface); font-weight: 600; cursor: pointer; }
+.fileButton:hover { background: var(--ds-surface-2); }
+.fileButton:focus-within { outline: 2px solid var(--ds-focus); outline-offset: 2px; }
+.fileButton input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+
+@media (max-width: 420px) {
+  .cell { min-height: 42px; }
+}
+
+.weekNote { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: var(--ds-2) var(--ds-3); border-radius: var(--ds-radius); background: var(--ds-signal-soft); color: var(--ds-ink); }

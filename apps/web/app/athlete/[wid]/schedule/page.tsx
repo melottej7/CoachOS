@@ -6,8 +6,11 @@ import {
 import { requireActor } from '@/server/auth/session';
 import { athleteSchedule, type AthleteWorkout } from '@/server/repo/athlete';
 import { athleteContext } from '@/server/repo/context';
+import { dayFlags } from '@/server/commands/day-flags';
+import { CycleWeekNote } from '@/views/athlete/cycle/cycle-week-note';
+import { DayFlagsEditor } from '@/views/athlete/cycle/day-flags-editor';
 import {
-  Cluster, EmptyState, Eyebrow, Heading, IconLinkButton, LinkButton, MonthGrid, SegmentedLinks, Stack, Stats, Text, WeekDays,
+  Card, Cluster, EmptyState, Eyebrow, Heading, IconLinkButton, LinkButton, MonthGrid, SegmentedLinks, Stack, Stats, Text, WeekDays,
   type CalendarDay, type CalendarItem,
 } from '@/design';
 
@@ -37,6 +40,22 @@ function totals(list: AthleteWorkout[]) {
   return { count: kept.length, seconds: kept.reduce((n, w) => n + (w.durationSeconds ?? 0), 0), sent: kept.filter((w) => w.feedbackState).length };
 }
 
+/** D-213 · Jours « Pas de grosse séance » : ce que voit son coach, à ajouter ou retirer ; accès à « Mon cycle ». */
+function DayFlagsCard({ base, wid, userId, today, days }: { base: string; wid: string; userId: string; today: string; days: string[] }) {
+  return (
+    <Card as="section" pad={5} aria-labelledby="flags-title">
+      <Stack gap={3}>
+        <Cluster between gap={2}>
+          <Heading level={2} size={4} id="flags-title">Jours sans grosse séance</Heading>
+          <LinkButton href={`${base}/cycle`} size="sm" variant="secondary" icon="flag">Mon cycle</LinkButton>
+        </Cluster>
+        <Text size="sm" muted>Un déplacement, un examen, un moment difficile : ton coach voit « Pas de grosse séance » ces jours-là, sans savoir pourquoi.</Text>
+        <DayFlagsEditor wid={wid} userId={userId} today={today} days={days} />
+      </Stack>
+    </Card>
+  );
+}
+
 /**
  * X41 · Programme (refonte Chrono, D-131) : la semaine jour par jour, repos compris, ou le mois en grille.
  * Seules les séances publiées apparaissent ; les brouillons du coach jamais.
@@ -60,7 +79,10 @@ export default async function Schedule({ params, searchParams }: { params: Promi
   if (isMonth) {
     const first = monthStart(month && isLocalDate(`${month}-01`) ? `${month}-01` : today);
     const mondays = monthWeeks(first);
-    const items = await athleteSchedule(actor.userId, wid, ctx.athlete.id, mondays[0]!, addDays(mondays.at(-1)!, 6));
+    const [items, flags] = await Promise.all([
+      athleteSchedule(actor.userId, wid, ctx.athlete.id, mondays[0]!, addDays(mondays.at(-1)!, 6)),
+      dayFlags(actor.userId, wid, ctx.athlete.id, today, addDays(today, 120)),
+    ]);
     const byDay = new Map<string, AthleteWorkout[]>();
     for (const w of items) byDay.set(w.localDate, [...(byDay.get(w.localDate) ?? []), w]);
     const ym = (d: string) => d.slice(0, 7);
@@ -97,15 +119,20 @@ export default async function Schedule({ params, searchParams }: { params: Promi
           { label: 'Volume', value: (all.seconds && formatDuration(all.seconds)) || '—' },
           { label: 'Retours', value: all.count ? `${all.sent}/${all.count}` : '—' },
         ]} />
+        <CycleWeekNote userId={actor.userId} from={mondays[0]!} to={addDays(mondays.at(-1)!, 6)} today={today} href={`${base}/cycle`} />
         <MonthGrid weeks={weeks} dayNames={SHORT} label={`Séances publiées en ${formatMonth(first)}`} />
         <Text size="sm" muted>Une pastille par séance, de la couleur de sa zone ; cerclée quand ton retour est envoyé. Touche un jour pour ouvrir la séance ou sa semaine.</Text>
+        <DayFlagsCard base={base} wid={wid} userId={actor.userId} today={today} days={flags} />
       </Stack>
     );
   }
 
   const monday = weekStart(week && isLocalDate(week) ? week : today);
   const dates = weekDates(monday);
-  const items = await athleteSchedule(actor.userId, wid, ctx.athlete.id, dates[0]!, dates[6]!);
+  const [items, flags] = await Promise.all([
+    athleteSchedule(actor.userId, wid, ctx.athlete.id, dates[0]!, dates[6]!),
+    dayFlags(actor.userId, wid, ctx.athlete.id, today, addDays(today, 120)),
+  ]);
   const t = totals(items);
   const days: CalendarDay[] = dates.map((d: LocalDate, k) => ({
     date: d, name: SHORT[k]!, num: String(dayOfMonth(d)), today: d === today,
@@ -127,6 +154,7 @@ export default async function Schedule({ params, searchParams }: { params: Promi
           <IconLinkButton href={`${base}/schedule?week=${addDays(monday, 7)}`} icon="chevronRight" label="Semaine suivante" />
         </Cluster>
       </Cluster>
+      <CycleWeekNote userId={actor.userId} from={dates[0]!} to={dates[6]!} today={today} href={`${base}/cycle`} />
       {items.length ? (
         <>
           <Stats size={28} items={[
@@ -141,6 +169,7 @@ export default async function Schedule({ params, searchParams }: { params: Promi
           Ton coach n’a encore rien publié pour ces dates. Les séances apparaîtront ici dès qu’il les publie.
         </EmptyState>
       )}
+      <DayFlagsCard base={base} wid={wid} userId={actor.userId} today={today} days={flags} />
     </Stack>
   );
 }
