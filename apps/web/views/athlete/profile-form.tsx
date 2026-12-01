@@ -1,5 +1,6 @@
 'use client';
 
+import { TimeZoneSelect } from '@/views/shared/time-zone-select';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import {
@@ -91,9 +92,7 @@ export function ProfileForm({ wid, coachSpace, zones, initial, after }: { wid: s
               </Select>
             </Field>
             <Field id="timeZone" label="Fuseau horaire">
-              <Select id="timeZone" value={timeZone} onChange={(e) => setTimeZone(e.target.value)}>
-                {zones.map((z) => <option key={z} value={z}>{z.replace(/_/g, ' ')}</option>)}
-              </Select>
+              <TimeZoneSelect id="timeZone" value={timeZone} onChange={setTimeZone} zones={zones} />
             </Field>
           </Grid>
           <Text size="sm" muted>Tes séances s’affichent selon ce fuseau. Les séances déjà prévues gardent leur date.</Text>

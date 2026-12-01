@@ -2999,3 +2999,12 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - **Retour du fondateur** (essai du point 00 septies) : sur l’échauffement, « Machine prise ? Changer » doit permettre de dire « j’en fais une autre ».
 - **Feuille « Machine prise ? »** : sur une partie sans exercice (échauffement, retour au calme, cardio sur machine), elle commence par « Une autre machine ? » : tapis, elliptique, vélo, rameur, escalier, SkiErg (sans celle prévue) ou « Sans machine (course, corde, marche) ». Un toucher, et l’écran d’attente comme l’étape affichent « Sur Rameur, noté pour ton coach » ; « Annuler » dans la feuille. Le retour reprend le changement comme les autres (« remplacé : Échauffement → Rameur »), sans toucher aux séries.
 - Sans migration ni nouvelle donnée : un remplacement comme ceux de D-182, clé = nom de la partie. **Vérifié** : typecheck ; parcours `salle`, `repos-libre`, `journee-reelle` ; scène jouée à 390 px (échauffement « 8' RPE3 » → rameur).
+
+## D-230 · Finitions de l’audit d’usage : fuseaux lisibles, pastille vide, page Groupes, semaine sans résumé · 2026-12-01
+
+- **Fuseau horaire** (`views/shared/time-zone-select.tsx`) : « Ajouter un élève », « Ajouter plusieurs élèves », le Profil de l’élève et la création d’espace proposent 26 fuseaux en clair (« Belgique · Bruxelles », « Suisse · Zurich, Genève », « La Réunion »…), celui de l’espace prérempli ; « Autre fuseau… » ouvre la liste complète, ouverte d’office si le fuseau enregistré n’est pas dans la liste courte. Les valeurs restent les identifiants IANA.
+- **Aujourd’hui** : plus de pastille « — Intensité non précisée » dans « La suite de ta semaine » quand le coach n’a rien précisé.
+- **Groupes** : `/coach/{espace}/groups` (adresse de la navigation) renvoie vers Calendrier › Groupes au lieu d’une page introuvable.
+- **Dossier de l’élève** : « Semaine dernière » n’apparaît que s’il y a un résumé ; sans assez de séances publiées, rien ne prend le haut du dossier.
+- Non fait : les deux noms accessibles relevés par l’audit (choix du bilan, carte d’un retour) : à la relecture, les légendes existent (masquées) et la carte porte son texte ; rien à corriger sans mesure au lecteur d’écran.
+- Sans migration. **Vérifié** : typecheck, lint ; parcours `invitation-lien`, `coach-inconnu`, `aa-fluidite` ; vu à 390 px (fuseau, redirection, dossier d’une élève invitée).

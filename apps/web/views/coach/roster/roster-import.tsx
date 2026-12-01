@@ -1,5 +1,6 @@
 'use client';
 
+import { TimeZoneSelect } from '@/views/shared/time-zone-select';
 import { useMemo, useState } from 'react';
 import { parseRoster } from '@coachos/domain';
 import { useIntent } from '@/components/use-intent';
@@ -101,9 +102,7 @@ export function RosterImport({ wid, zones, defaultZone, existing, teams, default
         <Textarea id="roster" rows={10} value={text} onChange={(e) => setText(e.target.value)} placeholder={EXAMPLE} hasHint spellCheck={false} className={s.paste} />
       </Field>
       <Field id="import-tz" label="Fuseau horaire de ces élèves" hint="Modifiable ensuite sur chaque fiche">
-        <Select id="import-tz" value={timeZone} onChange={(e) => setTimeZone(e.target.value)} aria-describedby="import-tz-hint">
-          {zones.map((z) => <option key={z} value={z}>{z.replace(/_/g, ' ')}</option>)}
-        </Select>
+        <TimeZoneSelect id="import-tz" value={timeZone} onChange={setTimeZone} zones={zones} describedBy="import-tz-hint" />
       </Field>
 
       {text.trim() ? (

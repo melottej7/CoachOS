@@ -1,5 +1,6 @@
 'use client';
 
+import { TimeZoneSelect } from '@/views/shared/time-zone-select';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { fieldError, useIntent } from '@/components/use-intent';
@@ -38,9 +39,7 @@ export function WorkspaceForm({ zones, defaultZone, currentName }: { zones: stri
           <Input id="name" required maxLength={120} value={name} onChange={(e) => setName(e.target.value)} invalid={!!err('name')} hasHint autoFocus placeholder="Ex. Coaching Dupont, Running Club Namur" />
         </Field>
         <Field id="timeZone" label="Fuseau horaire" hint="Sert de valeur par défaut pour tes élèves" error={err('timeZone')}>
-          <Select id="timeZone" value={timeZone} onChange={(e) => setTimeZone(e.target.value)} aria-describedby="timeZone-hint">
-            {zones.map((z) => <option key={z} value={z}>{z.replace(/_/g, ' ')}</option>)}
-          </Select>
+          <TimeZoneSelect id="timeZone" value={timeZone} onChange={setTimeZone} zones={zones} describedBy="timeZone-hint" invalid={!!err('timeZone')} />
         </Field>
         <Checkbox id="simple" checked={simple} onChange={setSimple} label="Commencer en mode simple"
           hint="L’essentiel d’abord : tes élèves, leurs séances et leurs retours. Tu pourras tout afficher dans Paramètres › Apparence." />
