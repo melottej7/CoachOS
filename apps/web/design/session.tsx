@@ -72,6 +72,8 @@ export function SessionRows({ view, extra }: { view: SessionView; extra?: (row: 
           <span className={s.rowText}>
             <span className={s.rowTitle}>{keep(r.title)}</span>
             {r.detail ? <span className={s.rowDetail}>{keep(r.detail)}</span> : null}
+            {/* D-215 : sans VMA ni FTP, la sensation dit à quelle intensité aller. */}
+            {r.feel ? <span className={s.rowFeel}>Sensation : {r.feel}</span> : null}
             {r.stages.length ? <Stages stages={r.stages} bars={r.stageBars} /> : null}
           </span>
           {extra?.(r) ? <span className={s.rowExtra}>{extra(r)}</span> : null}

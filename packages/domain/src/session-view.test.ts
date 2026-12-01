@@ -27,6 +27,18 @@ describe('sessionView', () => {
     expect(v.segments.length).toBe(22);
     expect(v.keyZone).toBe(6);
   });
+  it('D-215 : sans VMA ni FTP, la sensation de la zone ; avec une cible chiffrée ou en natation, rien de plus', () => {
+    const none = { vmaKmh: null, ftpW: null, cssSecPer100: null };
+    const bike = sessionView(parseNotation("15' Z1 + 3×(8' Z3 + R4') + 10' Z1", 'cycling').blocks, 'cycling', none);
+    expect(bike.rows.map((r) => r.feel)).toEqual(['très facile', 'tu parles par bouts de phrase', 'très facile']);
+    expect(bike.rows.every((r) => r.target === null)).toBe(true);
+    const withVma = sessionView(parseNotation("10' Z1 + 20' Z2", 'running').blocks, 'running', refs);
+    expect(withVma.rows.map((r) => r.feel)).toEqual([null, null]);
+    const run = sessionView(parseNotation("10' Z1 + 20' Z2", 'running').blocks, 'running', none);
+    expect(run.rows[1]!.feel).toBe('tu parles en phrases complètes');
+    const swim = sessionView(parseNotation("10' Z1 + 20' Z2", 'swimming').blocks, 'swimming', none);
+    expect(swim.rows.every((r) => r.feel === null)).toBe(true);
+  });
   it('séance sans structure : durée déclarée, aucune ligne', () => {
     const v = sessionView([], 'cycling', refs, 3000);
     expect(v.minutes).toBe(50);
