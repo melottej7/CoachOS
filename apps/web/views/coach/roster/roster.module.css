@@ -35,3 +35,11 @@
 /* Bilan produit : élèves retirés, à rétablir. */
 .retired { list-style: none; margin: var(--ds-3) 0 0; padding: 0; display: flex; flex-direction: column; gap: var(--ds-2); }
 .retired li { display: flex; align-items: center; justify-content: space-between; gap: var(--ds-3); }
+/* Audit d’usage (T1) : un groupe par ligne, ses gestes à droite ; la liste des élèves vient avant. */
+.teamRows { list-style: none; margin: 0; padding: 0; border: 1px solid var(--ds-rule); border-radius: var(--ds-radius-lg); background: var(--ds-surface); overflow: hidden; }
+.teamRow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ds-2) var(--ds-3); padding: var(--ds-3) var(--ds-4); }
+.teamRow + .teamRow { border-top: 1px solid var(--ds-rule); }
+.teamRowOn { box-shadow: inset 3px 0 0 var(--ds-coach); }
+.teamRowText { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 220px; }
+.teamRowFacts { font-size: var(--ds-text-sm); color: var(--ds-ink-2); }
+@media (max-width: 600px) { .phoneHide { display: none; } .row { padding: var(--ds-2) var(--ds-3); } }

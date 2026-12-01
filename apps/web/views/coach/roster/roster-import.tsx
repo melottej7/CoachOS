@@ -20,8 +20,10 @@ async function copy(text: string) {
  * D-169 : coller sa liste (Google Docs, tableur, e-mail), relire l’aperçu ligne par ligne, tout créer en une fois.
  * Rien n’est envoyé aux élèves : chaque lien d’invitation est rendu au coach, qui l’envoie lui-même.
  */
-export function RosterImport({ wid, zones, defaultZone, existing, teams }: {
+export function RosterImport({ wid, zones, defaultZone, existing, teams, defaultGroup = null }: {
   wid: string; zones: string[]; defaultZone: string; existing: string[]; teams: string[];
+  /** Audit d’usage (T1) : groupe de la ligne d’où l’on vient, donné aux élèves collés sans groupe. */
+  defaultGroup?: string | null;
 }) {
   const [text, setText] = useState('');
   const [timeZone, setTimeZone] = useState(defaultZone);
@@ -32,7 +34,10 @@ export function RosterImport({ wid, zones, defaultZone, existing, teams }: {
 
   const known = useMemo(() => new Set(existing.map((n) => n.toLowerCase())), [existing]);
   const knownTeams = useMemo(() => new Set(teams.map((n) => n.toLowerCase())), [teams]);
-  const parsed = useMemo(() => parseRoster(text), [text]);
+  const parsed = useMemo(() => {
+    const p = parseRoster(text);
+    return defaultGroup ? { ...p, rows: p.rows.map((r) => (r.group ? r : { ...r, group: defaultGroup })) } : p;
+  }, [text, defaultGroup]);
   const rows = parsed.rows.filter((r) => !known.has(r.displayName.toLowerCase()) && !removed.has(r.line));
   const dropped = parsed.rows.filter((r) => removed.has(r.line));
   const toggle = (line: number) => setRemoved((cur) => { const next = new Set(cur); if (next.has(line)) next.delete(line); else next.add(line); return next; });

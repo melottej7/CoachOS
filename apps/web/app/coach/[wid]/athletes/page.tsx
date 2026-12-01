@@ -124,60 +124,26 @@ export default async function Roster({ params, searchParams }: { params: Promise
       <Cluster between gap={3} align="end">
         <Stack gap={1}>
           <Heading level={1} size={1}>Élèves</Heading>
-          <Text muted>{roster.length} élève{roster.length > 1 ? 's' : ''} · {activeTeams.length} groupe{activeTeams.length > 1 ? 's' : ''}</Text>
+          <Text muted>{roster.length} élève{roster.length > 1 ? 's' : ''} · {activeTeams.length} groupe{activeTeams.length > 1 ? 's' : ''}{owner ? <> · <Link href={`${base}/aide/inviter-eleves`}>Aide</Link></> : null}</Text>
         </Stack>
         {owner ? (
           <Cluster gap={2}>
-            <LinkButton href={`${base}/aide/inviter-eleves`} variant="ghost" icon="info">Aide</LinkButton>
-            <LinkButton href={`${base}/athletes/import`} icon="users">Ajouter plusieurs élèves</LinkButton>
-            <LinkButton href={`${base}/athletes/new`} variant="primary" icon="plus" data-tour="add-athlete-list">Ajouter un élève</LinkButton>
+            <LinkButton href={`${base}/athletes/import`} icon="users" size="sm">Ajouter plusieurs élèves</LinkButton>
+            <LinkButton href={`${base}/athletes/new`} variant="primary" icon="plus" size="sm" data-tour="add-athlete-list">Ajouter un élève</LinkButton>
           </Cluster>
         ) : null}
       </Cluster>
 
-      {owner ? <JoinLinkCard wid={wid} link={joinLink} coachFirstName={actor.displayName.split(' ')[0] ?? actor.displayName} pushDevices={pushDevices} /> : null}
-
-      <Stack as="section" gap={3} aria-labelledby="teams-title" data-tour="teams">
-        <Cluster between gap={2}>
-          <Heading level={2} size={4} id="teams-title">Groupes</Heading>
-          {sp.team ? <Link href={href({ team: '' })}>Voir tous les élèves</Link> : null}
-        </Cluster>
-        {activeTeams.length ? (
-          <ul className={s.teams}>
-            {activeTeams.map((t, i) => (
-              <li key={t.id} className={cx(s.team, sp.team === t.id && s.teamOn)}>
-                <div className={s.teamHead}>
-                  <Link className={s.teamName} href={href({ team: sp.team === t.id ? '' : t.id, by: by === 'team' ? 'none' : by })} aria-current={sp.team === t.id ? 'true' : undefined}>{t.name}</Link>
-                  {owner ? <TeamTools wid={wid} id={t.id} name={t.name} prevSortOrder={i > 0 ? activeTeams[i - 1]!.sortOrder : null} /> : null}
-                </div>
-                <ul className={s.teamFacts}>
-                  <li>{t.members} élève{t.members > 1 ? 's' : ''}</li>
-                  <li className={t.openReviews ? s.attn : undefined}>{t.openReviews} retour{t.openReviews > 1 ? 's' : ''} à traiter</li>
-                  <li className={t.withoutUpcoming ? s.attn : undefined}>{t.withoutUpcoming} sans séance sur 7 jours</li>
-                  <li className={t.regularity !== null && t.regularity < 50 ? s.attn : undefined}>{t.regularity === null ? 'Régularité : pas encore de données' : `Régularité ${t.regularity} % sur 4 semaines`}</li>
-                </ul>
-              </li>
-            ))}
-          </ul>
-        ) : <Text muted>Crée des groupes pour organiser ton travail : débutants, préparation marathon, groupe du mardi… Un élève peut appartenir à plusieurs groupes.</Text>}
-        {owner ? <CreateTeamForm wid={wid} /> : null}
-        {owner && teams.some((t) => t.archived) ? (
-          <Disclosure summary="Groupes archivés">
-            <Stack as="ul" gap={2}>
-              {teams.filter((t) => t.archived).map((t) => (
-                <li key={t.id}><Cluster gap={2}><Text>{t.name}</Text><ActionButton method="PATCH" url={`/api/v1/workspaces/${wid}/teams/${t.id}`} body={{ archived: false }}>Désarchiver</ActionButton></Cluster></li>
-              ))}
-            </Stack>
-          </Disclosure>
-        ) : null}
-      </Stack>
+      {/* Audit d’usage (T1) : le lien tient sur deux lignes une fois créé ; la liste vient tout de suite, les groupes après. */}
+      {owner ? <JoinLinkCard wid={wid} link={joinLink} coachFirstName={actor.displayName.split(' ')[0] ?? actor.displayName} pushDevices={pushDevices} compact /> : null}
 
       <Stack as="section" gap={4} aria-labelledby="list-title">
         <Cluster between gap={3}>
           <Heading level={2} size={4} id="list-title">{sp.team ? `Groupe « ${teams.find((t) => t.id === sp.team)?.name ?? ''} »` : 'Tous les élèves'}</Heading>
           <div data-tour="roster-group"><SegmentedLinks label="Regrouper par" items={BY.map((b) => ({ href: href({ by: b.k }), label: b.label, current: by === b.k }))} /></div>
         </Cluster>
-        <form method="get" action={`${base}/athletes`}>
+        {/* Audit d’usage (T1) : jusqu’à six élèves, la liste se lit d’un coup d’œil ; recherche et filtres n’arrivent qu’après. */}
+        {roster.length > 6 || filtered || searched ? <form method="get" action={`${base}/athletes`}>
           <input type="hidden" name="by" value={by} />
           {sp.team ? <input type="hidden" name="team" value={sp.team} /> : null}
           <Stack gap={3}>
@@ -203,7 +169,7 @@ export default async function Roster({ params, searchParams }: { params: Promise
               </div>
             </Disclosure>
           </Stack>
-        </form>
+        </form> : null}
 
         {list.length ? groups.filter((g) => g.items.length).map((g) => (
           <Stack as="section" key={g.key} gap={2} aria-label={groups.length > 1 ? g.title : undefined}>
@@ -232,12 +198,13 @@ export default async function Roster({ params, searchParams }: { params: Promise
                         {a.teams.length ? ` · ${a.teams.map((t) => t.name).join(', ')}` : ''}
                         {' · '}{a.nextWorkout ? `prochaine séance ${formatWeekday(a.nextWorkout).toLowerCase()} ${formatShortDate(a.nextWorkout)}` : 'aucune séance publiée à venir'}
                       </span>
-                      {a.nextGoal ? <span className={s.line}><Icon name="flag" size={14} />{a.nextGoal.title}{a.nextGoal.targetDate ? ` · ${formatShortDate(a.nextGoal.targetDate)} (J-${daysUntil(today, a.nextGoal.targetDate)})` : ''}</span> : null}
-                      {a.state === 'active' ? <Regularity r={a.regularity} /> : null}
+                      {/* Audit d’usage (T1) : sur téléphone, le nom, l’urgence et une ligne ; objectif, régularité et suivis restent dans le dossier. */}
+                      {a.nextGoal ? <span className={cx(s.line, s.phoneHide)}><Icon name="flag" size={14} />{a.nextGoal.title}{a.nextGoal.targetDate ? ` · ${formatShortDate(a.nextGoal.targetDate)} (J-${daysUntil(today, a.nextGoal.targetDate)})` : ''}</span> : null}
+                      {a.state === 'active' ? <div className={s.phoneHide}><Regularity r={a.regularity} /></div> : null}
                       {flagged ? (
                         <span className={s.line}><Icon name="alert" size={14} />{r!.reason}{r!.waitingSince ? ' · relancé, en attente de réponse' : r!.relance ? <> · <Link href={`${base}/planning#relances-title`}>Relancer</Link></> : null}</span>
                       ) : null}
-                      {a.todo.length ? <span className={s.meta}>{a.todo.slice(0, 3).map((t) => t.title + (t.source === 'auto' ? '' : ' (tâche)')).join(' · ')}{a.todo.length > 3 ? ` · +${a.todo.length - 3}` : ''}</span> : null}
+                      {a.todo.length ? <span className={cx(s.meta, s.phoneHide)}>{a.todo.slice(0, 3).map((t) => t.title + (t.source === 'auto' ? '' : ' (tâche)')).join(' · ')}{a.todo.length > 3 ? ` · +${a.todo.length - 3}` : ''}</span> : null}
                     </div>
                     <LinkButton href={`${base}/calendar?athlete=${a.id}`} size="sm" icon="calendar">Séances</LinkButton>
                   </li>
@@ -252,6 +219,45 @@ export default async function Roster({ params, searchParams }: { params: Promise
           </EmptyState>
         )}
         <Text size="sm" muted>Urgence calculée à partir des suivis ouverts : retours à traiter, semaine sans séance publiée, invitation en attente, profil ou niveau à confirmer, tâches en retard.</Text>
+      </Stack>
+
+      <Stack as="section" gap={3} aria-labelledby="teams-title" data-tour="teams">
+        <Cluster between gap={2}>
+          <Heading level={2} size={4} id="teams-title">Groupes</Heading>
+          {sp.team ? <Link href={href({ team: '' })}>Voir tous les élèves</Link> : null}
+        </Cluster>
+        {activeTeams.length ? (
+          <ul className={s.teamRows} aria-label="Groupes">
+            {activeTeams.map((t, i) => (
+              <li key={t.id} className={cx(s.teamRow, sp.team === t.id && s.teamRowOn)}>
+                <div className={s.teamRowText}>
+                  <Link className={s.teamName} href={href({ team: sp.team === t.id ? '' : t.id, by: by === 'team' ? 'none' : by })} aria-current={sp.team === t.id ? 'true' : undefined}>{t.name}</Link>
+                  <span className={s.teamRowFacts}>
+                    {t.members} élève{t.members > 1 ? 's' : ''}
+                    {t.openReviews ? <> · <span className={s.attn}>{t.openReviews} retour{t.openReviews > 1 ? 's' : ''} à traiter</span></> : null}
+                    {t.withoutUpcoming ? <> · <span className={s.attn}>{t.withoutUpcoming} sans séance sur 7 jours</span></> : null}
+                    {t.regularity !== null ? <> · <span className={t.regularity < 50 ? s.attn : undefined}>régularité {t.regularity} %</span></> : null}
+                  </span>
+                </div>
+                <Cluster gap={2}>
+                  {owner ? <LinkButton href={`${base}/athletes/import?groupe=${encodeURIComponent(t.name)}`} size="sm" icon="users">Ajouter des élèves</LinkButton> : null}
+                  {t.members ? <LinkButton href={`${base}/groups/${t.id}/sessions/new`} size="sm" icon="plus">Séance de groupe</LinkButton> : null}
+                  {owner ? <TeamTools wid={wid} id={t.id} name={t.name} prevSortOrder={i > 0 ? activeTeams[i - 1]!.sortOrder : null} /> : null}
+                </Cluster>
+              </li>
+            ))}
+          </ul>
+        ) : <Text muted>Crée des groupes pour organiser ton travail : débutants, préparation marathon, groupe du mardi… Un élève peut appartenir à plusieurs groupes.</Text>}
+        {owner ? <CreateTeamForm wid={wid} /> : null}
+        {owner && teams.some((t) => t.archived) ? (
+          <Disclosure summary="Groupes archivés">
+            <Stack as="ul" gap={2}>
+              {teams.filter((t) => t.archived).map((t) => (
+                <li key={t.id}><Cluster gap={2}><Text>{t.name}</Text><ActionButton method="PATCH" url={`/api/v1/workspaces/${wid}/teams/${t.id}`} body={{ archived: false }}>Désarchiver</ActionButton></Cluster></li>
+              ))}
+            </Stack>
+          </Disclosure>
+        ) : null}
         {retired.length ? (
           <Disclosure summary={`Élèves retirés (${retired.length})`}>
             <ul className={s.retired} aria-label="Élèves retirés">

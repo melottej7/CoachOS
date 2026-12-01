@@ -94,7 +94,11 @@ export function CoachosCatalog({ wid, athletes, copies }: {
                   <button type="button" className={s.open} onClick={() => setOpen(x.id)} aria-haspopup="dialog">{x.workout.title}</button>
                 </h3>
                 <span className={s.total}>{describeTotals(structureTotals(x.workout.intervals, { sport: 'strength' }))}</span>
-                <ol className={s.blocks}>{x.workout.intervals.map((b, k) => <li key={k}>{describeBlock(b, 'strength')}</li>)}</ol>
+                {/* Audit d’usage (T6) : trois blocs par carte ; le reste à l’aperçu (titre) ; dix séances tiennent sur un écran à 1440 px. */}
+                <ol className={s.blocks}>
+                  {x.workout.intervals.slice(0, 3).map((b, k) => <li key={k}>{describeBlock(b, 'strength')}</li>)}
+                  {x.workout.intervals.length > 3 ? <li className={s.more}>+ {x.workout.intervals.length - 3} bloc{x.workout.intervals.length - 3 > 1 ? 's' : ''}, voir l’aperçu</li> : null}
+                </ol>
                 {use === x.id ? (
                   <UseForm label={`Utiliser « ${x.workout.title} »`} idPrefix={`cos-${x.id}`} athletes={athletes} who={who} setWho={setWho} date={date} setDate={setDate}
                     busy={busy === x.id} onSubmit={() => void start(x.id)} onCancel={() => setUse(null)} />

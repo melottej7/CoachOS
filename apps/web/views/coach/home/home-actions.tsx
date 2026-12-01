@@ -1,13 +1,14 @@
 'use client';
 
 import { useState } from 'react';
-import { Button, Card, Cluster, Heading, LinkButton, Stack, Text } from '@/design';
+import { useRouter } from 'next/navigation';
+import { Button, Card, Cluster, Heading, LinkButton, Select, Stack, Text } from '@/design';
 import { JoinLinkCard, type JoinLinkData } from '@/views/coach/roster/join-link';
 import { AppointmentForm } from './appointment-form';
 import { AskPanel } from './ask-panel';
 import { TaskForm } from './task-form';
 
-type Panel = 'athlete' | 'task' | 'appointment' | 'ask';
+type Panel = 'athlete' | 'workout' | 'task' | 'appointment' | 'ask';
 
 /**
  * Les gestes de l’Accueil sur une ligne : « Ajouter un élève », « + Tâche », « + Rendez-vous », « Demander à CoachOS ».
@@ -25,6 +26,10 @@ export function HomeActions({ wid, athletes, teams, today, timeZone, athleteId, 
   work?: boolean;
 }) {
   const [open, setOpen] = useState<Panel | null>(null);
+  const router = useRouter();
+  // Audit d’usage (T1) : « Nouvelle séance » depuis l’Accueil ; un seul élève : l’éditeur s’ouvre directement.
+  const [forAthlete, setForAthlete] = useState('');
+  const newWorkout = (id: string) => `/coach/${wid}/athletes/${id}/workouts/new`;
   const toggle = (k: Panel) => setOpen((v) => (v === k ? null : k));
   const close = () => setOpen(null);
   if (!join && !ask && !work) return null;
@@ -32,6 +37,11 @@ export function HomeActions({ wid, athletes, teams, today, timeZone, athleteId, 
     <Stack gap={4}>
       <Cluster gap={2} data-tour="planning-add">
         {join ? <Button variant="primary" icon="users" aria-expanded={open === 'athlete'} onClick={() => toggle('athlete')}>Ajouter un élève</Button> : null}
+        {!athleteId && athletes.length === 1
+          ? <LinkButton href={newWorkout(athletes[0]!.id)} icon="edit">Nouvelle séance</LinkButton>
+          : !athleteId && athletes.length > 1
+            ? <Button icon="edit" aria-expanded={open === 'workout'} onClick={() => toggle('workout')}>Nouvelle séance</Button>
+            : null}
         {work ? <Button icon="plus" aria-expanded={open === 'task'} onClick={() => toggle('task')}>{labels.task}</Button> : null}
         {work ? <Button icon="calendar" aria-expanded={open === 'appointment'} onClick={() => toggle('appointment')} disabled={!athletes.length}>{labels.appointment}</Button> : null}
         {ask ? <Button icon="bolt" variant="ghost" aria-expanded={open === 'ask'} onClick={() => toggle('ask')}>Demander à CoachOS</Button> : null}
@@ -46,6 +56,25 @@ export function HomeActions({ wid, athletes, teams, today, timeZone, athleteId, 
             </Cluster>
           </Stack>
         } />
+      ) : null}
+      {open === 'workout' ? (
+        <Card pad={5}>
+          <form onSubmit={(e) => { e.preventDefault(); if (forAthlete) router.push(newWorkout(forAthlete)); }}>
+            <Stack gap={3}>
+              <Heading level={2} size={4}>Nouvelle séance</Heading>
+              <label htmlFor="home-workout-athlete">Pour qui ?</label>
+              <Select id="home-workout-athlete" value={forAthlete} onChange={(e) => setForAthlete(e.target.value)} autoFocus>
+                <option value="">Choisir un élève</option>
+                {athletes.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+              </Select>
+              <Cluster gap={2}>
+                <Button type="submit" variant="primary" icon="edit" disabled={!forAthlete}>Ouvrir l’éditeur</Button>
+                <Button variant="ghost" onClick={close}>Annuler</Button>
+                <Text size="sm" muted>Pour un groupe : Calendrier › Groupes.</Text>
+              </Cluster>
+            </Stack>
+          </form>
+        </Card>
       ) : null}
       {open === 'ask' ? <AskPanel wid={wid} autoFocus onClose={close} /> : null}
       {open === 'task' || open === 'appointment' ? (

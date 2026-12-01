@@ -8,8 +8,10 @@ import { RosterImport } from '@/views/coach/roster/roster-import';
 export const metadata = { title: 'Ajouter plusieurs élèves' };
 
 /** D-169 : coller sa liste d’élèves (Google Docs, tableur), relire l’aperçu, créer fiches, groupes et liens en une fois. */
-export default async function ImportAthletes({ params }: { params: Promise<{ wid: string }> }) {
+export default async function ImportAthletes({ params, searchParams }: { params: Promise<{ wid: string }>; searchParams: Promise<{ groupe?: string }> }) {
   const { wid } = await params;
+  // Audit d’usage (T1) : « Ajouter des élèves » depuis une ligne de groupe : les élèves collés sans groupe iront dans celui-là.
+  const { groupe } = await searchParams;
   const actor = await requireActor();
   const ctx = await coachContext(actor.userId, wid);
   if (!ctx) notFound();
@@ -24,10 +26,10 @@ export default async function ImportAthletes({ params }: { params: Promise<{ wid
       <Stack gap={1}>
         <Eyebrow tone="coach">{ctx.workspace.name}</Eyebrow>
         <Heading level={1} size={1}>Ajouter plusieurs élèves</Heading>
-        <Text muted>Colle ta liste telle qu’elle est : CoachOS crée les fiches, les groupes et un lien d’invitation pour chaque adresse. Tu relis avant de valider.</Text>
+        <Text muted>Colle ta liste telle qu’elle est : CoachOS crée les fiches, les groupes et un lien d’invitation pour chaque adresse. Tu relis avant de valider.{groupe ? ` Les élèves sans groupe iront dans « ${groupe} ».` : ''}</Text>
       </Stack>
       <Card pad={5}>
-        <RosterImport wid={wid} zones={Intl.supportedValuesOf('timeZone')} defaultZone={ctx.workspace.timeZone}
+        <RosterImport wid={wid} zones={Intl.supportedValuesOf('timeZone')} defaultZone={ctx.workspace.timeZone} defaultGroup={groupe?.trim() || null}
           existing={roster.map((a) => a.name)} teams={teams.filter((t) => !t.archived).map((t) => t.name)} />
       </Card>
     </Stack>

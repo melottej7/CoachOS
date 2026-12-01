@@ -66,7 +66,7 @@ export default async function Calendar({ params, searchParams }: { params: Promi
       <Stack gap={4}>
         <Cluster between gap={3} align="end">
           <Stack gap={1}>
-            <Eyebrow tone="coach">{formatWeekRange(monday)} · heure de {first} ({athlete.timeZone.replace(/_/g, ' ')})</Eyebrow>
+            <Eyebrow tone="coach">{formatWeekRange(monday)} · heure de {first}</Eyebrow>
             <Heading level={1} size={1}>Semaine de <AthleteLink wid={wid} id={athlete.id}>{first}</AthleteLink></Heading>
           </Stack>
           <LinkButton href={newHref(tourDay)} variant="primary" icon="plus">Nouvelle séance</LinkButton>
@@ -74,7 +74,8 @@ export default async function Calendar({ params, searchParams }: { params: Promi
         <Cluster gap={2}>
           <AthletePicker wid={wid} week={monday} selected={athlete.id} athletes={roster.map((a) => ({ id: a.id, name: a.displayName + (a.state === 'invited' ? ' (invité·e)' : '') }))} />
           <IconLinkButton href={weekHref(addDays(monday, -7))} icon="chevronLeft" label="Semaine précédente" />
-          <LinkButton href={weekHref(weekStart(today))} variant={thisWeek ? 'ghost' : 'secondary'}>Cette semaine</LinkButton>
+          {/* Audit d’usage (T6) : « Cette semaine » n’apparaît que depuis une autre semaine ; à 390 px la ligne tient d’un coup. */}
+          {thisWeek ? null : <LinkButton href={weekHref(weekStart(today))} variant="secondary">Cette semaine</LinkButton>}
           <IconLinkButton href={weekHref(addDays(monday, 7))} icon="chevronRight" label="Semaine suivante" />
         </Cluster>
       </Stack>
