@@ -1,4 +1,4 @@
-import type { ResultState } from './feedback';
+import type { Change, Difficulty, ResultState } from './feedback';
 import type { StrengthEntry } from './strength-log';
 import type { Block, Step } from './structure';
 
@@ -50,11 +50,23 @@ export function effortGap(intent: Intent | null, rpe: number | null): -1 | 0 | 1
 
 /** Corps d’un premier retour rapide : l’état et, s’il y a lieu, le ressenti ; le reste vide (complétable ensuite). */
 /** D-208 : le « Faite » rapide emporte aussi les séries notées pendant « Suivre » (kilos réels), comme le retour détaillé. */
-export function quickFeedbackBody(publishedRevision: number, state: ResultState, rpe: number | null, extra: { strengthLog?: StrengthEntry[]; comment?: string } = {}) {
+export function quickFeedbackBody(publishedRevision: number, state: ResultState, rpe: number | null, extra: { strengthLog?: StrengthEntry[]; comment?: string; difficulties?: Difficulty[]; changes?: Change[] } = {}) {
   const missed = state === 'missed' || state === 'postponed';
+  // D-212 : « En partie » ou « Pas faite » dit pourquoi (et, en partie, ce qui a changé) ; « Faite » n’en porte pas.
+  const notDone = state !== 'completed';
   return {
     publishedRevision, expectedRevision: null, state, durationSeconds: null, distanceM: null, rpe: missed ? null : rpe,
-    comment: extra.comment ?? '', overallFeeling: null, difficulties: [], changes: [], actualSport: null, repeatsDone: [],
+    comment: extra.comment ?? '', overallFeeling: null,
+    difficulties: notDone ? [...new Set(extra.difficulties ?? [])] : [],
+    changes: notDone && !missed ? [...new Set(extra.changes ?? [])] : [],
+    actualSport: null, repeatsDone: [],
     strengthLog: missed ? [] : (extra.strengthLog ?? []),
   };
 }
+
+/**
+ * D-212 (journée réelle) : « En partie » ou « Pas faite » arrivait chez le coach sans un mot ; il devait écrire pour demander.
+ * Un toucher facultatif dit pourquoi (catégories fermées, non médicales, D-025) et, pour « En partie », ce qui a changé.
+ */
+export const QUICK_REASONS: readonly Difficulty[] = ['time', 'fatigue', 'weather', 'motivation', 'other'];
+export const QUICK_CHANGES: readonly Change[] = ['shorter', 'fewer_reps', 'easier', 'stopped'];

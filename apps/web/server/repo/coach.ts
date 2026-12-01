@@ -41,6 +41,35 @@ export interface CoachWorkoutCard {
   feedback: { state: ResultState; reviewed: boolean } | null;
 }
 
+/**
+ * D-212 (journée réelle) : sport le plus fréquent des 10 dernières séances non annulées de l’élève, le plus récent en cas d’égalité.
+ * Sert de sport proposé pour une nouvelle séance quand le bilan ne le dit pas (un cycliste sans bilan n’ouvre plus sur « Course à pied »).
+ */
+export async function usualSport(userId: string, wid: string, aid: string): Promise<Sport | null> {
+  return readAs(userId, async (tx) => {
+    const r = await tx.query<{ sport_code: Sport }>(
+      `select r.sport_code
+       from public.workouts w
+       join public.workout_revisions r
+         on r.workspace_id = w.workspace_id and r.athlete_id = w.athlete_id and r.workout_id = w.id and r.number = w.working_revision
+       where w.workspace_id = $1 and w.athlete_id = $2 and not r.canceled
+       order by r.local_date desc, w.created_at desc, w.id desc
+       limit 10`,
+      [wid, aid],
+    );
+    return mostFrequent(r.rows.map((x) => x.sport_code));
+  });
+}
+
+/** Valeur la plus fréquente ; à égalité, celle qui apparaît la première (la plus récente). */
+export function mostFrequent<T>(xs: T[]): T | null {
+  const n = new Map<T, number>();
+  for (const x of xs) n.set(x, (n.get(x) ?? 0) + 1);
+  let best: T | null = null;
+  for (const x of xs) if (best === null || n.get(x)! > n.get(best)!) best = x;
+  return best;
+}
+
 export async function coachWeek(userId: string, wid: string, aid: string, from: string, to: string): Promise<CoachWorkoutCard[]> {
   return readAs(userId, async (tx) => {
     const r = await tx.query<{
@@ -254,6 +283,9 @@ export interface ReviewRow {
   readiness: Readiness | null;
   /** Version du retour lue, exigée pour le marquer traité (bilan produit : traitement groupé). */
   revision: number | null;
+  /** D-212 : pourquoi et ce qui a changé, lisibles dès la file (« En partie » ou « Pas faite » en un toucher). */
+  difficulties: Difficulty[];
+  changes: Change[];
 }
 
 /** Cas ouverts, triés par rang, échéance puis id (PRD §24). Seuls les retours sans revue (C09-01). */
@@ -262,9 +294,10 @@ export async function openReviews(userId: string, wid: string, athleteId?: strin
     const r = await tx.query<{
       id: string; athlete_id: string; display_name: string; workout_id: string | null; title: string | null; local_date: string | null;
       state: ResultState | null; rpe: number | null; has_comment: boolean; created_at: Date; team_ids: string[] | null; snoozed_until: Date | null; readiness: Readiness | null; revision: number | null;
+      difficulties: Difficulty[] | null; changes: Change[] | null;
     }>(
       `select ri.id, ri.athlete_id, a.display_name, res.workout_id, rev.title, to_char(rev.local_date, 'YYYY-MM-DD') as local_date,
-              res.state, f.rpe, (f.comment is not null) as has_comment, ri.created_at, f.readiness, f.revision,
+              res.state, f.rpe, (f.comment is not null) as has_comment, ri.created_at, f.readiness, f.revision, f.difficulties, f.changes,
               (select array_agg(ta.team_id) from public.team_athletes ta where ta.workspace_id = ri.workspace_id and ta.athlete_id = ri.athlete_id) as team_ids,
               case when ri.state = 'snoozed' and ri.due_at > now() then ri.due_at end as snoozed_until
        from public.review_items ri
@@ -296,6 +329,8 @@ export async function openReviews(userId: string, wid: string, athleteId?: strin
       snoozedUntil: x.snoozed_until ? x.snoozed_until.toISOString() : null,
       readiness: x.readiness,
       revision: x.revision,
+      difficulties: x.difficulties ?? [],
+      changes: x.changes ?? [],
     }));
   });
 }
