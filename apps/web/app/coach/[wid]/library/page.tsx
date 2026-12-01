@@ -2,11 +2,13 @@ import { notFound } from 'next/navigation';
 import { describeBlock, fouleeOutdated, SPORT_LABELS } from '@coachos/domain';
 import { requireActor } from '@/server/auth/session';
 import { coachContext } from '@/server/repo/context';
-import { listBlockTemplates, listLibrary, listWeekTemplates } from '@/server/repo/library';
+import { fouleeMeta, listBlockTemplates, listLibrary, listWeekTemplates } from '@/server/repo/library';
 import { portfolio } from '@/server/repo/portfolio';
 import { Cluster, Heading, LinkButton, Stack, Text } from '@/design';
 import { ActionButton } from '@/views/coach/action-button';
 import { FouleeButton, LibraryBrowser, StarterButton } from '@/views/coach/library/library-browser';
+import { CoachosCatalog } from '@/views/coach/library/coachos-catalog';
+import { coachosSessions } from '@coachos/domain';
 import { WeekTemplateList } from '@/views/coach/library/week-templates';
 import s from '@/views/coach/library/library.module.css';
 
@@ -28,6 +30,8 @@ export default async function Library({ params, searchParams }: { params: Promis
   const athletes = p.roster.map((a) => ({ id: a.id, name: a.name, timeZone: a.timeZone }));
   // D-093 : fractions courtes Foulée encore en Z7 (import antérieur, non modifiées par le coach).
   const foulee = items.filter((i) => i.meta?.source === 'foulee');
+  // D-214 : séances CoachOS déjà copiées par le coach (une seule copie active par séance).
+  const copies = Object.fromEntries(items.flatMap((i) => (i.meta?.source === 'coachos' && i.mine ? [[i.meta.session, i.id]] : [])));
   const outdated = fouleeOutdated(foulee.map((i) => ({ title: i.workout.title, intervals: i.workout.intervals })));
   return (
     <Stack gap={8}>
@@ -48,6 +52,7 @@ export default async function Library({ params, searchParams }: { params: Promis
       <nav aria-label="Sur cette page">
         <Cluster gap={2}>
           <LinkButton size="sm" variant="ghost" href="#seances">Séances types · {items.length}</LinkButton>
+          {ctx.modules.strength ? <LinkButton size="sm" variant="ghost" href="#coachos">Séances CoachOS · {coachosSessions().length}</LinkButton> : null}
           <LinkButton size="sm" variant="ghost" href="#semaines">Semaines types · {weeks.length}</LinkButton>
           <LinkButton size="sm" variant="ghost" href="#blocs">Mes blocs · {myBlocks.length}</LinkButton>
         </Cluster>
@@ -56,8 +61,14 @@ export default async function Library({ params, searchParams }: { params: Promis
       <Stack as="section" gap={3} aria-label="Séances" id="seances">
         <LibraryBrowser wid={wid} athletes={athletes} preselect={pour}
           teams={p.teams.filter((t) => !t.archived && t.members > 0).map((t) => ({ id: t.id, name: t.name }))}
-          items={items.map((i) => ({ id: i.id, revision: i.revision, category: i.category, workout: i.workout, meta: i.meta, favorite: i.favorite }))} />
+          items={items.map((i) => ({ id: i.id, revision: i.revision, category: i.category, workout: i.workout, meta: fouleeMeta(i.meta), favorite: i.favorite, level: i.level, coachos: i.meta?.source === 'coachos' }))} />
       </Stack>
+
+      {ctx.modules.strength ? (
+        <Stack as="section" gap={3} aria-labelledby="coachos-title" id="coachos">
+          <CoachosCatalog wid={wid} athletes={athletes} copies={copies} />
+        </Stack>
+      ) : null}
 
       <Stack as="section" gap={3} aria-labelledby="weeks-title" id="semaines">
         <Stack gap={1}>

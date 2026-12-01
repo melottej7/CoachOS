@@ -19,16 +19,35 @@ export const LIBRARY_CATEGORY_LABELS: Record<LibraryCategory, string> = {
 export const libraryWorkoutSchema = workoutInputSchema.omit({ localDate: true, timeZone: true, sortOrder: true });
 export type LibraryWorkout = z.output<typeof libraryWorkoutSchema>;
 
+/**
+ * D-214 · Niveau d’une séance type, sur l’échelle des exercices (Débutant, Intermédiaire, Confirmé). Absent : tous niveaux.
+ * Rangé dans la charge utile du modèle (payload.level), sans migration.
+ */
+export const TEMPLATE_LEVELS = ['beginner', 'intermediate', 'advanced'] as const;
+export type TemplateLevel = (typeof TEMPLATE_LEVELS)[number];
+export const TEMPLATE_LEVEL_LABELS: Record<TemplateLevel, string> = { beginner: 'Débutant', intermediate: 'Intermédiaire', advanced: 'Confirmé' };
+/** Niveau de l’élève (bilan, quatre crans) → niveau de séance type : le compétiteur prend les séances « Confirmé ». */
+export function templateLevelOf(level: string | null | undefined): TemplateLevel | null {
+  return level === 'beginner' || level === 'intermediate' || level === 'advanced' ? level : level === 'competitive' ? 'advanced' : null;
+}
+const levelField = z.enum(TEMPLATE_LEVELS, { message: 'Niveau inconnu' });
+
 export const createTemplateSchema = z
-  .object({ category: z.enum(LIBRARY_CATEGORIES).default('other'), workout: libraryWorkoutSchema })
+  .object({ category: z.enum(LIBRARY_CATEGORIES).default('other'), workout: libraryWorkoutSchema, level: levelField.nullish().transform((v) => v ?? null) })
   .strict();
 export const updateTemplateSchema = z
   .object({
     expectedRevision: z.number().int().min(1),
     category: z.enum(LIBRARY_CATEGORIES).optional(),
     workout: libraryWorkoutSchema.optional(),
+    /** D-214 : null retire le niveau (tous niveaux) ; absent, il ne change pas. */
+    level: levelField.nullable().optional(),
     archive: z.boolean().optional(),
   })
+  .strict();
+/** D-214 : enregistrer la séance d’un élève comme séance type, avec sa catégorie et son niveau. */
+export const templateFromWorkoutSchema = z
+  .object({ category: z.enum(LIBRARY_CATEGORIES).default('other'), level: levelField.nullish().transform((v) => v ?? null) })
   .strict();
 
 /** Catégorie proposée pour un modèle rapide, d’après son identifiant. */

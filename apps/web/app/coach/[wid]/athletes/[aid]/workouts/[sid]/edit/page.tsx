@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation';
 import { lastDoneByExercise, loadProgress } from '@coachos/domain';
 import { requireActor } from '@/server/auth/session';
 import { coachWorkout } from '@/server/repo/coach';
-import { listBlockTemplates } from '@/server/repo/library';
+import { athleteLevels, listBlockTemplates } from '@/server/repo/library';
 import { readAthleteReferences } from '@/server/commands/athlete-references';
 import { listExercises } from '@/server/repo/exercises';
 import { coachContext } from '@/server/repo/context';
@@ -23,7 +23,7 @@ export default async function EditWorkout({ params, searchParams }: { params: Pr
   // Retour sûr : seulement une page coach du même espace (séance de groupe, D-042).
   const returnTo = from && from.startsWith(`/coach/${wid}/`) && !from.includes('//') ? from : undefined;
   const actor = await requireActor();
-  const [w, ctx, exercises, gear, history, savedBlocks, refs] = await Promise.all([
+  const [w, ctx, exercises, gear, history, savedBlocks, refs, levels] = await Promise.all([
     coachWorkout(actor.userId, wid, aid, sid),
     coachContext(actor.userId, wid),
     listExercises(actor.userId, wid),
@@ -31,6 +31,7 @@ export default async function EditWorkout({ params, searchParams }: { params: Pr
     strengthHistory(actor.userId, wid, aid),
     listBlockTemplates(actor.userId, wid),
     readAthleteReferences(actor.userId, wid, aid),
+    athleteLevels(actor.userId, wid, aid),
   ]);
   if (!w) notFound();
   const detail = `/coach/${wid}/athletes/${aid}/workouts/${sid}`;
@@ -42,7 +43,7 @@ export default async function EditWorkout({ params, searchParams }: { params: Pr
         <Eyebrow tone="coach"><AthleteLink wid={wid} id={aid}>{w.athlete.displayName}</AthleteLink> · version {r.number}</Eyebrow>
         <Heading level={1} size={1}>Modifier la séance</Heading>
       </Stack>
-      <WorkoutForm ai={await aiEnabled(actor.userId, wid)} modules={ctx?.modules} exercises={exercises.map(toExerciseOption)} gear={gear} lastDone={lastDoneByExercise(loadProgress(history))}
+      <WorkoutForm levels={levels} ai={await aiEnabled(actor.userId, wid)} modules={ctx?.modules} exercises={exercises.map(toExerciseOption)} gear={gear} lastDone={lastDoneByExercise(loadProgress(history))}
         savedBlocks={savedBlocks} refs={refs} wid={wid} aid={aid} athleteName={w.athlete.displayName} timeZone={r.timeZone} cancelHref={returnTo ?? detail} returnTo={returnTo}
         edit={{ sid, expectedRevision: r.number, published: w.published !== null }}
         initial={{ title: r.title, localDate: r.localDate, sport: r.sport, minutes: r.durationSeconds ? String(Math.round(r.durationSeconds / 60)) : '', instructions: r.instructions, intervals: r.intervals }} />

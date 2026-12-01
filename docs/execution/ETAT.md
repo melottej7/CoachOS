@@ -1,6 +1,6 @@
 # État d’exécution
 
-Dernière mise à jour : 2026-11-30 (D-161 à D-211). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
+Dernière mise à jour : 2026-12-01 (D-161 à D-211, D-214). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
 
 ## Où en est CoachOS
 
@@ -12,7 +12,7 @@ Dernière mise à jour : 2026-11-30 (D-161 à D-211). Reprendre ici : ce fichier
 
 **Pas prouvé** : la boucle complète en ligne avec un vrai élève (il faut un domaine pour que les e-mails partent vers d’autres adresses) ; réception d’un rappel push sur un téléphone ; suppression d’un compte Auth en ligne ; sauvegarde de la base en ligne (`npm run db:backup`) jamais exécutée (la restauration est essayée en local, D-163) ; migrations automatiques à la construction (variables Vercel à saisir) ; Action GitHub (premier push à venir).
 
-**Chiffres** : `npm test` 635 passés au 30 novembre (3 ignorés sans Docker), typecheck OK, `npm run build` OK, 34 fichiers de parcours de bout en bout (43 parcours, verts le 30 novembre, dont `une-idee`, `repos-libre` et ceux de « Suivre » relancés ; navigateur de test retéléchargé le 30 novembre), revue de sécurité du 23 novembre sans faille haute ou moyenne (D-115).
+**Chiffres** : `npm test` 648 passés au 1er décembre (3 ignorés sans Docker), typecheck, lint et `npm run build` OK, 35 fichiers de parcours de bout en bout (45 parcours ; le 1er décembre, 43 verts en suite complète, `repondre-traiter` et `une-idee` verts relancés seuls : ils manquent de temps en fin de suite), revue de sécurité du 23 novembre sans faille haute ou moyenne (D-115).
 
 **Ce que le produit fait** : la matrice [COUVERTURE.md](COUVERTURE.md) (cible coach et élève, D-024) et les décisions D-001 à D-122 dans [DECISIONS.md](DECISIONS.md). En deux lignes : un coach planifie des séances structurées par sport (zones VMA, FTP, CSS), des programmes générés selon sa méthode, des groupes, des tâches, des relances, des bilans ; l’élève lit sa séance sur téléphone (hors ligne, montre, pas à pas en musculation), envoie son retour, échange avec son coach ; les données personnelles ont leur page, leur export et leur effacement.
 
@@ -64,6 +64,8 @@ Espace élève (D-129 à D-141) et espace coach (D-143 à D-160) refaits en dire
 
 **« Une idée, un souci ? » (D-211, plan D-200 étape 2, en ligne par la Pull Request n° 36, 30 novembre ; migration additive `20261130200000_product_feedback.sql` appliquée ; déploiement Vercel terminé, `/api/health` ok)** : coachs (menu du compte, ⌘K, Aide) et élèves (Aide) écrivent à l’équipe CoachOS ; le message garde la page d’origine, l’espace, le rôle vérifié et l’appareil ; le fondateur les lit sur `/fondateur` (variable `COACHOS_FOUNDER_EMAILS`) et reçoit un e-mail par message.
 
+**Séances types par niveau et séances CoachOS (D-214, demande du fondateur du 1er décembre, sans migration, branche `claude/seances-types-5c440c`, attend sa Pull Request)** : niveau (Débutant, Intermédiaire, Confirmé ou tous) sur chaque séance type ; « Ajouter aussi à mes séances types » en enregistrant la séance d’un élève, niveau de l’élève proposé ; « Partir d’une séance type » avec deux onglets (mes séances, séances CoachOS), filtre par niveau réglé sur l’élève ; 50 séances CoachOS de musculation en lecture seule (full body, haut/bas, push-pull-legs, split, force, hypertrophie, circuits, coureurs, gainage), utilisables telles quelles ou copiées pour être modifiées. Deux défauts de lecture de la notation corrigés (« Hip thrust », note après une tenue en secondes).
+
 **Plan en vigueur (D-200, validé par le fondateur le 28 novembre)** : utilisable d’abord, vendre ensuite. (1) l’IA essayée sur de vrais usages ; (2) boucle quotidienne sans friction et bouton « Une idée, un souci ? » ; (3) mesure du temps gagné ; (4) notifications, puis Strava et Garmin quand la société existe ; (5) trois à cinq coachs testeurs gratuits ; (6) seulement ensuite paiement, domaine, textes légaux, prix. L’IA réelle répond en ligne depuis le 28 novembre (`"ai":"claude"`).
 
 **Prochaine tranche** : traiter d’abord les retours du fondateur sur l’IA (point 0 ci-dessous) et les premiers messages « Une idée, un souci ? ». Sinon, suite de l’étape 2 : la boucle quotidienne jouée de bout en bout par un coach et un élève, chaque friction notée et corrigée ; puis l’étape 3 (mesure du temps gagné).
@@ -71,6 +73,8 @@ Espace élève (D-129 à D-141) et espace coach (D-143 à D-160) refaits en dire
 ## Pour le fondateur
 
 Liste unique, dans l’ordre d’utilité. Pour chaque point : ce que c’est, pourquoi, ce que ça débloque, le temps, les clics. Tout le reste avance sans toi.
+
+00 ter. **Relire les séances CoachOS** · 20 minutes, après la mise en ligne de D-214 · Bibliothèque › Séances types › « Séances CoachOS » › filtre un niveau et une méthode à la fois. Dis-moi les séances à retoucher (exercice, séries, repos, consignes) ou une méthode qui manque : je corrige le texte, aucune base à toucher.
 
 0. **Essayer l’IA sur tes vrais usages** · 20 minutes, en ligne · plan D-200, étape 1 · (a) dicte une vraie séance (éditeur de séance › « Dicter ou écrire avec l’IA ») ; (b) demande un vrai programme (dossier d’un élève › « Programme avec l’IA ») ; (c) importe un ancien programme en photo ou PDF (Bibliothèque › « Importer » › « Un programme entier » › « Depuis une photo ou un PDF »). Pour chaque essai, envoie-moi une photo d’écran de ce qui ne va pas : je corrige avant tout le reste. Coût : quelques centimes par dictée, 30 centimes à 1 $ par programme.
 

@@ -2,10 +2,14 @@
 
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
-import { athleteFileHref, SPORT_LABELS, type Block, type References, type Sport, sportsFor, type Modules, type LastDone, SPORT_TITLE_EXAMPLES, type TemplateOption } from '@coachos/domain';
+import {
+  athleteFileHref, COACHOS_SESSION_COUNT, LIBRARY_CATEGORIES, LIBRARY_CATEGORY_LABELS, SPORT_LABELS, TEMPLATE_LEVEL_LABELS, TEMPLATE_LEVELS, type Block, type LibraryCategory, type References, type Sport,
+  sportsFor, type Modules, type LastDone, SPORT_TITLE_EXAMPLES, type TemplateLevel, type TemplateOption,
+} from '@coachos/domain';
 import { fromEditor, toEditor, WorkoutBuilder, type AthleteGearInfo, type EBlock, type ExerciseOption, type SavedBlock } from './builder';
+import { mutate, newKey } from '@/components/api-client';
 import { fieldError, useIntent } from '@/components/use-intent';
-import { AnchorButton, Banner, Button, Cluster, Field, Grid, Input, Select, Stack, Text, Textarea } from '@/design';
+import { AnchorButton, Banner, Button, Checkbox, Cluster, Field, Grid, Input, Select, Stack, Text, Textarea } from '@/design';
 import { ErrorSummary } from '@/views/error-summary';
 import { TemplatePicker } from './template-picker';
 
@@ -45,18 +49,33 @@ interface Props {
   modules?: Modules;
   /** D-201 : séances types du coach, pour en partir sans quitter la semaine de l’élève (création seulement). */
   templates?: TemplateOption[];
+  /** D-214 : niveau de l’élève par sport (filtre des séances types, niveau proposé à l’enregistrement). */
+  levels?: { bySport: Partial<Record<Sport, TemplateLevel>>; fallback: TemplateLevel | null };
 }
 
-export function WorkoutForm({ wid, aid, athleteName, timeZone, initial, edit, cancelHref, refs, returnTo, savedBlocks, exercises, modules, gear, lastDone, ai, templates }: Props) {
+/** D-214 : catégorie proposée pour une séance enregistrée comme séance type. */
+const categoryFor = (sport: Sport): LibraryCategory => (sport === 'strength' ? 'strength' : 'endurance');
+
+export function WorkoutForm({ wid, aid, athleteName, timeZone, initial, edit, cancelHref, refs, returnTo, savedBlocks, exercises, modules, gear, lastDone, ai, templates, levels }: Props) {
   const router = useRouter();
   const [values, setValues] = useState(initial);
   const [blocks, setBlocks] = useState<EBlock[]>(() => toEditor(initial.intervals ?? [], 'i'));
   const { run, pending, error } = useIntent<{ id: string; workingRevision: number }>();
   const [fromLibrary, setFromLibrary] = useState(false);
   const set = (k: keyof WorkoutFormValues) => (e: { target: { value: string } }) => setValues((v) => ({ ...v, [k]: e.target.value }));
+  const athleteLevel = levels ? levels.bySport[values.sport] ?? levels.fallback : null;
+  const coachosOn = !edit && (modules?.strength ?? true);
+  // D-214 : enregistrer aussi comme séance type, en un geste, avec son niveau (celui de l’élève par défaut).
+  const [asTemplate, setAsTemplate] = useState(false);
+  const [finishing, setFinishing] = useState(false);
+  const [tLevel, setTLevel] = useState<TemplateLevel | '' | null>(null);
+  const [tCategory, setTCategory] = useState<LibraryCategory | null>(null);
+  const templateLevel = tLevel === null ? athleteLevel ?? '' : tLevel;
+  const templateCategory = tCategory ?? categoryFor(values.sport);
 
   async function submit(e?: FormEvent) {
     e?.preventDefault();
+    if (finishing) return;
     const minutes = values.minutes.trim() === '' ? null : Number(values.minutes);
     const data = {
       localDate: values.localDate,
@@ -73,7 +92,16 @@ export function WorkoutForm({ wid, aid, athleteName, timeZone, initial, edit, ca
     const result = edit
       ? await run('PATCH', `${base}/${edit.sid}`, { expectedRevision: edit.expectedRevision, data })
       : await run('POST', base, { data });
-    if (result) { router.push(returnTo ?? `/coach/${wid}/athletes/${aid}/workouts/${result.id}?notice=saved`); if (returnTo) router.refresh(); }
+    if (!result) return;
+    let notice = 'saved';
+    if (asTemplate) {
+      setFinishing(true);
+      // La séance est enregistrée : l’ajout aux séances types vient ensuite ; s’il échoue, la page de la séance le propose encore.
+      const t = await mutate('POST', `${base}/${result.id}/template`, { category: templateCategory, level: templateLevel || null }, newKey());
+      notice = t.ok ? 'saved-template' : 'saved-no-template';
+    }
+    router.push(returnTo ?? `/coach/${wid}/athletes/${aid}/workouts/${result.id}?notice=${notice}`);
+    if (returnTo) router.refresh();
   }
 
   const err = (path: string) => fieldError(error, path);
@@ -89,14 +117,16 @@ export function WorkoutForm({ wid, aid, athleteName, timeZone, initial, edit, ca
         {conflict ? (
           <Banner tone="warning" title="La séance a changé entre-temps">Ta saisie est conservée ici. <a href={cancelHref}>Voir la version actuelle</a> puis reprends ta modification.</Banner>
         ) : null}
-        {!edit && templates?.length ? (
+        {!edit && (templates?.length || coachosOn) ? (
           <Cluster gap={3} align="center">
-            <Button icon="library" onClick={() => setFromLibrary(true)}>Partir d’une de mes séances</Button>
-            <Text as="span" size="sm" muted>{templates.length} séance{templates.length > 1 ? 's' : ''} type{templates.length > 1 ? 's' : ''} · ou écris-la ci-dessous</Text>
+            <Button icon="library" onClick={() => setFromLibrary(true)}>Partir d’une séance type</Button>
+            <Text as="span" size="sm" muted>
+              {templates?.length ? `${templates.length} à toi` : 'Aucune à toi pour l’instant'}{coachosOn ? ` · ${COACHOS_SESSION_COUNT} séances CoachOS` : ''}{athleteLevel ? ` · niveau ${TEMPLATE_LEVEL_LABELS[athleteLevel].toLowerCase()}` : ''} · ou écris-la ci-dessous
+            </Text>
           </Cluster>
         ) : null}
-        {fromLibrary && templates ? (
-          <TemplatePicker wid={wid} options={templates} sport={values.sport} hasContent={blocks.length > 0} onClose={() => setFromLibrary(false)}
+        {fromLibrary ? (
+          <TemplatePicker wid={wid} options={templates ?? []} coachos={coachosOn} level={athleteLevel} sport={values.sport} hasContent={blocks.length > 0} onClose={() => setFromLibrary(false)}
             hrefFor={(id) => `/coach/${wid}/athletes/${aid}/workouts/new?date=${values.localDate}&template=${id}`} />
         ) : null}
         <Field id="title" label="Titre" error={err('data.title')}>
@@ -125,8 +155,27 @@ export function WorkoutForm({ wid, aid, athleteName, timeZone, initial, edit, ca
         <Field id="instructions" label="Consignes générales" hint="Facultatif · ce que l’élève lira en plus des blocs">
           <Textarea id="instructions" maxLength={5000} value={values.instructions} onChange={set('instructions')} hasHint />
         </Field>
+        <Stack gap={3}>
+          <Checkbox id="as-template" checked={asTemplate} onChange={setAsTemplate} label="Ajouter aussi à mes séances types"
+            hint="Pour la réutiliser avec un autre élève, ou en partir pour en créer une autre. La séance de l’élève reste à part." />
+          {asTemplate ? (
+            <Grid min={180} gap={3}>
+              <Field id="as-template-level" label="Niveau">
+                <Select id="as-template-level" value={templateLevel} onChange={(e) => setTLevel(e.target.value as TemplateLevel | '')}>
+                  <option value="">Tous niveaux</option>
+                  {TEMPLATE_LEVELS.map((l) => <option key={l} value={l}>{TEMPLATE_LEVEL_LABELS[l]}</option>)}
+                </Select>
+              </Field>
+              <Field id="as-template-category" label="Catégorie">
+                <Select id="as-template-category" value={templateCategory} onChange={(e) => setTCategory(e.target.value as LibraryCategory)}>
+                  {LIBRARY_CATEGORIES.map((c) => <option key={c} value={c}>{LIBRARY_CATEGORY_LABELS[c]}</option>)}
+                </Select>
+              </Field>
+            </Grid>
+          ) : null}
+        </Stack>
         <Cluster gap={2}>
-          <Button type="submit" variant="primary" icon="check" loading={pending} data-tour="save-draft">Enregistrer le brouillon</Button>
+          <Button type="submit" variant="primary" icon="check" loading={pending || finishing} data-tour="save-draft">Enregistrer le brouillon</Button>
           <AnchorButton href={cancelHref} variant="ghost">Annuler</AnchorButton>
         </Cluster>
       </Stack>

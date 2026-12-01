@@ -53,3 +53,6 @@
   .preview { margin-inline-start: 0; }
 }
 @media (max-width: 520px) { .ex { gap: var(--ds-2); padding-inline: 2px; } .mark { inline-size: 24px; block-size: 24px; } }
+
+/* D-214 · Lien dans une phrase (« voir tous les niveaux »). */
+.linkish { border: 0; padding: 0; background: none; font: inherit; color: var(--ds-coach); text-decoration: underline; cursor: pointer; }

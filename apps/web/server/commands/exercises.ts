@@ -125,39 +125,49 @@ const machineSchema = z.object({ keys: z.array(z.string().max(80)).min(1, { mess
 export async function addMachineExercises(meta: Meta, body: unknown): Promise<StoredResponse> {
   const wid = meta.workspaceId;
   const { keys } = parse<{ keys: string[] }>(machineSchema, body);
-  type Picked = { key: string; name: string; instructions: string; muscle: Muscle; equipment: ExerciseEquipment[]; starter: boolean };
-  const picked = [...new Set(keys)].map((k): Picked | null => {
-    const m = machineExercise(k);
-    if (m) return { key: m.key, name: m.name, instructions: machineInstructions(m), muscle: m.muscle, equipment: ['machine'], starter: false };
-    const c = catalogExercise(k);
-    return c ? { key: c.key, name: c.name, instructions: c.instructions, muscle: c.muscle, equipment: c.equipment, starter: true } : null;
-  });
-  if (picked.some((e) => !e)) throw invalid([{ path: 'keys', rule: 'Exercice inconnu dans le catalogue' }]);
+  if (keys.some((k) => !catalogEntry(k))) throw invalid([{ path: 'keys', rule: 'Exercice inconnu dans le catalogue' }]);
   return commandAs(meta.actorId, async (tx) => {
     await requireCoach(tx, wid);
     return idempotent(tx, { workspaceId: wid, actorId: meta.actorId, action: 'exercise.machines', key: meta.idempotencyKey, body: { keys } }, async () => {
-      const rows = (await tx.query<{ id: string; name: string; k: string | null }>('select id, name, starter_key as k from public.exercises where workspace_id = $1 and not archived', [wid])).rows;
-      const byKey = new Map(rows.filter((r) => r.k).map((r) => [r.k!, r]));
-      const byName = new Map(rows.map((r) => [r.name.toLowerCase(), r]));
-      let added = 0;
-      // D-181 : l’identifiant de chaque exercice demandé (ajouté ou déjà là), pour le relier aussitôt à une séance.
-      const items: { key: string; id: string; name: string }[] = [];
-      for (const e of picked as Picked[]) {
-        const found = byKey.get(e.key) ?? byName.get(e.name.toLowerCase());
-        if (found) { items.push({ key: e.key, id: found.id, name: found.name }); continue; }
-        const r = await tx.query<{ id: string }>(
-          `insert into public.exercises(workspace_id, owner_id, name, instructions, muscle, equipment, starter, starter_key) values ($1, auth.uid(), $2, $3, $4, $5, $6, $7) returning id`,
-          [wid, e.name, e.instructions, e.muscle, e.equipment, e.starter, e.key],
-        );
-        const row = { id: r.rows[0]!.id, name: e.name, k: e.key };
-        byKey.set(e.key, row); byName.set(e.name.toLowerCase(), row);
-        items.push({ key: e.key, id: row.id, name: e.name });
-        added++;
-      }
+      const { added, items } = await ensureCatalogExercises(tx, wid, keys);
       await audit(tx, wid, meta.actorId, 'exercise.machines', wid, meta.requestId);
-      return { status: 200, body: { added, skipped: picked.length - added, items } };
+      return { status: 200, body: { added, skipped: new Set(keys).size - added, items } };
     });
   });
+}
+
+type CatalogEntry = { key: string; name: string; instructions: string; muscle: Muscle; equipment: ExerciseEquipment[]; starter: boolean };
+function catalogEntry(k: string): CatalogEntry | null {
+  const m = machineExercise(k);
+  if (m) return { key: m.key, name: m.name, instructions: machineInstructions(m), muscle: m.muscle, equipment: ['machine'], starter: false };
+  const c = catalogExercise(k);
+  return c ? { key: c.key, name: c.name, instructions: c.instructions, muscle: c.muscle, equipment: c.equipment, starter: true } : null;
+}
+
+/**
+ * D-181, D-214 · Les exercices du catalogue demandés (clés), ajoutés à la bibliothèque du coach s’ils n’y sont pas (même clé
+ * ou même nom = déjà là), avec l’identifiant de chacun pour le relier aussitôt à une séance. Clés inconnues ignorées.
+ */
+export async function ensureCatalogExercises(tx: Tx, wid: string, keys: string[]): Promise<{ added: number; items: { key: string; id: string; name: string }[] }> {
+  const picked = [...new Set(keys)].map(catalogEntry).filter((e): e is CatalogEntry => Boolean(e));
+  const rows = (await tx.query<{ id: string; name: string; k: string | null }>('select id, name, starter_key as k from public.exercises where workspace_id = $1 and not archived', [wid])).rows;
+  const byKey = new Map(rows.filter((r) => r.k).map((r) => [r.k!, r]));
+  const byName = new Map(rows.map((r) => [r.name.toLowerCase(), r]));
+  let added = 0;
+  const items: { key: string; id: string; name: string }[] = [];
+  for (const e of picked) {
+    const found = byKey.get(e.key) ?? byName.get(e.name.toLowerCase());
+    if (found) { items.push({ key: e.key, id: found.id, name: found.name }); continue; }
+    const r = await tx.query<{ id: string }>(
+      `insert into public.exercises(workspace_id, owner_id, name, instructions, muscle, equipment, starter, starter_key) values ($1, auth.uid(), $2, $3, $4, $5, $6, $7) returning id`,
+      [wid, e.name, e.instructions, e.muscle, e.equipment, e.starter, e.key],
+    );
+    const row = { id: r.rows[0]!.id, name: e.name, k: e.key };
+    byKey.set(e.key, row); byName.set(e.name.toLowerCase(), row);
+    items.push({ key: e.key, id: row.id, name: e.name });
+    added++;
+  }
+  return { added, items };
 }
 
 /** uploadExerciseClip · C : vidéo filmée par le coach (mp4, mov ou webm, 25 Mio au plus), remplace la précédente. */

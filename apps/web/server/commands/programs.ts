@@ -14,7 +14,9 @@ import { readAthleteReferences } from './athlete-references';
 import { readPerformances } from './performances';
 import { readGoalDecisions, type GoalDecision } from './goal-decisions';
 import { athleteStats } from '../repo/stats';
-import { listLibrary } from '../repo/library';
+import { fouleeMeta, listLibrary } from '../repo/library';
+
+const TEMPLATE_TO_FOULEE = { beginner: 'D', intermediate: 'I', advanced: 'C' } as const;
 import { readCoachMethod } from './coach-method';
 
 // D-061 : générateur de programme. Entrées lues en base (jamais reprises du navigateur) ; programme créé en brouillons.
@@ -65,7 +67,8 @@ export async function programContext(userId: string, wid: string, aid: string, g
   const library: LibrarySession[] = lib
     .filter((x) => x.workout.intervals?.length)
     .map((x) => ({ id: x.id, title: x.workout.title, category: x.category, sport: x.workout.sport, blocks: x.workout.intervals as Block[], instructions: x.workout.instructions ?? null,
-      levels: x.meta?.levels, phases: x.meta?.phases }));
+      // D-214 : le niveau donné par le coach à sa séance type compte comme un niveau Foulée pour le générateur.
+      levels: fouleeMeta(x.meta)?.levels ?? (x.level ? [TEMPLATE_TO_FOULEE[x.level]] : undefined), phases: fouleeMeta(x.meta)?.phases }));
   const decision = decisions.find((d) => d.goalId === goalId) ?? null;
   const past = await athleteStats(userId, wid, aid, addDays(today, -41), today, today);
   const done = (past?.history ?? []).filter((r) => !r.canceled && (r.state === 'completed' || r.state === 'partial'));

@@ -1,8 +1,8 @@
 import { notFound } from 'next/navigation';
-import { isLocalDate, todayIn, weekStart, lastDoneByExercise, loadProgress, parseNotation, sportsFor, templateOption } from '@coachos/domain';
+import { coachosSession, isLocalDate, linkCatalogExercises, todayIn, weekStart, lastDoneByExercise, loadProgress, parseNotation, sportsFor, templateOption, type Block, type LibraryWorkout } from '@coachos/domain';
 import { requireActor } from '@/server/auth/session';
 import { listAssignedAthletes } from '@/server/repo/coach';
-import { listBlockTemplates, readTemplate, listLibrary } from '@/server/repo/library';
+import { athleteLevels, listBlockTemplates, readTemplate, listLibrary } from '@/server/repo/library';
 import { readAthleteReferences } from '@/server/commands/athlete-references';
 import { coachContext, isUuid } from '@/server/repo/context';
 import { listExercises } from '@/server/repo/exercises';
@@ -25,7 +25,7 @@ export default async function NewWorkout({ params, searchParams }: { params: Pro
   if (!athlete) notFound();
   const localDate = date && isLocalDate(date) ? date : todayIn(athlete.timeZone);
   const back = `/coach/${wid}/calendar?athlete=${aid}&week=${weekStart(localDate)}`;
-  const [t, ctx, profile, exercises, gear, history, savedBlocks, refs, library] = await Promise.all([
+  const [t, ctx, profile, exercises, gear, history, savedBlocks, refs, library, levels] = await Promise.all([
     // Depuis la bibliothèque : la séance part du modèle choisi, modifiable avant enregistrement.
     template && isUuid(template) ? readTemplate(actor.userId, wid, template) : Promise.resolve(null),
     coachContext(actor.userId, wid),
@@ -36,8 +36,14 @@ export default async function NewWorkout({ params, searchParams }: { params: Pro
     listBlockTemplates(actor.userId, wid),
     readAthleteReferences(actor.userId, wid, aid),
     listLibrary(actor.userId, wid),
+    athleteLevels(actor.userId, wid, aid),
   ]);
-  const w = t?.workout;
+  // D-214 : une séance CoachOS (lecture seule) ; ses exercices se relient à ceux du coach par leur clé de catalogue.
+  const cos = t ? null : coachosSession(template);
+  const mineByKey = new Map(exercises.filter((x) => x.starterKey).map((x) => [x.starterKey!, { id: x.id, name: x.name }]));
+  const w: LibraryWorkout | undefined = t?.workout
+    ?? (cos ? { ...cos.workout, intervals: linkCatalogExercises(cos.workout.intervals as Block[], mineByKey) as LibraryWorkout['intervals'] } : undefined);
+  const fromId = t?.id ?? cos?.id;
   // D-121 : le sport proposé est celui de l’élève (bilan), sinon le premier du module actif ; jamais « course » par défaut pour un cycliste.
   const modules = ctx?.modules ?? { endurance: true, strength: true };
   const allowed = sportsFor(modules);
@@ -53,11 +59,11 @@ export default async function NewWorkout({ params, searchParams }: { params: Pro
       <Stack gap={1}>
         <Eyebrow tone="coach"><AthleteLink wid={wid} id={aid}>{athlete.displayName}</AthleteLink></Eyebrow>
         <Heading level={1} size={1}>Nouvelle séance</Heading>
-        {w ? <Text muted>À partir de « {w.title} » (bibliothèque). Ajuste-la pour {first} : la séance de la bibliothèque ne change pas.</Text> : null}
+        {w ? <Text muted>À partir de « {w.title} » ({cos ? 'séance CoachOS' : 'bibliothèque'}). Ajuste-la pour {first} : la séance {cos ? 'CoachOS' : 'de la bibliothèque'} ne change pas.</Text> : null}
         {fromAi ? <Text muted>Brouillon préparé par l’IA : relis-le et corrige-le ; rien n’est enregistré ni publié tant que tu ne le fais pas.</Text> : null}
       </Stack>
       {/* D-201 : choisir une séance type recharge la page ; la clé repart d’un formulaire neuf, prérempli. */}
-      <WorkoutForm key={w ? t!.id : 'vide'} templates={library.map(templateOption)} ai={await aiEnabled(actor.userId, wid)} modules={modules} exercises={exercises.map(toExerciseOption)} gear={gear} lastDone={lastDoneByExercise(loadProgress(history))}
+      <WorkoutForm key={fromId ?? 'vide'} templates={library.map(templateOption)} levels={levels} ai={await aiEnabled(actor.userId, wid)} modules={modules} exercises={exercises.map(toExerciseOption)} gear={gear} lastDone={lastDoneByExercise(loadProgress(history))}
         savedBlocks={savedBlocks} refs={refs} wid={wid} aid={aid} athleteName={athlete.displayName} timeZone={athlete.timeZone} cancelHref={back}
         initial={w
           ? { title: w.title, localDate, sport: w.sport, minutes: w.durationSeconds ? String(Math.round(w.durationSeconds / 60)) : '', instructions: w.instructions ?? '', intervals: w.intervals }
