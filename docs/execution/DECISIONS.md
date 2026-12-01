@@ -2945,3 +2945,10 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - **Voix du fondateur** : une seule prise au Dictaphone (fiche `VOIX_A_ENREGISTRER.md`), découpée aux silences par `scripts/voix-fondateur.mjs` (volume égalisé, AAC), fichiers statiques `apps/web/public/voix/fondateur/`. Vide tant que la prise n’est pas arrivée : comportement inchangé.
 - **Voix du coach** : proposée, pas construite (Paramètres › Ma voix, même liste, stockage par espace, migration) ; attend l’accord du fondateur sur la liste.
 - Sans migration. **Vérifié** : 698 tests (9 nouveaux, dont 6 pour la voix : découpage d’une annonce, phrases fixes couvertes, repli sur la synthèse), typecheck, construction, 51 parcours (2 échecs côté coach au premier passage, verts à la relance) ; dans le navigateur, une fausse prise faite avec la voix du Mac a été découpée en 28 fichiers et jouée dans « Suivre » (enregistrement puis synthèse, dans l’ordre), puis retirée. Non vérifié : la vraie voix du fondateur, la lecture sur iPhone (bouton silencieux : la voix enregistrée passe comme les bips).
+
+## D-224 · Graphique de progression : un sport par puce, séries d’abord en musculation · 2026-12-01
+
+- **Choix du fondateur** (réponses au point 00 sexies) : le trail se lit au dénivelé, il a sa puce à part ; triathlon et duathlon ont chacun la leur (plus de « Enchaînés ») ; en musculation, le graphique s’ouvre sur les séries, les kilos soulevés restent un choix.
+- **Dénivelé** : il arrivera avec Strava et Garmin (plan D-200, étape 4). D’ici là, la puce « Trail » montre distance et durée. Entre-temps possible si un élève de trail le demande : lire le dénivelé du fichier de montre déjà importé (D-048), avec une migration additive.
+- Choix d’appareil enregistrés avant ce changement (« Enchaînés ») : ignorés sans erreur, le graphique reprend le sport principal.
+- Sans migration. Fichier : `packages/domain/src/activity-chart.ts`.

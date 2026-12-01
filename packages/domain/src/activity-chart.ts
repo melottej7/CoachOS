@@ -19,14 +19,14 @@ export interface DoneActivity {
   sets: number;
 }
 
-/** Puces de sport. Course et trail vont ensemble ; triathlon et duathlon forment les « Enchaînés ». */
-export const CHART_GROUPS = ['all', 'run', 'bike', 'swim', 'multi', 'strength'] as const;
+/** Puces de sport : une par sport (D-224, le trail se lit au dénivelé, triathlon et duathlon ne se comparent pas). */
+export const CHART_GROUPS = ['all', 'run', 'trail', 'bike', 'swim', 'triathlon', 'duathlon', 'strength'] as const;
 export type ChartGroup = (typeof CHART_GROUPS)[number];
 export const CHART_GROUP_LABELS: Record<ChartGroup, string> = {
-  all: 'Tous', run: 'Course', bike: 'Vélo', swim: 'Natation', multi: 'Enchaînés', strength: 'Muscu',
+  all: 'Tous', run: 'Course', trail: 'Trail', bike: 'Vélo', swim: 'Natation', triathlon: 'Triathlon', duathlon: 'Duathlon', strength: 'Muscu',
 };
 const GROUP_OF: Record<Sport, ChartGroup> = {
-  running: 'run', trail: 'run', cycling: 'bike', swimming: 'swim', triathlon: 'multi', duathlon: 'multi', strength: 'strength',
+  running: 'run', trail: 'trail', cycling: 'bike', swimming: 'swim', triathlon: 'triathlon', duathlon: 'duathlon', strength: 'strength',
 };
 export const groupOf = (sport: Sport): ChartGroup => GROUP_OF[sport];
 
@@ -65,11 +65,12 @@ export function chartGroups(acts: DoneActivity[]): ChartGroup[] {
 /** Mesures proposées pour un groupe : la distance n’a pas de sens additionnée entre sports, ni en musculation. */
 export function metricsFor(group: ChartGroup): ChartMetric[] {
   if (group === 'all') return ['duration'];
-  if (group === 'strength') return ['tonnage', 'sets', 'duration'];
+  // Musculation : les séries d’abord (D-224), elles se notent toujours ; les kilos seulement si l’élève note ses charges.
+  if (group === 'strength') return ['sets', 'tonnage', 'duration'];
   return ['distance', 'duration'];
 }
 
-/** Mesure par défaut : la première qui a des données (distance si l’élève la note, sinon durée…). */
+/** Mesure par défaut : la première qui a des données (distance si l’élève la note, sinon durée ; séries en musculation). */
 export function defaultMetric(group: ChartGroup, acts: DoneActivity[]): ChartMetric {
   const mine = acts.filter((a) => group === 'all' || groupOf(a.sport) === group);
   const list = metricsFor(group);
