@@ -26,6 +26,11 @@ export default async function NewAthlete({ params, searchParams }: { params: Pro
         <Heading level={1} size={1}>Ajouter un élève</Heading>
         <Text muted>Son nom et son fuseau suffisent pour préparer ses séances. Avec son adresse, il ou elle reçoit un lien personnel, valable 7 jours, pour rejoindre ton espace.</Text>
       </Stack>
+      {/* D-217 : le chemin le plus court, sans rien saisir. */}
+      <Banner tone="info" title="Plus simple : ton lien d’invitation">
+        Un seul lien pour tous tes élèves : chacun crée son compte lui-même et arrive dans ta liste.{' '}
+        <a href={`/coach/${wid}/athletes#join-link-title`}>Obtenir mon lien</a>
+      </Banner>
       <Banner tone="info" title="Tu as déjà ta liste d’élèves ?">
         Colle-la depuis Google Docs ou un tableur : fiches, groupes et liens d’invitation créés en une fois.{' '}
         <a href={`/coach/${wid}/athletes/import`}>Ajouter plusieurs élèves</a>

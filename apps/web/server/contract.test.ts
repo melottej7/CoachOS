@@ -39,6 +39,7 @@ import { askAssistant } from './commands/ai-assistant';
 import { proposeExerciseCues, transcribeProgramDocument } from './commands/ai-library';
 import { proposeFeedbackReply, settleReplySuggestion } from './commands/ai-reply';
 import { applyWeekProposal, weekProposals } from './commands/week-proposals';
+import { createJoinLink, joinWithLink, previewJoinLink, updateJoinLink } from './commands/join-links';
 
 // Test de contrat : chaque réponse réelle des commandes est validée contre contracts/openapi.json
 // (statut attendu et schéma de réponse, propriétés inconnues interdites).
@@ -382,6 +383,33 @@ describe('réponses conformes au contrat OpenAPI', () => {
     await issueInvitation({ ...meta(USERS.marine), workspaceId: WORKSPACE_A, athleteId: (a.body as { id: string }).id, appOrigin: 'http://localhost:3000' }, { email: 'apercu@demo.coachos.test' });
     const token = /#token=([A-Za-z0-9_-]+)/.exec(lastMail)![1]!;
     check('/invitations/preview', 'post', 200, { workspace: await previewInvitation(token) });
+  });
+
+  it('lien d’invitation de l’espace (D-217) : création, pause, aperçu, arrivée et refus, réponses conformes', async () => {
+    const m = () => ({ ...meta(USERS.marine), workspaceId: WORKSPACE_A, appOrigin: 'http://localhost:3000' });
+    const c = await createJoinLink(m(), {});
+    check('/workspaces/{wid}/join-link', 'post', c.status, c.body);
+    const token = /#token=([A-Za-z0-9_-]+)$/.exec((c.body as { url: string }).url)![1]!;
+    check('/join/preview', 'post', 200, await previewJoinLink(token));
+    check('/join/preview', 'post', 200, await previewJoinLink(token, USERS.camille));
+    const j = await joinWithLink(meta(USERS.lea), { token, privacyAccepted: true, timeZone: TIME_ZONE });
+    check('/join/accept', 'post', j.status, j.body);
+    const again = await joinWithLink(meta(USERS.lea), { token, privacyAccepted: true });
+    check('/join/accept', 'post', again.status, again.body);
+    const u = await updateJoinLink(m(), { paused: true });
+    check('/workspaces/{wid}/join-link', 'patch', u.status, u.body);
+    const fail = async (route: string, method: string, p: Promise<unknown>) => {
+      const e = (await p.then(() => null, (x: unknown) => x)) as AppError;
+      expect(e).toBeInstanceOf(AppError);
+      check(route, method, e.status, errorPayload(e, randomUUID()));
+    };
+    await fail('/join/preview', 'post', previewJoinLink(token)); // en pause : 409
+    await fail('/join/preview', 'post', previewJoinLink('x'.repeat(43))); // inconnu : 404
+    await fail('/join/accept', 'post', joinWithLink(meta(USERS.noah), { token })); // case non cochée : 422
+    await fail('/join/accept', 'post', joinWithLink(meta(USERS.marine), { token, privacyAccepted: true })); // coach : 403
+    await fail('/workspaces/{wid}/join-link', 'post', createJoinLink({ ...m(), actorId: USERS.hugo }, {})); // 404
+    await fail('/workspaces/{wid}/join-link', 'patch', updateJoinLink(m(), { paused: 'oui' })); // 422
+    await updateJoinLink(m(), { paused: false });
   });
 
   it('erreurs : corps errorBody et statut prévus par route', async () => {

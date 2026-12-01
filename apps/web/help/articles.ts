@@ -73,10 +73,11 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
   {
     slug: 'inviter-eleves', audience: 'coach', theme: 'Élèves',
     title: 'Ajouter et inviter tes élèves',
-    summary: 'Créer la fiche d’un élève, lui envoyer son lien, ou en ajouter plusieurs d’un coup.',
+    summary: 'Le plus simple : ton lien d’invitation ; sinon créer la fiche d’un élève, ou en ajouter plusieurs d’un coup.',
     keywords: 'inviter invitation eleve ajouter lien email whatsapp liste plusieurs groupe relancer renvoyer',
     steps: [
-      'Élèves › « Ajouter un élève » : son nom, son fuseau, puis « Créer la fiche et le lien ».',
+      'Le plus simple : Élèves › « Ton lien d’invitation » › « Copier le lien », et envoie-le à tous tes élèves. Chacun s’inscrit lui-même (voir « Ton lien d’invitation »).',
+      'Pour préparer la fiche avant son arrivée : Élèves › « Ajouter un élève » : son nom, son fuseau, puis « Créer la fiche et le lien ».',
       'Choisis « Je l’envoie moi-même » pour copier le lien et l’envoyer par message, ou laisse CoachOS l’envoyer par e-mail.',
       'Plusieurs élèves : « Ajouter plusieurs élèves », colle ta liste (tableur, Google Docs), groupes compris.',
       'L’élève crée son compte avec ce lien : sa fiche passe de « Invité·e » à active.',
@@ -87,6 +88,25 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
       'Touche n’importe où sur la carte d’un élève pour ouvrir son dossier.',
     ],
     links: [{ label: 'Ajouter un élève', to: 'athletes/new' }, { label: 'Ajouter plusieurs élèves', to: 'athletes/import' }],
+  },
+  {
+    slug: 'lien-invitation', audience: 'coach', theme: 'Élèves',
+    title: 'Ton lien d’invitation',
+    summary: 'Un seul lien pour tous tes élèves : chacun crée son compte lui-même et arrive dans ta liste, sans rien à saisir.',
+    keywords: 'lien invitation unique partager whatsapp sms groupe inscription inscrire eux memes rejoindre pause changer nouveau eleve arrive',
+    steps: [
+      'Élèves › « Ton lien d’invitation » › « Créer mon lien d’invitation » (une seule fois).',
+      '« Copier le lien », « Partager… » sur ton téléphone ou « WhatsApp » : envoie-le à un élève, à ton groupe, ou mets-le dans ta bio.',
+      'L’élève ouvre le lien, crée son compte avec son adresse e-mail et un mot de passe, accepte la politique de confidentialité, et arrive chez toi.',
+      'Tu le vois aussitôt : une notification, une ligne sur ton Accueil et l’étiquette « Arrivé·e par ton lien » dans Élèves. Il te reste à planifier sa première séance.',
+    ],
+    tips: [
+      'Un élève qui rouvre le lien retrouve simplement ses séances : jamais de doublon.',
+      '« Mettre en pause » : personne ne peut plus s’inscrire, et « Réactiver » rend le même lien utilisable. « Changer de lien » : l’ancien ne marche plus du tout (s’il a circulé trop loin) ; les élèves déjà arrivés restent.',
+      'Quelqu’un qui ne devrait pas être là ? Ouvre son dossier et retire-le : il ne pourra pas revenir seul par le lien.',
+      'L’invitation élève par élève reste possible (« Ajouter un élève ») pour préparer une fiche, un groupe ou des séances avant son arrivée.',
+    ],
+    links: [{ label: 'Mes élèves', to: 'athletes' }],
   },
   {
     slug: 'dossier-eleve', audience: 'coach', theme: 'Élèves',

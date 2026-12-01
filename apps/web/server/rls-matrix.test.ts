@@ -14,6 +14,7 @@ const ZOE = '00000000-0000-4000-8000-000000000011'; // coach de l’espace A, ni
 const YANN = '00000000-0000-4000-8000-000000000012'; // coach retiré de l’espace A, mais son affectation à Camille court encore
 const TEAM_A = '30000000-0000-4000-8000-00000000000a'; // groupe de Camille (Noah n’en fait pas partie)
 const TEAM_B = '30000000-0000-4000-8000-00000000000b'; // groupe de Léa
+const LINK: Record<string, string> = { [WORKSPACE_A]: '50000000-0000-4000-8000-00000000000a', [WORKSPACE_B]: '50000000-0000-4000-8000-00000000000b' };
 const W = { camille: '40000000-0000-4000-8000-000000000001', noah: '40000000-0000-4000-8000-000000000002', lea: '40000000-0000-4000-8000-000000000003' };
 
 const NAMES: Record<string, string> = {
@@ -57,6 +58,9 @@ const RULES: Record<string, (who: Who, r: Row) => boolean> = {
   messages: dossier, workout_activities: dossier, workout_results: dossier,
   // D-213 : jours « Pas de grosse séance » (dates seules) : l’élève et son coach affecté.
   athlete_day_flags: dossier,
+  // D-217 : arrivée par le lien de l’espace (date, version de la politique acceptée) : l’élève et son coach affecté.
+  // Le lien lui-même (join_links) n’est lisible par personne : le serveur seul le lit et le redonne au propriétaire.
+  athlete_joins: dossier,
   // Travail du coach sur un élève : son coach affecté seulement, jamais l’élève.
   appointments: suivi, goal_decisions: suivi, plan_blocks: suivi, plans: suivi, review_items: suivi, team_athletes: suivi, workouts: suivi,
   // Notes et propositions personnelles du coach affecté.
@@ -134,6 +138,8 @@ function plan(): Record<string, Row[]> {
   ].map((x, i) => ({ ...x, title: `Séance type ${i + 1}` }));
   for (const t of ['notification_settings', 'notifications', 'push_subscriptions']) p[t] = PEOPLE.map((x) => ({ workspace_id: x.w, user_id: x.user }));
   p.product_feedback = PEOPLE.map((x) => ({ workspace_id: x.w, user_id: x.user, role: [USERS.camille, USERS.noah, USERS.lea].includes(x.user as never) ? 'athlete' : 'coach', kind: 'idea', message: `Idée de ${NAMES[x.user] ?? 'quelqu’un'}`, page: '/' }));
+  // D-217 : l’arrivée de chaque élève par le lien de son espace (le lien, table du serveur seul, n’a pas besoin d’exister ici).
+  p.athlete_joins = ATH.map((f) => ({ workspace_id: f.w, athlete_id: f.a, link_id: LINK[f.w], privacy_version: '4' }));
   p.team_reads = [{ workspace_id: A, team_id: TEAM_A, user_id: USERS.camille }, { workspace_id: A, team_id: TEAM_A, user_id: USERS.marine }, { workspace_id: B, team_id: TEAM_B, user_id: USERS.lea }];
   for (const t of ['invoices', 'subscriptions', 'workspace_profiles']) p[t] = SPACES.map((x) => ({ workspace_id: x.w }));
   p.teams = SPACES.map((x) => ({ workspace_id: x.w, id: x.team, name: `Groupe ${NAMES[x.w]}` }));
@@ -276,6 +282,18 @@ describe('droits en base, au comportement : chaque table, chaque profil (D-161)'
     }
     expect(hidden).toEqual([]);
     expect(positives).toBeGreaterThan(80);
+  });
+
+  it('D-217 : le lien d’invitation de l’espace (join_links) n’est lisible par aucun profil, ni anonyme ni connecté', async () => {
+    expect(tables).not.toContain('join_links');
+    const r = await db.query<{ anon: boolean; authed: boolean }>(
+      `select has_table_privilege('anon', 'public.join_links', 'SELECT') as anon, has_table_privilege('authenticated', 'public.join_links', 'SELECT') as authed`,
+    );
+    expect(r.rows[0]).toEqual({ anon: false, authed: false });
+    for (const who of WHO) {
+      const got = await readAs(who.id, (tx) => tx.query('select 1 from public.join_links')).then(() => 'lu', () => 'refusé');
+      expect(got, who.name).toBe('refusé');
+    }
   });
 
   it('un élève ne voit rien d’un autre élève, dans aucune table', () => {

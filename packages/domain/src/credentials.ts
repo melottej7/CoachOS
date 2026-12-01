@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { normalizeEmail } from './workspace';
+import { isTimeZone } from './dates';
+import { normalizeEmail, privacyAcceptedSchema } from './workspace';
 
 /** Mot de passe (D-020) : 8 caractères minimum, 72 au plus (limite bcrypt de Supabase Auth). */
 export const PASSWORD_MIN = 8;
@@ -58,3 +59,20 @@ export const inviteRegisterSchema = z
       .strict(),
   )
   .transform(({ firstName: f, lastName: l, displayName: d, ...rest }) => ({ ...rest, displayName: f && l ? fullName(f, l) : (d ?? '') }));
+
+/**
+ * D-217 · Inscription par le lien d’invitation de l’espace : prénom, nom, adresse, mot de passe et politique de
+ * confidentialité acceptée. Le fuseau du téléphone, s’il est connu, devient celui de la fiche de l’élève.
+ */
+export const joinRegisterSchema = z
+  .object({
+    token: z.string().min(20).max(200),
+    firstName,
+    lastName,
+    email,
+    password: passwordSchema,
+    privacyAccepted: privacyAcceptedSchema,
+    timeZone: z.string().max(80).refine(isTimeZone, { message: 'Fuseau horaire inconnu' }).optional(),
+  })
+  .strict()
+  .transform(({ firstName: f, lastName: l, ...rest }) => ({ ...rest, displayName: fullName(f, l) }));

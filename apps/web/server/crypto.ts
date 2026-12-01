@@ -29,6 +29,14 @@ export function linkInvitationToken(invitationId: string): string {
   return createHmac('sha256', hmacKey()).update(`invitation-link:${invitationId}`).digest('base64url');
 }
 
+/**
+ * D-217 · Jeton du lien d’invitation de l’espace, dérivé de son identifiant comme D-149 : le coach le retrouve à tout
+ * moment sans qu’il soit stocké ; la base ne garde que son empreinte. Préfixe distinct : jamais égal à un jeton nominatif.
+ */
+export function joinLinkToken(linkId: string): string {
+  return createHmac('sha256', hmacKey()).update(`join-link:${linkId}`).digest('base64url');
+}
+
 /** Empreinte de l’adresse invitée : permet de vérifier l’identité sans stocker l’e-mail en clair. */
 export function emailHmac(email: string): Buffer {
   return createHmac('sha256', hmacKey()).update(normalizeEmail(email)).digest();

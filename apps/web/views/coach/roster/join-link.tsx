@@ -1,0 +1,106 @@
+'use client';
+
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { formatShortDate } from '@coachos/domain';
+import { useIntent } from '@/components/use-intent';
+import { AnchorButton, Badge, Banner, Button, Card, Cluster, Disclosure, Heading, Input, Stack, Text } from '@/design';
+import { ErrorSummary } from '@/views/error-summary';
+
+export interface JoinLinkData { id: string; url: string; paused: boolean; createdAt: string; arrivals: number }
+
+/**
+ * D-217 · Le lien d’invitation unique de l’espace, en tête de la page Élèves (propriétaire seulement) : le créer, le copier,
+ * le partager (feuille de partage du téléphone, WhatsApp), le mettre en pause ou le changer.
+ */
+export function JoinLinkCard({ wid, link, coachFirstName }: { wid: string; link: JoinLinkData | null; coachFirstName: string }) {
+  const router = useRouter();
+  const { run, pending, error } = useIntent<JoinLinkData>();
+  const [copied, setCopied] = useState(false);
+  const [canShare, setCanShare] = useState(false);
+  const [confirmChange, setConfirmChange] = useState(false);
+  useEffect(() => { setCanShare(typeof navigator.share === 'function'); }, []);
+  useEffect(() => { setCopied(false); setConfirmChange(false); }, [link?.url]);
+
+  const url = `/api/v1/workspaces/${wid}/join-link`;
+  async function create() {
+    if (await run('POST', url, {})) router.refresh();
+  }
+  async function setPaused(paused: boolean) {
+    if (await run('PATCH', url, { paused })) router.refresh();
+  }
+  async function copy() {
+    if (!link) return;
+    try {
+      await navigator.clipboard.writeText(link.url);
+      setCopied(true);
+    } catch {
+      // Presse-papiers refusé : le lien est sélectionné, il reste à le copier à la main.
+      const field = document.getElementById('join-link') as HTMLInputElement | null;
+      field?.select();
+      setCopied(false);
+    }
+  }
+
+  const message = link ? `${coachFirstName} t’invite sur CoachOS pour retrouver tes séances et lui envoyer tes retours. Crée ton compte ici : ${link.url}` : '';
+  return (
+    <Card as="section" pad={5} aria-labelledby="join-link-title" data-tour="join-link">
+      <Stack gap={4}>
+        <Cluster between gap={2}>
+          <Heading level={2} size={4} id="join-link-title">Ton lien d’invitation</Heading>
+          {link ? <Badge tone={link.paused ? 'warning' : 'success'} dot>{link.paused ? 'En pause' : 'Actif'}</Badge> : null}
+        </Cluster>
+        <Text muted>
+          Un seul lien pour tous tes élèves : envoie-le sur WhatsApp, par SMS ou dans ton groupe. Chacun crée son compte avec son adresse et son mot de passe, et arrive dans ta liste. Tu n’as rien à saisir.{' '}
+          <Link href={`/coach/${wid}/aide/lien-invitation`}>Comment ça marche</Link>
+        </Text>
+        <ErrorSummary error={error} />
+        {!link ? (
+          <Cluster gap={2}>
+            <Button variant="primary" icon="plus" loading={pending} onClick={() => void create()}>Créer mon lien d’invitation</Button>
+          </Cluster>
+        ) : (
+          <Stack gap={3}>
+            {link.paused ? (
+              <Banner tone="warning" title="Lien en pause">Personne ne peut s’inscrire avec ce lien. Réactive-le pour accueillir de nouveaux élèves : le même lien remarchera.</Banner>
+            ) : null}
+            <label className="ds-visually-hidden" htmlFor="join-link">Lien d’invitation de ton espace</label>
+            <Input id="join-link" readOnly value={link.url} onFocus={(e) => e.currentTarget.select()} />
+            <Cluster gap={2}>
+              <Button variant="primary" icon={copied ? 'check' : 'copy'} onClick={() => void copy()}>{copied ? 'Lien copié' : 'Copier le lien'}</Button>
+              {canShare ? (
+                <Button icon="send" onClick={() => void navigator.share({ title: 'Rejoins-moi sur CoachOS', text: message }).catch(() => undefined)}>Partager…</Button>
+              ) : null}
+              <AnchorButton href={`https://wa.me/?text=${encodeURIComponent(message)}`} target="_blank" rel="noopener noreferrer" icon="chat">WhatsApp</AnchorButton>
+            </Cluster>
+            <Text size="sm" muted>
+              {link.arrivals ? `${link.arrivals} élève${link.arrivals > 1 ? 's' : ''} arrivé${link.arrivals > 1 ? 's' : ''} par ce lien` : 'Personne n’est encore arrivé par ce lien'} · créé le {formatShortDate(link.createdAt.slice(0, 10))}
+            </Text>
+            <Disclosure summary="Mettre en pause ou changer de lien">
+              <Stack gap={3}>
+                <Text size="sm">
+                  <strong>En pause</strong> : personne ne peut s’inscrire ; tu le réactives quand tu veux. <strong>Changer de lien</strong> : l’ancien ne marche plus du tout, utile s’il a circulé trop loin. Les élèves déjà arrivés restent dans les deux cas.
+                </Text>
+                {confirmChange ? (
+                  <Stack gap={2}>
+                    <Text size="sm" strong>Changer de lien ? L’ancien lien ne marchera plus : il faudra envoyer le nouveau.</Text>
+                    <Cluster gap={2}>
+                      <Button variant="danger" size="sm" loading={pending} onClick={() => void create()}>Oui, changer de lien</Button>
+                      <Button variant="ghost" size="sm" onClick={() => setConfirmChange(false)}>Annuler</Button>
+                    </Cluster>
+                  </Stack>
+                ) : (
+                  <Cluster gap={2}>
+                    <Button size="sm" loading={pending} onClick={() => void setPaused(!link.paused)}>{link.paused ? 'Réactiver le lien' : 'Mettre en pause'}</Button>
+                    <Button variant="ghost" size="sm" onClick={() => setConfirmChange(true)}>Changer de lien</Button>
+                  </Cluster>
+                )}
+              </Stack>
+            </Disclosure>
+          </Stack>
+        )}
+      </Stack>
+    </Card>
+  );
+}
