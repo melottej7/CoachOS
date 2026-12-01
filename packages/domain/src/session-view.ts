@@ -2,7 +2,7 @@ import type { Sport } from './sports';
 import { sessionProfile } from './session-profile';
 import {
   cardioName, describeBlock, describeIntensity, describeMeasure, describeSets, describeStage, describeStageSettings, formatClock, formatKm, PHASE_LABELS,
-  personalTarget, roundEstimate, stageProfile, structureTotals, type Block, type References, type Step,
+  personalTarget, roundEstimate, stageProfile, structureTotals, ZONE_GUIDE, type Block, type References, type Step, type Zone,
 } from './structure';
 
 /**
@@ -16,6 +16,11 @@ export interface SessionRow {
   detail: string | null;
   /** Cible personnelle : « 6:09 à 5:33 /km », « 180 à 225 W ». */
   target: string | null;
+  /**
+   * D-215 (choix du fondateur) : sans cible chiffrée (ni VMA ni FTP), la sensation de la zone (D-087) :
+   * « tu parles par bouts de phrase ». Jamais en natation, où le repère de la parole ne vaut pas.
+   */
+  feel: string | null;
   repeat: boolean;
   /** Pastille quand il n’y a pas de zone : « 4× » pour des séries. */
   badge: string | null;
@@ -45,6 +50,12 @@ export interface SessionView {
 
 const zoneOf = (s: Step): number => (s.intensity.kind === 'zone' ? s.intensity.zone : 0);
 
+/** D-215 : sensation d’une zone quand aucune cible chiffrée ne la traduit. */
+export function zoneFeel(zone: number, target: string | null, sport: Sport): string | null {
+  if (!zone || target || sport === 'swimming') return null;
+  return ZONE_GUIDE[zone as Zone]?.feel ?? null;
+}
+
 function maxZone(b: Block): number {
   return b.type === 'step' ? zoneOf(b) : Math.max(0, ...b.steps.map(maxZone));
 }
@@ -65,19 +76,21 @@ function stepRow(s: Step, sport: Sport, refs?: References): SessionRow {
       zone: 0, title: cardioName(s),
       // D-196 : le cardio d’échauffement ou de retour au calme dit son rôle.
       detail: [s.phase === 'warmup' ? 'Échauffement' : s.phase === 'cooldown' ? 'Retour au calme' : null, total, c.stages.length > 1 ? `${c.stages.length} paliers` : one, s.note].filter(Boolean).join(' · '),
-      target: null, repeat: false, badge: null, exerciseIds: s.exercise?.id ? [s.exercise.id] : [],
+      target: null, feel: null, repeat: false, badge: null, exerciseIds: s.exercise?.id ? [s.exercise.id] : [],
       stages: c.stages.length > 1 ? c.stages.map((x) => describeStage(x, c.machine)) : [],
       stageBars: stageProfile(c),
     };
   }
   if (s.exercise) {
-    return { zone: 0, title: s.exercise.name, detail: [describeMeasure(s.measure), intensity, s.note].filter(Boolean).join(' · '), target: null, repeat: false, badge: '1×', exerciseIds: s.exercise.id ? [s.exercise.id] : [], stages: [], stageBars: [] };
+    return { zone: 0, title: s.exercise.name, detail: [describeMeasure(s.measure), intensity, s.note].filter(Boolean).join(' · '), target: null, feel: null, repeat: false, badge: '1×', exerciseIds: s.exercise.id ? [s.exercise.id] : [], stages: [], stageBars: [] };
   }
+  const target = personalTarget(s, sport, refs);
   return {
     zone: zoneOf(s),
     title: `${describeMeasure(s.measure)} · ${PHASE_LABELS[s.phase].toLocaleLowerCase('fr')}`,
     detail: [intensity, s.note].filter(Boolean).join(' · ') || null,
-    target: personalTarget(s, sport, refs),
+    target,
+    feel: zoneFeel(zoneOf(s), target, s.sport ?? sport),
     repeat: false,
     badge: null,
     exerciseIds: [],
@@ -101,6 +114,7 @@ function strengthRow(b: Extract<Block, { type: 'repeat' }>): SessionRow {
     title: names.join(' + '),
     detail: [`${b.times} ${names.length > 1 ? 'tours' : 'séries'}`, [...new Set(what)].join(' / '), rest ? `repos ${describeMeasure(rest.measure)}` : null].filter(Boolean).join(' · '),
     target: null,
+    feel: null,
     repeat: true,
     badge: `${b.times}×`,
     exerciseIds: [...new Set(work.map((x) => x.exercise?.id).filter((x): x is string => Boolean(x)))],
@@ -123,13 +137,15 @@ export function sessionView(blocks: Block[], sport: Sport, refs?: References, de
     const [work, rec] = b.steps;
     if (b.steps.length === 2 && work?.type === 'step' && rec?.type === 'step' && (rec.phase === 'recovery' || rec.phase === 'rest')) {
       const recZone = zoneOf(rec);
+      const target = key ? personalTarget(key, sport, refs) : null;
       return {
         zone: maxZone(b), title: `${b.times} × ${describeMeasure(work.measure)}`,
         detail: `récupération ${describeMeasure(rec.measure)}${recZone ? ` en Z${recZone}` : ''}`,
-        target: key ? personalTarget(key, sport, refs) : null, repeat: true, badge: null, exerciseIds: [], stages: [], stageBars: [],
+        target, feel: zoneFeel(maxZone(b), target, key?.sport ?? sport), repeat: true, badge: null, exerciseIds: [], stages: [], stageBars: [],
       };
     }
-    return { zone: maxZone(b), title: describeBlock(b, sport).replace(/ · Z\d \([^)]*\)/g, (m) => m.replace(/ \([^)]*\)/, '')), detail: null, target: key ? personalTarget(key, sport, refs) : null, repeat: true, badge: null, exerciseIds: [], stages: [], stageBars: [] };
+    const target = key ? personalTarget(key, sport, refs) : null;
+    return { zone: maxZone(b), title: describeBlock(b, sport).replace(/ · Z\d \([^)]*\)/g, (m) => m.replace(/ \([^)]*\)/, '')), detail: null, target, feel: zoneFeel(maxZone(b), target, key?.sport ?? sport), repeat: true, badge: null, exerciseIds: [], stages: [], stageBars: [] };
   });
   const strengthSession = sport === 'strength' || blocks.some(hasExercise);
   // D-196 : l’échauffement et le retour au calme ne comptent pas parmi les exercices.

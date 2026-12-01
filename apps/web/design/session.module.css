@@ -4,6 +4,7 @@
 .rowText { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .rowTitle { font-weight: 600; font-size: var(--ds-text-md); line-height: 1.3; overflow-wrap: anywhere; }
 .rowDetail { font-size: var(--ds-text-sm); color: var(--ds-ink-2); }
+.rowFeel { font-size: var(--ds-text-sm); color: var(--ds-ink-2); font-style: italic; }
 .rowTarget { font-family: var(--ds-font-display); font-weight: 700; font-size: var(--ds-text-lg); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; line-height: 1.05; }
 .rowTarget small { display: block; font-size: var(--ds-text-xs); font-weight: 600; color: var(--ds-ink-2); letter-spacing: 0.04em; }
 @media (max-width: 380px) { .row { grid-template-columns: auto minmax(0, 1fr); } .rowTarget { grid-column: 2; text-align: left; } }

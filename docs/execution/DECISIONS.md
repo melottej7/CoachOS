@@ -2879,3 +2879,11 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - **Copier** (`POST /templates/coachos`) : la copie devient une séance type du coach ; ses exercices rejoignent sa bibliothèque et s’y relient (fiche, dessin, conseils). Une seule copie active par séance.
 - **Notation corrigée** : « 3×10 Hip thrust » et « Hack squat » ne sont plus lus comme des heures ; `30" Planche latérale « par côté »` garde sa note.
 - **Vérifié** : 674 tests après fusion de D-212 et D-213 (dont 13 nouveaux : séances, niveaux, notation, copie et ses droits, contrat), typecheck, lint, construction ; parcours `seances-coachos.spec.ts` (coach 1440 et 390 px, élève 390 et 1440 px, copie refusée à l’élève) ; en suite complète, 44 à 45 parcours sur 46 ; les manquants changent d’une suite à l’autre (hors tranche, limite de 2 min dépassée) et passent relancés seuls. Non vérifié : l’écran en ligne.
+
+## D-215 · Sensation à côté de la zone, prénom du coach dans les échanges · 2026-12-01
+
+- **Choix du fondateur** (questions de D-212) : « a oui et b prénom ».
+- **Sensation** : sans cible chiffrée (ni VMA ni FTP), chaque ligne d’une séance à zones porte « Sensation : … », tirée des repères de ses programmes (D-087) : Z1 « très facile », Z2 « tu parles en phrases complètes », Z3 « tu parles par bouts de phrase »… Vue par l’élève et par le coach. Rien quand une allure ou des watts s’affichent, rien en natation (le repère de la parole n’y vaut pas).
+- **Prénom** : dans ses échanges, l’élève lit « Marine · Atelier Endurance » (prénom du coach qui le suit, sinon du propriétaire de l’espace), avec ses initiales ; l’espace seul s’il porte déjà ce prénom. Le nom n’est lu que pour l’élève lui-même, comme la page « Ton coach » (D-139).
+- Sans migration.
+- **Vérifié** : 664 tests (sensation par zone et par sport ; titre ; nom lu par l’élève seul, rien pour un autre espace ni pour un coach), typecheck, construction ; parcours `journee-reelle` (3), `boucle`, `repondre-traiter` ; vus au navigateur, élève et coach à 1440 et 390 px.
