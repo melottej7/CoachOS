@@ -196,7 +196,7 @@ export function TestResultActions({ wid, aid, sport, name, meters, seconds, done
 const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName));
 
 /**
- * Boîte de réception au clavier (docs/18_REFONTE.md §2.2). File : J et K parcourent les retours, Entrée ouvre.
+ * Retours au clavier (docs/18_REFONTE.md §2.2). File : J et K parcourent les retours, Entrée ouvre.
  * Détail : T marque traité, R va à la réponse, J ouvre le retour suivant. Jamais pendant une saisie.
  */
 export function ReviewKeys({ mode }: { mode: 'queue' | 'detail' }) {

@@ -45,7 +45,7 @@ export default async function AthleteWorkoutPage({ params, searchParams }: { par
   return (
     <Stack gap={6}>
       <Cluster><LinkButton href={back.href} variant="ghost" size="sm" icon="chevronLeft">{back.label}</LinkButton></Cluster>
-      {notice === 'sent' ? <Banner tone="success" title="Retour envoyé">Ton coach le verra dans sa boîte de réception.</Banner> : null}
+      {notice === 'sent' ? <Banner tone="success" title="Retour envoyé">Ton coach le verra dans ses Retours.</Banner> : null}
 
       <Stack gap={1}>
         <Eyebrow tone="coach">{formatLongDate(w.localDate)} · {SPORT_LABELS[w.sport]}</Eyebrow>

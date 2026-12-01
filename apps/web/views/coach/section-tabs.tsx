@@ -7,7 +7,7 @@ const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : 
 
 /**
  * Sous-onglets des sections du coach (D-143, carte de docs/18_REFONTE.md) : la page courante dit dans quelle section on est.
- * Boîte de réception : Retours, Messages, Notifications. Calendrier : Élèves, Groupes, À préparer.
+ * Retours et messages : Retours, Messages, Notifications. Calendrier : Élèves, Groupes, À préparer.
  * Bibliothèque : Séances types, Exercices (si la musculation est encadrée), Ma méthode. Aucune page ne perd son accès.
  * Mode simple (D-169) : Ma méthode et Notifications (sauf non lues) sont masqués.
  */
@@ -17,7 +17,7 @@ export function CoachSectionTabs({ base, strength, simple = false, counts }: { b
   let label: string;
   let items: (SectionTab | null)[];
   if (under('review') || under('messages') || under('notifications')) {
-    label = 'Boîte de réception';
+    label = 'Retours et messages';
     items = [
       { href: `${base}/review`, label: 'Retours', count: counts.review, countLabel: plural(counts.review, 'à traiter', 'à traiter'), current: under('review') },
       { href: `${base}/messages`, label: 'Messages', count: counts.messages, countLabel: plural(counts.messages, 'non lu', 'non lus'), current: under('messages'), tour: 'nav-messages' },

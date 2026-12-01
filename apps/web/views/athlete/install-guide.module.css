@@ -26,3 +26,5 @@
 .barHit { fill: none; stroke: var(--ds-coach); stroke-width: 2.5; }
 .url { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-2); padding: var(--ds-2) var(--ds-3); border: 1px dashed var(--ds-rule-strong); border-radius: var(--ds-radius-sm); }
 .url code { flex: 1 1 200px; min-inline-size: 0; overflow-wrap: anywhere; font-size: var(--ds-text-sm); font-weight: 600; }
+/* Audit d’usage : ligne repliée d’Aujourd’hui après la première visite. */
+.line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ds-3); }

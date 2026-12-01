@@ -10,7 +10,7 @@ export const FIELD_LABELS: Record<string, string> = {
   'data.durationSeconds': 'Durée',
   'data.instructions': 'Consignes',
   state: 'Réalisation',
-  durationSeconds: 'Durée réalisée',
+  durationSeconds: 'Durée réelle',
   rpe: 'Effort ressenti',
   comment: 'Commentaire',
   name: 'Nom de l’espace',

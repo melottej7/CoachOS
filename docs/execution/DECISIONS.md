@@ -2962,3 +2962,12 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - Choix d’appareil enregistrés avant ce changement (« Enchaînés ») : ignorés sans erreur, le graphique reprend le sport principal.
 - Sans migration. Fichier : `packages/domain/src/activity-chart.ts`.
 
+
+## D-225 · Audit d’usage, tranches T2 et T3 : Profil de l’élève dès l’arrivée, Aujourd’hui dans l’ordre, un seul vocabulaire · 2026-12-01
+
+- **Origine** : [AUDIT_USAGE.md](AUDIT_USAGE.md) (1er décembre), deux impasses élève et des mots en double ; le fondateur a demandé d’enchaîner les tranches dans l’ordre conseillé.
+- **Profil (T2)** : l’avatar ouvre toujours le Profil ; tant que le bilan n’est pas envoyé, il commence par la carte « Ton bilan · À faire » (Commencer / Continuer, avec l’avancement), puis Apparence, guide d’installation, Mes données, Se déconnecter. Le questionnaire ne s’ouvre que sur `?first=1` (arrivée, avec « Plus tard ») ou `?bilan=1`.
+- **Aujourd’hui (T2)** : titre, chiffres, bande, consignes du coach, « Suivre la séance » et « Voir la séance », puis la question « Faite ? » (toujours sur le premier écran), et enfin le détail des blocs. Le guide d’installation ne prend l’écran qu’une fois, puis tient sur une ligne dépliable. La visite guidée se tait pendant « Suivre ».
+- **Mots (T3)** : Faite · En partie · Reportée · Pas faite partout (élève, coach, calendrier, messages) ; « Retours » remplace « Boîte de réception » et « Réception » ; « À faire » remplace « Suivis » dans les Paramètres ; « Durée réelle ». Le retour détaillé emploie les cinq mots d’effort du retour rapide (enregistrés 2, 4, 6, 8, 10 sur 10). « Je la ferai un autre jour » (Reportée) en un toucher depuis « Pas faite ».
+- **Non fait, à dessein** : pas de case « Douleur, gêne » dans les difficultés : D-084 et D-088 excluent toute donnée de santé ; « Peux-tu faire tes séances à 100 % ? » reste le signal, déjà en orange dans la file. À rouvrir seulement sur instruction du fondateur.
+- Sans migration. **Vérifié** : 713 tests, typecheck, parcours `aa-fluidite` et `journee-reelle` (9), élève et coach vus au navigateur (390 et 1440 px). Non vérifié : visite suspendue pendant « Suivre » (pas de séance de musculation dans la démo).

@@ -17,7 +17,7 @@ import { CommandPalette, PaletteButton } from '@/views/coach/palette/command-pal
 import { CoachSectionTabs } from '@/views/coach/section-tabs';
 
 /**
- * Espace coach, direction « Chrono » (D-143) : cinq destinations (Accueil, Calendrier, Élèves, Boîte de réception,
+ * Espace coach, direction « Chrono » (D-143) : cinq destinations (Accueil, Calendrier, Élèves, Retours,
  * Bibliothèque), réglages et compte à part. Le contexte est revérifié en base à chaque rendu (wid ne donne aucun droit) ;
  * les comptes de la navigation se lisent en parallèle.
  */
@@ -43,7 +43,7 @@ export default async function CoachLayout({ children, params }: { children: Reac
     { href: `${base}/calendar`, label: 'Calendrier', icon: 'calendar', also: [`${base}/group-sessions`, `${base}/groups`, `${base}/to-plan`], tour: 'nav-calendar' },
     { href: `${base}/athletes`, label: 'Élèves', icon: 'users', tour: 'nav-athletes' },
     {
-      href: `${base}/review`, label: 'Boîte de réception', short: 'Réception', icon: 'inbox', also: [`${base}/messages`, `${base}/notifications`], tour: 'nav-review',
+      href: `${base}/review`, label: 'Retours', short: 'Retours', icon: 'inbox', also: [`${base}/messages`, `${base}/notifications`], tour: 'nav-review',
       count: waiting, countLabel: [pending && `${pending} retour${pending > 1 ? 's' : ''} à traiter`, unread && `${unread} message${unread > 1 ? 's' : ''} non lu${unread > 1 ? 's' : ''}`, notifs && `${notifs} notification${notifs > 1 ? 's' : ''}`].filter(Boolean).join(', '),
     },
     { href: `${base}/library`, label: 'Bibliothèque', icon: 'library', also: [`${base}/exercises`, `${base}/methode`], tour: 'nav-library' },

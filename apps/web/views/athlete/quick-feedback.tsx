@@ -69,6 +69,11 @@ export function QuickFeedback({ wid, aid, sid, revision, intent, detailHref, whe
           <Text strong size="md">Séance marquée « Pas faite »</Text>
           <Text size="sm" muted>{sending === 'missed' ? 'Envoi à ton coach…' : missedHold ? 'Touche « Envoyer » quand c’est bon.' : `Envoi à ton coach dans ${missedIn} s.`}</Text>
           <ChipChecks legend="Pourquoi ?" hint="Facultatif · ton coach adapte la suite" options={REASON_OPTIONS} value={reasons} onChange={pickMissedReasons} />
+          {/* Audit d’usage : « Reportée » en un toucher, sans passer par le retour détaillé. */}
+          <Cluster gap={2}>
+            <Button size="lg" icon="calendar" variant="secondary" loading={sending === 'postponed'} disabled={pending || sending === 'missed'}
+              onClick={() => { setMissedIn(null); void send('postponed', null, 'postponed'); }}>Je la ferai un autre jour</Button>
+          </Cluster>
           <Cluster gap={2}>
             <Button size="lg" icon="chevronLeft" disabled={sending === 'missed'} onClick={cancelMissed}>Annuler</Button>
             <Button size="lg" variant={missedHold ? 'primary' : 'ghost'} loading={sending === 'missed'} disabled={pending}
@@ -124,7 +129,7 @@ export function FeedbackSent({ stateLabel, gap, intent, detailHref }: { stateLab
   return (
     <Banner tone="success" title={<Cluster gap={2}><span>Retour envoyé</span><Badge tone="success">{stateLabel}</Badge></Cluster>}
       action={<Link href={detailHref}>Compléter</Link>}>
-      {gapText ? `${gapText} (visé : séance ${INTENT_LABELS[intent!]})` : 'Ton coach le verra dans sa boîte de réception.'}
+      {gapText ? `${gapText} (visé : séance ${INTENT_LABELS[intent!]})` : 'Ton coach le verra dans ses Retours.'}
     </Banner>
   );
 }

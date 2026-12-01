@@ -40,14 +40,14 @@ test('élève : « Pas faite » attend quand on touche une raison, « En partie 
   await n.getByRole('checkbox', { name: 'Manque de temps' }).check();
   await n.getByRole('button', { name: 'Moyen', exact: true }).click();
   await expect(n.getByText('Retour envoyé')).toBeVisible();
-  await expect(n.getByText('Partiellement réalisée')).toBeVisible();
+  await expect(n.getByText('En partie', { exact: true })).toBeVisible();
 });
 
 test('coach : la raison se lit dans la file, les réponses rapides suivent l’état, le sport habituel est proposé', async ({ browser }) => {
   const c = await as(browser, /Marine Roy/, DESKTOP);
   await c.goto(`/coach/${WS_A}/review`);
   const row = c.getByRole('link', { name: /Noah Dubois · Sortie souple/ });
-  await expect(row).toContainText('Partiellement réalisée · plus courte · manque de temps · effort 6/10');
+  await expect(row).toContainText('En partie · plus courte · manque de temps · effort 6/10');
   await row.click();
   await expect(c.getByRole('heading', { name: 'Retour de Noah' })).toBeVisible();
   // Jamais « Bravo ! » sous une séance faite en partie ; la raison est connue, donc pas de « Qu’est-ce qui… ».

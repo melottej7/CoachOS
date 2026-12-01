@@ -12,7 +12,7 @@ describe('réponse proposée à un retour (D-206)', () => {
     const f = replyFacts({ names: ['Camille Laurent'], workout, feedback });
     const text = replyUserMessage(f);
     expect(text).not.toMatch(/Camille|Laurent/);
-    expect(f.retour).toMatchObject({ etat: 'Réalisée', effort: '8/10', forme: 'Pas tout à fait à 100 %', dureeMin: 50, distanceKm: 8.4, difficultes: ['Fatigue'] });
+    expect(f.retour).toMatchObject({ etat: 'Faite', effort: '8/10', forme: 'Pas tout à fait à 100 %', dureeMin: 50, distanceKm: 8.4, difficultes: ['Fatigue'] });
     expect(f.retour.commentaire).toContain('l’élève');
     expect(JSON.stringify(f)).not.toMatch(/activit|strava|fit|gpx/i);
   });

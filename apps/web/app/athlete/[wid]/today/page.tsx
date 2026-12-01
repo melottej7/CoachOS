@@ -73,17 +73,17 @@ export default async function Today({ params, searchParams }: { params: Promise<
               <Cluster gap={3} align="baseline"><Heading level={2} size={1} id={`t-${w.id}`}>{w.title}</Heading>{w.canceled ? <Badge tone="warning">Annulée</Badge> : null}</Cluster>
             </Stack>
             <SessionStats view={view} />
-            {fb && !w.feedbackState ? <Card pad={4}>{fb}</Card> : null}
             <SessionStrip view={view} />
-            <SessionRows view={view} />
             {w.instructions ? <Card pad={4}><Stack gap={1}><Eyebrow>Consignes de ton coach</Eyebrow><Text prose>{w.instructions}</Text></Stack></Card> : null}
+            {/* Audit d’usage : la séance et ses gestes (Suivre, Voir) avant la question « Faite ? », qui reste sur le premier écran. */}
             <Cluster gap={2} grow>
               {strength(w) && w.intervals.length && !w.canceled
                 ? <FollowButton href={`${base}/workouts/${w.id}/suivre`} sid={w.id} />
                 : null}
               <LinkButton href={`${base}/workouts/${w.id}`} variant={strength(w) ? 'secondary' : 'coach'} size="lg" data-tour={k === 0 ? 'today-open' : undefined}>Voir la séance</LinkButton>
             </Cluster>
-            {fb && w.feedbackState ? <Card pad={4}>{fb}</Card> : null}
+            {fb ? <Card pad={4}>{fb}</Card> : null}
+            <SessionRows view={view} />
           </Stack>
         );
       }) : (
@@ -107,7 +107,7 @@ export default async function Today({ params, searchParams }: { params: Promise<
       ))}
 
       {!profile ? (
-        <Banner tone="coach" title="Ton bilan" action={<LinkButton href={`${base}/setup`} size="sm" variant="coach">{progress ? 'Continuer' : 'Commencer'}</LinkButton>}>
+        <Banner tone="coach" title="Ton bilan" action={<LinkButton href={`${base}/setup?bilan=1`} size="sm" variant="coach">{progress ? 'Continuer' : 'Commencer'}</LinkButton>}>
           {progress ? `${progress.answered} réponse${progress.answered > 1 ? 's' : ''} sur ${progress.total}.` : '2 minutes'} pour que ton coach prépare un programme qui te ressemble.
         </Banner>
       ) : null}

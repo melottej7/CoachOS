@@ -19,8 +19,9 @@ export const metadata = { title: 'Profil' };
 const fmt = (iso: string, tz: string) => new Intl.DateTimeFormat('fr-BE', { day: 'numeric', month: 'long', timeZone: tz }).format(new Date(iso));
 
 /**
- * X07 / X45 et bilan d’arrivée (D-054), refonte Chrono (D-136) : à l’arrivée, ou tant que le bilan n’est pas envoyé,
- * une question par écran (reprise du brouillon, D-138) ; ensuite, le Profil : bilan, apparence, informations, données.
+ * X07 / X45 et bilan d’arrivée (D-054), refonte Chrono (D-136) : à l’arrivée (`first=1`) ou sur demande (`bilan=1`),
+ * une question par écran (reprise du brouillon, D-138). Sinon le Profil, disponible dès l’arrivée (audit d’usage) :
+ * le bilan en première ligne tant qu’il n’est pas envoyé, puis apparence, informations, données, déconnexion.
  */
 export default async function AthleteSetup({ params, searchParams }: { params: Promise<{ wid: string }>; searchParams: Promise<{ first?: string; notice?: string; bilan?: string }> }) {
   const { wid } = await params;
@@ -41,13 +42,17 @@ export default async function AthleteSetup({ params, searchParams }: { params: P
   const firstName = ctx.athlete.displayName.split(' ')[0] ?? ctx.athlete.displayName;
   const base = `/athlete/${wid}`;
 
-  if (wizard || !profile || bilan === '1') {
+  if (wizard || bilan === '1') {
     const initial = draft?.answers ?? (profile ? profileAnswers(profile) : {});
     const startAt = draft ? draft.step : profile ? 'recap' : 'sport';
     const c = bilanCompletion(deriveBilan(initial));
     return (
       <Stack gap={5}>
-        {profile ? <Cluster><LinkButton href={`${base}/setup`} variant="ghost" size="sm" icon="chevronLeft">Profil, sans rien changer</LinkButton></Cluster> : null}
+        <Cluster>
+          {wizard
+            ? <LinkButton href={`${base}/today`} variant="ghost" size="sm">Plus tard</LinkButton>
+            : <LinkButton href={`${base}/setup`} variant="ghost" size="sm" icon="chevronLeft">Profil, sans rien changer</LinkButton>}
+        </Cluster>
         <Stack gap={1}>
           <Eyebrow tone="coach">{ctx.workspace.name}</Eyebrow>
           <Heading level={1} size={1}>{wizard ? 'Faisons connaissance' : profile ? 'Mon bilan' : 'Ton bilan'}</Heading>
@@ -63,6 +68,7 @@ export default async function AthleteSetup({ params, searchParams }: { params: P
   }
 
   const theme = (['light', 'dark'].includes(jar.get('coachos_theme')?.value ?? '') ? jar.get('coachos_theme')!.value : 'system') as ThemeChoice;
+  const progress = !profile && draft ? bilanCompletion(deriveBilan(draft.answers)) : null;
 
   return (
     <Stack gap={8}>
@@ -74,28 +80,43 @@ export default async function AthleteSetup({ params, searchParams }: { params: P
           <Heading level={1} size={2}>{ctx.athlete.displayName}</Heading>
         </Stack>
       </Cluster>
+
+      {profile ? (
+        <Card as="section" pad={5} aria-labelledby="bilan-state">
+          <Stack gap={3}>
+            <Cluster between gap={2}>
+              <Heading level={2} size={4} id="bilan-state">Mon bilan</Heading>
+              {profile.status === 'confirmed' ? <Badge tone="success" dot>Confirmé</Badge> : <Badge tone="warning" dot>Envoyé</Badge>}
+            </Cluster>
+            <Text size="sm" muted>
+              {profile.status === 'confirmed'
+                ? `Ton coach l’a confirmé${profile.confirmedAt ? ` le ${fmt(profile.confirmedAt, ctx.athlete.timeZone)}` : ''}.`
+                : 'Ton coach va le relire et le confirmer.'}
+            </Text>
+            <Cluster><LinkButton href={`${base}/setup?bilan=1`} icon="edit">Mettre à jour mon bilan</LinkButton></Cluster>
+          </Stack>
+        </Card>
+      ) : (
+        <Card as="section" pad={5} aria-labelledby="bilan-state" tinted>
+          <Stack gap={3}>
+            <Cluster between gap={2}>
+              <Heading level={2} size={4} id="bilan-state">Ton bilan</Heading>
+              <Badge tone="warning" dot>À faire</Badge>
+            </Cluster>
+            <Text size="sm" muted>
+              {progress ? `${progress.answered} réponse${progress.answered > 1 ? 's' : ''} sur ${progress.total}. ` : '2 minutes, '}
+              pour que ton coach prépare un programme qui te ressemble. Aucune question sur ta santé.
+            </Text>
+            <Cluster><LinkButton href={`${base}/setup?bilan=1`} variant="coach" icon="edit">{progress ? 'Continuer mon bilan' : 'Commencer mon bilan'}</LinkButton></Cluster>
+          </Stack>
+        </Card>
+      )}
+
       <Cluster gap={2}>
         <LinkButton href={`${base}/coach`} icon="user" size="sm">Présentation de ton coach</LinkButton>
         <LinkButton href={`${base}/notifications`} icon="bell" size="sm">Notifications</LinkButton>
         <LinkButton href={`${base}/today?tour=start`} icon="info" size="sm" variant="ghost">Revoir la visite guidée</LinkButton>
       </Cluster>
-
-      <InstallGuide variant="profile" />
-
-      <Card as="section" pad={5} aria-labelledby="bilan-state">
-        <Stack gap={3}>
-          <Cluster between gap={2}>
-            <Heading level={2} size={4} id="bilan-state">Mon bilan</Heading>
-            {profile.status === 'confirmed' ? <Badge tone="success" dot>Confirmé</Badge> : <Badge tone="warning" dot>Envoyé</Badge>}
-          </Cluster>
-          <Text size="sm" muted>
-            {profile.status === 'confirmed'
-              ? `Ton coach l’a confirmé${profile.confirmedAt ? ` le ${fmt(profile.confirmedAt, ctx.athlete.timeZone)}` : ''}.`
-              : 'Ton coach va le relire et le confirmer.'}
-          </Text>
-          <Cluster><LinkButton href={`${base}/setup?bilan=1`} icon="edit">Mettre à jour mon bilan</LinkButton></Cluster>
-        </Stack>
-      </Card>
 
       <Stack as="section" gap={3} aria-labelledby="affichage">
         <Heading level={2} size={4} id="affichage">Apparence</Heading>
@@ -103,25 +124,29 @@ export default async function AthleteSetup({ params, searchParams }: { params: P
         <Text size="sm" muted>« Automatique » suit le réglage de ton téléphone. Les couleurs de ton coach restent les mêmes.</Text>
       </Stack>
 
-      <Stack as="section" gap={4} aria-labelledby="mes-infos">
-        <Heading level={2} size={4} id="mes-infos">Mes informations</Heading>
-        <ProfileForm wid={wid} coachSpace={ctx.workspace.name} zones={Intl.supportedValuesOf('timeZone')} after={`${base}/setup?notice=saved`}
-          initial={{
-            displayName: account.displayName,
-            locale: account.locale,
-            timeZone: ctx.athlete.timeZone,
-            profile: {
-              sport: profile.sport, level: profile.level, experience: profile.experience, weeklySessions: profile.weeklySessions,
-              weeklyHours: profile.weeklyHours, availableDays: profile.availableDays, mainGoal: profile.mainGoal,
-              nextEventName: profile.nextEventName, nextEventDate: profile.nextEventDate,
-              bilan: {
-                practiceStatus: profile.practiceStatus, breakLength: profile.breakLength, resumedSince: profile.resumedSince, longestRecent: profile.longestRecent,
-                weekdayMinutes: profile.weekdayMinutes, preferredTime: profile.preferredTime, longDay: profile.longDay, equipment: profile.equipment,
-                practicalConstraints: profile.practicalConstraints,
+      <InstallGuide variant="profile" />
+
+      {profile ? (
+        <Stack as="section" gap={4} aria-labelledby="mes-infos">
+          <Heading level={2} size={4} id="mes-infos">Mes informations</Heading>
+          <ProfileForm wid={wid} coachSpace={ctx.workspace.name} zones={Intl.supportedValuesOf('timeZone')} after={`${base}/setup?notice=saved`}
+            initial={{
+              displayName: account.displayName,
+              locale: account.locale,
+              timeZone: ctx.athlete.timeZone,
+              profile: {
+                sport: profile.sport, level: profile.level, experience: profile.experience, weeklySessions: profile.weeklySessions,
+                weeklyHours: profile.weeklyHours, availableDays: profile.availableDays, mainGoal: profile.mainGoal,
+                nextEventName: profile.nextEventName, nextEventDate: profile.nextEventDate,
+                bilan: {
+                  practiceStatus: profile.practiceStatus, breakLength: profile.breakLength, resumedSince: profile.resumedSince, longestRecent: profile.longestRecent,
+                  weekdayMinutes: profile.weekdayMinutes, preferredTime: profile.preferredTime, longDay: profile.longDay, equipment: profile.equipment,
+                  practicalConstraints: profile.practicalConstraints,
+                },
               },
-            },
-          }} />
-      </Stack>
+            }} />
+        </Stack>
+      ) : null}
 
       <Stack as="section" gap={3} aria-labelledby="mes-donnees" id="donnees">
         <Heading level={2} size={4} id="mes-donnees">Mes données</Heading>
