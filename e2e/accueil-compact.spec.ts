@@ -2,7 +2,7 @@ import { expect, test, type Browser, type Page } from '@playwright/test';
 
 /**
  * D-218 · Retours du fondateur sur l’Accueil du coach : « Ajouter un élève » à portée de main (le lien d’invitation prêt
- * à copier), « À faire » en lignes courtes comme des notifications (un toucher pour le détail), « Demander à l’IA » replié.
+ * à copier), « À faire » en lignes courtes comme des notifications (un toucher pour le détail), « Demander à CoachOS » replié.
  * Coach à 1440 et 390 px. Photos si SHOTS est défini.
  */
 
@@ -24,8 +24,8 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
     await p.goto(`/coach/${WS_A}/planning`);
 
     // L’IA ne prend pas de place tant qu’on ne l’ouvre pas.
-    await expect(p.getByLabel('Demander à l’IA')).toHaveCount(0);
-    await expect(p.getByRole('button', { name: 'Demander à l’IA' })).toBeVisible();
+    await expect(p.getByLabel('Demander à CoachOS')).toHaveCount(0);
+    await expect(p.getByRole('button', { name: 'Demander à CoachOS' })).toBeVisible();
 
     // « À faire » : des lignes courtes ; la raison n’apparaît qu’au toucher, avec les autres actions.
     const todo = p.getByRole('region', { name: 'À faire' }).or(p.locator('section[aria-labelledby="todo-title"]'));
@@ -48,10 +48,10 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
     await shot(p, `accueil-ajouter-eleve-${viewport.width}`);
 
     // Un seul panneau à la fois : l’IA remplace le lien.
-    await p.getByRole('button', { name: 'Demander à l’IA' }).click();
+    await p.getByRole('button', { name: 'Demander à CoachOS' }).click();
     await expect(p.getByRole('heading', { name: 'Ton lien d’invitation' })).toHaveCount(0);
-    await expect(p.getByLabel('Demander à l’IA')).toBeFocused();
+    await expect(p.getByLabel('Demander à CoachOS')).toBeFocused();
     await p.getByRole('button', { name: 'Fermer' }).click();
-    await expect(p.getByLabel('Demander à l’IA')).toHaveCount(0);
+    await expect(p.getByLabel('Demander à CoachOS')).toHaveCount(0);
   });
 }

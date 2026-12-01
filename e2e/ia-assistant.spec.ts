@@ -3,7 +3,7 @@ import { expect, test, type Browser, type Page } from './contextes';
 /**
  * IA-4 (D-192) · « Demander » en simulation : sur l’Accueil au téléphone (390 px), une question d’exemple reçoit une
  * réponse courte ; une tâche proposée se crée d’un bouton ; depuis la palette ⌘K sur ordinateur (1440 px), la page
- * « Demander à l’IA » répond. Rien n’est envoyé. Photos si SHOTS est défini.
+ * « Demander à CoachOS » répond. Rien n’est envoyé. Photos si SHOTS est défini.
  */
 
 const WS_A = '10000000-0000-4000-8000-00000000000a';
@@ -22,15 +22,15 @@ test('demander à l’IA : réponse courte, tâche proposée créée par le coac
   const coach = await as(browser, 'Marine Roy', { width: 390, height: 844 });
   await coach.goto(`/coach/${WS_A}/planning`);
   // D-218 : replié sur l’Accueil, il s’ouvre à la demande.
-  await expect(coach.getByLabel('Demander à l’IA')).toHaveCount(0);
-  await coach.getByRole('button', { name: 'Demander à l’IA' }).click();
-  await expect(coach.getByLabel('Demander à l’IA')).toBeFocused();
+  await expect(coach.getByLabel('Demander à CoachOS')).toHaveCount(0);
+  await coach.getByRole('button', { name: 'Demander à CoachOS' }).click();
+  await expect(coach.getByLabel('Demander à CoachOS')).toBeFocused();
   await coach.getByRole('button', { name: 'Qui n’a pas fait ses séances cette semaine ?' }).click();
   await expect(coach.getByText('IA simulée', { exact: true })).toBeVisible();
   await expect(coach.getByText(/séance.*(manquée|sans retour)|Personne n’a de séance manquée/).first()).toBeVisible();
   expect(await overflow(coach)).toBe(0);
   await shot(coach, 'assistant-accueil-390');
-  await coach.getByLabel('Demander à l’IA').fill('Crée une tâche : appeler Noah pour son objectif');
+  await coach.getByLabel('Demander à CoachOS').fill('Crée une tâche : appeler Noah pour son objectif');
   await coach.getByRole('button', { name: 'Demander', exact: true }).click();
   await expect(coach.getByText(/^Tâche proposée : crée-la/)).toBeVisible();
   await coach.getByRole('button', { name: 'Créer la tâche' }).click();
@@ -42,7 +42,7 @@ test('demander à l’IA : réponse courte, tâche proposée créée par le coac
   await desk.getByRole('combobox').fill('demander');
   await desk.keyboard.press('Enter');
   await desk.waitForURL(/\/assistant/);
-  await desk.getByLabel('Demander à l’IA').fill('Résume la semaine dernière');
+  await desk.getByLabel('Demander à CoachOS').fill('Résume la semaine dernière');
   await desk.getByRole('button', { name: 'Demander', exact: true }).click();
   await expect(desk.getByText('IA simulée', { exact: true })).toBeVisible();
   expect(await overflow(desk)).toBe(0);

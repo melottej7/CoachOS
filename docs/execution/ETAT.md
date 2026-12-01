@@ -74,13 +74,15 @@ Espace élève (D-129 à D-141) et espace coach (D-143 à D-160) refaits en dire
 
 **Lien d’invitation unique (D-217, demande du fondateur du 1er décembre, branche `claude/lien-invitation`, migration appliquée en ligne le 1er décembre, **en ligne** par la Pull Request n° 47, 1er décembre ; contrôlé : `/rejoindre` répond 200, `/api/health` `"db":"ok"`, la route d’arrivée répond 401 sans session)** : Élèves › « Ton lien d’invitation » : un seul lien par espace, à copier ou partager (WhatsApp, feuille de partage du téléphone). L’élève l’ouvre, crée son compte (adresse et mot de passe) ou se connecte, coche la politique de confidentialité et arrive chez son coach, sans rien à saisir pour le coach ; pas de doublon s’il rouvre le lien ; « Mettre en pause » ou « Changer de lien » ; le coach est prévenu (notification, Accueil, étiquette « Arrivé·e par ton lien »). Le compte est créé vérifié : ni le domaine ni « Confirm email » ne bloquent. L’invitation élève par élève reste. Migration additive `20261201300000_join_links.sql`. Vérifié : 688 tests, typecheck, construction, parcours `lien-espace` et 10 voisins ; coach et élève vus à 1440 et 390 px. Non vérifié : en ligne.
 
-**Accueil du coach plus court (D-219, retours du fondateur du 1er décembre, branche `accueil-compact`, sans migration)** : une ligne de gestes (« Ajouter un élève », « Tâche », « Rendez-vous », « Demander à l’IA »), un seul panneau ouvert à la fois. « Ajouter un élève » ouvre le lien d’invitation prêt à copier. « À faire » montre une ligne par tâche avec son action principale ; un toucher déplie le détail. L’IA est repliée jusqu’à ce qu’on l’ouvre. Vérifié : tests, typecheck, construction, parcours ; coach à 1440 et 390 px.
+**Prévenir le coach à chaque arrivée (D-218, retour du fondateur du 1er décembre, sans migration, branche `claude/arrivee-push`, attend sa Pull Request)** : l’e-mail et le rappel d’une arrivée par le lien partent tout de suite (ils attendaient l’action suivante d’un autre) ; l’arrivée part aussi par e-mail ; la carte du lien dit comment activer les rappels sur le téléphone.
+
+**Accueil du coach plus court (D-219, retours du fondateur du 1er décembre, branche `accueil-compact`, sans migration)** : une ligne de gestes (« Ajouter un élève », « Tâche », « Rendez-vous », « Demander à l’IA »), un seul panneau ouvert à la fois. « Ajouter un élève » ouvre le lien d’invitation prêt à copier. « À faire » montre une ligne par tâche avec son action principale ; un toucher déplie le détail. L’assistant s’appelle CoachOS (« Demander à CoachOS ») et reste replié jusqu’à ce qu’on l’ouvre. Vérifié : tests, typecheck, construction, parcours ; coach à 1440 et 390 px.
 
 **Retours du fondateur du 1er décembre encore à traiter, une conversation chacun** :
 - élève : le personnage de présentation saute pendant une transition ; le guide d’installation iPhone montre « … » au lieu du bon bouton ; la voix du suivi (celle du fondateur, et la voix enregistrée du coach) ;
 - élève : graphique dans « Progression », avec le choix du sport, inspiré de Strava ;
 - coach : bibliothèque (ouvrir une séance, voir ses exercices, la modifier, la renommer, déplacer un exercice) et calendrier (glisser une séance vers un autre jour).
-La notification d’arrivée par le lien se traite dans D-218 (branche `claude/arrivee-push`).
+La notification d’arrivée par le lien est réglée par D-218.
 
 **Plan en vigueur (D-200, validé par le fondateur le 28 novembre)** : utilisable d’abord, vendre ensuite. (1) l’IA essayée sur de vrais usages ; (2) boucle quotidienne sans friction et bouton « Une idée, un souci ? » ; (3) mesure du temps gagné ; (4) notifications, puis Strava et Garmin quand la société existe ; (5) trois à cinq coachs testeurs gratuits ; (6) seulement ensuite paiement, domaine, textes légaux, prix. L’IA réelle répond en ligne depuis le 28 novembre (`"ai":"claude"`).
 
@@ -94,6 +96,8 @@ Liste unique, dans l’ordre d’utilité. Pour chaque point : ce que c’est, p
    - Migration : **faite le 1er décembre** (`20261201300000_join_links.sql`, « Finished supabase db push. » lu dans le Terminal).
    - À essayer en ligne : Élèves › « Créer mon lien d’invitation » › « Copier le lien » ; ouvre-le sur ton téléphone en navigation privée et inscris-toi avec une autre adresse ; tu dois voir la notification et la ligne sur ton Accueil, puis retirer cet élève d’essai.
    - En local seulement (si tu essaies sur localhost:3000) : Docker ouvert, puis `npm run supabase:migrate`.
+
+00 bis bis. **Alerte sur ton téléphone à chaque nouvel élève (D-218)** · 3 minutes, après la fusion · iPhone : CoachOS installée sur l’écran d’accueil et ouverte depuis son icône › 🔔 Notifications › **« Activer les rappels sur cet appareil »** › accepte. Sans cela, tu es prévenu dans CoachOS et par e-mail seulement. Puis inscris un élève d’essai par ton lien : l’alerte doit arriver dans la minute.
 
 00 ter. **Relire les séances CoachOS** · 20 minutes, c’est en ligne (D-214) · Bibliothèque › Séances types › « Séances CoachOS » › filtre un niveau et une méthode à la fois. Dis-moi les séances à retoucher (exercice, séries, repos, consignes) ou une méthode qui manque : je corrige le texte, aucune base à toucher.
 

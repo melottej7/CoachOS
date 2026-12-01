@@ -10,7 +10,7 @@ import { TaskForm } from './task-form';
 type Panel = 'athlete' | 'task' | 'appointment' | 'ask';
 
 /**
- * Les gestes de l’Accueil sur une ligne : « Ajouter un élève », « + Tâche », « + Rendez-vous », « Demander à l’IA ».
+ * Les gestes de l’Accueil sur une ligne : « Ajouter un élève », « + Tâche », « + Rendez-vous », « Demander à CoachOS ».
  * Un seul panneau ouvert à la fois, sous les boutons, sans quitter l’Accueil (D-218 : l’IA ne s’ouvre qu’à la demande).
  */
 export function HomeActions({ wid, athletes, teams, today, timeZone, athleteId, labels = { task: 'Tâche', appointment: 'Rendez-vous' }, join, ask = false, work = true }: {
@@ -18,8 +18,8 @@ export function HomeActions({ wid, athletes, teams, today, timeZone, athleteId, 
   /** Fiche d’un élève : la tâche et le rendez-vous sont pour lui. */
   athleteId?: string; labels?: { task: string; appointment: string };
   /** Propriétaire, sur l’Accueil : « Ajouter un élève » ouvre son lien d’invitation (D-217), prêt à copier. */
-  join?: { link: JoinLinkData | null; coachFirstName: string } | null;
-  /** « Demander à l’IA », replié jusqu’à ce que le coach le demande. */
+  join?: { link: JoinLinkData | null; coachFirstName: string; pushDevices: number } | null;
+  /** « Demander à CoachOS », replié jusqu’à ce que le coach le demande. */
   ask?: boolean;
   /** Mode simple : ni tâche ni rendez-vous. */
   work?: boolean;
@@ -34,10 +34,10 @@ export function HomeActions({ wid, athletes, teams, today, timeZone, athleteId, 
         {join ? <Button variant="primary" icon="users" aria-expanded={open === 'athlete'} onClick={() => toggle('athlete')}>Ajouter un élève</Button> : null}
         {work ? <Button icon="plus" aria-expanded={open === 'task'} onClick={() => toggle('task')}>{labels.task}</Button> : null}
         {work ? <Button icon="calendar" aria-expanded={open === 'appointment'} onClick={() => toggle('appointment')} disabled={!athletes.length}>{labels.appointment}</Button> : null}
-        {ask ? <Button icon="bolt" variant="ghost" aria-expanded={open === 'ask'} onClick={() => toggle('ask')}>Demander à l’IA</Button> : null}
+        {ask ? <Button icon="bolt" variant="ghost" aria-expanded={open === 'ask'} onClick={() => toggle('ask')}>Demander à CoachOS</Button> : null}
       </Cluster>
       {open === 'athlete' && join ? (
-        <JoinLinkCard wid={wid} link={join.link} coachFirstName={join.coachFirstName} footer={
+        <JoinLinkCard wid={wid} link={join.link} coachFirstName={join.coachFirstName} pushDevices={join.pushDevices} footer={
           <Stack gap={2}>
             <Text size="sm" muted>Tu préfères préparer sa fiche avant son arrivée (groupe, séances) ?</Text>
             <Cluster gap={2}>

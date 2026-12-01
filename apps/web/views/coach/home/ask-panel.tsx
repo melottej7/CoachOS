@@ -45,7 +45,7 @@ export function AskPanel({ wid, initial = '', compact = false, autoFocus = false
         <form onSubmit={(e) => { e.preventDefault(); if (text.trim().length >= 3) void go(); }}>
           <Stack gap={2}>
             <Cluster between gap={2}>
-              <label htmlFor="ask-text"><Text strong>Demander à l’IA</Text></label>
+              <label htmlFor="ask-text"><Text strong>Demander à CoachOS</Text></label>
               {onClose ? <Button size="sm" variant="ghost" icon="close" onClick={onClose}>Fermer</Button> : null}
             </Cluster>
             <Textarea id="ask-text" rows={2} maxLength={500} value={text} onChange={(e) => setText(e.target.value)} autoFocus={autoFocus}
@@ -60,7 +60,7 @@ export function AskPanel({ wid, initial = '', compact = false, autoFocus = false
         {answer ? (
           <Stack gap={3} aria-live="polite">
             <Cluster gap={2}>
-              <Badge tone={answer.source === 'claude' ? 'coach' : 'neutral'}>{answer.source === 'claude' ? 'Claude' : 'IA simulée'}</Badge>
+              <Badge tone={answer.source === 'claude' ? 'coach' : 'neutral'}>{answer.source === 'claude' ? 'CoachOS' : 'IA simulée'}</Badge>
               {answer.status === 'insufficient' ? <Badge tone="warning">Données insuffisantes</Badge> : null}
             </Cluster>
             <Text>{answer.answer}</Text>

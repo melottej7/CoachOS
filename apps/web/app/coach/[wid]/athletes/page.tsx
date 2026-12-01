@@ -9,6 +9,7 @@ import { archivedAthletes } from '@/server/repo/coach';
 import { RestoreAthlete } from '@/views/coach/athlete/archive-athlete';
 import { readJoinLink, recentJoins } from '@/server/commands/join-links';
 import { pageOrigin } from '@/server/page-origin';
+import { countMyPushDevices } from '@/server/commands/push';
 import { JoinLinkCard } from '@/views/coach/roster/join-link';
 import {
   Avatar, Badge, Banner, Button, Cluster, Disclosure, EmptyState, Eyebrow, Heading, Icon, Input, LinkButton, Meter, SegmentedLinks, Select, Stack, Text, type Tone,
@@ -59,9 +60,10 @@ export default async function Roster({ params, searchParams }: { params: Promise
   const ctx = await coachContext(actor.userId, wid);
   if (!ctx) notFound();
   const owner = ctx.role === 'owner';
-  const [{ roster, teams, today }, rl, retired, joinLink, joins] = await Promise.all([
+  const [{ roster, teams, today }, rl, retired, joinLink, joins, pushDevices] = await Promise.all([
     portfolio(actor.userId, wid, ctx.workspace.timeZone), relances(actor.userId, wid), owner ? archivedAthletes(actor.userId, wid) : [],
     owner ? readJoinLink(actor.userId, wid, await pageOrigin()) : null, recentJoins(actor.userId, wid, 14),
+    owner ? countMyPushDevices(actor.userId, wid) : 0,
   ]);
   // D-217 : élèves arrivés par le lien depuis deux semaines, signalés dans la liste.
   const joinedByLink = new Set(joins.map((j) => j.athleteId));
@@ -133,7 +135,7 @@ export default async function Roster({ params, searchParams }: { params: Promise
         ) : null}
       </Cluster>
 
-      {owner ? <JoinLinkCard wid={wid} link={joinLink} coachFirstName={actor.displayName.split(' ')[0] ?? actor.displayName} /> : null}
+      {owner ? <JoinLinkCard wid={wid} link={joinLink} coachFirstName={actor.displayName.split(' ')[0] ?? actor.displayName} pushDevices={pushDevices} /> : null}
 
       <Stack as="section" gap={3} aria-labelledby="teams-title" data-tour="teams">
         <Cluster between gap={2}>

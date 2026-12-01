@@ -19,7 +19,7 @@ export default async function CoachNotifications({ params }: { params: Promise<{
     <Stack gap={8} className="ds-narrow">
       <Stack gap={1}>
         <Heading level={1} size={1}>Notifications</Heading>
-        <Text muted>Retours reçus, messages et bilans de tes élèves. Une notification ouvre l’écran où agir.</Text>
+        <Text muted>Nouveaux élèves, retours reçus, messages et bilans de tes élèves. Une notification ouvre l’écran où agir.</Text>
       </Stack>
       <NotificationList wid={wid} items={items} timeZone={ctx.workspace.timeZone} role="coach" />
       <Stack as="section" gap={3} aria-labelledby="rappels">

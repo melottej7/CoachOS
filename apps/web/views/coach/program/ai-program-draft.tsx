@@ -89,7 +89,7 @@ export function AiProgramDraft({ wid, target, targetLabel, defaultMonday, calend
         <Stack gap={4} aria-live="polite">
           <Cluster gap={2}>
             <Text strong>Brouillon de programme</Text>
-            <Badge tone={answer.source === 'claude' ? 'coach' : 'neutral'}>{answer.source === 'claude' ? 'Claude' : 'IA simulée'}</Badge>
+            <Badge tone={answer.source === 'claude' ? 'coach' : 'neutral'}>{answer.source === 'claude' ? 'CoachOS' : 'IA simulée'}</Badge>
           </Cluster>
           {answer.intention ? <Text>{answer.intention}</Text> : null}
           {answer.note ? <Text size="sm">{answer.note}</Text> : null}

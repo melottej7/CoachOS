@@ -13,6 +13,7 @@ import { firstSteps, openReviewCount } from '@/server/repo/coach';
 import { coachInbox } from '@/server/repo/messages';
 import { readJoinLink, recentJoins } from '@/server/commands/join-links';
 import { pageOrigin } from '@/server/page-origin';
+import { countMyPushDevices } from '@/server/commands/push';
 import { isSimpleMode } from '@/server/simple-mode';
 import { FirstSteps } from '@/views/coach/home/first-steps';
 import { Button, Card, Cluster, Disclosure, EmptyState, Eyebrow, Heading, LinkButton, Select, Stack, Text } from '@/design';
@@ -48,10 +49,11 @@ export default async function CoachHome({ params, searchParams }: { params: Prom
   const tz = ctx.workspace.timeZone;
   const monday = weekStart(sp.week && isLocalDate(sp.week) ? sp.week : todayIn(tz));
   const owner = ctx.role === 'owner';
-  const [data, rl, pendingReviews, inbox, steps, simple, joins, joinLink, ai] = await Promise.all([
+  const [data, rl, pendingReviews, inbox, steps, simple, joins, joinLink, ai, pushDevices] = await Promise.all([
     home(actor.userId, wid, tz, monday), relances(actor.userId, wid), openReviewCount(actor.userId, wid), coachInbox(actor.userId, wid),
     firstSteps(actor.userId, wid), isSimpleMode(), recentJoins(actor.userId, wid, 7),
     owner ? readJoinLink(actor.userId, wid, await pageOrigin()) : null, aiEnabled(actor.userId, wid),
+    owner ? countMyPushDevices(actor.userId, wid) : 0,
   ]);
   const unread = inbox.reduce((k, e) => k + e.unread, 0);
   const today = data.today;
@@ -121,7 +123,7 @@ export default async function CoachHome({ params, searchParams }: { params: Prom
           <Text className={s.brief}>{brief}</Text>
         </Stack>
         <HomeActions wid={wid} athletes={athletes} teams={data.teams} today={today} timeZone={tz} work={!simple}
-          join={owner ? { link: joinLink, coachFirstName: first } : null} ask={Boolean(data.roster.length && ai)} />
+          join={owner ? { link: joinLink, coachFirstName: first, pushDevices } : null} ask={Boolean(data.roster.length && ai)} />
       </Stack>
 
       {showSteps ? <FirstSteps base={base} state={stepsState} /> : !data.roster.length ? (
