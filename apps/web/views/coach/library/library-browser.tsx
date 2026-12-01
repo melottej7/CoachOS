@@ -7,14 +7,17 @@ import {
   type LibraryCategory, type LibraryWorkout, type Sport, type TemplateLevel,
 } from '@coachos/domain';
 import { mutate, newKey } from '@/components/api-client';
-import { Badge, Button, ChipChoice, Cluster, EmptyState, Input, LinkButton, MenuItem, Popover, Select, Stack, Text } from '@/design';
+import { Badge, Button, ChipChoice, EmptyState, Input, LinkButton, MenuItem, Popover, Stack, Text } from '@/design';
 import { FavoriteButton } from '@/views/coach/favorite-button';
+import { TemplatePreview, UseForm } from './template-preview';
 import s from './library.module.css';
 
 export interface LibraryCard {
   id: string; revision: number; category: LibraryCategory; workout: LibraryWorkout; /** D-203 */ favorite?: boolean; meta?: { source: 'foulee'; tier: number; tiers: number; calculated?: boolean } | null;
   /** D-214 : niveau (null = tous niveaux) et copie d’une séance CoachOS. */
   level?: TemplateLevel | null; coachos?: boolean;
+  /** D-221 : séance du coach (sinon partagée par un autre coach : lecture seule, « Dupliquer » pour la modifier). */
+  mine?: boolean;
 }
 
 
@@ -35,6 +38,8 @@ export function LibraryBrowser({ wid, items, athletes, preselect, teams = [] }: 
   const [use, setUse] = useState<string | null>(null);
   const [who, setWho] = useState(preselect ?? athletes[0]?.id ?? '');
   const [busy, setBusy] = useState(false);
+  /** D-221 : séance ouverte en aperçu (et ouverte sur « Renommer »). */
+  const [open, setOpen] = useState<{ id: string; rename: boolean } | null>(null);
   // D-204 : chaque mot doit se trouver (titre, sport ou catégorie), sans accents, dans n’importe quel ordre.
   const words = foldText(q).split(/\s+/).filter(Boolean);
   const kept = items.filter((i) => {
@@ -51,6 +56,15 @@ export function LibraryBrowser({ wid, items, athletes, preselect, teams = [] }: 
   const [date, setDate] = useState(() => todayIn(athlete?.timeZone ?? 'Europe/Brussels'));
   const cats = LIBRARY_CATEGORIES.filter((c) => items.some((i) => i.category === c));
   const leveled = items.some((i) => i.level);
+  const opened = open ? items.find((i) => i.id === open.id) : undefined;
+  const go = (id: string) => router.push(`/coach/${wid}/athletes/${who}/workouts/new?date=${date}&template=${id}`);
+  const badges = (i: LibraryCard) => (
+    <>
+      <Badge tone="coach">{LIBRARY_CATEGORY_LABELS[i.category]}</Badge>
+      {i.level ? <Badge>{TEMPLATE_LEVEL_LABELS[i.level]}</Badge> : null}
+      <span>{SPORT_LABELS[i.workout.sport]}</span>
+    </>
+  );
 
   async function act(method: 'POST' | 'PATCH', url: string, body: unknown) {
     setBusy(true);
@@ -93,27 +107,22 @@ export function LibraryBrowser({ wid, items, athletes, preselect, teams = [] }: 
             return (
               <li key={i.id} className={s.card}>
                 <div className={s.cardTop}>
-                  <Badge tone="coach">{LIBRARY_CATEGORY_LABELS[i.category]}</Badge>
-                  {i.level ? <Badge>{TEMPLATE_LEVEL_LABELS[i.level]}</Badge> : null}
-                  <span>{SPORT_LABELS[i.workout.sport]}</span>
+                  {badges(i)}
                   {i.coachos ? <span className={s.src} title="Copiée depuis les séances CoachOS ; c’est la tienne, modifie-la librement">Copie CoachOS</span> : null}
                   {i.meta?.source === 'foulee' ? <span className={s.src} title="Repère pour toi seul, jamais montré à l’élève">Foulée · palier {i.meta.tier}/{i.meta.tiers}{i.meta.calculated ? ' · calculé' : ''}</span> : null}
                   <FavoriteButton className={s.cardStar} url={`/api/v1/workspaces/${wid}/templates/${i.id}/favorite`} on={Boolean(i.favorite)} name={i.workout.title} />
                 </div>
-                <h3 className={s.title}>{i.workout.title}</h3>
+                <h3 className={s.title}>
+                  <button type="button" className={s.open} onClick={() => setOpen({ id: i.id, rename: false })} aria-haspopup="dialog">{i.workout.title}</button>
+                </h3>
                 <span className={s.total}>{i.workout.intervals.length ? describeTotals(t) : i.workout.durationSeconds ? `${Math.round(i.workout.durationSeconds / 60)} min` : 'Durée libre'}</span>
                 {i.workout.intervals.length ? (
                   <ol className={s.blocks}>{i.workout.intervals.slice(0, 4).map((b, k) => <li key={k}>{describeBlock(b, i.workout.sport)}</li>)}{i.workout.intervals.length > 4 ? <li>…</li> : null}</ol>
                 ) : i.workout.instructions ? <p className={s.blocksText}>{i.workout.instructions.slice(0, 140)}{i.workout.instructions.length > 140 ? '…' : ''}</p> : null}
+                <span className={s.peek} aria-hidden="true">{i.workout.sport === 'strength' && i.workout.intervals.length > 1 ? `Voir les ${i.workout.intervals.length} exercices ›` : 'Voir la séance ›'}</span>
                 {use === i.id ? (
-                  <form className={s.use} aria-label={`Utiliser « ${i.workout.title} »`} onSubmit={(e) => { e.preventDefault(); router.push(`/coach/${wid}/athletes/${who}/workouts/new?date=${date}&template=${i.id}`); }}>
-                    <Select id={`who-${i.id}`} aria-label="Pour quel élève" value={who} onChange={(e) => setWho(e.target.value)}>{athletes.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</Select>
-                    <Input id={`date-${i.id}`} aria-label="Date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
-                    <Cluster gap={2}>
-                      <Button type="submit" size="sm" variant="primary" iconRight="arrowRight" disabled={!who}>Continuer</Button>
-                      <Button size="sm" variant="ghost" onClick={() => setUse(null)}>Annuler</Button>
-                    </Cluster>
-                  </form>
+                  <UseForm label={`Utiliser « ${i.workout.title} »`} idPrefix={`use-${i.id}`} athletes={athletes} who={who} setWho={setWho} date={date} setDate={setDate}
+                    onSubmit={() => go(i.id)} onCancel={() => setUse(null)} />
                 ) : (
                   <div className={s.cardActions}>
                     <Button size="sm" variant="primary" onClick={() => setUse(i.id)} disabled={!athletes.length}>Utiliser pour un élève</Button>
@@ -121,6 +130,7 @@ export function LibraryBrowser({ wid, items, athletes, preselect, teams = [] }: 
                     <Popover label={`Plus d’actions pour « ${i.workout.title} »`} icon="more" iconOnly>
                       {(close) => (
                         <>
+                          {i.mine !== false ? <MenuItem icon="edit" onClick={() => { close(); setOpen({ id: i.id, rename: true }); }}>Renommer</MenuItem> : null}
                           {teams.map((t) => (
                             <MenuItem key={t.id} icon="users" onClick={() => { close(); router.push(`/coach/${wid}/groups/${t.id}/sessions/new?modele=${i.id}`); }}>Pour le groupe « {t.name} »</MenuItem>
                           ))}
@@ -139,6 +149,19 @@ export function LibraryBrowser({ wid, items, athletes, preselect, teams = [] }: 
           })}
         </ul>
       ) : <Text muted>Aucune séance ne correspond.</Text>}
+      {opened ? (
+        <TemplatePreview key={opened.id} wid={wid} id={opened.id} revision={opened.revision} workout={opened.workout} badges={badges(opened)}
+          editable={opened.mine !== false} rename={open?.rename} onClose={() => { setOpen(null); setUse(null); }} onSaved={() => router.refresh()}
+          footer={(close) => use === opened.id ? (
+            <UseForm label={`Utiliser « ${opened.workout.title} »`} idPrefix={`pv-${opened.id}`} athletes={athletes} who={who} setWho={setWho} date={date} setDate={setDate}
+              onSubmit={() => { close(); go(opened.id); }} onCancel={() => setUse(null)} />
+          ) : (
+            <>
+              <LinkButton size="sm" href={`/coach/${wid}/library/${opened.id}`} icon="edit">{opened.mine !== false ? 'Modifier' : 'Voir dans l’éditeur'}</LinkButton>
+              <Button size="sm" variant="primary" onClick={() => setUse(opened.id)} disabled={!athletes.length}>Utiliser pour un élève</Button>
+            </>
+          )} />
+      ) : null}
       {!athletes.length ? <Text size="sm" muted>Ajoute un élève pour utiliser une séance type.</Text> : null}
     </Stack>
   );

@@ -35,10 +35,15 @@ export function Skeleton({ width = '100%', height = 16, radius }: { width?: numb
 }
 
 /** Message bref en bas de l’écran, avec une action (souvent « Annuler »). À utiliser depuis un composant client. */
-export function Toast({ children, action }: { children: ReactNode; action?: { label: string; onClick: () => void } }) {
+export function Toast({ children, action, extra }: {
+  children: ReactNode; action?: { label: string; onClick: () => void };
+  /** D-221 : un second geste, avant le premier (« Publier » puis « Annuler »). */
+  extra?: { label: string; onClick: () => void };
+}) {
   return (
     <div className={s.toast} role="status">
       <span>{children}</span>
+      {extra ? <button type="button" className={s.toastAction} onClick={extra.onClick}>{extra.label}</button> : null}
       {action ? <button type="button" className={s.toastAction} onClick={action.onClick}>{action.label}</button> : null}
     </div>
   );

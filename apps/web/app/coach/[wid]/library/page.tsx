@@ -61,7 +61,7 @@ export default async function Library({ params, searchParams }: { params: Promis
       <Stack as="section" gap={3} aria-label="Séances" id="seances">
         <LibraryBrowser wid={wid} athletes={athletes} preselect={pour}
           teams={p.teams.filter((t) => !t.archived && t.members > 0).map((t) => ({ id: t.id, name: t.name }))}
-          items={items.map((i) => ({ id: i.id, revision: i.revision, category: i.category, workout: i.workout, meta: fouleeMeta(i.meta), favorite: i.favorite, level: i.level, coachos: i.meta?.source === 'coachos' }))} />
+          items={items.map((i) => ({ id: i.id, revision: i.revision, category: i.category, workout: i.workout, meta: fouleeMeta(i.meta), favorite: i.favorite, level: i.level, coachos: i.meta?.source === 'coachos', mine: i.mine }))} />
       </Stack>
 
       {ctx.modules.strength ? (

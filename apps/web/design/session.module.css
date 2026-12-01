@@ -18,3 +18,4 @@
 .stageList li { display: flex; align-items: baseline; gap: var(--ds-2); }
 .stageNum { display: inline-flex; justify-content: center; min-inline-size: 1.6em; font-size: var(--ds-text-xs); font-weight: 700; color: var(--ds-ink-2); }
 .rowTall { align-items: start; }
+.lead { display: inline-flex; align-items: center; gap: var(--ds-1); }
