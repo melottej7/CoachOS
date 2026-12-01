@@ -2888,6 +2888,13 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - Sans migration.
 - **Vérifié** : 664 tests (sensation par zone et par sport ; titre ; nom lu par l’élève seul, rien pour un autre espace ni pour un coach), typecheck, construction ; parcours `journee-reelle` (3), `boucle`, `repondre-traiter` ; vus au navigateur, élève et coach à 1440 et 390 px.
 
+## D-216 · Parcours de bout en bout : chaque parcours referme ses fenêtres · 2026-12-01
+
+- **Constat** : sur trois suites complètes, un ou deux parcours différents (`repondre-traiter`, `une-idee`, `ia-programme`) dépassaient leur limite de 120 s alors qu’ils passent seuls en 15 à 41 s. Les parcours ouvrent leurs comptes avec `browser.newContext()`, que Playwright ne ferme jamais lui-même : les fenêtres s’accumulaient, et leur messagerie se rafraîchit toutes les 15 s, ce qui chargeait le serveur de test (une seule base PGlite).
+- **Choix** : une aide [e2e/contextes.ts](../../e2e/contextes.ts) reprend le `test` de Playwright et referme, en fin de parcours (réussi ou non, après les captures d’échec), toutes les fenêtres ouvertes pendant ce parcours. Chaque parcours importe `test` et `expect` depuis `./contextes` : une seule ligne change, aucune assertion, aucun code de l’application. Les 35 copies de `as()` restent telles quelles, elles diffèrent d’un fichier à l’autre.
+- **Vérifié** : types des parcours, puis deux suites complètes d’affilée sur le port 3121 : 47 parcours sur 47 verts deux fois. Première suite en 19,4 min sur une copie neuve (`next dev` compile chaque page à sa première visite ; parcours le plus lent `ia-reponse` à 90 s) ; seconde suite en 8,5 min avec le cache de compilation déjà rempli (le plus lent à 35 s). Après fusion de D-214, D-215 et D-217 (`seances-coachos` et `lien-espace` branchés eux aussi sur l’aide) : 50 sur 50 en 8,2 min (le plus lent à 25 s). Aucun délai allongé.
+- **À surveiller** : sur une copie neuve, la marge sous 120 s n’est que de 30 s pour le parcours le plus lent. Si elle se resserre, faire chauffer les pages avant la suite plutôt qu’allonger la limite.
+
 ## D-217 · Un seul lien d’invitation par espace : l’élève s’inscrit lui-même · 2026-12-01
 
 - **Demande du fondateur** : « juste donner un lien d’invitation à mes élèves et la personne s’inscrit elle-même avec son adresse et son mot de passe ».

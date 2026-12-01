@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page } from './contextes';
 
 /**
  * D-217 · Un seul lien d’invitation par espace. Le coach (1440 px) crée et copie son lien ; une nouvelle élève l’ouvre sur

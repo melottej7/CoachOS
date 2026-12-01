@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page } from './contextes';
 
 /**
  * IA-4 (D-192) · « Demander » en simulation : sur l’Accueil au téléphone (390 px), une question d’exemple reçoit une

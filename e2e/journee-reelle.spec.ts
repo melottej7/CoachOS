@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page } from './contextes';
 
 /**
  * D-212 · Journée réelle (plan D-200, étape 2) : un « En partie » ou un « Pas faite » dit pourquoi en un toucher,

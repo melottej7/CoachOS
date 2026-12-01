@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page } from './contextes';
 
 /**
  * IA-0 · Paramètres › IA en simulation (aucune clé) : consommation du mois, modèle utilisé, interrupteur de l’espace.

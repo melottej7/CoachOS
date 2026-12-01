@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page } from './contextes';
 
 /**
  * IA-3 (D-191) · « Programme avec l’IA » en simulation : pour Camille au téléphone (390 px), le coach écrit sa demande,

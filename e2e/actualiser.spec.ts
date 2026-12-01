@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './contextes';
 
 /**
  * D-180 · Tirer vers le bas pour actualiser, dans l’app installée (forcé ici par `coachos-pull`, l’affichage autonome

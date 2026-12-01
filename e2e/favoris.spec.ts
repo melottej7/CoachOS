@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page } from './contextes';
 
 /**
  * D-203 · Favoris de la bibliothèque. Le coach (1440 px) pose une étoile sur un exercice et sur une séance type : ils

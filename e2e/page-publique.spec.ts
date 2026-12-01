@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './contextes';
 
 /**
  * D-174 · Page publique, offres et pages légales : un visiteur découvre CoachOS, voit les offres sans prix publié

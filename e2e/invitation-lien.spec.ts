@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page } from './contextes';
 
 /**
  * D-149 · Inviter un élève sans e-mail : le coach obtient un lien à copier, l’élève l’ouvre et rejoint l’espace.

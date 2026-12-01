@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page } from './contextes';
 
 /**
  * D-208 · Les kilos réels : sur une machine sans charge prévue, l’élève note ses kilos pendant « Suivre »

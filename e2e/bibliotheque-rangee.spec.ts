@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page } from './contextes';
 
 /**
  * D-204 · Bibliothèque rangée. Sur « Exercices », le coach (1440 px) n’a plus qu’une recherche pour ses exercices et

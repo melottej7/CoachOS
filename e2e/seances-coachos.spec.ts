@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page } from './contextes';
 
 /**
  * D-214 · Bibliothèque de séances types par niveau. Le coach (1440 px) parcourt les séances CoachOS par niveau et
