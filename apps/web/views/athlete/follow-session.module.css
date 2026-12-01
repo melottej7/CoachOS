@@ -81,3 +81,7 @@
 /* D-210 · Repos libre : « Me prévenir dans 1 min · 1 min 30 · 2 min », sous le temps de repos. */
 .breathTimers { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--ds-1) var(--ds-2); }
 .breathLabel { inline-size: 100%; text-align: center; font-size: var(--ds-text-sm); color: var(--ds-ink-2); }
+
+/* Audit d’usage (T5) : l’écran « Suivre » remplit la hauteur du téléphone ; la carte s’étire et ses commandes (pause, Suivant) restent dans le tiers bas, sous le pouce. */
+.screen { min-block-size: calc(100dvh - 56px - var(--ds-bottom-bar, 0px) - var(--ds-8)); }
+.screen > .card { flex: 1 1 auto; }

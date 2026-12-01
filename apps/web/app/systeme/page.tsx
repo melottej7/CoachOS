@@ -110,7 +110,7 @@ export default async function DesignSystem() {
           <Card pad={5}>
             <Stack gap={4}>
               <Cluster gap={2}><Badge>Neutre</Badge><Badge tone="success" dot>Publiée</Badge><Badge tone="warning" dot>Brouillon</Badge><Badge tone="danger">Pas à 100 %</Badge><Badge tone="info">Groupe</Badge><Badge tone="signal">Retour</Badge><Badge tone="coach">Ton coach</Badge></Cluster>
-              <Banner tone="success" title="Retour envoyé">Marine le verra dans sa boîte de réception.</Banner>
+              <Banner tone="success" title="Retour envoyé">Marine le verra dans ses Retours.</Banner>
               <Banner tone="warning" title="Brouillon" action={<Button size="sm">Publier</Button>}>Camille ne voit pas encore cette séance.</Banner>
               <Banner tone="danger" title="Connexion interrompue">Ta saisie est conservée. Réessaie quand le réseau revient.</Banner>
               <Banner tone="coach">Ton bilan prend 2 minutes et aide ton coach à te préparer un programme.</Banner>

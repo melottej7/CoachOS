@@ -321,7 +321,7 @@ h3 { font-size: 15px; line-height: 22px; }
 .vp-track span { flex: 1; border-radius: 2px; background: currentColor; opacity: 0.35; }
 .vp-track span.on { opacity: 1; }
 .vp-time { font-size: 12px; font-variant-numeric: tabular-nums; flex: none; }
-.chat-composer { border-top: 1px solid var(--rule); background: var(--surface); padding: 8px 10px; display: grid; gap: 6px; }
+.chat-composer { border-top: 1px solid var(--rule); background: var(--surface); padding: 8px 10px; display: grid; gap: 6px; position: sticky; bottom: var(--ds-bottom-bar, 0px); z-index: 1; } /* audit d’usage (T5) : collé en bas */
 .chat-bar { display: flex; align-items: flex-end; gap: 6px; }
 .chat-bar textarea { flex: 1; resize: none; border: 0; border-radius: 20px; background: var(--soft-neutral); color: var(--ink); padding: 9px 14px; font: inherit; line-height: 1.4; min-height: 40px; max-height: 120px; outline: none; }
 .chat-bar textarea:focus-visible { box-shadow: 0 0 0 2px var(--focus); }

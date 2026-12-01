@@ -7,20 +7,31 @@
 /* À faire */
 .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--ds-2); align-items: end; }
 .tasks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--ds-2); }
-.task { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ds-3); padding: var(--ds-3) var(--ds-4); border: 1px solid var(--ds-rule); border-left-width: 4px; border-radius: var(--ds-radius-lg); background: var(--ds-surface); }
+.task { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--ds-2); padding: var(--ds-1) var(--ds-2) var(--ds-1) 0; border: 1px solid var(--ds-rule); border-left-width: 4px; border-radius: var(--ds-radius-lg); background: var(--ds-surface); }
 .task[data-prio='3'] { border-left-color: var(--ds-danger); }
 .task[data-prio='2'] { border-left-color: var(--ds-warning); }
-.taskMain { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.taskTitle { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
+/* D-218 : la ligne courte, comme une notification ; toute la ligne déplie le détail. */
+.taskLine { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--ds-2); row-gap: 2px; min-height: 44px; padding: var(--ds-2) var(--ds-2) var(--ds-2) var(--ds-3); border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: var(--ds-radius-sm); }
+.taskLine:hover .taskTitle { text-decoration: underline; text-decoration-color: var(--ds-rule); text-underline-offset: 3px; }
+.taskLine:focus-visible { outline: 2px solid var(--ds-focus); outline-offset: -2px; }
+.taskTitle { grid-column: 1; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.taskDue { grid-column: 1; font-size: var(--ds-text-sm); color: var(--ds-ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.taskDue[data-late] { color: var(--ds-danger); font-weight: 600; }
+.taskChevron { grid-column: 2; grid-row: 1 / span 2; color: var(--ds-ink-2); transition: transform 0.15s ease; }
+.task[data-open] .taskChevron { transform: rotate(180deg); }
+.task[data-open] .taskTitle { white-space: normal; overflow-wrap: anywhere; }
+.taskActions { align-items: center; justify-content: flex-end; }
+.taskDetails { grid-column: 1 / -1; display: flex; flex-direction: column; gap: var(--ds-2); padding: 0 var(--ds-2) var(--ds-3) var(--ds-3); }
 .taskWhy { margin: 0; font-size: var(--ds-text-base); }
 .taskMeta { font-size: var(--ds-text-sm); color: var(--ds-ink-2); }
-.taskActions { align-items: center; }
-.taskPanel { padding-top: var(--ds-4); border-top: 1px solid var(--ds-rule); }
+.taskPanel, .taskError { grid-column: 1 / -1; }
+.taskError { padding: 0 var(--ds-3) var(--ds-2); }
+.taskPanel { margin: 0 var(--ds-2) var(--ds-3) var(--ds-3); padding-top: var(--ds-4); border-top: 1px solid var(--ds-rule); }
 .slotForm { min-width: 240px; }
 @media (min-width: 760px) {
-  .task { grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
-  .taskActions { justify-content: flex-end; }
-  .taskPanel, .taskError { grid-column: 1 / -1; }
+  .taskLine { grid-template-columns: minmax(0, 1fr) auto auto; }
+  .taskDue { grid-column: 2; }
+  .taskChevron { grid-column: 3; grid-row: 1; }
 }
 
 /* Relances */

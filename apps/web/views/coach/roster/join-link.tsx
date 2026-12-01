@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { formatShortDate } from '@coachos/domain';
 import { useIntent } from '@/components/use-intent';
 import { AnchorButton, Badge, Banner, Button, Card, Cluster, Disclosure, Heading, Input, Stack, Text } from '@/design';
@@ -14,7 +14,13 @@ export interface JoinLinkData { id: string; url: string; paused: boolean; create
  * D-217 · Le lien d’invitation unique de l’espace, en tête de la page Élèves (propriétaire seulement) : le créer, le copier,
  * le partager (feuille de partage du téléphone, WhatsApp), le mettre en pause ou le changer.
  */
-export function JoinLinkCard({ wid, link, coachFirstName, pushDevices = 0 }: { wid: string; link: JoinLinkData | null; coachFirstName: string; pushDevices?: number }) {
+export function JoinLinkCard({ wid, link, coachFirstName, pushDevices = 0, footer, compact = false }: {
+  wid: string; link: JoinLinkData | null; coachFirstName: string; pushDevices?: number;
+  /** Accueil (D-219) : les autres façons d’ajouter un élève, sous le lien. */
+  footer?: ReactNode;
+  /** Audit d’usage (T1) : page Élèves, lien déjà créé : deux lignes (titre, boutons), sans le mode d’emploi. */
+  compact?: boolean;
+}) {
   const router = useRouter();
   const { run, pending, error } = useIntent<JoinLinkData>();
   const [copied, setCopied] = useState(false);
@@ -44,17 +50,23 @@ export function JoinLinkCard({ wid, link, coachFirstName, pushDevices = 0 }: { w
   }
 
   const message = link ? `${coachFirstName} t’invite sur CoachOS pour retrouver tes séances et lui envoyer tes retours. Crée ton compte ici : ${link.url}` : '';
+  const short = compact;
   return (
-    <Card as="section" pad={5} aria-labelledby="join-link-title" data-tour="join-link">
-      <Stack gap={4}>
+    <Card as="section" pad={short ? 4 : 5} aria-labelledby="join-link-title" data-tour="join-link">
+      <Stack gap={short ? 3 : 4}>
         <Cluster between gap={2}>
-          <Heading level={2} size={4} id="join-link-title">Ton lien d’invitation</Heading>
+          <Cluster gap={2} align="baseline">
+            <Heading level={2} size={4} id="join-link-title">Ton lien d’invitation</Heading>
+            {short ? <Link href={`/coach/${wid}/aide/lien-invitation`}>Comment ça marche</Link> : null}
+          </Cluster>
           {link ? <Badge tone={link.paused ? 'warning' : 'success'} dot>{link.paused ? 'En pause' : 'Actif'}</Badge> : null}
         </Cluster>
-        <Text muted>
-          Un seul lien pour tous tes élèves : envoie-le sur WhatsApp, par SMS ou dans ton groupe. Chacun crée son compte avec son adresse et son mot de passe, et arrive dans ta liste. Tu n’as rien à saisir.{' '}
-          <Link href={`/coach/${wid}/aide/lien-invitation`}>Comment ça marche</Link>
-        </Text>
+        {short ? null : (
+          <Text muted>
+            Un seul lien pour tous tes élèves : envoie-le sur WhatsApp, par SMS ou dans ton groupe. Chacun crée son compte avec son adresse et son mot de passe, et arrive dans ta liste. Tu n’as rien à saisir.{' '}
+            <Link href={`/coach/${wid}/aide/lien-invitation`}>Comment ça marche</Link>
+          </Text>
+        )}
         <ErrorSummary error={error} />
         {!link ? (
           <Cluster gap={2}>
@@ -66,7 +78,9 @@ export function JoinLinkCard({ wid, link, coachFirstName, pushDevices = 0 }: { w
               <Banner tone="warning" title="Lien en pause">Personne ne peut s’inscrire avec ce lien. Réactive-le pour accueillir de nouveaux élèves : le même lien remarchera.</Banner>
             ) : null}
             <label className="ds-visually-hidden" htmlFor="join-link">Lien d’invitation de ton espace</label>
-            <Input id="join-link" readOnly value={link.url} onFocus={(e) => e.currentTarget.select()} />
+            {short
+              ? <input id="join-link" className="ds-visually-hidden" readOnly value={link.url} tabIndex={-1} />
+              : <Input id="join-link" readOnly value={link.url} onFocus={(e) => e.currentTarget.select()} />}
             <Cluster gap={2}>
               <Button variant="primary" icon={copied ? 'check' : 'copy'} onClick={() => void copy()}>{copied ? 'Lien copié' : 'Copier le lien'}</Button>
               {canShare ? (
@@ -76,9 +90,10 @@ export function JoinLinkCard({ wid, link, coachFirstName, pushDevices = 0 }: { w
             </Cluster>
             <Text size="sm" muted>
               {link.arrivals ? `${link.arrivals} élève${link.arrivals > 1 ? 's' : ''} arrivé${link.arrivals > 1 ? 's' : ''} par ce lien` : 'Personne n’est encore arrivé par ce lien'} · créé le {formatShortDate(link.createdAt.slice(0, 10))}
+              {short && !pushDevices ? <> · <Link href={`/coach/${wid}/notifications#rappels`}>Être prévenu·e sur ton téléphone</Link></> : null}
             </Text>
             {/* D-218 : comment le coach est prévenu d’une arrivée, et ce qu’il manque pour l’être sur son téléphone. */}
-            {pushDevices ? (
+            {short ? null : pushDevices ? (
               <Text size="sm" muted>À chaque arrivée, tu es prévenu·e : notification dans CoachOS, e-mail et rappel sur ton téléphone.</Text>
             ) : (
               <Banner tone="info" title="Être prévenu·e sur ton téléphone">
@@ -109,6 +124,7 @@ export function JoinLinkCard({ wid, link, coachFirstName, pushDevices = 0 }: { w
             </Disclosure>
           </Stack>
         )}
+        {footer}
       </Stack>
     </Card>
   );

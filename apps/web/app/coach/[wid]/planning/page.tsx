@@ -11,7 +11,9 @@ import { home, type HomeTask } from '@/server/repo/portfolio';
 import { relances } from '@/server/repo/relances';
 import { firstSteps, openReviewCount } from '@/server/repo/coach';
 import { coachInbox } from '@/server/repo/messages';
-import { recentJoins } from '@/server/commands/join-links';
+import { readJoinLink, recentJoins } from '@/server/commands/join-links';
+import { pageOrigin } from '@/server/page-origin';
+import { countMyPushDevices } from '@/server/commands/push';
 import { isSimpleMode } from '@/server/simple-mode';
 import { FirstSteps } from '@/views/coach/home/first-steps';
 import { Button, Card, Cluster, Disclosure, EmptyState, Eyebrow, Heading, LinkButton, Select, Stack, Text } from '@/design';
@@ -22,7 +24,6 @@ import { TaskItem } from '@/views/coach/home/task-item';
 import { taskView } from '@/views/coach/home/task-view';
 import s from '@/views/coach/home/home.module.css';
 import { aiEnabled } from '@/server/ai/settings';
-import { AskPanel } from '@/views/coach/home/ask-panel';
 
 export const metadata = { title: 'Accueil' };
 
@@ -47,9 +48,12 @@ export default async function CoachHome({ params, searchParams }: { params: Prom
   if (!ctx) notFound();
   const tz = ctx.workspace.timeZone;
   const monday = weekStart(sp.week && isLocalDate(sp.week) ? sp.week : todayIn(tz));
-  const [data, rl, pendingReviews, inbox, steps, simple, joins] = await Promise.all([
+  const owner = ctx.role === 'owner';
+  const [data, rl, pendingReviews, inbox, steps, simple, joins, joinLink, ai, pushDevices] = await Promise.all([
     home(actor.userId, wid, tz, monday), relances(actor.userId, wid), openReviewCount(actor.userId, wid), coachInbox(actor.userId, wid),
     firstSteps(actor.userId, wid), isSimpleMode(), recentJoins(actor.userId, wid, 7),
+    owner ? readJoinLink(actor.userId, wid, await pageOrigin()) : null, aiEnabled(actor.userId, wid),
+    owner ? countMyPushDevices(actor.userId, wid) : 0,
   ]);
   const unread = inbox.reduce((k, e) => k + e.unread, 0);
   const today = data.today;
@@ -104,7 +108,6 @@ export default async function CoachHome({ params, searchParams }: { params: Prom
       </>
     )
     : 'Ajoute tes élèves : chaque jour, cet écran te dira ensuite qui a besoin de toi.';
-  const owner = ctx.role === 'owner';
   const stepsState = { athletes: data.roster.length, teams: data.teams.length, published: steps.published, joined: data.roster.some((a) => a.state === 'active'), reviewed: steps.reviewed };
   const showSteps = owner && !(stepsState.athletes && stepsState.published && stepsState.joined && stepsState.reviewed);
 
@@ -119,8 +122,8 @@ export default async function CoachHome({ params, searchParams }: { params: Prom
           <Heading level={1} size={1}>Bonjour {first}</Heading>
           <Text className={s.brief}>{brief}</Text>
         </Stack>
-        {simple ? null : <HomeActions wid={wid} athletes={athletes} teams={data.teams} today={today} timeZone={tz} />}
-        {data.roster.length && await aiEnabled(actor.userId, wid) ? <AskPanel wid={wid} compact /> : null}
+        <HomeActions wid={wid} athletes={athletes} teams={data.teams} today={today} timeZone={tz} work={!simple}
+          join={owner ? { link: joinLink, coachFirstName: first, pushDevices } : null} ask={Boolean(data.roster.length && ai)} />
       </Stack>
 
       {showSteps ? <FirstSteps base={base} state={stepsState} /> : !data.roster.length ? (
@@ -192,7 +195,7 @@ export default async function CoachHome({ params, searchParams }: { params: Prom
                   {filtered ? 'Change ou efface les filtres.' : 'Tes élèves sont à jour.'}
                 </EmptyState>
               )}
-              <Text size="sm" muted>Ordre : échéance (en retard d’abord), puis priorité, puis date. Les suivis automatiques se ferment seuls quand la situation est réglée (retour traité, séance publiée, profil rempli…).</Text>
+              <Text size="sm" muted>Touche une ligne pour son détail. Les suivis automatiques se ferment seuls quand c’est réglé.</Text>
             </Stack>
           </Card>
           ) : null}

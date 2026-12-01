@@ -2914,6 +2914,15 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - **Téléphone** : le rappel n’arrive que sur un appareil où le coach a activé les rappels (CoachOS installée sur l’écran d’accueil › Notifications). La carte du lien le dit quand aucun appareil n’est abonné, avec le lien « Activer les rappels ».
 - Sans migration. **Vérifié** : 689 tests (e-mail d’arrivée au coach), typecheck, construction, parcours `lien-espace` ; carte vue à 390 px. Non vérifié : un vrai rappel sur un iPhone.
 
+## D-219 · Accueil du coach : « Ajouter un élève », « À faire » en lignes courtes, « Demander à CoachOS » à la demande · 2026-12-01
+
+- **Retours du fondateur** : « un bouton ajouter un élève présent dans l’accueil » ; « dans à faire, juste une notification courte de la tâche, pour avoir beaucoup plus vite une vue d’ensemble » ; « demander à l’IA doit prendre moins de place, c’est une option qu’on ouvre si on veut parler ».
+- **Une ligne de gestes** : « Ajouter un élève » (propriétaire), « Tâche », « Rendez-vous », « Demander à l’IA ». Un seul panneau ouvert à la fois, sous les boutons. « Ajouter un élève » ouvre le lien d’invitation (D-217), prêt à copier ou partager, puis « Remplir sa fiche moi-même » et « Ajouter plusieurs élèves ».
+- **« À faire »** : chaque tâche tient sur une ligne (quoi · pour qui, échéance et priorité) avec son action principale : « Planifier l’appel », « Ouvrir » ou « Terminé ». Un toucher déplie la raison, les notes, le dossier de l’élève et les autres actions (créneau, plus tard, reporter…). Rien n’est retiré.
+- **L’assistant s’appelle CoachOS** (demande du fondateur) : « Demander à CoachOS », replié sur l’Accueil ; il s’ouvre au bouton, curseur dans la question, puis « Fermer ». Les réponses portent « CoachOS » (« IA simulée » en démonstration). Le fournisseur (Anthropic) reste nommé dans Paramètres et dans la politique de confidentialité.
+- **Sans migration.** `pageOrigin` est partagé (`server/page-origin.ts`).
+- **Vérifié** : 689 tests (après fusion de D-218), typecheck, construction. Parcours `accueil-compact` (1440 et 390 px), `ia-assistant`, `ia-programme`, `ia-dictee`, `ia-methode`, `aa-fluidite`, `coach-inconnu`, `lien-espace` verts. Coach vu à 1440 et 390 px. Côté élève : rien ne change.
+
 ## D-220 · Graphique de progression par sport, façon Strava · 2026-12-01
 
 - **Retour du fondateur** : « Avoir un graphique dans progression et pouvoir choisir le sport, un peu inspiré de Strava. »
@@ -2952,3 +2961,35 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - **Dénivelé** : il arrivera avec Strava et Garmin (plan D-200, étape 4). D’ici là, la puce « Trail » montre distance et durée. Entre-temps possible si un élève de trail le demande : lire le dénivelé du fichier de montre déjà importé (D-048), avec une migration additive.
 - Choix d’appareil enregistrés avant ce changement (« Enchaînés ») : ignorés sans erreur, le graphique reprend le sport principal.
 - Sans migration. Fichier : `packages/domain/src/activity-chart.ts`.
+
+
+## D-225 · Audit d’usage, tranches T2 et T3 : Profil de l’élève dès l’arrivée, Aujourd’hui dans l’ordre, un seul vocabulaire · 2026-12-01
+
+- **Origine** : [AUDIT_USAGE.md](AUDIT_USAGE.md) (1er décembre), deux impasses élève et des mots en double ; le fondateur a demandé d’enchaîner les tranches dans l’ordre conseillé.
+- **Profil (T2)** : l’avatar ouvre toujours le Profil ; tant que le bilan n’est pas envoyé, il commence par la carte « Ton bilan · À faire » (Commencer / Continuer, avec l’avancement), puis Apparence, guide d’installation, Mes données, Se déconnecter. Le questionnaire ne s’ouvre que sur `?first=1` (arrivée, avec « Plus tard ») ou `?bilan=1`.
+- **Aujourd’hui (T2)** : titre, chiffres, bande, consignes du coach, « Suivre la séance » et « Voir la séance », puis la question « Faite ? » (toujours sur le premier écran), et enfin le détail des blocs. Le guide d’installation ne prend l’écran qu’une fois, puis tient sur une ligne dépliable. La visite guidée se tait pendant « Suivre ».
+- **Mots (T3)** : Faite · En partie · Reportée · Pas faite partout (élève, coach, calendrier, messages) ; « Retours » remplace « Boîte de réception » et « Réception » ; « À faire » remplace « Suivis » dans les Paramètres ; « Durée réelle ». Le retour détaillé emploie les cinq mots d’effort du retour rapide (enregistrés 2, 4, 6, 8, 10 sur 10). « Je la ferai un autre jour » (Reportée) en un toucher depuis « Pas faite ».
+- **Non fait, à dessein** : pas de case « Douleur, gêne » dans les difficultés : D-084 et D-088 excluent toute donnée de santé ; « Peux-tu faire tes séances à 100 % ? » reste le signal, déjà en orange dans la file. À rouvrir seulement sur instruction du fondateur.
+- Sans migration. **Vérifié** : 713 tests, typecheck, parcours `aa-fluidite` et `journee-reelle` (9), élève et coach vus au navigateur (390 et 1440 px). Non vérifié : visite suspendue pendant « Suivre » (pas de séance de musculation dans la démo).
+
+## D-226 · Audit d’usage, tranches T1 et T6 : premiers écrans du coach · 2026-12-01
+
+- **Accueil** : `accueil-compact` (D-219) fusionnée ; « Nouvelle séance » parmi les gestes (un seul élève : l’éditeur s’ouvre ; sinon « Pour qui ? »).
+- **Élèves** : la liste tout de suite après l’en-tête et le lien d’invitation (deux lignes : titre, boutons ; le mode d’emploi derrière « Comment ça marche ») ; recherche et filtres seulement au-delà de six élèves ; sur téléphone, chaque élève tient sur deux lignes (objectif, régularité et suivis restent dans son dossier) : trois élèves sur le premier écran à 390 px. Les groupes passent après, un par ligne, avec « Ajouter des élèves » (ouvre « Ajouter plusieurs élèves » avec ce groupe pour les lignes sans groupe) et « Séance de groupe ».
+- **Calendrier** : « Cette semaine » n’apparaît que depuis une autre semaine ; le fuseau sort du sous-titre : à 390 px, le sélecteur et les flèches tiennent sur une ligne et la grille commence sur le premier écran. Le glisser au doigt vient de D-221, déjà en ligne.
+- **Bibliothèque** : cartes CoachOS en trois blocs (le reste à l’aperçu) ; « Importer la bibliothèque Foulée » réservé au fondateur. Le sommaire « Sur cette page » reste (le parcours `seances-coachos` s’en sert).
+- Sans migration. **Vérifié** : typecheck ; parcours `accueil-compact` (1440 et 390), `lien-espace`, `coach-inconnu`, `invitation-lien` ; Accueil, Élèves, Calendrier et Bibliothèque vus au navigateur (390 et 1440 px).
+
+## D-227 · Audit d’usage, tranche T4 : la séance écrite en texte reliée au catalogue, publier en un geste · 2026-12-01
+
+- **Rapprochement** (`packages/domain/src/exercise-match.ts`) : un nom écrit (« presse », « tirage », « pompes ») retrouve l’exercice du coach par son nom (sans accents, singulier ou pluriel), par la clé du catalogue, par un synonyme usuel ou par un début de nom unique ; sinon l’exercice du catalogue CoachOS (exercices et machines). Entre deux débuts possibles (« leg curl »), rien n’est deviné.
+- **Dans l’éditeur** : « Créer ces blocs » relie ce qui existe et replie les blocs ; une ligne discrète nomme les exercices que CoachOS connaît mais que le coach n’a pas encore, avec « Les ranger » : ils entrent dans sa bibliothèque par le catalogue (clé, consignes, réglages, conseils de position), sans doublon, et les blocs sont reliés aussitôt. L’élève voit « Comment faire » sur chacun.
+- **Publier** : « Enregistrer et publier pour {prénom} » (ou « Enregistrer et republier ») à côté de « Enregistrer le brouillon » ; si la publication échoue, la page de la séance le dit et la propose encore.
+- **Montre** : « Fichier FIT » (coach) et « Pour ma montre » (élève) n’apparaissent plus sur une séance de musculation.
+- Sans migration. **Vérifié** : 6 tests du rapprochement (719 au total), typecheck ; parcours `machines`, `repos-libre` (déplier avant d’ajuster), `selecteur-exercices`, `conseils-position`, `boucle` ; scène jouée au navigateur : « 4×10 leg extension 30kg + 3×12 rowing 35kg + 3×10 pompes » → « Les ranger » → « Enregistrer et publier pour Noah » → chez Noah, « Voir comment faire » sur les trois exercices.
+
+## D-228 · Audit d’usage, tranches T5 et T7 : « Suivre » sous le pouce, « Mon espace » en tête des Paramètres · 2026-12-01
+
+- **Suivre (T5)** : pendant « Suivre », la barre d’onglets de l’élève se retire (aucun onglet touchable pendant une série) ; l’écran remplit la hauteur du téléphone et la carte s’étire : « C’est parti », pause et « Fait, suivant » se tiennent au bord bas, sous le pouce. « Quitter » reste en haut à gauche et met la séance en pause. Le composeur des Échanges se colle au bas de l’écran.
+- **Paramètres (T7)** : l’onglet « Présentation » devient « Mon espace » : nom de l’espace, puis « Sports encadrés » (qui décident de ce que CoachOS montre), publics et objectifs, puis la présentation. La question des sports à la création existe déjà (assistant en quatre étapes, D-169). Soleil et lune dans l’en-tête du coach, comme chez l’élève ; « Mode sombre » reste aussi dans le menu du compte.
+- Sans migration. **Vérifié** : typecheck ; parcours `salle`, `theme` ; « Suivre » vu à 390 px (sans onglets, commandes en bas), Paramètres vus à 1440 px.

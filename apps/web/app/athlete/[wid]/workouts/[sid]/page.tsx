@@ -45,7 +45,7 @@ export default async function AthleteWorkoutPage({ params, searchParams }: { par
   return (
     <Stack gap={6}>
       <Cluster><LinkButton href={back.href} variant="ghost" size="sm" icon="chevronLeft">{back.label}</LinkButton></Cluster>
-      {notice === 'sent' ? <Banner tone="success" title="Retour envoyé">Ton coach le verra dans sa boîte de réception.</Banner> : null}
+      {notice === 'sent' ? <Banner tone="success" title="Retour envoyé">Ton coach le verra dans ses Retours.</Banner> : null}
 
       <Stack gap={1}>
         <Eyebrow tone="coach">{formatLongDate(w.localDate)} · {SPORT_LABELS[w.sport]}</Eyebrow>
@@ -68,9 +68,10 @@ export default async function AthleteWorkoutPage({ params, searchParams }: { par
         <Stack gap={2}>
           <Cluster gap={2} grow>
             {followable ? <FollowButton href={`${base}/workouts/${sid}/suivre`} sid={sid} /> : null}
-            <AnchorButton href={`/media/workspaces/${wid}/athletes/${aid}/workouts/${sid}/fit`} download size="lg" icon="watch">Pour ma montre</AnchorButton>
+            {/* Audit d’usage (T4) : une séance de musculation se suit sur le téléphone, pas sur la montre. */}
+            {w.sport === 'strength' ? null : <AnchorButton href={`/media/workspaces/${wid}/athletes/${aid}/workouts/${sid}/fit`} download size="lg" icon="watch">Pour ma montre</AnchorButton>}
           </Cluster>
-          <Disclosure summary="Comment la mettre sur ma montre ?">
+          {w.sport === 'strength' ? null : <Disclosure summary="Comment la mettre sur ma montre ?">
             <Stack as="ol" gap={2}>
               <li><Text size="sm">1. Télécharge le fichier sur un ordinateur (il se termine par .fit).</Text></li>
               <li><Text size="sm">2. Branche ta montre Garmin avec son câble.</Text></li>
@@ -78,7 +79,7 @@ export default async function AthleteWorkoutPage({ params, searchParams }: { par
               <li><Text size="sm">4. Sur la montre : Entraînement › Séances. Les cibles d’allure, de puissance ou de fréquence cardiaque sont reprises ; les zones sans VMA et le ressenti sont dans le nom ou la note de l’étape.</Text></li>
               <li><Text size="sm" muted>Sur Mac, la montre n’apparaît pas toujours dans le Finder : il faut alors un outil de transfert compatible.</Text></li>
             </Stack>
-          </Disclosure>
+          </Disclosure>}
         </Stack>
       )}
 

@@ -21,7 +21,11 @@ interface Answer {
 
 const EXAMPLES = ['Qui n’a pas fait ses séances cette semaine ?', 'Résume la semaine dernière', 'Prépare une réponse au dernier retour'];
 
-export function AskPanel({ wid, initial = '', compact = false }: { wid: string; initial?: string; compact?: boolean }) {
+export function AskPanel({ wid, initial = '', compact = false, autoFocus = false, onClose }: {
+  wid: string; initial?: string; compact?: boolean;
+  /** Accueil (D-218) : ouvert à la demande, curseur dans la question, et « Fermer » pour le replier. */
+  autoFocus?: boolean; onClose?: () => void;
+}) {
   const [text, setText] = useState(initial);
   const [answer, setAnswer] = useState<Answer | null>(null);
   const [copied, setCopied] = useState<number | null>(null);
@@ -40,8 +44,11 @@ export function AskPanel({ wid, initial = '', compact = false }: { wid: string; 
       <Stack gap={3}>
         <form onSubmit={(e) => { e.preventDefault(); if (text.trim().length >= 3) void go(); }}>
           <Stack gap={2}>
-            <label htmlFor="ask-text"><Text strong>Demander à l’IA</Text></label>
-            <Textarea id="ask-text" rows={2} maxLength={500} value={text} onChange={(e) => setText(e.target.value)}
+            <Cluster between gap={2}>
+              <label htmlFor="ask-text"><Text strong>Demander à CoachOS</Text></label>
+              {onClose ? <Button size="sm" variant="ghost" icon="close" onClick={onClose}>Fermer</Button> : null}
+            </Cluster>
+            <Textarea id="ask-text" rows={2} maxLength={500} value={text} onChange={(e) => setText(e.target.value)} autoFocus={autoFocus}
               placeholder="Qui n’a pas fait ses séances cette semaine ?" />
             <Cluster gap={2}>
               <Button type="submit" size="sm" variant="primary" icon="bolt" loading={ask.pending} disabled={text.trim().length < 3}>Demander</Button>
@@ -53,7 +60,7 @@ export function AskPanel({ wid, initial = '', compact = false }: { wid: string; 
         {answer ? (
           <Stack gap={3} aria-live="polite">
             <Cluster gap={2}>
-              <Badge tone={answer.source === 'claude' ? 'coach' : 'neutral'}>{answer.source === 'claude' ? 'Claude' : 'IA simulée'}</Badge>
+              <Badge tone={answer.source === 'claude' ? 'coach' : 'neutral'}>{answer.source === 'claude' ? 'CoachOS' : 'IA simulée'}</Badge>
               {answer.status === 'insufficient' ? <Badge tone="warning">Données insuffisantes</Badge> : null}
             </Cluster>
             <Text>{answer.answer}</Text>

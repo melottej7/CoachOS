@@ -338,7 +338,7 @@ export function FollowSession({ wid, sid, title, blocks, exercises, backHref, fe
   if (!seq.length) return <Text muted>Cette séance n’a pas de déroulé à suivre.</Text>;
 
   return (
-    <Stack gap={4} onClickCapture={onTouch}>
+    <Stack gap={4} onClickCapture={onTouch} className={s.screen}>
       <Cluster between nowrap>
         {/* Quitter met la séance en pause : le chronomètre ne tourne pas pendant l’absence. */}
         <LinkButton href={backHref} variant="ghost" size="sm" icon="close" onClick={() => clock.pause()}>Quitter</LinkButton>

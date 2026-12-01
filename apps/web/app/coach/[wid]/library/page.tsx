@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import { describeBlock, fouleeOutdated, SPORT_LABELS } from '@coachos/domain';
 import { requireActor } from '@/server/auth/session';
+import { isFounder } from '@/server/founder';
 import { coachContext } from '@/server/repo/context';
 import { fouleeMeta, listBlockTemplates, listLibrary, listWeekTemplates } from '@/server/repo/library';
 import { portfolio } from '@/server/repo/portfolio';
@@ -42,7 +43,8 @@ export default async function Library({ params, searchParams }: { params: Promis
         </Stack>
         <Cluster gap={2}>
           {!items.length ? <StarterButton wid={wid} /> : null}
-          {ctx.modules.endurance && (foulee.length < 324 || outdated) ? <FouleeButton wid={wid} outdated={outdated} /> : null}
+          {/* Audit d’usage (T6) : la bibliothèque Foulée est une source du fondateur, pas un geste pour un coach. */}
+          {isFounder(actor) && ctx.modules.endurance && (foulee.length < 324 || outdated) ? <FouleeButton wid={wid} outdated={outdated} /> : null}
           <LinkButton href={`/coach/${wid}/library/import`} icon="upload">Importer</LinkButton>
           <LinkButton href={`/coach/${wid}/library/new`} variant="primary" icon="plus">Nouvelle séance</LinkButton>
         </Cluster>

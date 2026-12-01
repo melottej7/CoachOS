@@ -97,3 +97,6 @@
 .sorting, .sorting * { cursor: grabbing; user-select: none; -webkit-user-select: none; }
 .rowDragging { background: var(--ds-coach-soft, var(--ds-surface-2)); box-shadow: inset 3px 0 0 var(--ds-coach); }
 .peekNote { flex-basis: 100%; }
+
+/* Audit d’usage (T6) : blocs au-delà du troisième, renvoyés à l’aperçu. */
+.more { list-style: none; margin-left: -1.1em; font-style: italic; }

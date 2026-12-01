@@ -225,7 +225,7 @@ function ExerciseForm({ wid, ai = false, initial, exercise, onDone }: { wid: str
             {cuesError ? <Text size="sm" tone="danger" role="alert">{cuesError}</Text> : null}
             {cues ? (
               <Stack gap={2} aria-live="polite">
-                <Cluster gap={2}><Badge tone="warning">À relire</Badge><Badge tone={cues.source === 'claude' ? 'coach' : 'neutral'}>{cues.source === 'claude' ? 'Claude' : 'IA simulée'}</Badge></Cluster>
+                <Cluster gap={2}><Badge tone="warning">À relire</Badge><Badge tone={cues.source === 'claude' ? 'coach' : 'neutral'}>{cues.source === 'claude' ? 'CoachOS' : 'IA simulée'}</Badge></Cluster>
                 <Text size="sm" style={{ whiteSpace: 'pre-line' }}>{cues.text}</Text>
                 {cues.note ? <Text size="sm" muted>{cues.note}</Text> : null}
                 <Cluster gap={2}>

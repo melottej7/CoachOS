@@ -6,10 +6,10 @@ export const RESULT_STATES = ['completed', 'partial', 'postponed', 'missed'] as 
 export type ResultState = (typeof RESULT_STATES)[number];
 
 export const RESULT_STATE_LABELS: Record<ResultState, string> = {
-  completed: 'Réalisée',
-  partial: 'Partiellement réalisée',
+  completed: 'Faite',
+  partial: 'En partie',
   postponed: 'Reportée',
-  missed: 'Non réalisée',
+  missed: 'Pas faite',
 };
 
 /** Ressenti général (1 à 5). */

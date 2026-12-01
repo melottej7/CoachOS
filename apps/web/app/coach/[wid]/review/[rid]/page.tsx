@@ -78,8 +78,8 @@ export default async function ReviewDetail({ params, searchParams }: { params: P
   const kmh = (v: number) => `${String(v).replace('.', ',')} km/h`;
 
   const facts: Fact[] = [
-    { label: 'Réalisation', value: RESULT_STATE_LABELS[fb.state] },
-    { label: 'Durée réalisée', value: formatDuration(fb.durationSeconds) ?? 'Non renseignée' },
+    { label: 'Séance', value: RESULT_STATE_LABELS[fb.state] },
+    { label: 'Durée réelle', value: formatDuration(fb.durationSeconds) ?? 'Non renseignée' },
     ...(fb.distanceM ? [{ label: 'Distance', value: formatDistance(fb.distanceM) }] : []),
     ...(fb.durationSeconds || fb.distanceM ? [{
       label: 'Provenance', value: fb.measureFile

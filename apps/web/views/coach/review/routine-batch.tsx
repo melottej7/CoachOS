@@ -60,7 +60,7 @@ export function RoutineBatch({ wid, items }: { wid: string; items: RoutineItem[]
     <Card pad={4} tinted>
       <Stack gap={3}>
         <Text>
-          <strong>{items.length} retour{items.length > 1 ? 's' : ''} sans signal</strong> : séance réalisée, effort sous 8/10, sans commentaire, élève à 100 %.
+          <strong>{items.length} retour{items.length > 1 ? 's' : ''} sans signal</strong> : séance faite, effort sous 8/10, sans commentaire, élève à 100 %.
         </Text>
         <div><Button variant="coach" icon="check" loading={busy} onClick={() => void markAll()}>Tout marquer traité</Button></div>
         <Text size="sm" muted>Aucun message n’est envoyé. Tu pourras annuler juste après.</Text>

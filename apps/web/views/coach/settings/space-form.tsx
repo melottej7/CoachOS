@@ -136,6 +136,16 @@ export function SpaceForm({ wid, initial, mode, after }: { wid: string; initial:
           </Field>
         ) : null}
 
+        {/* Audit d’usage (T7) : hors assistant, les sports encadrés viennent juste après le nom : ils décident de ce que CoachOS montre. */}
+        {show(0) ? (
+          <Section id="sec-spe" title="Spécialités" intro={wizard ? 'Quels sports encadres-tu, et pour qui ? Tes futurs élèves sauront s’ils sont au bon endroit.' : undefined}>
+            <ChipChecks legend="Sports encadrés" value={v.sports} onChange={(x) => set('sports', x)} options={SPORTS.map((x) => ({ value: x, label: SPORT_LABELS[x] }))}
+              hint="Décident aussi de ce que CoachOS te montre : endurance, musculation (Exercices, séances en séries, vidéos), ou les deux. Rien de coché : tout est proposé." />
+            <ChipChecks legend="Publics accompagnés" value={v.audiences} onChange={(x) => set('audiences', x)} options={LEVELS.map((x) => ({ value: x, label: AUDIENCE_LABELS[x] }))} />
+            <ChipChecks legend="Objectifs préparés" value={v.goals} onChange={(x) => set('goals', x)} options={COACH_GOALS.map((x) => ({ value: x, label: COACH_GOAL_LABELS[x] }))} />
+          </Section>
+        ) : null}
+
         {show(1) ? (
           <Section id="sec-pres" title="Présentation" intro={wizard ? 'Présente-toi en quelques mots : tes élèves verront cette présentation dès l’invitation.' : undefined}>
             <Field id="tagline" label="Accroche" hint="Une phrase, par exemple « Coaching running et trail, du premier 10 km à l’ultra »" error={err('tagline')}>
@@ -170,14 +180,6 @@ export function SpaceForm({ wid, initial, mode, after }: { wid: string; initial:
           </Section>
         ) : null}
 
-        {show(0) ? (
-          <Section id="sec-spe" title="Spécialités" intro={wizard ? 'Quels sports encadres-tu, et pour qui ? Tes futurs élèves sauront s’ils sont au bon endroit.' : undefined}>
-            <ChipChecks legend="Sports encadrés" value={v.sports} onChange={(x) => set('sports', x)} options={SPORTS.map((x) => ({ value: x, label: SPORT_LABELS[x] }))}
-              hint="Décident aussi de ce que CoachOS te montre : endurance, musculation (Exercices, séances en séries, vidéos), ou les deux. Rien de coché : tout est proposé." />
-            <ChipChecks legend="Publics accompagnés" value={v.audiences} onChange={(x) => set('audiences', x)} options={LEVELS.map((x) => ({ value: x, label: AUDIENCE_LABELS[x] }))} />
-            <ChipChecks legend="Objectifs préparés" value={v.goals} onChange={(x) => set('goals', x)} options={COACH_GOALS.map((x) => ({ value: x, label: COACH_GOAL_LABELS[x] }))} />
-          </Section>
-        ) : null}
 
         {show(2) ? (
           <Section id="sec-id" title="Identité visuelle" intro={wizard ? 'Ton logo ou ta photo, et la couleur de ton espace : tes élèves les retrouvent sur leur téléphone.' : undefined}>

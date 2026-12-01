@@ -23,8 +23,8 @@ export const metadata = { title: 'Paramètres' };
 
 type Tab = 'espace' | 'suivis' | 'relances' | 'apparence' | 'ia' | 'abonnement' | 'donnees';
 const TABS: { k: Tab; label: string; owner?: boolean }[] = [
-  { k: 'espace', label: 'Présentation' },
-  { k: 'suivis', label: 'Suivis' },
+  { k: 'espace', label: 'Mon espace' },
+  { k: 'suivis', label: 'À faire' },
   { k: 'relances', label: 'Relances' },
   { k: 'apparence', label: 'Apparence' },
   { k: 'ia', label: 'IA', owner: true },
@@ -102,7 +102,7 @@ export default async function Settings({ params, searchParams }: { params: Promi
         {tab === 'espace' ? (
           owner ? (
             <Stack gap={4}>
-              <Intro title="Présentation de l’espace">Ce que voient tes élèves et les personnes que tu invites.</Intro>
+              <Intro title="Mon espace">Tes sports encadrés (ils décident de ce que CoachOS te montre), puis ce que voient tes élèves et les personnes que tu invites.</Intro>
               <SpaceForm wid={wid} mode="single" after={`${base}?notice=saved`} initial={spaceInitial(ws)} />
             </Stack>
           ) : (
@@ -115,7 +115,7 @@ export default async function Settings({ params, searchParams }: { params: Promi
 
         {tab === 'suivis' && rules ? (
           <Stack gap={4}>
-            <Intro title="Suivis automatiques">Ce qui apparaît tout seul dans ton Accueil, et quand. Décoche ce qui ne te sert pas ; pour un seul élève, utilise plutôt « Plus tard » sur la tâche. Réglage personnel.</Intro>
+            <Intro title="« À faire » automatique">Ce qui apparaît tout seul dans ton Accueil, et quand. Décoche ce qui ne te sert pas ; pour un seul élève, utilise plutôt « Plus tard » sur la tâche. Réglage personnel.</Intro>
             <AutoRulesForm wid={wid} initial={rules} />
           </Stack>
         ) : null}

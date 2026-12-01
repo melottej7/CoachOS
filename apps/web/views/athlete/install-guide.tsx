@@ -10,6 +10,7 @@ type PromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ 
 
 const DONE = 'coachos_install:done';
 const LATER = 'coachos_install:later';
+const SEEN = 'coachos_install:seen';
 const LATER_MS = 3 * 24 * 3600 * 1000;
 const store = {
   get(k: string) { try { return localStorage.getItem(k); } catch { return null; } },
@@ -156,6 +157,8 @@ export function InstallGuide({ variant, audience = 'athlete' }: { variant: 'toda
   const [copied, setCopied] = useState(false);
   const [url, setUrl] = useState('');
   const [bar, setBar] = useState<SafariBar>('compact');
+  // Audit d’usage : sur Aujourd’hui, la carte entière une seule fois ; ensuite une ligne, dépliable d’un toucher.
+  const [collapsed, setCollapsed] = useState(false);
 
   useEffect(() => {
     const e = currentInstallEnv();
@@ -165,6 +168,7 @@ export function InstallGuide({ variant, audience = 'athlete' }: { variant: 'toda
     setBar(guessSafariBar(navigator.userAgent));
     const later = Number(store.get(LATER) ?? 0);
     setHidden(variant === 'today' && (e === 'installed' || store.get(DONE) === '1' || Date.now() - later < LATER_MS));
+    if (variant === 'today') { setCollapsed(store.get(SEEN) === '1'); store.set(SEEN, '1'); }
     setCanPrompt(Boolean(deferred));
     const onPrompt = () => setCanPrompt(true);
     const onInstalled = () => { setJustInstalled(true); store.set(DONE, '1'); };
@@ -205,6 +209,23 @@ export function InstallGuide({ variant, audience = 'athlete' }: { variant: 'toda
     : guide === 'ios-safari' && bar === 'compact' ? { ...GUIDES['ios-safari'], steps: IOS_SAFARI_COMPACT } : GUIDES[guide];
   const oneTap = canPrompt && (guide === 'android' || guide === 'android-samsung' || guide === 'desktop');
   const showUrl = guide === 'desktop' || guide === 'in-app' || guide === 'ios-other';
+
+  if (collapsed) {
+    return (
+      <section className={s.card} aria-labelledby={id} data-tour="install">
+        <div className={s.line}>
+          <Stack gap={0}>
+            <Heading level={2} size={4} id={id}>Installe CoachOS sur ton téléphone</Heading>
+            <Text size="sm" muted>1 minute, une seule fois. Ce guide reste aussi dans ton Profil.</Text>
+          </Stack>
+          <Cluster gap={2}>
+            <Button size="sm" icon="chevronDown" onClick={() => setCollapsed(false)}>Voir les étapes</Button>
+            <Button size="sm" variant="ghost" onClick={() => close(DONE, '1')}>C’est fait</Button>
+          </Cluster>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className={s.card} aria-labelledby={id} data-tour={variant === 'today' ? 'install' : undefined}>

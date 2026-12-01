@@ -34,6 +34,8 @@ test('nom sans dose dans l’éditeur ; repos libre entre les séries ; bip 5 s 
   // L’aperçu lit le nom seul, la dose à part.
   await expect(coach.getByText('3 × (Presse à cuisses · 10 répétitions · 60 kg)')).toBeVisible();
   await coach.getByRole('button', { name: 'Créer ces blocs' }).click();
+  // Audit d’usage (T4) : une séance écrite d’un coup arrive repliée ; on déplie pour ajuster.
+  await coach.getByRole('button', { name: 'Tout déplier' }).click();
   const first = coach.getByRole('group', { name: 'Bloc 1' });
   const second = coach.getByRole('group', { name: 'Bloc 2' });
   await expect(first.getByLabel('Exercice')).toHaveValue('Presse à cuisses');

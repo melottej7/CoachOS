@@ -4,12 +4,12 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   activityTotals, adjustForChanges, applyFollowLog, asDone, describeFollowChanges, followExercises, followSequence, strengthPlan, type StrengthEntry, CHANGES, formatDuration2, parseDuration, testDistanceOf, CHANGE_LABELS, describeBlock, DIFFICULTIES, DIFFICULTY_LABELS, FEELING_LABELS, READINESS, READINESS_LABELS, READINESS_QUESTION, type Readiness, RESULT_STATES, RESULT_STATE_LABELS, SPORTS, SPORT_LABELS,
-  type Block, type Change, type Difficulty, type FeedbackActivity, type ResultState, type Sport,
+  type Block, type Change, type Difficulty, type FeedbackActivity, type ResultState, type Sport, QUICK_EFFORTS,
 } from '@coachos/domain';
 import { fieldError, useIntent } from '@/components/use-intent';
 import { forgetFollow, readFollowChanges, readFollowElapsed, readFollowLog } from './follow-store';
 import {
-  Banner, Button, ChipChecks, ChipChoice, ChoiceGroup, Disclosure, Divider, Field, Grid, Heading, Input, LinkButton, ScaleChoice, Select, Stack, Text, Textarea,
+  Banner, Button, ChipChecks, ChipChoice, ChoiceGroup, Disclosure, Divider, Field, Grid, Heading, Input, LinkButton, Select, Stack, Text, Textarea,
   type IconName,
 } from '@/design';
 import { ErrorSummary } from '@/views/error-summary';
@@ -235,8 +235,10 @@ export function FeedbackForm({ wid, aid, sid, publishedRevision, plannedMinutes,
         <Stack as="section" gap={5} aria-labelledby="fb-feel">
           <Divider />
           <Heading level={2} size={4} id="fb-feel">Ton ressenti</Heading>
-          <ScaleChoice legend="Effort ressenti" hint="Facultatif · de 0 (très facile) à 10 (maximal)" name="rpe" min={0} max={10}
-            value={rpeValue} onChange={(v) => setRpe(v === null ? '' : String(v))} lowLabel="Très facile" highLabel="Maximal" idPrefix="rpe" />
+          {/* Audit d’usage : les mêmes cinq mots qu’en un toucher (enregistrés sur l’échelle 1 à 10) ; un effort noté autrement se range au mot le plus proche. */}
+          <ChipChoice legend="Effort ressenti" hint="Facultatif" name="rpe" idPrefix="rpe"
+            value={rpeValue === null ? null : Math.min(10, Math.max(2, Math.round(rpeValue / 2) * 2))} onChange={(v) => setRpe(v === null ? '' : String(v))}
+            options={QUICK_EFFORTS.map((e) => ({ value: e.rpe as number, label: e.label }))} />
           <ChipChoice legend="Ressenti général" hint="Facultatif" name="feeling" value={feeling} onChange={setFeeling}
             options={([1, 2, 3, 4, 5] as const).map((v) => ({ value: v, label: FEELING_LABELS[v] }))} />
           {/* D-088 : question du fondateur, sans parler du corps ; le coach en parle ensuite avec l’élève. */}

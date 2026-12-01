@@ -198,6 +198,8 @@ export function TourHost({ space, wid }: { space: 'athlete' | 'coach'; wid: stri
 
   const total = state ? TOURS[state.id].length : 0;
   const onTop = place === 'top';
+  // Audit d’usage : pendant « Suivre » (chrono, séries), la visite se tait ; elle reprend là où elle en était en sortant.
+  const suspended = space === 'athlete' && /\/suivre(\/|$)/.test(pathname);
   const pad = 6;
 
   const where = step && status === 'elsewhere' ? placeName(step.path) : null;
@@ -216,7 +218,7 @@ export function TourHost({ space, wid }: { space: 'athlete' | 'coach'; wid: stri
   // Le personnage n’a plus de bouton permanent : il n’apparaît que pendant la visite, relancée depuis le Profil ou le menu du compte.
   return (
     <>
-      {view ? (
+      {view && !suspended ? (
         <>
           {view.rect && view.status === 'shown' ? (
             <div className={c.spot} aria-hidden="true"
