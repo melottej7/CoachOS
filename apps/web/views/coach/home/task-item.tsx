@@ -6,7 +6,7 @@ import { useState, type FormEvent } from 'react';
 import { addDays, formatEstimate, type AutoRule } from '@coachos/domain';
 import { mutate, newKey } from '@/components/api-client';
 import {
-  AnchorButton, Badge, Button, Cluster, Field, Input, LinkButton, MenuItem, Popover, Select, Stack, Text, type Tone,
+  AnchorButton, Badge, Button, Cluster, Field, Icon, Input, LinkButton, MenuItem, Popover, Select, Stack, Text, type Tone,
 } from '@/design';
 import { AppointmentForm } from './appointment-form';
 import { ESTIMATES } from './task-form';
@@ -22,68 +22,81 @@ export interface TaskView {
 
 const PRIORITY_TONE: Record<number, Tone | null> = { 0: null, 1: null, 2: 'warning', 3: 'danger' };
 
-/** Une ligne « À faire » : quoi, pourquoi, pour quand, et l’action qui la fait avancer (CE-H-01, D-065, refonte D-144). */
+/**
+ * Une ligne « À faire » (CE-H-01, D-065, refonte D-144), courte comme une notification (D-218) : quoi, pour qui, pour
+ * quand, et l’action qui la fait avancer. Un toucher sur la ligne déplie la raison, les notes et les autres actions.
+ */
 export function TaskItem({ wid, task: t, today, timeZone }: { wid: string; task: TaskView; today: string; timeZone: string }) {
   const { act, pending, error } = useAction();
+  const [expanded, setExpanded] = useState(false);
   const [callOpen, setCallOpen] = useState(false);
   const call = t.rule === 'onboarding_call' && t.athlete?.timeZone ? t.athlete.timeZone : null;
   const patch = (body: Record<string, unknown>) => act('PATCH', `/api/v1/workspaces/${wid}/tasks/${t.id}`, { expectedRevision: t.revision, ...body });
   const snooze = (days: number) => act('PUT', `/api/v1/workspaces/${wid}/auto-tasks/${t.ref}`, { rule: t.rule, until: addDays(today, days) });
   const tone = PRIORITY_TONE[t.priority] ?? null;
-  const open = t.link && !call
-    ? (t.link.startsWith('#') ? <AnchorButton href={t.link} size="sm" variant="primary">Y aller</AnchorButton> : <LinkButton href={t.link} size="sm" variant={t.rule === 'profile_missing' ? 'secondary' : 'primary'}>Ouvrir</LinkButton>)
-    : null;
+  const detailsId = `task-${t.key}-details`;
+  const manual = t.source === 'manual' && t.id;
+  const done = manual ? <Button size="sm" icon="check" loading={pending} onClick={() => void patch({ status: 'done' })}>Terminé</Button> : null;
+  // L’action principale, toujours visible : appeler, ouvrir la page concernée, sinon « Terminé ».
+  const primary = call && t.athlete
+    ? <Button size="sm" variant="primary" icon="calendar" aria-expanded={callOpen} onClick={() => setCallOpen((v) => !v)}>Planifier l’appel</Button>
+    : t.link
+      ? (t.link.startsWith('#') ? <AnchorButton href={t.link} size="sm" variant="primary">Y aller</AnchorButton> : <LinkButton href={t.link} size="sm" variant={t.rule === 'profile_missing' ? 'secondary' : 'primary'}>Ouvrir</LinkButton>)
+      : done;
+  const [due, ...meta] = t.meta;
 
   return (
-    <li className={s.task} data-prio={t.priority}>
-      <div className={s.taskMain}>
-        <p className={s.taskTitle}>
-          {t.title}
-          {t.athlete ? <> · {t.athleteHref ? <Link href={t.athleteHref}>{t.athlete.name}</Link> : t.athlete.name}</> : null}
-          {t.team ? ` · ${t.team}` : ''}
-        </p>
-        <p className={s.taskWhy}>{t.reason}</p>
-        <Cluster gap={2} className={s.taskMeta}>
-          <span>{t.meta.join(' · ')}</span>
-          {t.recurrence ? <Badge>{t.recurrence}</Badge> : null}
-          {tone ? <Badge tone={tone}>{t.priorityLabel}</Badge> : null}
-          {t.source === 'auto' ? <Badge tone="info">Suivi automatique</Badge> : null}
-        </Cluster>
-        {t.notes ? <Text size="sm" muted prose>{t.notes}</Text> : null}
-      </div>
-      <Cluster gap={2} className={s.taskActions}>
-        {t.rule === 'profile_missing' && t.athlete ? <RelaunchQuestionnaire wid={wid} athlete={t.athlete} today={today} /> : null}
-        {call && t.athlete ? <Button size="sm" variant="primary" icon="calendar" aria-expanded={callOpen} onClick={() => setCallOpen((v) => !v)}>Planifier l’appel</Button> : null}
-        {open}
-        {t.source === 'manual' && t.id ? (
-          <>
-            <SlotPopover wid={wid} id={t.id} revision={t.revision} slot={t.slot} today={today} />
-            <Button size="sm" icon="check" loading={pending} onClick={() => void patch({ status: 'done' })}>Terminé</Button>
-            <Popover iconOnly icon="more" label={`Plus d’actions : ${t.title}`}>
-              {(close) => (
-                <>
-                  <MenuItem onClick={() => { close(); void patch({ status: 'in_progress' }); }}>En cours</MenuItem>
-                  <MenuItem onClick={() => { close(); void patch({ status: 'waiting' }); }}>En attente</MenuItem>
-                  <MenuItem onClick={() => { close(); void patch({ dueOn: addDays(today, 1), status: 'postponed' }); }}>Reporter à demain</MenuItem>
-                  <MenuItem onClick={() => { close(); void patch({ dueOn: addDays(today, 7), status: 'postponed' }); }}>Reporter d’une semaine</MenuItem>
-                  <MenuItem tone="danger" onClick={() => { close(); void patch({ status: 'canceled' }); }}>Annuler la tâche</MenuItem>
-                </>
-              )}
-            </Popover>
-          </>
-        ) : t.source === 'auto' ? (
-          <Popover label={`Plus tard : ${t.title}`} text="Plus tard" icon="clock">
-            {(close) => (
+    <li className={s.task} data-prio={t.priority} data-open={expanded || undefined}>
+      <button type="button" className={s.taskLine} aria-expanded={expanded} aria-controls={detailsId} onClick={() => setExpanded((v) => !v)}>
+        <span className={s.taskTitle}>{t.title}{t.athlete ? ` · ${t.athlete.name}` : ''}{t.team ? ` · ${t.team}` : ''}</span>
+        <span className={s.taskDue} data-late={due?.startsWith('En retard') || undefined}>{due}{tone ? ` · ${t.priorityLabel.toLowerCase()}` : ''}</span>
+        <Icon name="chevronDown" size={16} className={s.taskChevron} />
+      </button>
+      <Cluster gap={2} className={s.taskActions}>{primary}</Cluster>
+      {expanded ? (
+        <div id={detailsId} className={s.taskDetails}>
+          <p className={s.taskWhy}>{t.reason}</p>
+          <Cluster gap={2} className={s.taskMeta}>
+            {meta.length ? <span>{meta.join(' · ')}</span> : null}
+            {t.recurrence ? <Badge>{t.recurrence}</Badge> : null}
+            {tone ? <Badge tone={tone}>{t.priorityLabel}</Badge> : null}
+            {t.source === 'auto' ? <Badge tone="info">Suivi automatique</Badge> : null}
+            {t.athlete && t.athleteHref ? <Link href={t.athleteHref}>Dossier de {t.athlete.name}</Link> : null}
+          </Cluster>
+          {t.notes ? <Text size="sm" muted prose>{t.notes}</Text> : null}
+          <Cluster gap={2}>
+            {t.rule === 'profile_missing' && t.athlete ? <RelaunchQuestionnaire wid={wid} athlete={t.athlete} today={today} /> : null}
+            {manual ? (
               <>
-                <MenuItem onClick={() => { close(); void snooze(1); }}>Demain</MenuItem>
-                <MenuItem onClick={() => { close(); void snooze(3); }}>Dans 3 jours</MenuItem>
-                <MenuItem onClick={() => { close(); void snooze(7); }}>Dans une semaine</MenuItem>
-                {t.rule === 'onboarding_call' ? <MenuItem onClick={() => { close(); void snooze(3650); }}>Pas besoin d’appel</MenuItem> : null}
+                <SlotPopover wid={wid} id={t.id!} revision={t.revision} slot={t.slot} today={today} />
+                {primary !== done ? done : null}
+                <Popover iconOnly icon="more" label={`Plus d’actions : ${t.title}`}>
+                  {(close) => (
+                    <>
+                      <MenuItem onClick={() => { close(); void patch({ status: 'in_progress' }); }}>En cours</MenuItem>
+                      <MenuItem onClick={() => { close(); void patch({ status: 'waiting' }); }}>En attente</MenuItem>
+                      <MenuItem onClick={() => { close(); void patch({ dueOn: addDays(today, 1), status: 'postponed' }); }}>Reporter à demain</MenuItem>
+                      <MenuItem onClick={() => { close(); void patch({ dueOn: addDays(today, 7), status: 'postponed' }); }}>Reporter d’une semaine</MenuItem>
+                      <MenuItem tone="danger" onClick={() => { close(); void patch({ status: 'canceled' }); }}>Annuler la tâche</MenuItem>
+                    </>
+                  )}
+                </Popover>
               </>
-            )}
-          </Popover>
-        ) : null}
-      </Cluster>
+            ) : t.source === 'auto' ? (
+              <Popover label={`Plus tard : ${t.title}`} text="Plus tard" icon="clock" align="start">
+                {(close) => (
+                  <>
+                    <MenuItem onClick={() => { close(); void snooze(1); }}>Demain</MenuItem>
+                    <MenuItem onClick={() => { close(); void snooze(3); }}>Dans 3 jours</MenuItem>
+                    <MenuItem onClick={() => { close(); void snooze(7); }}>Dans une semaine</MenuItem>
+                    {t.rule === 'onboarding_call' ? <MenuItem onClick={() => { close(); void snooze(3650); }}>Pas besoin d’appel</MenuItem> : null}
+                  </>
+                )}
+              </Popover>
+            ) : null}
+          </Cluster>
+        </div>
+      ) : null}
       {error ? <Text size="sm" tone="danger" role="alert" className={s.taskError}>{error.kind === 'error' ? error.fields[0]?.rule ?? error.message : 'Connexion perdue. Réessaie.'}</Text> : null}
       {callOpen && call && t.athlete ? (
         <div className={s.taskPanel}>

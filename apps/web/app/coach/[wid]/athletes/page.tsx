@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { ADHERENCE_LABELS, addDays, daysUntil, formatShortDate, formatWeekday, LEVEL_LABELS, LEVELS, READINESS_COACH, readinessAlert, SPORT_LABELS, SPORTS, urgencyLabel, type Level } from '@coachos/domain';
 import { requireActor } from '@/server/auth/session';
@@ -9,6 +8,7 @@ import { relances } from '@/server/repo/relances';
 import { archivedAthletes } from '@/server/repo/coach';
 import { RestoreAthlete } from '@/views/coach/athlete/archive-athlete';
 import { readJoinLink, recentJoins } from '@/server/commands/join-links';
+import { pageOrigin } from '@/server/page-origin';
 import { countMyPushDevices } from '@/server/commands/push';
 import { JoinLinkCard } from '@/views/coach/roster/join-link';
 import {
@@ -28,14 +28,6 @@ const BY = [
   { k: 'level', label: 'Niveau' },
   { k: 'none', label: 'Liste' },
 ] as const;
-/** Adresse du site telle que le coach l’a ouverte (D-217 : le lien d’invitation s’affiche en entier, prêt à copier). */
-async function pageOrigin(): Promise<string> {
-  const h = await headers();
-  const host = h.get('x-forwarded-host') ?? h.get('host') ?? 'localhost:3000';
-  const local = /^(localhost|127\.0\.0\.1|\[::1\])(:|$)/.test(host);
-  const proto = (h.get('x-forwarded-proto') ?? (local ? 'http' : 'https')).split(',')[0]!.trim();
-  return `${proto}://${host}`;
-}
 
 const URGENCY_TONE: Record<string, Tone> = { Urgent: 'danger', 'À suivre': 'warning', 'À jour': 'neutral' };
 const ADHERENCE_TONE: Record<string, Tone> = { silent: 'danger', at_risk: 'warning', watch: 'info' };

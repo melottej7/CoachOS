@@ -42,7 +42,7 @@ export function AiTweaks({ wid, aid, goalId, days, tweaks, href, first, source }
       <Stack as="section" gap={4} aria-labelledby="ai-title">
         <Cluster between gap={2}>
           <Heading level={3} size={4} id="ai-title">Ajuster avec l’IA</Heading>
-          <Badge tone={source === 'claude' ? 'coach' : 'neutral'}>{source === 'claude' ? 'Claude' : 'IA simulée'}</Badge>
+          <Badge tone={source === 'claude' ? 'coach' : 'neutral'}>{source === 'claude' ? 'CoachOS' : 'IA simulée'}</Badge>
         </Cluster>
         <Text size="sm" muted>Écris ce que tu veux changer pour {first}. L’IA le traduit en réglages ; le programme est recalculé avec les mêmes garde-fous (objectif, progression, risques) et tu vois les différences avant de décider.</Text>
         <Field id="ai-text" label="Ta demande">

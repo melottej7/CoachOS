@@ -1,6 +1,6 @@
 # État d’exécution
 
-Dernière mise à jour : 2026-12-01 (D-161 à D-218, D-220 à D-224). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
+Dernière mise à jour : 2026-12-01 (D-161 à D-224). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
 
 ## Où en est CoachOS
 
@@ -77,6 +77,14 @@ Espace élève (D-129 à D-141) et espace coach (D-143 à D-160) refaits en dire
 **Prévenir le coach à chaque arrivée (D-218, retour du fondateur du 1er décembre, sans migration, **en ligne** par la Pull Request n° 49, 1er décembre ; `/api/health` `"db":"ok"`)** : l’e-mail et le rappel d’une arrivée par le lien partent tout de suite (ils attendaient l’action suivante d’un autre) ; l’arrivée part aussi par e-mail ; la carte du lien dit comment activer les rappels sur le téléphone.
 
 **Graphique de progression par sport (D-220, retour du fondateur du 1er décembre, sans migration, **en ligne** par la Pull Request n° 52, 1er décembre ; `/api/health` `"db":"ok"`)** : carte « Ton activité » façon Strava en tête de Progression (élève) et « Activité par sport » dans le dossier de l’élève (coach) : puces de sport, 4 semaines, 3 mois ou 1 an, barres par semaine, total et écart à date, détail de la semaine touchée. Vérifié en local (démo, 390 et 1440 px, clair et sombre) ; choix du fondateur appliqués par **D-224** (branche `claude/progression-sports-separes`, à fusionner) : trail, triathlon et duathlon ont chacun leur puce, séries par défaut en musculation ; dénivelé attendu avec Strava et Garmin.
+
+**Accueil du coach plus court (D-219, retours du fondateur du 1er décembre, branche `accueil-compact`, sans migration)** : une ligne de gestes (« Ajouter un élève », « Tâche », « Rendez-vous », « Demander à l’IA »), un seul panneau ouvert à la fois. « Ajouter un élève » ouvre le lien d’invitation prêt à copier. « À faire » montre une ligne par tâche avec son action principale ; un toucher déplie le détail. L’assistant s’appelle CoachOS (« Demander à CoachOS ») et reste replié jusqu’à ce qu’on l’ouvre. Vérifié : tests, typecheck, construction, parcours ; coach à 1440 et 390 px.
+
+**Retours du fondateur du 1er décembre encore à traiter, une conversation chacun** :
+- élève : le personnage de présentation saute pendant une transition ; le guide d’installation iPhone montre « … » au lieu du bon bouton ; la voix du suivi (celle du fondateur, et la voix enregistrée du coach) ;
+- élève : graphique dans « Progression », avec le choix du sport, inspiré de Strava ;
+- coach : bibliothèque (ouvrir une séance, voir ses exercices, la modifier, la renommer, déplacer un exercice) et calendrier (glisser une séance vers un autre jour).
+La notification d’arrivée par le lien est réglée par D-218.
 
 **Plan en vigueur (D-200, validé par le fondateur le 28 novembre)** : utilisable d’abord, vendre ensuite. (1) l’IA essayée sur de vrais usages ; (2) boucle quotidienne sans friction et bouton « Une idée, un souci ? » ; (3) mesure du temps gagné ; (4) notifications, puis Strava et Garmin quand la société existe ; (5) trois à cinq coachs testeurs gratuits ; (6) seulement ensuite paiement, domaine, textes légaux, prix. L’IA réelle répond en ligne depuis le 28 novembre (`"ai":"claude"`).
 

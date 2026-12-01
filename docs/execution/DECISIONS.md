@@ -2914,6 +2914,15 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - **Téléphone** : le rappel n’arrive que sur un appareil où le coach a activé les rappels (CoachOS installée sur l’écran d’accueil › Notifications). La carte du lien le dit quand aucun appareil n’est abonné, avec le lien « Activer les rappels ».
 - Sans migration. **Vérifié** : 689 tests (e-mail d’arrivée au coach), typecheck, construction, parcours `lien-espace` ; carte vue à 390 px. Non vérifié : un vrai rappel sur un iPhone.
 
+## D-219 · Accueil du coach : « Ajouter un élève », « À faire » en lignes courtes, « Demander à CoachOS » à la demande · 2026-12-01
+
+- **Retours du fondateur** : « un bouton ajouter un élève présent dans l’accueil » ; « dans à faire, juste une notification courte de la tâche, pour avoir beaucoup plus vite une vue d’ensemble » ; « demander à l’IA doit prendre moins de place, c’est une option qu’on ouvre si on veut parler ».
+- **Une ligne de gestes** : « Ajouter un élève » (propriétaire), « Tâche », « Rendez-vous », « Demander à l’IA ». Un seul panneau ouvert à la fois, sous les boutons. « Ajouter un élève » ouvre le lien d’invitation (D-217), prêt à copier ou partager, puis « Remplir sa fiche moi-même » et « Ajouter plusieurs élèves ».
+- **« À faire »** : chaque tâche tient sur une ligne (quoi · pour qui, échéance et priorité) avec son action principale : « Planifier l’appel », « Ouvrir » ou « Terminé ». Un toucher déplie la raison, les notes, le dossier de l’élève et les autres actions (créneau, plus tard, reporter…). Rien n’est retiré.
+- **L’assistant s’appelle CoachOS** (demande du fondateur) : « Demander à CoachOS », replié sur l’Accueil ; il s’ouvre au bouton, curseur dans la question, puis « Fermer ». Les réponses portent « CoachOS » (« IA simulée » en démonstration). Le fournisseur (Anthropic) reste nommé dans Paramètres et dans la politique de confidentialité.
+- **Sans migration.** `pageOrigin` est partagé (`server/page-origin.ts`).
+- **Vérifié** : 689 tests (après fusion de D-218), typecheck, construction. Parcours `accueil-compact` (1440 et 390 px), `ia-assistant`, `ia-programme`, `ia-dictee`, `ia-methode`, `aa-fluidite`, `coach-inconnu`, `lien-espace` verts. Coach vu à 1440 et 390 px. Côté élève : rien ne change.
+
 ## D-220 · Graphique de progression par sport, façon Strava · 2026-12-01
 
 - **Retour du fondateur** : « Avoir un graphique dans progression et pouvoir choisir le sport, un peu inspiré de Strava. »
@@ -2952,3 +2961,4 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - **Dénivelé** : il arrivera avec Strava et Garmin (plan D-200, étape 4). D’ici là, la puce « Trail » montre distance et durée. Entre-temps possible si un élève de trail le demande : lire le dénivelé du fichier de montre déjà importé (D-048), avec une migration additive.
 - Choix d’appareil enregistrés avant ce changement (« Enchaînés ») : ignorés sans erreur, le graphique reprend le sport principal.
 - Sans migration. Fichier : `packages/domain/src/activity-chart.ts`.
+

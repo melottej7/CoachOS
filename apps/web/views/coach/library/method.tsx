@@ -82,7 +82,7 @@ export function MethodNotesForm({ wid, version, method, ai }: { wid: string; ver
             <ErrorLine e={proposal.error} />
             {offer ? (
               <Stack gap={2} aria-live="polite">
-                <Cluster gap={2}><Text strong>Proposition</Text><Badge tone={offer.source === 'claude' ? 'coach' : 'neutral'}>{offer.source === 'claude' ? 'Claude' : 'IA simulée'}</Badge></Cluster>
+                <Cluster gap={2}><Text strong>Proposition</Text><Badge tone={offer.source === 'claude' ? 'coach' : 'neutral'}>{offer.source === 'claude' ? 'CoachOS' : 'IA simulée'}</Badge></Cluster>
                 {offer.note ? <Text size="sm">{offer.note}</Text> : null}
                 {offer.status === 'ready' ? (
                   <>

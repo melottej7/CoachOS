@@ -103,7 +103,7 @@ export function AiDictation({ wid, sport, athleteId, hasBlocks, onApply }: {
           <Stack gap={3} aria-live="polite">
             <Cluster gap={2}>
               <Text strong>Proposition</Text>
-              <Badge tone={answer.source === 'claude' ? 'coach' : 'neutral'}>{answer.source === 'claude' ? 'Claude' : 'IA simulée'}</Badge>
+              <Badge tone={answer.source === 'claude' ? 'coach' : 'neutral'}>{answer.source === 'claude' ? 'CoachOS' : 'IA simulée'}</Badge>
             </Cluster>
             {answer.note ? <Text size="sm">{answer.note}</Text> : null}
             {unread.length ? (
