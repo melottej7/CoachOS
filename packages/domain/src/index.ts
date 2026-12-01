@@ -19,6 +19,7 @@ export * from './portfolio';
 export * from './messages';
 export * from './library';
 export * from './stats';
+export * from './activity-chart';
 export * from './fit';
 export * from './activity-file';
 export * from './bilan';

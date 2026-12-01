@@ -5,7 +5,7 @@ import { openDatabase, setDb } from './db/client';
 import { ATHLETES, TIME_ZONE, USERS, WORKSPACE_A } from './db/fixtures';
 import { createWorkout } from './commands/workouts';
 import { createGoal } from './commands/portfolio';
-import { athleteStats } from './repo/stats';
+import { athleteActivities, athleteStats } from './repo/stats';
 import { portfolio } from './repo/portfolio';
 
 // D-037 : suivi de l’entraînement, coach affecté ou élève lui-même ; séances publiées seulement.
@@ -67,5 +67,16 @@ describe('statistiques d’un élève', () => {
     const noah = (await portfolio(USERS.marine, WORKSPACE_A, TIME_ZONE)).roster.find((a) => a.id === ATHLETES.noah)!;
     expect(noah.nextGoal).toEqual({ title: 'Gran fondo', targetDate: addDays(today, 40) });
   });
-});
 
+  it('graphique par sport (D-220) : élève lui-même et coach affecté seulement, séances faites et publiées', async () => {
+    const coach = await athleteActivities(USERS.marine, WORKSPACE_A, ATHLETES.camille, today);
+    const self = await athleteActivities(USERS.camille, WORKSPACE_A, ATHLETES.camille, today);
+    expect(coach).not.toBeNull();
+    expect(self).toEqual(coach);
+    expect(coach!.length).toBeGreaterThan(0);
+    expect(coach!.every((a) => a.localDate <= addDays(weekStart(today), 6))).toBe(true);
+    for (const user of [USERS.noah, USERS.hugo, USERS.lea]) expect(await athleteActivities(user, WORKSPACE_A, ATHLETES.camille, today)).toBeNull();
+    // Le coach d’un autre espace ne lit pas les élèves de cet espace, même en visant son propre espace.
+    expect(await athleteActivities(USERS.lea, WORKSPACE_A, ATHLETES.noah, today)).toBeNull();
+  });
+});

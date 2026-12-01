@@ -2913,3 +2913,12 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - **E-mail** : l’arrivée part aussi par e-mail au coach (réglage « L’essentiel », au plus un toutes les 3 heures), nom de l’élève seul, comme les retours et les messages.
 - **Téléphone** : le rappel n’arrive que sur un appareil où le coach a activé les rappels (CoachOS installée sur l’écran d’accueil › Notifications). La carte du lien le dit quand aucun appareil n’est abonné, avec le lien « Activer les rappels ».
 - Sans migration. **Vérifié** : 689 tests (e-mail d’arrivée au coach), typecheck, construction, parcours `lien-espace` ; carte vue à 390 px. Non vérifié : un vrai rappel sur un iPhone.
+
+## D-220 · Graphique de progression par sport, façon Strava · 2026-12-01
+
+- **Retour du fondateur** : « Avoir un graphique dans progression et pouvoir choisir le sport, un peu inspiré de Strava. »
+- **Élève** : carte « Ton activité » en tête de Progression ; puces de sport (Tous, Course, Vélo, Natation, Enchaînés, Muscu : seulement celles pratiquées, cachées s’il n’y en a qu’une), période 4 semaines, 3 mois ou 1 an, barres par semaine qui tiennent dans la largeur (52 sur téléphone), total et écart à date avec la période d’avant en tête. On touche ou glisse le doigt sur une semaine : son détail s’écrit dessous (« Semaine dernière · 32,4 km · 3 séances · 2 h 45 »). Tableau équivalent, clavier et lecteur d’écran (curseur).
+- **Mesures** : distance ou durée en endurance (distance par défaut si l’élève la note), durée pour « Tous », kilos soulevés, séries ou durée en musculation. Ouvert d’office sur le sport le plus pratiqué des 3 derniers mois. Choix retenu sur l’appareil.
+- **Coach** : même graphique dans le dossier de l’élève, onglet Progression (« Activité par sport »). Les barres prévu/réalisé restent côté coach ; côté élève, elles laissent la place au nouveau graphique.
+- **Choix par défaut, réversibles** : course et trail ensemble ; triathlon et duathlon en « Enchaînés » ; km et heures ; pas de dénivelé (aucune donnée enregistrée aujourd’hui).
+- Sans migration. Calcul pur dans `packages/domain/src/activity-chart.ts`, composant `design/activity-bars.tsx`, lecture `athleteActivities` (coach affecté ou élève lui-même). **Vérifié** : 7 tests de calcul (semaines du lundi, fuseau, comparaison à date, unités), droits, parcours `progression-graphique` ; vu à 390 et 1440 px, élève et coach, clair et sombre.
