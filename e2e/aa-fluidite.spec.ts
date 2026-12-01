@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page } from './contextes';
 
 /**
  * Bilan produit (branche fluidite) · les gestes de tous les jours, sur téléphone (390 px), données fictives.

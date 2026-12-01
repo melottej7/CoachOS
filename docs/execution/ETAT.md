@@ -1,6 +1,6 @@
 # État d’exécution
 
-Dernière mise à jour : 2026-12-01 (D-161 à D-213). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
+Dernière mise à jour : 2026-12-01 (D-161 à D-213, D-216). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
 
 ## Où en est CoachOS
 
@@ -12,7 +12,7 @@ Dernière mise à jour : 2026-12-01 (D-161 à D-213). Reprendre ici : ce fichier
 
 **Pas prouvé** : la boucle complète en ligne avec un vrai élève (il faut un domaine pour que les e-mails partent vers d’autres adresses) ; réception d’un rappel push sur un téléphone ; suppression d’un compte Auth en ligne ; sauvegarde de la base en ligne (`npm run db:backup`) jamais exécutée (la restauration est essayée en local, D-163) ; migrations automatiques à la construction (variables Vercel à saisir) ; Action GitHub (premier push à venir).
 
-**Chiffres** : `npm test` 661 passés au 1er décembre après fusion de D-212 et D-213 (3 ignorés sans Docker), typecheck OK, `npm run build` OK, 36 fichiers de parcours de bout en bout (47 parcours ; tous verts le 1er décembre sur la branche du cycle, puis `journee-reelle`, `mon-cycle` et `aa-fluidite` relancés après la fusion), revue de sécurité du 23 novembre sans faille haute ou moyenne (D-115).
+**Chiffres** : `npm test` 661 passés au 1er décembre après fusion de D-212 et D-213 (3 ignorés sans Docker), typecheck OK, `npm run build` OK, 36 fichiers de parcours de bout en bout (47 parcours ; deux suites complètes d’affilée vertes le 1er décembre après D-216, chaque parcours refermant ses fenêtres : 19,4 min sur une copie neuve où `next dev` compile chaque page, 8,5 min ensuite), revue de sécurité du 23 novembre sans faille haute ou moyenne (D-115).
 
 **Ce que le produit fait** : la matrice [COUVERTURE.md](COUVERTURE.md) (cible coach et élève, D-024) et les décisions D-001 à D-122 dans [DECISIONS.md](DECISIONS.md). En deux lignes : un coach planifie des séances structurées par sport (zones VMA, FTP, CSS), des programmes générés selon sa méthode, des groupes, des tâches, des relances, des bilans ; l’élève lit sa séance sur téléphone (hors ligne, montre, pas à pas en musculation), envoie son retour, échange avec son coach ; les données personnelles ont leur page, leur export et leur effacement.
 

@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page } from './contextes';
 import { motionStatus } from '../packages/domain/src/index';
 
 /**

@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page } from './contextes';
 
 /**
  * IA-5 (D-193) · En simulation : au téléphone (390 px), une photo envoyée depuis l’import de programme remplit le texte et

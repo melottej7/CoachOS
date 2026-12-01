@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page } from './contextes';
 
 /**
  * D-125 · Boucle coach → élève → coach dans un vrai navigateur, avec les droits (coach B, élève tiers).

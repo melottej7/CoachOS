@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page } from './contextes';
 
 /**
  * D-194 · Centre d’aide : le coach trouve comment faire par le menu de son compte, par ⌘K et par les liens « Aide »

@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page, type Request } from '@playwright/test';
+import { expect, test, type Browser, type Page, type Request } from './contextes';
 
 /**
  * D-213 · « Mon cycle » : l’élève règle son carnet sur son téléphone, note son ressenti et prévient son coach. Le coach

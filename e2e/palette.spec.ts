@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './contextes';
 
 /** D-160 · Palette ⌘K du coach : ouvrir au clavier, chercher un élève, ouvrir sa fiche ; sur téléphone, par le bouton. */
 

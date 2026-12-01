@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page } from './contextes';
 
 /**
  * IA-6 (D-206) · Réponse proposée à un retour d’élève (IA simulée). Le coach (1440 px) ouvre le retour, touche

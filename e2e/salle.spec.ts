@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page } from './contextes';
 
 /**
  * D-181 · D-182 · À la salle. Le coach (1440 px) choisit « Basic-Fit » et ajoute trois machines à la séance en trois

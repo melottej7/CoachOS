@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page } from './contextes';
 
 /**
  * IA-1 (D-189) · « Dicter ou écrire avec l’IA » en simulation, sur téléphone (390 px) : le coach écrit sa séance en

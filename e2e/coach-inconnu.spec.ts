@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page } from './contextes';
 
 /**
  * D-169 · Le coach inconnu : un entraîneur de club crée son espace (mode simple), colle sa liste de trois groupes depuis

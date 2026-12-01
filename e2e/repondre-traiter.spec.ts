@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page } from './contextes';
 
 /**
  * D-FLU · Répondre, c’est traiter : depuis un retour à traiter, la réponse rapide part ET le retour quitte la file.

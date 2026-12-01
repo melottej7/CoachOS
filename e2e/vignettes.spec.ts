@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page } from './contextes';
 
 /**
  * D-205 · Finition de la bibliothèque. Une petite image pour chaque exercice (dessin de la machine, sinon pictogramme

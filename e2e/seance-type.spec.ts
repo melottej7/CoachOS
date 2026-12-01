@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page } from './contextes';
 
 /**
  * D-201 · Partir d’une séance type sans quitter la semaine de l’élève. Le coach (1440 px) ouvre une nouvelle séance,

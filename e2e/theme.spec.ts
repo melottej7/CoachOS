@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page } from './contextes';
 
 /**
  * D-198 · L’interrupteur clair ou sombre, à portée de main : dans le menu du compte du coach (ordinateur),

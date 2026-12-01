@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page } from './contextes';
 
 /**
  * IA-2 (D-190) · « Ma méthode en quelques mots » : la proposition depuis la bibliothèque (simulation) s’affiche à relire,

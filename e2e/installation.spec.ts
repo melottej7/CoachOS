@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page } from './contextes';
 
 /**
  * D-171 · Installer CoachOS sur l’écran d’accueil : l’élève voit les étapes de son appareil (iPhone Safari, Android Chrome,

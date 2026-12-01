@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page } from './contextes';
 
 /**
  * D-211 · « Une idée, un souci ? » : le coach écrit depuis le menu de son compte (la page d’où il part est jointe),

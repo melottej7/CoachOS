@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './contextes';
 
 /**
  * D-158 · Gestes du calendrier dans un vrai navigateur : glisser pour déplacer puis « Annuler », copier par le menu et
