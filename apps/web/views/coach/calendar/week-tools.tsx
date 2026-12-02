@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { addDays, formatShortDate, formatWeekday, templateDayLabel, WEEK_TEMPLATE_MAX_WEEKS } from '@coachos/domain';
 import { useIntent, type IntentError } from '@/components/use-intent';
-import { Banner, Button, Card, Cluster, Field, Input, Select, Stack, Text } from '@/design';
+import { Banner, Button, Card, Cluster, Field, Input, LinkButton, Select, Stack, Text } from '@/design';
 import s from './calendar.module.css';
 
 // D-051, refonte Chrono (D-146) : publier les brouillons de la semaine (geste explicite), appliquer ou enregistrer une semaine type.
@@ -48,6 +48,7 @@ export function WeekTools({ wid, athleteId, first, monday, hasSessions, drafts, 
       <Cluster gap={2}>
         {drafts.length ? <Button variant="primary" icon="send" aria-expanded={mode === 'publish'} onClick={() => toggle('publish')}>Publier la semaine ({drafts.length})</Button> : null}
         <Button icon="copy" aria-expanded={mode === 'apply'} onClick={() => toggle('apply')}>Appliquer une semaine type</Button>
+        <LinkButton href={`/coach/${wid}/library/import?mode=programme&eleve=${athleteId}&semaine=${monday}`} icon="upload">Importer un programme</LinkButton>
         {hasSessions ? <Button icon="download" aria-expanded={mode === 'save'} onClick={() => toggle('save')}>Enregistrer comme semaine type</Button> : null}
       </Cluster>
       {done ? <Banner tone="success">{done}</Banner> : null}

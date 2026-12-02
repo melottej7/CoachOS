@@ -70,3 +70,43 @@ describe('import d’un ancien programme (D-085)', () => {
     expect(await codeOf(importProgram(meta(USERS.marine), { ...body, days: [] }))).toBe('INVALID_FIELDS');
   });
 });
+
+// D-234 : programme posé directement chez un élève affecté, en brouillons.
+describe('import d’un programme chez un élève (D-234)', () => {
+  it('brouillons aux bons jours, rien de publié, bibliothèque seulement si demandée ; droits et lundi vérifiés', async () => {
+    const { previewProgramImport, programTemplateDays, addDays, weekStart, todayIn } = await import('@coachos/domain');
+    const { importProgramToAthlete } = await import('./commands/library');
+    const { listWeekTemplates } = await import('./repo/library');
+    const { coachWeek } = await import('./repo/coach');
+    const { plannedDates } = await import('./commands/programs');
+    const { ATHLETES } = await import('./db/fixtures');
+    const g = previewProgramImport("Transfert\nS1\nMar · Footing 30' Z2\nDim · Sortie longue 45' Z2\nS2\nJeu · Footing 40' Z2", { defaultSport: 'running' }).programs[0]!;
+    const monday = addDays(weekStart(todayIn('Europe/Brussels')), 70);
+    const body = { title: 'Transfert', weeks: 2, days: programTemplateDays(g), notes: 'Reste facile.', monday };
+    const to = (actor: string, aid: string = ATHLETES.noah) => ({ ...(meta(actor) as object), athleteId: aid }) as never;
+    const key = to(USERS.marine);
+    const r = await importProgramToAthlete(key, body);
+    expect(r.status).toBe(201);
+    const { created, templateId } = r.body as { created: { workoutId: string; localDate: string }[]; templateId: string | null };
+    expect(created.map((c) => c.localDate)).toEqual([addDays(monday, 1), addDays(monday, 6), addDays(monday, 10)]);
+    expect(templateId).toBeNull();
+    const titles = async () => (await listWeekTemplates(USERS.marine, WORKSPACE_A)).filter((t) => t.title === 'Transfert').length;
+    expect(await titles()).toBe(0);
+    const week = await coachWeek(USERS.marine, WORKSPACE_A, ATHLETES.noah, monday, addDays(monday, 13));
+    expect(week.map((w) => w.status)).toEqual(['draft', 'draft', 'draft']);
+    expect(await plannedDates(USERS.marine, WORKSPACE_A, ATHLETES.noah, monday, addDays(monday, 13))).toEqual(created.map((c) => c.localDate));
+    // Même envoi rejoué (réseau coupé) : rien n’est doublé.
+    await importProgramToAthlete(key, body);
+    expect((await coachWeek(USERS.marine, WORKSPACE_A, ATHLETES.noah, monday, addDays(monday, 13))).length).toBe(3);
+    const kept = await importProgramToAthlete(to(USERS.marine), { ...body, monday: addDays(monday, 28), keep: true });
+    expect((kept.body as { templateId: string | null }).templateId).not.toBeNull();
+    expect(await titles()).toBe(1);
+    // Droits : l’élève lui-même, un autre élève, le coach d’un autre espace, un élève inconnu.
+    expect(await codeOf(importProgramToAthlete(to(USERS.camille, ATHLETES.camille), body))).not.toBe('OK');
+    for (const u of [USERS.camille, USERS.noah, USERS.hugo, USERS.lea]) expect(await codeOf(importProgramToAthlete(to(u), body))).not.toBe('OK');
+    expect((await coachWeek(USERS.marine, WORKSPACE_A, ATHLETES.noah, monday, addDays(monday, 13))).length).toBe(3);
+    expect(await codeOf(importProgramToAthlete(to(USERS.marine, randomUUID()), body))).not.toBe('OK');
+    expect(await codeOf(importProgramToAthlete(to(USERS.marine), { ...body, monday: addDays(monday, 1) }))).toBe('INVALID_FIELDS');
+    expect(await codeOf(importProgramToAthlete(to(USERS.marine), { ...body, weeks: 1 }))).toBe('INVALID_FIELDS');
+  });
+});

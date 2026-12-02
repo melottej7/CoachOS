@@ -203,6 +203,7 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
         <Cluster gap={2}>
           <LinkButton href={`${base}/calendar?athlete=${aid}`} variant="primary" icon="calendar">Préparer ses séances</LinkButton>
           <LinkButton href={`${base}/messages/${aid}`} icon="chat">Écrire à {first}</LinkButton>
+          <LinkButton href={`${base}/library/import?mode=programme&eleve=${aid}`} icon="upload">Importer un programme</LinkButton>
           {aiOn ? <LinkButton href={`${base}/athletes/${aid}/programme-ia`} icon="bolt">Programme avec l’IA</LinkButton> : null}
         </Cluster>
         <HomeActions wid={wid} athletes={[self]} teams={[]} today={today} timeZone={a.timeZone} athleteId={a.id} labels={{ task: 'Tâche', appointment: 'Planifier un appel' }} />

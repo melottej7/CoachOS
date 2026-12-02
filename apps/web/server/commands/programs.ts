@@ -124,6 +124,16 @@ export async function existingInPeriod(userId: string, wid: string, aid: string,
   return readAs(userId, (tx) => existingCount(tx, wid, aid, from, to));
 }
 
+/** Jours déjà occupés chez un élève (séances non annulées), pour prévenir avant un import (D-234). Lecture sous RLS. */
+export async function plannedDates(userId: string, wid: string, aid: string, from: string, to: string): Promise<string[]> {
+  return readAs(userId, async (tx) => (await tx.query<{ d: string }>(
+    `select to_char(r.local_date, 'YYYY-MM-DD') as d from public.workouts w join public.workout_revisions r
+       on r.workspace_id = w.workspace_id and r.athlete_id = w.athlete_id and r.workout_id = w.id and r.number = w.working_revision
+     where w.workspace_id = $1 and w.athlete_id = $2 and r.local_date between $3::date and $4::date and not r.canceled order by 1`,
+    [wid, aid, from, to],
+  )).rows.map((x) => x.d));
+}
+
 /**
  * createProgram · C : crée le programme en brouillons pour un objectif validé par le coach (D-058, D-061).
  * Les risques signalés doivent avoir été lus (acceptRisks) ; rien n’est publié.

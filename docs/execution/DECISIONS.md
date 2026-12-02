@@ -3034,3 +3034,11 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - **IA** (`program-v4`, `dictation-v4`) : `ecriture` dans le contexte, consignes sans exemple RPE ; un effort sur 10 écrit malgré tout en endurance devient la zone de même niveau (barème du profil de séance). En dictée, l’effort dit par le coach reste le sien.
 - **Marche et trot** lus sans guillemets hors musculation (« R1' marche », « marche 1' ») : la ligne refusée de sa capture se lit. L’élève lit maintenant « récupération 1 min · marche », ainsi que l’effort et la consigne d’une répétition (cachés jusque-là). Exemple illisible de l’aide corrigé.
 - Sans migration ni changement de contrat. **Vérifié** : 726 tests, typecheck, lint, construction ; parcours `ecriture-sans-rpe` (coach et élève, 1440 et 390 px) ; suite complète : 57 sur 58, le dernier (`bibliotheque-apercu`, au doigt) échoue par un repère de texte ambigu de son test, hors tranche, et passe relancé seul deux fois. Non vérifié : une vraie réponse de Claude avec les nouvelles consignes ; l’écran en ligne.
+
+## D-234 · Un programme importé va droit chez un élève · 2026-12-02
+
+- **Demande du fondateur** : transférer un programme chez un élève sans passer par la bibliothèque.
+- **Désormais** : « Importer un programme » depuis le calendrier ou la fiche de l’élève (ou « Pour qui ? » dans l’import). On choisit le lundi de départ ; chaque séance montre sa date. Les jours passés sont décochés d’office, les jours occupés signalés ; rien n’est remplacé.
+- **Puis** « Ajouter N brouillons chez … » : l’élève ne voit rien. « Publier les N séances », en deux temps, publie tout (lots de 50). Case « Garder aussi dans ma bibliothèque », éteinte par défaut.
+- **Lecture** : un jour écrit (« Dim · », « Sam : ») ouvre toujours une séance ; « Dim · Rando 2h » se perdait dans les consignes de la précédente.
+- **Droits** : coach affecté seulement (`POST …/athletes/{aid}/programs/import`, OpenAPI à jour). Rejouer un envoi ne double rien. **Sans migration.**

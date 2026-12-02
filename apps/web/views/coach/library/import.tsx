@@ -3,18 +3,19 @@
 import { useRouter } from 'next/navigation';
 import { useMemo, useRef, useState } from 'react';
 import {
-  describeTotals, detectShiftedZones, IMPORT_EXAMPLE, IMPORT_ROLE_LABELS, LIBRARY_CATEGORIES, LIBRARY_CATEGORY_LABELS, previewImport, previewProgramImport,
-  SPORT_LABELS, SPORTS, structureTotals, toNotation, WEEK_TEMPLATE_MAX_WEEKS, WEEKDAY_SHORT, type LibraryCategory, type Sport,
+  addDays, describeTotals, detectShiftedZones, formatShortDate, IMPORT_EXAMPLE, IMPORT_ROLE_LABELS, LIBRARY_CATEGORIES, LIBRARY_CATEGORY_LABELS, previewImport, previewProgramImport,
+  SPORT_LABELS, SPORTS, structureTotals, toNotation, WEEK_TEMPLATE_MAX_WEEKS, WEEKDAY_SHORT, weekStart, type LibraryCategory, type Sport,
 } from '@coachos/domain';
 import { useIntent } from '@/components/use-intent';
-import { AnchorButton, Banner, Button, Card, ChoiceGroup, Cluster, Field, Grid, Heading, Input, Select, Stack, Text, Textarea } from '@/design';
+import { AnchorButton, Banner, Button, Card, Checkbox, ChoiceGroup, Cluster, Field, Grid, Heading, Input, Select, Stack, Text, Textarea } from '@/design';
 import { cx } from '@/design/cx';
 import { decodeText, fileKind, htmlText, officeText, rtfText, zipEntries } from './file-text';
 import { ImportDrop } from './import-drop';
 import s from './library.module.css';
 
 // D-079 (séances) et D-085 (programme entier), refonte Chrono (D-154) : lecture et vérification dans le navigateur, aperçu
-// ligne par ligne ou semaine par semaine, puis enregistrement des seules séances cochées. Rien n’est écrasé ni donné à un élève.
+// ligne par ligne ou semaine par semaine, puis enregistrement des seules séances cochées. Rien n’est écrasé. D-234 : un programme peut aller
+// droit chez un élève, en brouillons ; la publication reste un geste à part.
 
 type Zones = 'auto' | 'coachos' | 'shifted';
 const pl = (n: number, one: string, many = `${one}s`) => `${n} ${n > 1 ? many : one}`;
@@ -196,9 +197,53 @@ const PROGRAM_EXAMPLE = [
   "Dim · Sortie longue 50' Z1-2",
 ].join('\n');
 
-export function ProgramImport({ wid, ai = false }: { wid: string; ai?: boolean }) {
+/** Élève choisi comme destination : son jour, le lundi proposé et les jours déjà occupés de son calendrier. */
+export interface ImportTarget { id: string; name: string; today: string; monday: string; planned: string[] }
+/** Publication par lots : le serveur accepte 50 séances à la fois. */
+const PUBLISH_MAX = 50;
+
+/** Après l’import chez un élève : voir son calendrier, ou tout publier en une fois (geste explicite, en deux temps). */
+function ImportedBanner({ wid, aid, first, monday, ids }: { wid: string; aid: string; first: string; monday: string; ids: string[] }) {
+  const router = useRouter();
+  const { run, pending, error } = useIntent<unknown>();
+  const [ask, setAsk] = useState(false);
+  const [left, setLeft] = useState(ids);
+  async function publish() {
+    let rest = left;
+    while (rest.length) {
+      const lot = rest.slice(0, PUBLISH_MAX);
+      if (!(await run('POST', `/api/v1/workspaces/${wid}/athletes/${aid}/publications`, { changes: lot.map((id) => ({ id, revision: 1 })) }))) return;
+      rest = rest.slice(lot.length);
+      setLeft(rest);
+    }
+    setAsk(false);
+    router.refresh();
+  }
+  const published = !left.length;
+  const see = <AnchorButton href={`/coach/${wid}/calendar?athlete=${aid}&week=${monday}`} size="sm" icon="calendar">Voir la semaine de {first}</AnchorButton>;
+  return (
+    <Banner tone="success" title={published ? `${pl(ids.length, 'séance publiée', 'séances publiées')} : ${first} ${ids.length > 1 ? 'les' : 'la'} voit maintenant` : `${pl(ids.length, 'brouillon ajouté', 'brouillons ajoutés')} chez ${first}`}>
+      <Stack gap={3}>
+        {published ? null : <span>{first} ne voit encore rien. Relis dans le calendrier et publie semaine par semaine, ou publie tout d’un coup.</span>}
+        {errText(error) ? <Text size="sm" tone="danger" role="alert">{errText(error)}</Text> : null}
+        <Cluster gap={2}>
+          {see}
+          {published ? null : ask ? (
+            <>
+              <Button size="sm" variant="primary" icon="send" loading={pending} onClick={() => void publish()}>Oui, publier pour {first}</Button>
+              <Button size="sm" variant="ghost" disabled={pending} onClick={() => setAsk(false)}>Pas encore</Button>
+            </>
+          ) : <Button size="sm" icon="send" onClick={() => setAsk(true)}>Publier {left.length > 1 ? `les ${left.length} séances` : 'la séance'}</Button>}
+        </Cluster>
+      </Stack>
+    </Banner>
+  );
+}
+
+export function ProgramImport({ wid, ai = false, athletes = [], target = null }: { wid: string; ai?: boolean; athletes?: { id: string; name: string }[]; target?: ImportTarget | null }) {
   const router = useRouter();
   const { run, pending, error } = useIntent<{ id: string; sessions: number; weeks: number }>();
+  const give = useIntent<{ created: { workoutId: string; localDate: string }[]; templateId: string | null }>();
   const [text, setText] = useState('');
   const [sport, setSport] = useState<Sport>('running');
   const [zones, setZones] = useState<Zones>('auto');
@@ -208,20 +253,62 @@ export function ProgramImport({ wid, ai = false }: { wid: string; ai?: boolean }
   const [off, setOff] = useState<Set<number>>(new Set());
   const [days, setDays] = useState<Map<number, number>>(new Map());
   const [done, setDone] = useState<{ sessions: number; weeks: number } | null>(null);
+  const [start, setStart] = useState<string | null>(null);
+  const [keep, setKeep] = useState(false);
+  const [given, setGiven] = useState<{ aid: string; first: string; monday: string; ids: string[]; kept: boolean } | null>(null);
+  const monday = target ? (start ?? target.monday) : null;
+  const firstName = target ? (target.name.split(' ')[0] ?? target.name) : '';
+  const mondays = target ? [...new Set([target.monday, ...Array.from({ length: 27 }, (_, i) => addDays(weekStart(target.today), i * 7))])].sort() : [];
   const detected = detectShiftedZones(text);
   const shifted = zones === 'auto' ? detected : zones === 'shifted';
   const preview = useMemo(() => (text.trim() ? previewProgramImport(text, { defaultSport: sport, shiftedZones: shifted }) : null), [text, sport, shifted]);
   const program = preview?.programs[Math.min(pick, (preview?.programs.length ?? 1) - 1)] ?? null;
-  const reset = () => { setOff(new Set()); setDays(new Map()); setTitle(null); setNotes(null); setDone(null); };
+  const reset = () => { setOff(new Set()); setDays(new Map()); setTitle(null); setNotes(null); setDone(null); setGiven(null); };
   const first = program ? Math.min(...program.weeks.map((w) => w.number)) : 1;
   const span = program ? Math.max(...program.weeks.map((w) => w.number)) - first + 1 : 0;
-  const chosen = program ? program.weeks.flatMap((w) => w.sessions.filter((x) => !off.has(x.line)).map((x) => ({ w, s: x }))) : [];
+  const offsetOf = (week: number, line: number, day: number) => (week - first) * 7 + (days.get(line) ?? day) - 1;
+  // Chez un élève : une séance dont le jour est déjà passé est décochée d’office ; le coach peut la recocher.
+  const isPast = (week: number, line: number, day: number) => Boolean(target && monday && addDays(monday, offsetOf(week, line, day)) < target.today);
+  const skipped = (week: number, line: number, day: number) => off.has(line) !== isPast(week, line, day);
+  const chosen = program ? program.weeks.flatMap((w) => w.sessions.filter((x) => !skipped(w.number, x.line, x.day)).map((x) => ({ w, s: x }))) : [];
+  const busy = target && monday ? new Set(target.planned) : new Set<string>();
+  const clashes = monday ? chosen.filter(({ w, s: x }) => busy.has(addDays(monday, offsetOf(w.number, x.line, x.day)))).length : 0;
+  const payload = () => ({
+    title: name, weeks: span, notes: (notes ?? program?.notes ?? '').trim() || null,
+    days: chosen.map(({ w, s: x }) => ({
+      offset: offsetOf(w.number, x.line, x.day),
+      workout: { sport: x.sport, title: x.title, instructions: x.instructions, durationSeconds: null, distanceM: null, intervals: x.blocks },
+    })),
+  });
   const name = (title ?? program?.title ?? '').trim();
 
   return (
     <Stack gap={6}>
       <Card pad={5}>
         <Stack gap={4}>
+          {athletes.length ? (
+            <Grid min={220} gap={4}>
+              <Field id="pimp-to" label="Pour qui ?">
+                <Select id="pimp-to" value={target?.id ?? ''} onChange={(e) => {
+                  setStart(null); setGiven(null); setDone(null); setOff(new Set());
+                  router.replace(`/coach/${wid}/library/import?mode=programme${e.target.value ? `&eleve=${e.target.value}` : ''}`, { scroll: false });
+                }}>
+                  <option value="">Ma bibliothèque (programme type)</option>
+                  {athletes.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+                </Select>
+              </Field>
+              {target && monday ? (
+                <Field id="pimp-start" label="Sa première semaine commence">
+                  <Select id="pimp-start" value={monday} onChange={(e) => { setStart(e.target.value); setOff(new Set()); setGiven(null); }}>
+                    {mondays.map((m) => {
+                      const gap = Math.round((Date.parse(m) - Date.parse(weekStart(target.today))) / 604_800_000);
+                      return <option key={m} value={m}>Lun {formatShortDate(m)}{gap === 0 ? ' (cette semaine)' : gap === 1 ? ' (semaine prochaine)' : ''}</option>;
+                    })}
+                  </Select>
+                </Field>
+              ) : null}
+            </Grid>
+          ) : null}
           <ImportDrop wid={wid} ai={ai} text={text} onText={(t) => { setText(t); setPick(0); reset(); }} />
           <Field id="pimp-text" label="Ou colle ton programme (Google Docs, notes…)" hint="Chaque semaine commence par « S1 », « Semaine 2 »… puis une séance par ligne">
             <Textarea id="pimp-text" className={s.mono} rows={10} value={text} spellCheck={false} hasHint
@@ -255,10 +342,10 @@ export function ProgramImport({ wid, ai = false }: { wid: string; ai?: boolean }
           {program ? (
             <>
               {program.errors.map((e) => <Banner key={e} tone="warning">{e}</Banner>)}
-              <Field id="pimp-title" label="Nom du programme type">
+              <Field id="pimp-title" label={target ? 'Nom du programme' : 'Nom du programme type'}>
                 <Input id="pimp-title" value={title ?? program.title} maxLength={120} onChange={(e) => setTitle(e.target.value)} />
               </Field>
-              <Field id="pimp-notes" label="Consignes générales" hint="Objectif, repères, règles… ajoutées à la première séance quand tu appliques le programme à un élève">
+              <Field id="pimp-notes" label="Consignes générales" hint={target ? `Objectif, repères, règles… ajoutées à la première séance de ${firstName}` : 'Objectif, repères, règles… ajoutées à la première séance quand tu appliques le programme à un élève'}>
                 <Textarea id="pimp-notes" rows={4} maxLength={4000} value={notes ?? program.notes ?? ''} onChange={(e) => setNotes(e.target.value)} hasHint />
               </Field>
               <div className={s.weeks}>
@@ -268,7 +355,8 @@ export function ProgramImport({ wid, ai = false }: { wid: string; ai?: boolean }
                     {w.sessions.length ? (
                       <ul className={s.imp}>
                         {w.sessions.map((x) => {
-                          const isOff = off.has(x.line);
+                          const isOff = skipped(w.number, x.line, x.day);
+                          const past = isPast(w.number, x.line, x.day);
                           const day = days.get(x.line) ?? x.day;
                           return (
                             <li key={x.line} className={s.impRow} data-off={isOff ? '' : undefined}>
@@ -276,10 +364,12 @@ export function ProgramImport({ wid, ai = false }: { wid: string; ai?: boolean }
                               <span className={s.impMain}>
                                 <span><Text as="span" size="sm" muted>L{x.line}</Text> <strong>{x.title}</strong>{x.minutes ? <Text as="span" size="sm" muted> · {x.minutes} min</Text> : null}</span>
                                 <span className={s.mono}>{x.blocks.length ? toNotation(x.blocks, x.sport) : 'Sans structure : titre et consignes seulement'}{x.sport !== sport ? ` · ${SPORT_LABELS[x.sport]}` : ''}</span>
+                                {past ? <Text as="span" size="sm" muted>Jour déjà passé{isOff ? ' : décochée, coche-la pour la garder' : ''}</Text> : null}
+                                {!isOff && !given && monday && busy.has(addDays(monday, offsetOf(w.number, x.line, x.day))) ? <Text as="span" size="sm" strong>{firstName} a déjà une séance ce jour-là</Text> : null}
                                 {x.instructions ? <Text as="span" size="sm" muted>{x.instructions.length > 160 ? `${x.instructions.slice(0, 157)}…` : x.instructions}</Text> : null}
                               </span>
                               <Select value={day} aria-label={`Jour de « ${x.title} »`} onChange={(e) => setDays((m) => new Map(m).set(x.line, Number(e.target.value)))}>
-                                {WEEKDAY_SHORT.map((d, i) => <option key={d} value={i + 1}>{d}{i + 1 === x.day && !x.dayGiven && !days.has(x.line) ? ' (proposé)' : ''}</option>)}
+                                {WEEKDAY_SHORT.map((d, i) => <option key={d} value={i + 1}>{d}{monday ? ` ${formatShortDate(addDays(monday, (w.number - first) * 7 + i))}` : ''}{i + 1 === x.day && !x.dayGiven && !days.has(x.line) ? ' (proposé)' : ''}</option>)}
                               </Select>
                             </li>
                           );
@@ -293,26 +383,38 @@ export function ProgramImport({ wid, ai = false }: { wid: string; ai?: boolean }
               {done ? (
                 <Banner tone="success" title={`Programme type enregistré : ${pl(done.weeks, 'semaine')}, ${pl(done.sessions, 'séance')}`}
                   action={<AnchorButton href={`/coach/${wid}/library#semaines`} size="sm">Voir mes semaines types</AnchorButton>}>
-                  Pour le donner à un élève : depuis sa semaine dans le calendrier, « Appliquer une semaine type » (brouillons, rien n’est publié).
+                  Pour le donner à un élève : choisis-le dans « Pour qui ? », en haut de cette page.
                 </Banner>
               ) : null}
-              {errText(error) ? <Text size="sm" tone="danger" role="alert">{errText(error)}</Text> : null}
-              <Cluster gap={3}>
-                <Button variant="primary" icon="check" loading={pending} disabled={!chosen.length || !name || span > WEEK_TEMPLATE_MAX_WEEKS || Boolean(done)}
-                  onClick={async () => {
-                    const r = await run('POST', `/api/v1/workspaces/${wid}/templates/import-program`, {
-                      title: name, weeks: span, notes: (notes ?? program.notes ?? '').trim() || null,
-                      days: chosen.map(({ w, s: x }) => ({
-                        offset: (w.number - first) * 7 + (days.get(x.line) ?? x.day) - 1,
-                        workout: { sport: x.sport, title: x.title, instructions: x.instructions, durationSeconds: null, distanceM: null, intervals: x.blocks },
-                      })),
-                    });
-                    if (r) { setDone(r); router.refresh(); }
-                  }}>
-                  Enregistrer le programme type
-                </Button>
+              {target && !given && clashes ? <Banner tone="warning">{pl(clashes, 'séance tombe', 'séances tombent')} un jour déjà occupé chez {firstName}. Rien n’est remplacé : {clashes > 1 ? 'elles s’ajoutent' : 'elle s’ajoute'} à ce qui est prévu.</Banner> : null}
+              {target && !given ? <Checkbox checked={keep} onChange={setKeep} label="Garder aussi ce programme dans ma bibliothèque" hint="Pour le redonner plus tard à un autre élève" /> : null}
+              {errText(target ? give.error : error) ? <Text size="sm" tone="danger" role="alert">{errText(target ? give.error : error)}</Text> : null}
+              {given ? (
+                <>
+                  <ImportedBanner wid={wid} aid={given.aid} first={given.first} monday={given.monday} ids={given.ids} />
+                  {given.kept ? <Text size="sm" muted>Le programme est aussi dans ta bibliothèque, avec tes semaines types.</Text> : null}
+                </>
+              ) : null}
+              {given ? null : <Cluster gap={3}>
+                {target && monday ? (
+                  <Button variant="primary" icon="check" loading={give.pending} disabled={!chosen.length || !name || span > WEEK_TEMPLATE_MAX_WEEKS}
+                    onClick={async () => {
+                      const r = await give.run('POST', `/api/v1/workspaces/${wid}/athletes/${target.id}/programs/import`, { ...payload(), monday, keep });
+                      if (r) { setGiven({ aid: target.id, first: firstName, monday, ids: r.created.map((c) => c.workoutId), kept: Boolean(r.templateId) }); router.refresh(); }
+                    }}>
+                    {`Ajouter ${pl(chosen.length, 'brouillon')} chez ${firstName}`}
+                  </Button>
+                ) : (
+                  <Button variant="primary" icon="check" loading={pending} disabled={!chosen.length || !name || span > WEEK_TEMPLATE_MAX_WEEKS || Boolean(done)}
+                    onClick={async () => {
+                      const r = await run('POST', `/api/v1/workspaces/${wid}/templates/import-program`, payload());
+                      if (r) { setDone(r); router.refresh(); }
+                    }}>
+                    Enregistrer le programme type
+                  </Button>
+                )}
                 <Text as="span" size="sm" muted>{pl(chosen.length, 'séance cochée', 'séances cochées')}</Text>
-              </Cluster>
+              </Cluster>}
             </>
           ) : null}
         </Stack>
