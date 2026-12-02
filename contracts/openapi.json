@@ -23269,7 +23269,7 @@
     "/workspaces/{wid}/ai-import": {
       "post": {
         "operationId": "transcribeProgramDocument",
-        "summary": "Photo ou PDF d’un ancien programme recopié par l’IA au format de l’import ; rien n’est importé ni conservé (IA-5, D-193).",
+        "summary": "Photos, PDF ou textes d’un programme recopiés par l’IA au format de l’import, 8 pièces et 4 Mo au plus par envoi ; rien n’est importé ni conservé (IA-5, D-193, D-232).",
         "tags": [
           "ai"
         ],
@@ -23311,6 +23311,30 @@
               "schema": {
                 "type": "string",
                 "format": "binary"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "part"
+                ],
+                "properties": {
+                  "part": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 8,
+                    "items": {
+                      "type": "string",
+                      "format": "binary"
+                    }
+                  },
+                  "before": {
+                    "type": "string",
+                    "maxLength": 600
+                  }
+                }
               }
             },
             "application/pdf": {

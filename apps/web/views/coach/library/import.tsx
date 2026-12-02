@@ -9,6 +9,8 @@ import {
 import { useIntent } from '@/components/use-intent';
 import { AnchorButton, Banner, Button, Card, ChoiceGroup, Cluster, Field, Grid, Heading, Input, Select, Stack, Text, Textarea } from '@/design';
 import { cx } from '@/design/cx';
+import { decodeText, fileKind, htmlText, officeText, rtfText, zipEntries } from './file-text';
+import { ImportDrop } from './import-drop';
 import s from './library.module.css';
 
 // D-079 (séances) et D-085 (programme entier), refonte Chrono (D-154) : lecture et vérification dans le navigateur, aperçu
@@ -18,10 +20,18 @@ type Zones = 'auto' | 'coachos' | 'shifted';
 const pl = (n: number, one: string, many = `${one}s`) => `${n} ${n > 1 ? many : one}`;
 const errText = (e: ReturnType<typeof useIntent>['error']) => (e ? (e.kind === 'error' ? (e.fields[0]?.rule ?? e.message) : 'Connexion perdue. Réessaie.') : null);
 
-/** Texte d’un fichier : UTF-8, sinon Windows-1252 (CSV d’Excel en français). */
-async function readText(file: File): Promise<string> {
-  const buf = await file.arrayBuffer();
-  try { return new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch { return new TextDecoder('windows-1252').decode(buf); }
+/** Texte d’un fichier de séances : CSV, texte, classeur Excel, document Word… (D-232). null : rien à lire ici. */
+async function readText(file: File): Promise<string | null> {
+  const b = new Uint8Array(await file.arrayBuffer());
+  try {
+    switch (fileKind(b, file.name)) {
+      case 'text': return decodeText(b);
+      case 'html': return htmlText(decodeText(b));
+      case 'rtf': return rtfText(decodeText(b));
+      case 'zip': return await officeText(zipEntries(b));
+      default: return null;
+    }
+  } catch { return null; }
 }
 
 /** D-087 : échelle des zones du texte collé. Les documents du coach comptent souvent un cran plus bas que CoachOS. */
@@ -78,21 +88,22 @@ export function LibraryImport({ wid, existing }: { wid: string; existing: string
         <Stack gap={4}>
           <Grid min={220} gap={4}>
             <Stack gap={1}>
-              <Text as="span" strong id="imp-file-label">Fichier CSV ou texte</Text>
+              <Text as="span" strong id="imp-file-label">Fichier Excel, CSV, Word ou texte</Text>
               <Cluster gap={2}>
                 <Button icon="upload" onClick={() => fileRef.current?.click()} aria-describedby={fileError ? 'imp-file-name imp-file-hint imp-file-error' : 'imp-file-name imp-file-hint'}>Choisir un fichier</Button>
                 <Text as="span" size="sm" muted id="imp-file-name">{fileName ?? 'Aucun fichier choisi'}</Text>
               </Cluster>
-              <input ref={fileRef} type="file" className="ds-visually-hidden" tabIndex={-1} aria-hidden="true" accept=".csv,.tsv,.txt,text/csv,text/plain" onChange={async (e) => {
+              <input ref={fileRef} type="file" className="ds-visually-hidden" tabIndex={-1} aria-hidden="true" onChange={async (e) => {
                 const f = e.target.files?.[0];
                 e.target.value = '';
                 setFileError(null);
                 if (!f) return;
-                if (/\.(xlsx|xls|numbers|ods)$/i.test(f.name)) { setFileError('Ce fichier est un classeur : enregistre-le d’abord au format CSV (Fichier › Exporter ou Enregistrer sous › CSV), ou copie les cellules et colle-les ci-dessous.'); return; }
-                if (f.size > 1_000_000) { setFileError('Fichier trop lourd (1 Mo au plus) : coupe-le en plusieurs imports.'); return; }
-                setFileName(f.name); setText(await readText(f)); reset();
+                if (f.size > 10_000_000) { setFileError('Fichier trop lourd (10 Mo au plus) : coupe-le en plusieurs imports.'); return; }
+                const t = await readText(f);
+                if (!t?.trim()) { setFileError('Je ne lis pas de séances dans ce fichier. Photo ou PDF : passe par « Un programme entier ». Sinon, copie les cellules et colle-les ci-dessous.'); return; }
+                setFileName(f.name); setText(t); reset();
               }} />
-              <Text as="span" size="sm" muted id="imp-file-hint">Enregistré depuis Excel, Numbers ou Google Sheets</Text>
+              <Text as="span" size="sm" muted id="imp-file-hint">Depuis Numbers ou Google Sheets : exporte en Excel ou en CSV</Text>
               {fileError ? <Text as="span" size="sm" tone="danger" id="imp-file-error" role="alert">{fileError}</Text> : null}
             </Stack>
             <SportDefault id="imp-sport" label="Sport quand la ligne n’en dit rien" value={sport} onChange={(v) => { setSport(v); reset(); }} />
@@ -197,24 +208,6 @@ export function ProgramImport({ wid, ai = false }: { wid: string; ai?: boolean }
   const [off, setOff] = useState<Set<number>>(new Set());
   const [days, setDays] = useState<Map<number, number>>(new Map());
   const [done, setDone] = useState<{ sessions: number; weeks: number } | null>(null);
-  // IA-5 (D-193) : photo ou PDF recopié par l’IA dans le champ texte ; l’aperçu habituel prend la suite.
-  const photoRef = useRef<HTMLInputElement>(null);
-  const [reading, setReading] = useState(false);
-  const [aiNote, setAiNote] = useState<{ tone: 'info' | 'warning'; text: string } | null>(null);
-  async function readDocument(f: File) {
-    setAiNote(null);
-    if (f.size > 4 * 1024 * 1024) { setAiNote({ tone: 'warning', text: 'Fichier trop lourd (4 Mo au plus) : photographie une page à la fois.' }); return; }
-    setReading(true);
-    try {
-      const res = await fetch(`/api/v1/workspaces/${wid}/ai-import`, { method: 'POST', body: f, credentials: 'same-origin', headers: { 'content-type': f.type || 'application/octet-stream' } });
-      const p = (await res.json().catch(() => null)) as { status?: 'ready' | 'abstain'; text?: string; note?: string; source?: string; error?: { message?: string; fields?: { rule: string }[] } } | null;
-      if (!res.ok) setAiNote({ tone: 'warning', text: res.status === 413 ? 'Fichier trop lourd pour l’envoi (4 Mo au plus).' : p?.error?.fields?.[0]?.rule ?? p?.error?.message ?? 'Lecture impossible. Réessaie.' });
-      else if (p?.status === 'ready' && p.text) { setText(p.text); setPick(0); reset(); setAiNote({ tone: 'info', text: `${p.source === 'claude' ? 'Recopié par Claude' : 'IA simulée'} : relis le texte et l’aperçu ligne par ligne avant d’importer.${p.note ? ` ${p.note}` : ''}` }); }
-      else setAiNote({ tone: 'warning', text: p?.note || 'Je n’ai pas reconnu de programme dans ce fichier.' });
-    } catch { setAiNote({ tone: 'warning', text: 'Connexion perdue. Réessaie.' }); }
-    setReading(false);
-  }
-
   const detected = detectShiftedZones(text);
   const shifted = zones === 'auto' ? detected : zones === 'shifted';
   const preview = useMemo(() => (text.trim() ? previewProgramImport(text, { defaultSport: sport, shiftedZones: shifted }) : null), [text, sport, shifted]);
@@ -229,7 +222,8 @@ export function ProgramImport({ wid, ai = false }: { wid: string; ai?: boolean }
     <Stack gap={6}>
       <Card pad={5}>
         <Stack gap={4}>
-          <Field id="pimp-text" label="Colle ton programme (Google Docs, Word, notes…)" hint="Chaque semaine commence par « S1 », « Semaine 2 »… puis une séance par ligne">
+          <ImportDrop wid={wid} ai={ai} text={text} onText={(t) => { setText(t); setPick(0); reset(); }} />
+          <Field id="pimp-text" label="Ou colle ton programme (Google Docs, notes…)" hint="Chaque semaine commence par « S1 », « Semaine 2 »… puis une séance par ligne">
             <Textarea id="pimp-text" className={s.mono} rows={10} value={text} spellCheck={false} hasHint
               placeholder={'S1\nFooting 30\' Z1-2\nFractionné : 15\' Z1 + 8×(200m Z5 + R200m) + 10\' Z1\nSortie longue 50\''}
               onChange={(e) => { setText(e.target.value); setPick(0); reset(); }} />
@@ -238,17 +232,6 @@ export function ProgramImport({ wid, ai = false }: { wid: string; ai?: boolean }
             <SportDefault id="pimp-sport" label="Sport quand la séance n’en dit rien" value={sport} onChange={(v) => { setSport(v); reset(); }} />
             <ZoneScale id="pimp-zones" value={zones} detected={detected} onChange={(v) => { setZones(v); reset(); }} />
           </Grid>
-          {ai ? (
-            <Stack gap={2}>
-              <Cluster gap={2}>
-                <Button icon="upload" loading={reading} onClick={() => photoRef.current?.click()}>Depuis une photo ou un PDF</Button>
-                <Text as="span" size="sm" muted>L’IA recopie le programme dans le champ ci-dessus ; le fichier n’est pas conservé.</Text>
-              </Cluster>
-              <input ref={photoRef} type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="ds-visually-hidden" tabIndex={-1} aria-hidden="true"
-                onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void readDocument(f); }} />
-              {aiNote ? <Banner tone={aiNote.tone}>{aiNote.text}</Banner> : null}
-            </Stack>
-          ) : null}
           <Cluster gap={2}>
             <Button size="sm" variant="ghost" onClick={() => { setText(PROGRAM_EXAMPLE); setPick(0); reset(); }}>Voir un exemple</Button>
             {text ? <Button size="sm" variant="ghost" onClick={() => { setText(''); reset(); }}>Effacer</Button> : null}

@@ -3009,6 +3009,24 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - Non fait : les deux noms accessibles relevés par l’audit (choix du bilan, carte d’un retour) : à la relecture, les légendes existent (masquées) et la carte porte son texte ; rien à corriger sans mesure au lecteur d’écran.
 - Sans migration. **Vérifié** : typecheck, lint ; parcours `invitation-lien`, `coach-inconnu`, `aa-fluidite` ; vu à 390 px (fuseau, redirection, dossier d’une élève invitée).
 
+## D-231 · Éditeur de séance : boutons « − » et « + » toujours visibles · 2026-12-02
+
+- **Retour du fondateur** : « on ne voit plus les flèches pour augmenter ou diminuer » (minutes d’un palier de cardio). Cause : ces flèches venaient du navigateur ; elles ne s’affichent pas partout, et jamais sur iPhone.
+- **Désormais** : « − champ + » dans un seul cadre, autour des nombres de l’éditeur (durées, répétitions, séries, charges, distance, puissance, fréquence, effort, réglages des paliers). Un appui = un cran, appui long = répète, valeur toujours saisissable au clavier. L’allure se tape toujours.
+- **Crans** : 1 min, 5 s (passe à la minute voisine), 1 kg, 25 ou 100 m puis 0,5 km, 0,5 km/h, 5 W. Une valeur entre deux crans se cale sur le voisin.
+- **Téléphone** : les nombres d’un palier passent sous son numéro ; minutes et secondes tiennent côte à côte, sans défilement latéral. Au clavier, les flèches haut et bas marchent aussi dans les réglages des paliers.
+- **Sans migration**, éditeur du coach seulement.
+
+## D-232 · Import d’un programme : plusieurs fichiers, de presque tout type · 2026-12-02
+
+- **Demande du fondateur** : reprendre le programme d’une élève depuis Foulée, avec toutes ses photos d’un coup, « peu importe le fichier ».
+- **Désormais** (Bibliothèque › Importer › Un programme entier) : choisir, glisser ou coller plusieurs fichiers ; liste à relire (rangée par numéro, chaque fichier se retire), puis « Lire mes fichiers ».
+- **Lus** : photos et captures (HEIC si le navigateur l’ouvre), PDF, Word, Excel, PowerPoint, OpenDocument, RTF, page web, texte, CSV, zip. **Nommés et écartés avec la marche à suivre** : anciens .doc et .xls, fichiers Apple, vidéo, son, inconnu ou abîmé. Word, Excel et texte se lisent dans le navigateur, sans dépendance.
+- **IA** : un texte déjà clair ne l’appelle pas. Photos allégées, longues captures coupées ; 8 pièces et 4 Mo par envoi, plusieurs envois à la suite (la fin du texte lu est rappelée). Consigne import-v2 : un seul programme, recouvrements, détail réuni avec la semaine, rien de réalisé, de nominatif ni de santé. Délai de 100 s au lieu de 20 s : un long programme aurait échoué.
+- **Droits** : coach seulement, pièces contrôlées au serveur, journal sans contenu. `ai-import` accepte aussi `multipart/form-data` (OpenAPI à jour). **Sans migration.**
+- **Vérifié** : 730 tests, typecheck, construction, 60 parcours ; navigateur, coach à 1440 et 390 px.
+- **Non vérifié** : lecture d’un vrai écran Foulée par Claude, photo HEIC d’iPhone, très gros PDF.
+
 ## D-233 · Séances écrites sans RPE : zones, ou mots pour un débutant · 2026-12-02
 
 - **Choix du fondateur** (« Oui, partout ») : RPE fait double emploi avec ses zones. En endurance : zones pour les intermédiaires et les confirmés, mots pour les débutants (très facile, facile, modéré, soutenu, dur, très dur, vite = Z1 à Z7, même donnée). En musculation : « effort 7/10 ». L’ancien « RPE7 » reste lu, jamais écrit.
