@@ -3016,3 +3016,14 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - **Crans** : 1 min, 5 s (passe à la minute voisine), 1 kg, 25 ou 100 m puis 0,5 km, 0,5 km/h, 5 W. Une valeur entre deux crans se cale sur le voisin.
 - **Téléphone** : les nombres d’un palier passent sous son numéro ; minutes et secondes tiennent côte à côte, sans défilement latéral. Au clavier, les flèches haut et bas marchent aussi dans les réglages des paliers.
 - **Sans migration**, éditeur du coach seulement.
+
+## D-232 · Import d’un programme : plusieurs fichiers, de presque tout type · 2026-12-02
+
+- **Demande du fondateur** : reprendre le programme d’une élève depuis Foulée, avec toutes ses photos d’un coup, « peu importe le fichier ».
+- **Désormais** (Bibliothèque › Importer › Un programme entier) : choisir, glisser ou coller plusieurs fichiers ; liste à relire (rangée par numéro, chaque fichier se retire), puis « Lire mes fichiers ».
+- **Lus** : photos et captures (HEIC si le navigateur l’ouvre), PDF, Word, Excel, PowerPoint, OpenDocument, RTF, page web, texte, CSV, zip. **Nommés et écartés avec la marche à suivre** : anciens .doc et .xls, fichiers Apple, vidéo, son, inconnu ou abîmé. Word, Excel et texte se lisent dans le navigateur, sans dépendance.
+- **IA** : un texte déjà clair ne l’appelle pas. Photos allégées, longues captures coupées ; 8 pièces et 4 Mo par envoi, plusieurs envois à la suite (la fin du texte lu est rappelée). Consigne import-v2 : un seul programme, recouvrements, détail réuni avec la semaine, rien de réalisé, de nominatif ni de santé. Délai de 100 s au lieu de 20 s : un long programme aurait échoué.
+- **Droits** : coach seulement, pièces contrôlées au serveur, journal sans contenu. `ai-import` accepte aussi `multipart/form-data` (OpenAPI à jour). **Sans migration.**
+- **Vérifié** : 730 tests, typecheck, construction, 60 parcours ; navigateur, coach à 1440 et 390 px.
+- **Non vérifié** : lecture d’un vrai écran Foulée par Claude, photo HEIC d’iPhone, très gros PDF.
+

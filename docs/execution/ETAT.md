@@ -1,6 +1,6 @@
 # État d’exécution
 
-Dernière mise à jour : 2026-12-02 (D-161 à D-231). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
+Dernière mise à jour : 2026-12-02 (D-161 à D-232). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
 
 ## Où en est CoachOS
 
@@ -89,6 +89,8 @@ Espace élève (D-129 à D-141) et espace coach (D-143 à D-160) refaits en dire
 - élève : graphique dans « Progression », avec le choix du sport, inspiré de Strava ;
 - coach : bibliothèque (ouvrir une séance, voir ses exercices, la modifier, la renommer, déplacer un exercice) et calendrier (glisser une séance vers un autre jour).
 La notification d’arrivée par le lien est réglée par D-218.
+
+**Import d’un programme depuis plusieurs fichiers (D-232, demande du fondateur du 2 décembre, branche `fleches-champs`, sans migration, à pousser et fusionner)** : photos, captures, PDF, Word, Excel, texte ou zip, plusieurs à la fois, choisis, glissés ou collés ; aperçu et brouillons inchangés. Vérifié en simulation et au navigateur (coach, 1440 et 390 px) ; droits testés (élève et autre espace refusés). Non vérifié : vrai écran Foulée lu par Claude, photo HEIC. **Prochaine action** : le fondateur essaie une semaine du programme de son élève, puis le reste.
 
 **Boutons « − » et « + » dans l’éditeur de séance (D-231, retour du fondateur du 2 décembre, branche `fleches-champs`, sans migration, à pousser et fusionner)** : les flèches du navigateur, invisibles sur téléphone, laissent place à de vrais boutons autour de chaque nombre.
 
