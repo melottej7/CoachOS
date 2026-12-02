@@ -8,6 +8,7 @@ import type { Block, Step } from './structure';
 import { coachosOption, coachosOptions, fitsLevel, programLevels, searchTemplates, templateLevels, templateOption } from './template-picker';
 
 const steps = (bs: Block[]): Step[] => bs.flatMap((b) => (b.type === 'repeat' ? steps(b.steps) : [b]));
+const reps = (bs: Block[]) => steps(bs).flatMap((s) => (s.measure.kind === 'reps' ? [s.measure.reps] : []));
 const efforts = (bs: Block[]) => steps(bs).flatMap((s) => (s.intensity.kind === 'rpe' ? [s.intensity.min] : []));
 
 describe('séances CoachOS (D-214)', () => {
@@ -36,6 +37,11 @@ describe('séances CoachOS (D-214)', () => {
 
   it('respecte les repères de niveau : le débutant reste sous l’effort 7, le confirmé travaille à 8 et plus', () => {
     for (const s of all.filter((x) => x.level === 'beginner')) expect(Math.max(0, ...efforts(s.workout.intervals as Block[]))).toBeLessThanOrEqual(7);
+    // Séries de 8 à 15 chez le débutant ; l’initiation à la force en 3 × 8 (choix du fondateur, 2 décembre).
+    for (const s of all.filter((x) => x.level === 'beginner')) for (const n of reps(s.workout.intervals as Block[])) expect([s.id, n >= 8 && n <= 15]).toEqual([s.id, true]);
+    const initiation = (coachosSession('coachos-force-initiation')!.workout.intervals as Block[]).filter((b) => b.type === 'repeat');
+    expect(initiation.every((b) => b.times === 3)).toBe(true);
+    expect(new Set(reps(initiation))).toEqual(new Set([8]));
     const heavy = all.filter((x) => x.level === 'advanced' && ['full-body', 'upper-lower', 'ppl', 'split', 'force'].includes(x.method));
     expect(heavy.length).toBeGreaterThan(8);
     for (const s of heavy) expect(Math.max(...efforts(s.workout.intervals as Block[]))).toBeGreaterThanOrEqual(8);
