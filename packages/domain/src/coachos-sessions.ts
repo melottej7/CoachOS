@@ -19,8 +19,9 @@ import type { Block } from './structure';
  * - Confirmé : 4 à 6 jours, le split par muscle est courant ; en prise de muscle, 3 à 6 séries de 1 à 12, surtout 6 à 12.
  * - Repos : 1 à 2 min ; 2 à 3 min et plus sur les gros mouvements lourds (3 à 5 min en force).
  * Choix de CoachOS, absents de ce texte : l’effort sur 10 et les répétitions en réserve ; des séries jusqu’à 15 chez le
- * débutant ; l’initiation à la force en 4 × 6 ; la Smith machine chez le confirmé (l’ACSM y met l’accent sur les charges
- * libres, que le catalogue n’a pas). Split sur 4 jours ou push-pull-legs sur 3 : chaque muscle environ une fois par semaine.
+ * débutant ; la Smith machine chez le confirmé (l’ACSM y met l’accent sur les charges libres, que le catalogue n’a pas).
+ * L’initiation à la force, d’abord en 4 × 6, suit l’ACSM depuis le 2 décembre (3 × 8, accord du fondateur).
+ * Split sur 4 jours ou push-pull-legs sur 3 : chaque muscle environ une fois par semaine.
  * Gainage du dos : d’après l’article de l’ACE sur les trois exercices de McGill (crunch partiel, planche latérale, bird dog ;
  * tenues de 8 à 10 s au plus). Coureurs : résumés d’études lus seulement par la recherche, d’où des consignes prudentes.
  * Pas de charge écrite : le coach ajoute les kilos.
@@ -171,8 +172,8 @@ const DEFS: Def[] = [
     "3×15 Oiseau à la machine (pec deck inversé) R1'", "3×15 Face pull R1'", "3×12 Crunch à genoux à la corde R45\"", '3×10 Bûcheron à la poulie « par côté » R45"', '3×(30" Hollow (position creuse) + repos 30")'] },
 
   // ——— Force : 5 × 5 et apparentées ———
-  { id: 'force-initiation', method: 'force', level: D, title: 'Initiation à la force', tips: 'Découvre les charges plus lourdes en sécurité : peu de répétitions, technique parfaite, effort 6 sur 10, repos complet. Ajoute 1 à 2 kg par séance tant que le mouvement reste propre.', lines: [
-    RAMEUR, "4×6 Squat goblet RPE6 « descente en 3 s » R2'", "4×6 Développé couché haltères RPE6 R2'", "4×6 Rowing assis RPE6 R2'",
+  { id: 'force-initiation', method: 'force', level: D, title: 'Initiation à la force', tips: 'Découvre les charges plus lourdes en sécurité : séries de 8, technique parfaite, effort 6 sur 10, repos complet. Ajoute 1 à 2 kg par séance tant que le mouvement reste propre.', lines: [
+    RAMEUR, "3×8 Squat goblet RPE6 « descente en 3 s » R2'", "3×8 Développé couché haltères RPE6 R2'", "3×8 Rowing assis RPE6 R2'",
     "3×8 Soulevé de terre jambes tendues « dos plat » R1'30", '3×(20" Planche + repos 40")'] },
   { id: 'force-5x5-a', method: 'force', level: I, title: '5 × 5 A', tips: 'Trois séances par semaine en alternant A et B. Même charge sur les cinq séries ; quand les 5 × 5 passent, ajoute 2,5 kg la séance suivante. Échauffe-toi avec 2 ou 3 séries plus légères avant la première série de travail.', lines: [
     RAMEUR, "5×5 Squat à la Smith machine RPE7 R3'", "5×5 Développé couché à la Smith machine RPE7 R3'", "5×5 Rowing buste penché à la Smith machine RPE7 R2'30",
