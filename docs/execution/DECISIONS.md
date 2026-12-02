@@ -3008,3 +3008,11 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - **Dossier de l’élève** : « Semaine dernière » n’apparaît que s’il y a un résumé ; sans assez de séances publiées, rien ne prend le haut du dossier.
 - Non fait : les deux noms accessibles relevés par l’audit (choix du bilan, carte d’un retour) : à la relecture, les légendes existent (masquées) et la carte porte son texte ; rien à corriger sans mesure au lecteur d’écran.
 - Sans migration. **Vérifié** : typecheck, lint ; parcours `invitation-lien`, `coach-inconnu`, `aa-fluidite` ; vu à 390 px (fuseau, redirection, dossier d’une élève invitée).
+
+## D-231 · Éditeur de séance : boutons « − » et « + » toujours visibles · 2026-12-02
+
+- **Retour du fondateur** : « on ne voit plus les flèches pour augmenter ou diminuer » (minutes d’un palier de cardio). Cause : ces flèches venaient du navigateur ; elles ne s’affichent pas partout, et jamais sur iPhone.
+- **Désormais** : « − champ + » dans un seul cadre, autour des nombres de l’éditeur (durées, répétitions, séries, charges, distance, puissance, fréquence, effort, réglages des paliers). Un appui = un cran, appui long = répète, valeur toujours saisissable au clavier. L’allure se tape toujours.
+- **Crans** : 1 min, 5 s (passe à la minute voisine), 1 kg, 25 ou 100 m puis 0,5 km, 0,5 km/h, 5 W. Une valeur entre deux crans se cale sur le voisin.
+- **Téléphone** : les nombres d’un palier passent sous son numéro ; minutes et secondes tiennent côte à côte, sans défilement latéral. Au clavier, les flèches haut et bas marchent aussi dans les réglages des paliers.
+- **Sans migration**, éditeur du coach seulement.

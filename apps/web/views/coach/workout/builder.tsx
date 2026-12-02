@@ -18,6 +18,8 @@ import { AiDictation } from './ai-dictation';
 import { ExercisePicker, readGym, type Gym, type PickedExercise } from './exercise-picker';
 import type { ExerciseOption } from './exercise-option';
 import { BlockPicker } from './block-picker';
+import { stepped } from './step-value';
+import { Stepper } from './stepper';
 import { ExerciseThumb } from '@/views/shared/exercise-thumb';
 import s from './builder.module.css';
 
@@ -211,18 +213,24 @@ function TimeInputs({ seconds, onChange, label, compact = false, allowZero = fal
     const total = (Number(mt) || 0) * 60 + Math.min(59, Number(st) || 0);
     if (total > 0 || allowZero) onChange(total);
   };
+  // D-231 : un cran de seconde (5 s) passe à la minute suivante ou précédente.
+  const move = (by: number) => {
+    const total = Math.min(86_400, Math.max(allowZero ? 0 : 5, (Number(minText) || 0) * 60 + Math.min(59, Number(secText) || 0) + by));
+    const mt = String(Math.floor(total / 60)), st = String(total % 60);
+    setMinText(mt); setSecText(st); commit(mt, st);
+  };
   return (
     <span className={s.inline}>
-      <input aria-label={label ? `Minutes ${label}` : 'Minutes'} type="number" min={0} max={1440} value={minText} className={cx(s.control, compact ? s.numCompact : s.num)}
+      <Stepper onStep={(d) => move(d * 60)}><input aria-label={label ? `Minutes ${label}` : 'Minutes'} type="number" min={0} max={1440} value={minText} className={cx(s.control, compact ? s.numCompact : s.num)}
         onChange={(e) => { setMinText(e.target.value); commit(e.target.value, secText); }}
         onBlur={() => {
           if (minText.trim() !== '') return;
           if (allowZero) { setMinText('0'); return; }
           if ((Number(secText) || 0) === 0) { setMinText('1'); commit('1', secText); }
-        }} /> min
-      <input aria-label={label ? `Secondes ${label}` : 'Secondes'} type="number" min={0} max={59} step={5} value={secText} className={cx(s.control, compact ? s.numCompact : s.num)}
+        }} /></Stepper> min
+      <Stepper onStep={(d) => move(d * 5)}><input aria-label={label ? `Secondes ${label}` : 'Secondes'} type="number" min={0} max={59} step={5} value={secText} className={cx(s.control, compact ? s.numCompact : s.num)}
         onChange={(e) => { setSecText(e.target.value); commit(minText, e.target.value); }}
-        onBlur={() => { if (secText.trim() === '') setSecText('0'); }} /> s
+        onBlur={() => { if (secText.trim() === '') setSecText('0'); }} /></Stepper> s
     </span>
   );
 }
@@ -246,15 +254,15 @@ function MeasureEditor({ id, m, strength = false, hideValue = false, onChange }:
       </div>
       {m.kind === 'reps' && hideValue ? null : m.kind === 'reps' ? (
         <span className={s.inline}>
-          <input aria-label="Nombre de répétitions" type="number" min={1} max={500} value={m.reps} className={cx(s.control, s.num)}
-            onChange={(e) => onChange({ kind: 'reps', reps: Math.min(500, Math.max(1, Math.round(Number(e.target.value) || 1))) })} /> répétitions
+          <Stepper onStep={(d) => onChange({ kind: 'reps', reps: stepped(m.reps, d, 1, 1, 500) })}><input aria-label="Nombre de répétitions" type="number" min={1} max={500} value={m.reps} className={cx(s.control, s.num)}
+            onChange={(e) => onChange({ kind: 'reps', reps: Math.min(500, Math.max(1, Math.round(Number(e.target.value) || 1))) })} /></Stepper> répétitions
         </span>
       ) : m.kind === 'time' ? (
         <TimeInputs seconds={m.seconds} onChange={(seconds) => onChange({ kind: 'time', seconds })} />
       ) : m.kind === 'distance' ? (
         <span className={s.inline}>
-          <input aria-label="Distance" type="number" min={1} step={km ? 0.1 : 25} value={km ? m.meters / 1000 : m.meters} className={cx(s.control, s.num)}
-            onChange={(e) => onChange({ kind: 'distance', meters: Math.max(1, Math.round((Number(e.target.value) || 0) * (km ? 1000 : 1))) })} />
+          <Stepper onStep={(d) => { const by = km ? 500 : m.meters + (d < 0 ? -1 : 0) < 200 ? 25 : 100; onChange({ kind: 'distance', meters: Math.min(500_000, Math.max(25, m.meters + d * by)) }); }}><input aria-label="Distance" type="number" min={1} step={km ? 0.1 : 25} value={km ? m.meters / 1000 : m.meters} className={cx(s.control, s.num)}
+            onChange={(e) => onChange({ kind: 'distance', meters: Math.max(1, Math.round((Number(e.target.value) || 0) * (km ? 1000 : 1))) })} /></Stepper>
           <select className={s.control} aria-label="Unité de distance" value={km ? 'km' : 'm'}
             onChange={(e) => onChange({ kind: 'distance', meters: e.target.value === 'km' ? Math.max(1000, Math.round(m.meters / 1000) * 1000) : m.meters })}>
             <option value="m">m</option><option value="km">km</option>
@@ -289,9 +297,9 @@ function IntensityEditor({ id, i, sport, hideValue = false, loadable = false, on
       default: return { kind: 'none' };
     }
   };
-  const num = (label: string, v: number | null, set: (n: number | null) => void, min: number, max: number) => (
-    <input aria-label={label} type="number" className={cx(s.control, s.num)} min={min} max={max} value={v ?? ''} placeholder={v === null ? '—' : undefined}
-      onChange={(e) => set(e.target.value === '' ? null : Number(e.target.value))} />
+  const num = (label: string, v: number | null, set: (n: number | null) => void, min: number, max: number, by = 1, from = min) => (
+    <Stepper onStep={(d) => set(stepped(v ?? from, d, by, min, max))}><input aria-label={label} type="number" className={cx(s.control, s.num)} min={min} max={max} value={v ?? ''} placeholder={v === null ? '—' : undefined}
+      onChange={(e) => set(e.target.value === '' ? null : Number(e.target.value))} /></Stepper>
   );
   return (
     <div className={s.field}>
@@ -313,8 +321,8 @@ function IntensityEditor({ id, i, sport, hideValue = false, loadable = false, on
         )}
         {i.kind === 'load' && !hideValue ? (
           <>
-            <input aria-label="Charge en kg" type="number" className={cx(s.control, s.num)} min={0.5} max={500} step={0.5} value={i.min}
-              onChange={(e) => onChange({ ...i, min: Math.max(0.5, Math.round((Number(e.target.value) || 0.5) * 2) / 2) })} /> kg
+            <Stepper onStep={(d) => onChange({ ...i, min: stepped(i.min, d, 1, 0.5, 500) })}><input aria-label="Charge en kg" type="number" className={cx(s.control, s.num)} min={0.5} max={500} step={0.5} value={i.min}
+              onChange={(e) => onChange({ ...i, min: Math.max(0.5, Math.round((Number(e.target.value) || 0.5) * 2) / 2) })} /></Stepper> kg
           </>
         ) : null}
         {i.kind === 'zone' ? (
@@ -336,7 +344,7 @@ function IntensityEditor({ id, i, sport, hideValue = false, loadable = false, on
         ) : null}
         {i.kind === 'power' ? (
           <>
-            {num('Puissance basse', i.min, (n) => onChange({ ...i, min: n ?? 1 }), 1, 2500)} à {num('Puissance haute (facultatif)', i.max, (n) => onChange({ ...i, max: n }), 1, 2500)}
+            {num('Puissance basse', i.min, (n) => onChange({ ...i, min: n ?? 1 }), 1, 2500, 5)} à {num('Puissance haute (facultatif)', i.max, (n) => onChange({ ...i, max: n }), 1, 2500, 5, i.min)}
             <select className={s.control} aria-label="Unité de puissance" value={i.unit} onChange={(e) => onChange({ ...i, unit: e.target.value as 'w' | 'pct_ftp' })}>
               <option value="w">W</option><option value="pct_ftp">% FTP</option>
             </select>
@@ -344,14 +352,14 @@ function IntensityEditor({ id, i, sport, hideValue = false, loadable = false, on
         ) : null}
         {i.kind === 'hr' ? (
           <>
-            {num('Fréquence basse', i.min, (n) => onChange({ ...i, min: n ?? 30 }), 30, 250)} à {num('Fréquence haute (facultatif)', i.max, (n) => onChange({ ...i, max: n }), 30, 250)}
+            {num('Fréquence basse', i.min, (n) => onChange({ ...i, min: n ?? 30 }), 30, 250)} à {num('Fréquence haute (facultatif)', i.max, (n) => onChange({ ...i, max: n }), 30, 250, 1, i.min)}
             <select className={s.control} aria-label="Unité de fréquence cardiaque" value={i.unit} onChange={(e) => onChange({ ...i, unit: e.target.value as 'bpm' | 'pct_max' })}>
               <option value="bpm">bpm</option><option value="pct_max">% FC max</option>
             </select>
           </>
         ) : null}
         {i.kind === 'rpe' ? (
-          <>{num('Effort bas', i.min, (n) => onChange({ ...i, min: n ?? 1 }), 1, 10)} à {num('Effort haut (facultatif)', i.max, (n) => onChange({ ...i, max: n }), 1, 10)} /10</>
+          <>{num('Effort bas', i.min, (n) => onChange({ ...i, min: n ?? 1 }), 1, 10)} à {num('Effort haut (facultatif)', i.max, (n) => onChange({ ...i, max: n }), 1, 10, 1, i.min)} /10</>
         ) : null}
       </span>
     </div>
@@ -367,6 +375,7 @@ const BOUNDS: Record<Exclude<StageSetting, 'split500'>, { min: number; max: numb
   level: { min: 1, max: 40, step: 1 }, speedKmh: { min: 0.5, max: 40, step: 0.1 }, inclinePct: { min: -10, max: 40, step: 0.5 },
   cadence: { min: 10, max: 250, step: 1 }, watts: { min: 1, max: 2500, step: 5 }, rpe: { min: 1, max: 10, step: 1 },
 };
+const STAGE_START: Record<Exclude<StageSetting, 'split500'>, number> = { level: 5, speedKmh: 6, inclinePct: 1, cadence: 60, watts: 100, rpe: 5 };
 const fit = (v: number, b: { min: number; max: number; step: number }) => Math.min(b.max, Math.max(b.min, Math.round(v / b.step) * b.step));
 const round1 = (v: number) => Math.round(v * 10) / 10;
 
@@ -377,17 +386,23 @@ function StageInput({ k, machine, value, label, onChange }: { k: StageSetting; m
     return <span className={s.inline}><PaceInput id={`${label}-split`} label={label} value={value} onChange={(v) => onChange(v === null ? null : Math.min(600, Math.max(60, v)))} /><span className={s.muted}>/500 m</span></span>;
   }
   const b = BOUNDS[k];
+  const put = (v: number) => { setText(String(v).replace('.', ',')); onChange(v); };
+  // D-231 : depuis un champ vide, on part d’une valeur courante plutôt que du minimum.
+  const move = (d: 1 | -1) => {
+    const now = Number(text.trim().replace(',', '.'));
+    put(text.trim() === '' || Number.isNaN(now) ? STAGE_START[k] : round1(stepped(now, d, k === 'speedKmh' ? 0.5 : b.step, b.min, b.max)));
+  };
   return (
     <span className={s.inline}>
-      <input className={cx(s.control, s.stageNum)} aria-label={label} inputMode="decimal" value={text} placeholder="—"
+      <Stepper onStep={move}><input className={cx(s.control, s.stageNum)} aria-label={label} inputMode="decimal" value={text} placeholder="—"
         onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); move(e.key === 'ArrowUp' ? 1 : -1); } }}
         onBlur={() => {
           const t = text.trim().replace(',', '.');
           if (t === '' || Number.isNaN(Number(t))) { setText(''); return onChange(null); }
           const v = k === 'speedKmh' || k === 'inclinePct' ? round1(fit(Number(t), b)) : fit(Number(t), b);
-          setText(String(v).replace('.', ','));
-          onChange(v);
-        }} />
+          put(v);
+        }} /></Stepper>
       {UNIT[k](machine) ? <span className={s.muted}>{UNIT[k](machine)}</span> : null}
     </span>
   );
@@ -720,8 +735,8 @@ function StepEditor({ step, sport, index, refs, onChange, head, tools, series }:
             {series ? (
               <div className={s.field}>
                 <label className={s.label} htmlFor={`${id}-sets`}>Séries</label>
-                <input id={`${id}-sets`} type="number" min={1} max={50} className={cx(s.control, s.numCompact)} value={series.sets}
-                  onChange={(e) => series.onSets(Math.min(50, Math.max(1, Math.round(Number(e.target.value) || 1))))} />
+                <Stepper onStep={(d) => series.onSets(stepped(series.sets, d, 1, 1, 50))}><input id={`${id}-sets`} type="number" min={1} max={50} className={cx(s.control, s.numCompact)} value={series.sets}
+                  onChange={(e) => series.onSets(Math.min(50, Math.max(1, Math.round(Number(e.target.value) || 1))))} /></Stepper>
                 <span className={s.muted}>{step.perSet ? '×' : '×, chacune :'}</span>
               </div>
             ) : null}
@@ -799,11 +814,11 @@ function SetsTable({ id, step, sets, onChange }: { id: string; step: EStep; sets
   // Raccourci de salle : la charge monte d’un même écart à chaque série (ex. +2,5 kg).
   const ramp = (by: number) => onChange({ ...step, perSet: sets.map((x, i) => ({ ...x, kg: Math.min(500, Math.max(0.5, (sets[0]!.kg ?? 0.5) + by * i)) })) });
   // Colonnes alignées sur les cases : série, répétitions (si en répétitions), charge (si en kg).
-  const cols = { gridTemplateColumns: ['36px', reps ? '88px' : null, load ? 'auto' : null].filter(Boolean).join(' ') };
+  const cols = { gridTemplateColumns: ['24px', reps ? 'var(--stepper, 126px)' : null, load ? 'auto' : null].filter(Boolean).join(' ') };
   return (
     <div className={s.sets} role="group" aria-label="Séries, une par une">
       <div className={s.setsRow} style={cols} aria-hidden="true">
-        <span className={s.setsHead}>Série</span>
+        <span className={s.setsHead}>N°</span>
         {reps ? <span className={s.setsHead}>Rép.</span> : null}
         {load ? <span className={s.setsHead}>Charge</span> : null}
       </div>
@@ -811,13 +826,13 @@ function SetsTable({ id, step, sets, onChange }: { id: string; step: EStep; sets
         <div key={k} className={s.setsRow} style={cols}>
           <span className={s.setsK}>{k + 1}</span>
           {reps ? (
-            <input id={k ? undefined : `${id}-set-reps`} aria-label={`Répétitions de la série ${k + 1}`} type="number" inputMode="numeric" min={1} max={500}
-              className={cx(s.control, s.num)} value={x.reps ?? ''} onChange={(e) => set(k, { reps: num(e.target.value, 500) })} />
+            <Stepper onStep={(d) => set(k, { reps: stepped(x.reps ?? 0, d, 1, 1, 500) })}><input id={k ? undefined : `${id}-set-reps`} aria-label={`Répétitions de la série ${k + 1}`} type="number" inputMode="numeric" min={1} max={500}
+              className={cx(s.control, s.num)} value={x.reps ?? ''} onChange={(e) => set(k, { reps: num(e.target.value, 500) })} /></Stepper>
           ) : null}
           {load ? (
             <span className={s.inline}>
-              <input aria-label={`Charge de la série ${k + 1} en kg`} type="number" inputMode="decimal" min={0.5} max={500} step={0.5}
-                className={cx(s.control, s.num)} value={x.kg ?? ''} onChange={(e) => set(k, { kg: num(e.target.value, 500, 0.5) })} /> kg
+              <Stepper onStep={(d) => set(k, { kg: stepped(x.kg ?? 0, d, 1, 0.5, 500) })}><input aria-label={`Charge de la série ${k + 1} en kg`} type="number" inputMode="decimal" min={0.5} max={500} step={0.5}
+                className={cx(s.control, s.num)} value={x.kg ?? ''} onChange={(e) => set(k, { kg: num(e.target.value, 500, 0.5) })} /></Stepper> kg
             </span>
           ) : null}
         </div>
@@ -936,10 +951,10 @@ function BlockList({ blocks, sport, depth, prefix, parent, refs, dnd, onChange }
                 <div className={cx(s.head, s.repeatHead)} data-b="repeat-head">
                   {head}
                   <span className={s.repeatIcon} aria-hidden="true"><Icon name="repeat" size={16} /></span>
-                  <label className={cx(s.inline, s.times)}>Répéter
-                    <input type="number" className={cx(s.control, s.num)} min={2} max={50} value={b.times} aria-label={`Nombre de répétitions du bloc ${index}`}
-                      onChange={(e) => update(k, { ...b, times: Math.min(50, Math.max(2, Number(e.target.value) || 2)) })} /> fois
-                  </label>
+                  <span className={cx(s.inline, s.times)}>Répéter
+                    <Stepper onStep={(d) => update(k, { ...b, times: stepped(b.times, d, 1, 2, 50) })}><input type="number" className={cx(s.control, s.num)} min={2} max={50} value={b.times} aria-label={`Nombre de répétitions du bloc ${index}`}
+                      onChange={(e) => update(k, { ...b, times: Math.min(50, Math.max(2, Number(e.target.value) || 2)) })} /></Stepper> fois
+                  </span>
                   <span className={s.spacer} />
                   {tools}
                 </div>
