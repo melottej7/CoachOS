@@ -3042,3 +3042,9 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - **Puis** « Ajouter N brouillons chez … » : l’élève ne voit rien. « Publier les N séances », en deux temps, publie tout (lots de 50). Case « Garder aussi dans ma bibliothèque », éteinte par défaut.
 - **Lecture** : un jour écrit (« Dim · », « Sam : ») ouvre toujours une séance ; « Dim · Rando 2h » se perdait dans les consignes de la précédente.
 - **Droits** : coach affecté seulement (`POST …/athletes/{aid}/programs/import`, OpenAPI à jour). Rejouer un envoi ne double rien. **Sans migration.**
+
+## D-235 · Boutons − et + pour l’élève · 2026-12-02
+
+- **Suite de D-231** : les champs « Fait » (répétitions, kilos) de « Suivre » et du retour n’avaient pas de flèches sur téléphone.
+- **Désormais** : les mêmes boutons que chez le coach (`components/stepper`), 44 px au moins pendant la séance, 36 × 44 px dans le retour. Sans kilos notés, le premier appui part de la dernière fois. Le champ reste modifiable au clavier.
+- **Sans migration ni changement de contrat.**

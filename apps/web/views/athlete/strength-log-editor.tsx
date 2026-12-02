@@ -1,6 +1,8 @@
 'use client';
 
 import { setText, type PlannedEntry, type StrengthEntry, type StrengthSet } from '@coachos/domain';
+import { stepped } from '@/components/step-value';
+import { Stepper } from '@/components/stepper';
 import { Button, Cluster, Text } from '@/design';
 import s from './strength-log-editor.module.css';
 
@@ -41,17 +43,21 @@ export function StrengthLogEditor({ plan, value, onChange, onReset }: {
                     <span>{setText(x)}</span>
                   ) : (
                     <span className={s.inputs}>
-                      <label className={s.unit}>
-                        <input type="number" inputMode="numeric" min={0} max={500} className={s.num} value={x.reps ?? ''} aria-label={`${e.name}, série ${si + 1} : répétitions`}
-                          onChange={(ev) => setSet(ei, si, { reps: num(ev.target.value, 500) })} />
+                      <span className={s.unit}>
+                        <Stepper className={s.stepper} onStep={(d) => setSet(ei, si, { reps: stepped(x.reps ?? 0, d, 1, 0, 500) })}>
+                          <input type="number" inputMode="numeric" min={0} max={500} className={s.num} value={x.reps ?? ''} aria-label={`${e.name}, série ${si + 1} : répétitions`}
+                            onChange={(ev) => setSet(ei, si, { reps: num(ev.target.value, 500) })} />
+                        </Stepper>
                         <span aria-hidden="true">rép.</span>
-                      </label>
+                      </span>
                       {withKg ? (
-                        <label className={s.unit}>
-                          <input type="number" inputMode="decimal" min={0} max={500} step={0.5} className={s.num} value={x.kg ?? ''} aria-label={`${e.name}, série ${si + 1} : charge en kg`}
-                            onChange={(ev) => setSet(ei, si, { kg: num(ev.target.value, 500, 0.5) })} />
+                        <span className={s.unit}>
+                          <Stepper className={s.stepper} onStep={(d) => setSet(ei, si, { kg: stepped(x.kg ?? 0, d, 1, 0, 500) })}>
+                            <input type="number" inputMode="decimal" min={0} max={500} step={0.5} className={s.num} value={x.kg ?? ''} aria-label={`${e.name}, série ${si + 1} : charge en kg`}
+                              onChange={(ev) => setSet(ei, si, { kg: num(ev.target.value, 500, 0.5) })} />
+                          </Stepper>
                           <span aria-hidden="true">kg</span>
-                        </label>
+                        </span>
                       ) : null}
                     </span>
                   )}

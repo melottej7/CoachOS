@@ -8,6 +8,8 @@ import {
   type Block, type Exercise, type FollowExercise, type FollowExtra, type FollowStep, type FollowSwap, type FollowSwaps, type LastDone, type Sport,
 } from '@coachos/domain';
 import { Button, Cluster, Disclosure, Eyebrow, Heading, Icon, IconButton, LinkButton, Stack, Text, ZoneChip, type ZoneLevel } from '@/design';
+import { stepped } from '@/components/step-value';
+import { Stepper } from '@/components/stepper';
 import { cx } from '@/design/cx';
 import { ExerciseMedia, hasSteps, MachineSteps, PositionTips } from './exercise-howto';
 import { ChangeSheet } from './follow-change';
@@ -892,18 +894,23 @@ function DoneInputs({ planned, value, onChange, loadable = false, lastKg = null,
   return (
     <div className={s.done}>
       <span className={s.doneLabel}>Fait</span>
-      <label className={s.unit}>
-        <input className={s.num} type="number" inputMode="numeric" min={0} max={500} value={v.reps ?? ''} aria-label="Répétitions faites"
-          onChange={(e) => onChange({ ...v, reps: num(e.target.value, 500) })} />
+      <span className={s.unit}>
+        <Stepper className={s.stepper} onStep={(d) => onChange({ ...v, reps: stepped(v.reps ?? 0, d, 1, 0, 500) })}>
+          <input className={s.num} type="number" inputMode="numeric" min={0} max={500} value={v.reps ?? ''} aria-label="Répétitions faites"
+            onChange={(e) => onChange({ ...v, reps: num(e.target.value, 500) })} />
+        </Stepper>
         <span aria-hidden="true">rép.</span>
-      </label>
+      </span>
       {showKg ? (
-        <label className={s.unit}>
-          <input className={s.num} type="number" inputMode="decimal" min={0} max={500} step={0.5} value={v.kg ?? ''} aria-label="Charge utilisée en kg"
-            placeholder={lastKg !== null ? String(lastKg).replace('.', ',') : undefined}
-            onChange={(e) => onChange({ ...v, kg: num(e.target.value, 500, 0.5) })} />
+        <span className={s.unit}>
+          {/* Sans charge notée, le premier appui part des kilos de la dernière fois. */}
+          <Stepper className={s.stepper} onStep={(d) => onChange({ ...v, kg: stepped(v.kg ?? lastKg ?? 0, d, 1, 0, 500) })}>
+            <input className={s.num} type="number" inputMode="decimal" min={0} max={500} step={0.5} value={v.kg ?? ''} aria-label="Charge utilisée en kg"
+              placeholder={lastKg !== null ? String(lastKg).replace('.', ',') : undefined}
+              onChange={(e) => onChange({ ...v, kg: num(e.target.value, 500, 0.5) })} />
+          </Stepper>
           <span aria-hidden="true">kg</span>
-        </label>
+        </span>
       ) : <Button size="sm" variant="ghost" icon="plus" onClick={() => setOpenKg(true)}>kg</Button>}
       {showKg && v.kg === null && lastKg !== null ? (
         <Button size="sm" variant="ghost" onClick={() => onChange({ ...v, kg: lastKg })}>{String(lastKg).replace('.', ',')} kg, comme la dernière fois</Button>

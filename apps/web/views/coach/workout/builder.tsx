@@ -18,8 +18,8 @@ import { AiDictation } from './ai-dictation';
 import { ExercisePicker, readGym, type Gym, type PickedExercise } from './exercise-picker';
 import type { ExerciseOption } from './exercise-option';
 import { BlockPicker } from './block-picker';
-import { stepped } from './step-value';
-import { Stepper } from './stepper';
+import { stepped } from '@/components/step-value';
+import { Stepper } from '@/components/stepper';
 import { ExerciseThumb } from '@/views/shared/exercise-thumb';
 import s from './builder.module.css';
 
