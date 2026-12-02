@@ -111,6 +111,28 @@ describe('programme par l’agent (IA-3)', () => {
     expect(ok).toMatchObject({ source: 'claude', status: 'ready', program: { ok: true } });
     const msg = (seen.at(-1)!.messages as { content: string }[])[0]!.content;
     expect(msg).not.toMatch(/Noah|Dubois|[0-9a-f]{8}-[0-9a-f]{4}-/);
+    // D-233 : le texte suit le niveau (mots pour un débutant, zones sinon) ; jamais de RPE, même si l’IA en écrit.
+    const run = { status: 'ready', intention: '', remarque: '', semaines: [{ numero: 1, intention: '', seances: [{ jour: 4, sport: 'running', titre: 'Fractionné court', lignes: ["échauffement 10' RPE3", "6×(1' RPE6 + R1' marche)", "calme 8' RPE2"] }] }] };
+    const level = (aid: string, lv: string) => commandAs(USERS.marine, async (tx) => {
+      await tx.query('update public.athlete_profiles set level = $3 where workspace_id = $1 and athlete_id = $2', [WORKSPACE_A, aid, lv]);
+      await tx.query('delete from public.athlete_sport_levels where workspace_id = $1 and athlete_id = $2', [WORKSPACE_A, aid]);
+      await tx.query(`insert into public.athlete_sport_levels(workspace_id, athlete_id, sport_code, level, confirmed_by)
+        select $1, $2, coalesce((select sport_code from public.athlete_profiles where workspace_id = $1 and athlete_id = $2), 'running'), $3, $4`, [WORKSPACE_A, aid, lv, USERS.marine]);
+    });
+    const write = async (target: { kind: 'athlete' | 'team'; id: string }) => {
+      runner([{ stop: 'end_turn', text: JSON.stringify(run) }]);
+      const b = (await proposeProgramDraft(meta(USERS.marine), { text: 'Reprise en course', weeks: 1, startMonday: monday, target })).body as ProgramProposalResponse;
+      return { notation: b.program.weeks[0]!.sessions[0]!.notation, ok: b.program.weeks[0]!.sessions[0]!.ok, asked: (seen.at(-1)!.messages as { content: string }[])[0]!.content.match(/"ecriture":"(\w+)"/)?.[1] };
+    };
+    const words = { ok: true, asked: 'mots', notation: "10' facile + 6×(1' soutenu + R1' marche) + 8' très facile" };
+    const zones = { ok: true, asked: 'zones', notation: "10' Z2 + 6×(1' Z4 + R1' marche) + 8' Z1" };
+    await level(ATHLETES.noah, 'beginner');
+    await level(ATHLETES.camille, 'advanced');
+    expect(await write(athlete(ATHLETES.noah))).toEqual(words);
+    expect(await write(athlete(ATHLETES.camille))).toEqual(zones);
+    expect(await write({ kind: 'team', id: team })).toEqual(zones); // groupe mélangé : zones
+    await level(ATHLETES.camille, 'beginner');
+    expect(await write({ kind: 'team', id: team })).toEqual(words);
     runner([], true);
     expect(await codeOf(proposeProgramDraft(meta(USERS.marine), { text: 'Force', weeks: 1, startMonday: monday, target: athlete(ATHLETES.noah) }))).toBe('TEMPORARILY_UNAVAILABLE');
   });

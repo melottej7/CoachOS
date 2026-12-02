@@ -10,11 +10,11 @@ import { SPORTS } from './workout';
  * IA-3 (D-191) · Un programme rédigé par l’agent. Le coach écrit sa demande pour un élève ou un groupe ; l’agent lit nos
  * données (groupe, niveaux, repères, charges réalisées, bibliothèque, machines, séances déjà prévues, méthode) et rend
  * un brouillon : semaines, intention, séances en notation CoachOS. Le serveur relit chaque séance (parseNotation) et
- * contrôle les bornes et la progression ; ce qui échoue est montré, jamais corrigé en silence. Rien n’est publié :
- * « Enregistrer en brouillon » crée des séances non publiées.
+ * contrôle les bornes et la progression ; ce qui échoue est montré, jamais corrigé en silence (D-233 : seule l’écriture
+ * suit le niveau, zones ou mots). Rien n’est publié : « Enregistrer en brouillon » crée des séances non publiées.
  */
 
-export const AI_PROGRAM_PROMPT_VERSION = 'program-v3'; // v2 (D-196) : échauffement sur machine cardio en salle ; v3 (D-210) : nom d’exercice sans dose
+export const AI_PROGRAM_PROMPT_VERSION = 'program-v4'; // v2 (D-196) : échauffement sur machine cardio en salle ; v3 (D-210) : nom d’exercice sans dose ; v4 (D-233) : zones ou mots, jamais RPE
 export const AI_PROGRAM_MAX_WEEKS = 12;
 const MAX_PER_WEEK = 6;
 const MAX_SESSION_SECONDS = 4 * 3600;
@@ -70,8 +70,9 @@ export const AI_PROGRAM_JSON_SCHEMA = {
 export const AI_PROGRAM_SYSTEM_PROMPT = [
   'Rôle : assistant interne d’un coach d’endurance et de musculation. Tu rédiges un brouillon de programme que le coach relira, corrigera et enregistrera lui-même. La décision est humaine ; rien n’est publié.',
   'Avant d’écrire, lis ce qui est utile avec les outils : lireEleve ou lireGroupe (niveau, repères), lireChargesRecentes (charges réellement faites), lireSeancesPrevues (séances déjà au calendrier, à ne pas doubler), listerExercices (bibliothèque et machines de la salle). Une dizaine d’appels au plus.',
-  'Rends exactement le nombre de semaines demandé, numérotées à partir de 1, avec l’intention de chaque semaine en une phrase. Chaque séance : jour (1 = lundi … 7 = dimanche), sport, titre court, lignes dans la notation de CoachOS (la même que pour une séance dictée : 4×10 presse à cuisses 60kg R2\', 3×(8\' Z4 + R2\'), échauffement 10\' RPE3, 3×45" gainage).',
-  'Musculation en salle : la première ligne est l’échauffement sur une machine cardio, avec le mot échauffement, la durée, la machine et l’effort : échauffement 10\' vélo RPE3. Machines : tapis, vélo, elliptique, rameur, stepper, SkiErg ; réglages possibles : niveau 6, 6km/h, 5%, 90rpm, 2\'10/500m. La marche s’écrit sur le tapis (échauffement 10\' tapis 5km/h 5%), jamais comme un exercice. Retour au calme éventuel en dernière ligne : calme 5\' vélo RPE2.',
+  'Rends exactement le nombre de semaines demandé, numérotées à partir de 1, avec l’intention de chaque semaine en une phrase. Chaque séance : jour (1 = lundi … 7 = dimanche), sport, titre court, lignes dans la notation de CoachOS (la même que pour une séance dictée : 4×10 presse à cuisses 60kg R2\', 3×(8\' Z4 + R2\'), échauffement 10\' Z1, 3×45" gainage).',
+  'Intensité en course, trail, vélo et natation : jamais RPE ni effort sur 10. Suis « ecriture » du contexte : « zones » = Z1 à Z7 (Z1 récupération, Z2 endurance facile, Z3 endurance active, Z4 seuil, Z5 allure 5 km, Z6 VMA, Z7 vitesse) ; « mots » (élève débutant, au ressenti) = très facile, facile, modéré, soutenu, dur, très dur, vite, dans le même ordre : échauffement 10\' très facile, 6×(1\' soutenu + R1\' marche). Une récupération en marchant ou en trottinant s’écrit R1\' marche ou R2\' trot. En musculation, l’effort s’écrit effort 7/10.',
+  'Musculation en salle : la première ligne est l’échauffement sur une machine cardio, avec le mot échauffement, la durée, la machine et l’effort : échauffement 10\' vélo effort 3/10. Machines : tapis, vélo, elliptique, rameur, stepper, SkiErg ; réglages possibles : niveau 6, 6km/h, 5%, 90rpm, 2\'10/500m. La marche s’écrit sur le tapis (échauffement 10\' tapis 5km/h 5%), jamais comme un exercice. Retour au calme éventuel en dernière ligne : calme 5\' vélo effort 2/10.',
   'Le nom de l’exercice ne porte ni séries, ni répétitions, ni kilos : 4×10 presse à cuisses 60kg, jamais « presse à cuisses 4×10 » ni « 3 séries de 10 presse ». Une fourchette s’écrit en consigne : 4×8 presse à cuisses 60kg « 8 à 10 répétitions ».',
   'Charges : pars des charges réalisées quand elles existent ; sinon n’écris pas de kilos et ajoute la consigne « charge à choisir » entre guillemets après l’exercice. Pas de pourcentage du maximum.',
   'Progression prudente : pas plus de 10 % de volume en plus d’une semaine à l’autre, une semaine plus légère toutes les 3 ou 4 semaines, au plus 6 séances par semaine, jamais deux séances le même jour.',
@@ -84,6 +85,8 @@ export interface ProgramFacts {
   sport: Sport | null;
   semaines: number;
   premierLundi: LocalDate;
+  /** D-233 : « mots » si l’élève (ou tout le groupe) est débutant, sinon « zones ». */
+  ecriture: 'zones' | 'mots';
 }
 
 export function programUserMessage(facts: ProgramFacts, text: string): string {
@@ -99,7 +102,7 @@ export interface CheckedProgram { weeks: CheckedWeek[]; risks: ProgramRisk[]; ok
  * Relecture serveur du brouillon : chaque séance par parseNotation, puis les bornes (semaines, séances par semaine,
  * jour en double, durée) et la progression du volume. Rien n’est corrigé : les écarts deviennent des risques à lire.
  */
-export function checkProgramDraft(draft: ProgramDraft, startMonday: LocalDate, weeks: number): CheckedProgram {
+export function checkProgramDraft(draft: ProgramDraft, startMonday: LocalDate, weeks: number, opts: { words?: boolean } = {}): CheckedProgram {
   const risks: ProgramRisk[] = [];
   const out: CheckedWeek[] = [];
   if (draft.semaines.length !== weeks) risks.push({ level: 'risk', text: `${draft.semaines.length} semaine${draft.semaines.length > 1 ? 's' : ''} proposée${draft.semaines.length > 1 ? 's' : ''} pour ${weeks} demandée${weeks > 1 ? 's' : ''}.` });
@@ -113,7 +116,7 @@ export function checkProgramDraft(draft: ProgramDraft, startMonday: LocalDate, w
     const sessions = [...w.seances].sort((a, b) => a.jour - b.jour).map((s) => {
       if (days.has(s.jour)) risks.push({ level: 'block', text: `Semaine ${w.numero} : deux séances le même jour (${s.jour}).` });
       days.add(s.jour);
-      const c = checkDictation(s.lignes, s.sport);
+      const c = checkDictation(s.lignes, s.sport, { words: opts.words, zonesOnly: true });
       const seconds = structureTotals(c.blocks, { sport: s.sport }).seconds;
       if (seconds > MAX_SESSION_SECONDS) risks.push({ level: 'block', text: `Semaine ${w.numero}, « ${s.titre} » : plus de 4 heures.` });
       const ok = c.lines.length > 0 && c.lines.every((l) => !l.error) && seconds <= MAX_SESSION_SECONDS;
@@ -161,7 +164,7 @@ export function simulateProgram(input: ProgramSimInput): ProgramDraft {
           return of.length ? [of[si % of.length]!] : [];
         }) : [];
         if (!ex.length) ex.push(...(pool.length ? pick(pool, 4, si * 4) : [{ nom: 'squats', muscle: 'legs', machine: false }]));
-        const lignes = ["échauffement 10' vélo RPE3", ...ex.map((e) => {
+        const lignes = ["échauffement 10' vélo effort 3/10", ...ex.map((e) => {
           const kg = input.loads[e.nom.toLowerCase()];
           return `3×${reps} ${e.nom.toLowerCase()}${kg ? ` ${Math.round(kg * 2) / 2}kg` : ' « charge à choisir »'} R1'30`;
         })];

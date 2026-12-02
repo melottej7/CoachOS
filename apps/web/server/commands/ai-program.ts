@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import {
   addDays, AI_PROGRAM_JSON_SCHEMA, AI_PROGRAM_PROMPT_VERSION, AI_PROGRAM_SYSTEM_PROMPT, checkProgramDraft, isLocalDate, parseNotation, parseWith,
-  programDraftSchema, programRequestSchema, programUserMessage, redactNames, simulateProgram, SPORTS,
+  programDraftSchema, programRequestSchema, programUserMessage, redactNames, simulateProgram, SPORTS, writesInWords,
   type CheckedProgram, type ProgramDraft, type ProgramFacts, type ProgramRequest, type Sport,
 } from '@coachos/domain';
 import { z } from 'zod';
@@ -24,27 +24,32 @@ import { createWorkout } from './workouts';
 
 const MANUAL = 'Tu peux préparer le programme à la main (calendrier, bibliothèque, générateur)';
 type Meta = { actorId: string; idempotencyKey: string; requestId: string; workspaceId: string };
-type Target = { kind: 'athlete' | 'team'; id: string; name: string; members: { id: string; name: string; tz: string }[]; sport: Sport | null; timeZone: string };
+type Target = { kind: 'athlete' | 'team'; id: string; name: string; members: { id: string; name: string; tz: string }[]; sport: Sport | null; timeZone: string; /** D-233 : élève débutant, ou tous les membres du groupe. */ words: boolean };
+
+/** Niveau confirmé pour le sport du bilan, sinon niveau déclaré, sinon le seul niveau confirmé (élève sans bilan). */
+const LEVEL = `coalesce(
+  (select l.level from public.athlete_sport_levels l where l.workspace_id = a.workspace_id and l.athlete_id = a.id and l.sport_code = p.sport_code), p.level,
+  (select min(l.level) from public.athlete_sport_levels l where l.workspace_id = a.workspace_id and l.athlete_id = a.id having count(distinct l.level) = 1)) as level`;
 
 /** Élève affecté, ou groupe de l’espace avec ses membres affectés au coach (dossiers actifs). Refus sinon. */
 async function resolveTarget(actorId: string, wid: string, target: ProgramRequest['target']): Promise<Target> {
   if (target.kind === 'athlete') {
     await commandAs(actorId, (tx) => requireAssigned(tx, wid, target.id));
     return readAs(actorId, async (tx) => {
-      const a = (await tx.query<{ display_name: string; time_zone: string; sport: Sport | null }>(
-        `select a.display_name, a.time_zone, p.sport_code as sport from public.athletes a
+      const a = (await tx.query<{ display_name: string; time_zone: string; sport: Sport | null; level: string | null }>(
+        `select a.display_name, a.time_zone, p.sport_code as sport, ${LEVEL} from public.athletes a
            left join public.athlete_profiles p on p.workspace_id = a.workspace_id and p.athlete_id = a.id
           where a.workspace_id = $1 and a.id = $2`, [wid, target.id])).rows[0];
       if (!a) throw notVisible();
-      return { kind: 'athlete', id: target.id, name: a.display_name, members: [{ id: target.id, name: a.display_name, tz: a.time_zone }], sport: a.sport, timeZone: a.time_zone };
+      return { kind: 'athlete', id: target.id, name: a.display_name, members: [{ id: target.id, name: a.display_name, tz: a.time_zone }], sport: a.sport, timeZone: a.time_zone, words: writesInWords(a.level) };
     });
   }
   return commandAs(actorId, async (tx) => {
     const t = (await tx.query<{ name: string; ok: boolean }>(
       `select name, private.current_coach($1) as ok from public.teams where workspace_id = $1 and id = $2 and archived_at is null`, [wid, target.id])).rows[0];
     if (!t?.ok) throw notVisible();
-    const m = await tx.query<{ id: string; display_name: string; time_zone: string; sport: Sport | null }>(
-      `select a.id, a.display_name, a.time_zone, p.sport_code as sport from public.team_athletes ta
+    const m = await tx.query<{ id: string; display_name: string; time_zone: string; sport: Sport | null; level: string | null }>(
+      `select a.id, a.display_name, a.time_zone, p.sport_code as sport, ${LEVEL} from public.team_athletes ta
          join public.athletes a on a.workspace_id = ta.workspace_id and a.id = ta.athlete_id and a.state <> 'archived'
          left join public.athlete_profiles p on p.workspace_id = a.workspace_id and p.athlete_id = a.id
         where ta.workspace_id = $1 and ta.team_id = $2 and private.assigned(ta.workspace_id, ta.athlete_id)
@@ -52,7 +57,7 @@ async function resolveTarget(actorId: string, wid: string, target: ProgramReques
     if (!m.rows.length) throw invalid([{ path: 'target', rule: 'Aucun élève de ce groupe ne t’est affecté' }]);
     const sports = m.rows.map((x) => x.sport).filter((x): x is Sport => Boolean(x));
     const sport = sports.sort((a, b) => sports.filter((x) => x === b).length - sports.filter((x) => x === a).length)[0] ?? null;
-    return { kind: 'team', id: target.id, name: t.name, members: m.rows.map((x) => ({ id: x.id, name: x.display_name, tz: x.time_zone })), sport, timeZone: m.rows[0]!.time_zone };
+    return { kind: 'team', id: target.id, name: t.name, members: m.rows.map((x) => ({ id: x.id, name: x.display_name, tz: x.time_zone })), sport, timeZone: m.rows[0]!.time_zone, words: m.rows.every((x) => writesInWords(x.level)) };
   });
 }
 
@@ -78,7 +83,7 @@ export async function proposeProgramDraft(meta: Meta, body: unknown): Promise<St
   const target = await resolveTarget(meta.actorId, wid, v.target);
   const facts: ProgramFacts = {
     cible: { type: target.kind === 'athlete' ? 'eleve' : 'groupe', refs: target.members.map((m) => refs.ref(m.id)), groupe: target.kind === 'team' ? target.name : null },
-    sport: target.sport, semaines: v.weeks, premierLundi: v.startMonday,
+    sport: target.sport, semaines: v.weeks, premierLundi: v.startMonday, ecriture: target.words ? 'mots' : 'zones',
   };
   const text = redactNames(v.text, target.members.map((m) => m.name));
   const method = (await readCoachMethod(meta.actorId, wid)).method;
@@ -100,7 +105,7 @@ export async function proposeProgramDraft(meta: Meta, body: unknown): Promise<St
     },
   });
   const draft: ProgramDraft = answer.output ?? { status: 'abstain', intention: '', semaines: [], remarque: `${AI_COULD_NOT} ${MANUAL}.` };
-  const checked = checkProgramDraft(draft, v.startMonday, v.weeks);
+  const checked = checkProgramDraft(draft, v.startMonday, v.weeks, { words: target.words });
   const hash = evidenceHash({ facts, text, v: AI_PROGRAM_PROMPT_VERSION });
   const read = answer.toolCalls.map((t: ToolCallTrace) => ({ name: t.name, ok: t.ok }));
 

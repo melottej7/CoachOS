@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { machineOf, parseNotation, type NotationError } from './notation';
+import { effortToZones, machineOf, parseNotation, toNotation, type NotationError } from './notation';
 import type { Sport } from './sports';
 import { ZONE_FTP_PCT, ZONE_TARGET_PCT, type Block, type Zone } from './structure';
 import { SPORTS } from './workout';
@@ -12,7 +12,7 @@ import { SPORTS } from './workout';
  * Aucun audio n’est envoyé : seulement le texte, le sport et les repères de l’élève sans nom.
  */
 
-export const AI_DICTATION_PROMPT_VERSION = 'dictation-v3'; // v2 (D-196) : cardio sur machine ; v3 (D-210) : nom d’exercice sans dose
+export const AI_DICTATION_PROMPT_VERSION = 'dictation-v4'; // v2 (D-196) : cardio sur machine ; v3 (D-210) : nom d’exercice sans dose ; v4 (D-233) : zones ou mots, effort sur 10
 export const DICTATION_MAX_CHARS = 1000;
 const MAX_LINES = 30;
 
@@ -48,11 +48,13 @@ const pctTable = (t: Record<Zone, readonly [number, number]>) => (Object.entries
 export const AI_DICTATION_SYSTEM_PROMPT = [
   'Rôle : assistant interne d’un coach d’endurance et de musculation. Tu traduis la séance que le coach écrit ou dicte en langage courant dans la notation de CoachOS, rien d’autre. La décision est humaine.',
   'Rends une liste de lignes ; chaque ligne est un bloc de la séance, dans l’ordre. Notation :',
-  '- durées 10\' 1\'30 45" 1h30 ; distances 400m 10km ; intensités Z1 à Z7, @4\'30/km, RPE7, 95%FTP, 250W ;',
+  '- durées 10\' 1\'30 45" 1h30 ; distances 400m 10km ; intensités Z1 à Z7, @4\'30/km, 95%FTP, 250W ; « R1\' marche », « 2\' trot » pour une récupération en marchant ou en trottinant ;',
+  '- course, trail, vélo et natation : écris toujours une zone (Z1 à Z7), une allure ou une puissance, jamais RPE ni effort, sauf si le coach dicte un effort sur 10 (effort 7/10). En mots : très facile = Z1, facile = Z2, modéré = Z3, soutenu = Z4, dur = Z5, très dur = Z6, vite = Z7 ;',
+  '- musculation : l’effort s’écrit « effort 7/10 », jamais RPE'+' ;',
   '- répétitions d’un bloc : 3×(8\' Z4 + R2\') où R2\' est la récupération ; repos : « repos 1\'30 » ;',
   '- musculation : 4×10 presse à cuisses 60kg R2\' (4 séries de 10 à 60 kg, 2 min de récupération) ; 3×12 tirage vertical ; 3×45" gainage ; 3×(12 fentes + 30" planche + repos 1\') pour un circuit ;',
-  '- échauffement : « échauffement 10\' RPE3 » ; retour au calme : « calme 5\' Z1 » ; une consigne entre guillemets « Dos droit » après l’étape ;',
-  '- cardio sur machine en salle : la durée, puis la machine (tapis, vélo, elliptique, rameur, stepper, SkiErg) et ses réglages : « échauffement 10\' vélo RPE3 », « 12\' rameur 2\'10/500m », « 10\' tapis 6km/h 5% » ; la marche en salle s’écrit sur le tapis.',
+  '- échauffement : « échauffement 10\' Z1 » ; retour au calme : « calme 5\' Z1 » ; une consigne entre guillemets « Dos droit » après l’étape ;',
+  '- cardio sur machine en salle : la durée, puis la machine (tapis, vélo, elliptique, rameur, stepper, SkiErg) et ses réglages : « échauffement 10\' vélo effort 3/10 », « 12\' rameur 2\'10/500m », « 10\' tapis 6km/h 5% » ; la marche en salle s’écrit sur le tapis.',
   `Pourcentages de VMA en course : convertis en zone (${pctTable(ZONE_TARGET_PCT)}). Pourcentages de FTP à vélo : écris 95%FTP ou la zone (${pctTable(ZONE_FTP_PCT)}).`,
   'Exercices : appelle listerExercices pour trouver le nom exact dans la bibliothèque du coach ou parmi les machines ; écris ce nom exact. S’il n’existe pas, garde le mot du coach tel quel : n’invente ni exercice, ni charge, ni durée.',
   'Le nom de l’exercice ne porte ni séries, ni répétitions, ni kilos : ils s’écrivent devant et derrière lui (4×10 presse à cuisses 60kg), jamais « presse à cuisses 4×10 », « 3 séries de 10 » ni « presse 60kg puis 3×8 ». Deux charges différentes : deux lignes.',
@@ -79,7 +81,7 @@ const errText = (e: NotationError[]) => (e[0] ? e[0].message : null);
 const namesOf = (bs: Block[]): string[] => bs.flatMap((b) => (b.type === 'step' ? (b.exercise ? [b.exercise.name] : []) : namesOf(b.steps)));
 
 /** Relit chaque ligne avec parseNotation : une erreur par ligne illisible ; la notation finale ne garde que les lignes lues. */
-export function checkDictation(lines: string[], sport: Sport): DictationCheck {
+export function checkDictation(lines: string[], sport: Sport, opts: { words?: boolean; zonesOnly?: boolean } = {}): DictationCheck {
   const out: DictationLine[] = [];
   const ok: string[] = [];
   const blocks: Block[] = [];
@@ -94,7 +96,10 @@ export function checkDictation(lines: string[], sport: Sport): DictationCheck {
   // D-196 : la séance se relit en entier, comme à l’enregistrement : l’échauffement en tête (« 10' vélo ») se déduit de la suite.
   const whole = ok.length > 1 ? parseNotation(ok.join(' + '), sport) : null;
   const settled = whole && !whole.errors.length ? whole.blocks : blocks;
-  return { lines: out, notation: ok.join(' + '), blocks: settled, exerciseNames: [...new Set(namesOf(settled))] };
+  // D-233 : en endurance, le texte rendu au coach suit le niveau (zones, ou mots pour un débutant).
+  const final = opts.zonesOnly ? effortToZones(settled, sport) : settled;
+  const notation = sport === 'strength' || !final.length ? ok.join(' + ') : toNotation(final, sport, { words: opts.words });
+  return { lines: out, notation, blocks: final, exerciseNames: [...new Set(namesOf(final))] };
 }
 
 /** Zone de course pour un pourcentage de VMA (table du domaine). */
@@ -130,8 +135,8 @@ export function simulateDictation(text: string, sport: Sport, known: string[]): 
     if ((m = p.match(new RegExp(`^(?:échauffement|echauffement|échauf)\\s+(\\d+)\\s*${MIN}\\s*(.*)$`, 'i')))) {
       // D-196 : en salle, « 10 minutes vélo » est l’échauffement sur la machine.
       const on = m[2] ? m[2].trim().replace(/^(?:de|du|sur|au|en)\s+(?:l[ae']\s*)?/i, '') : '';
-      if (sport === 'strength' && on && machineOf(on)) lines.push(`échauffement ${m[1]}' ${on} RPE3`);
-      else lines.push(`échauffement ${m[1]}' RPE3${m[2] ? ` « ${m[2].trim()} »` : ''}`);
+      if (sport === 'strength' && on && machineOf(on)) lines.push(`échauffement ${m[1]}' ${on} effort 3/10`);
+      else lines.push(`échauffement ${m[1]}' ${sport === 'strength' ? 'effort 3/10' : 'Z1'}${m[2] ? ` « ${m[2].trim()} »` : ''}`);
       open = null;
     } else if ((m = p.match(new RegExp(`^(?:(\\d+)\\s*${MIN}\\s*(?:de\\s+)?(?:repos|récup[ée]ration|récup|recup)|(?:repos|récup[ée]ration|récup|recup)\\s+(?:de\\s+)?(\\d+)\\s*${MIN})$`, 'i')))) {
       const r = m[1] ?? m[2];

@@ -21,7 +21,7 @@ describe('lecture tolérante de l’écriture du coach (D-085)', () => {
   });
 
   it('course/marche, pyramide, côtes, lignes droites : la marche échauffe ou récupère, les mots restent en note', () => {
-    expect(read("10’ marche + 8×(1' course + R1'30) (20')").text).toBe("échauffement 10' « marche » + 8×(1' + R1'30)");
+    expect(read("10’ marche + 8×(1' course + R1'30) (20')").text).toBe("10' marche + 8×(1' + R1'30)");
     expect(read("15' Z1 + 1' – 2' – 3' – 2' – 1' Z4 avec R1' entre chaque + 10' Z1").text)
       .toBe("15' Z1 + 1' Z4 + R1' + 2' Z4 + R1' + 3' Z4 + R1' + 2' Z4 + R1' + 1' Z4 + 10' Z1");
     expect(read('15\' Z1 + 10×(30" en côte + R descente en trottinant) + 10\' Z1').text)
@@ -106,7 +106,7 @@ describe('import d’un ancien programme (D-085)', () => {
     expect(s1!.sessions.map((s) => s.day)).toEqual([2, 4, 7]);
     expect(s1!.sessions[0]!.instructions).toBe('Rester facile sur la minute de course.');
     expect(s1!.sessions[1]!.instructions).toContain('respire par le nez');
-    expect(toNotation(s1!.sessions[0]!.blocks, 'running')).toBe("échauffement 10' « marche » + 8×(1' + R1'30)");
+    expect(toNotation(s1!.sessions[0]!.blocks, 'running')).toBe("10' marche + 8×(1' + R1'30)");
     // Jours écrits gardés ; « repos » n’est pas une séance.
     expect(s2!.sessions.map((s) => [s.day, s.dayGiven])).toEqual([[2, true], [4, true], [7, true]]);
     expect(s2!.sessions[1]!.instructions).toBe('La dernière aussi rapide que la première.');

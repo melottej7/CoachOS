@@ -33,6 +33,13 @@ export const ZONE_GUIDE: Record<Zone, { use: string; feel: string; doc: string }
   6: { use: 'fractionné 200 à 400 m', feel: 'intense, jamais un sprint', doc: 'Z5' },
   7: { use: 'lignes droites, côtes courtes', feel: 'vite mais relâché', doc: 'Z6' },
 };
+/**
+ * D-233 (choix du fondateur) : une zone écrite en mot, pour les débutants qui s’entraînent au ressenti. Même donnée que
+ * la zone : « 15' facile » et « 15' Z2 » sont la même étape.
+ */
+export const ZONE_WORDS: Record<Zone, string> = {
+  1: 'très facile', 2: 'facile', 3: 'modéré', 4: 'soutenu', 5: 'dur', 6: 'très dur', 7: 'vite',
+};
 export const ZONE_LABELS: Record<Zone, string> = Object.fromEntries(
   ZONES.map((z) => [z, `Z${z} (${ZONE_NAMES[z]})`]),
 ) as Record<Zone, string>;
