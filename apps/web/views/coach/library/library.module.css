@@ -100,3 +100,15 @@
 
 /* Audit d’usage (T6) : blocs au-delà du troisième, renvoyés à l’aperçu. */
 .more { list-style: none; margin-left: -1.1em; font-style: italic; }
+
+/* D-232 : dépôt des fichiers d’un programme. */
+.drop { display: flex; flex-direction: column; align-items: center; gap: var(--ds-2); padding: var(--ds-5) var(--ds-4); border: 2px dashed var(--ds-rule); border-radius: var(--ds-radius-lg); text-align: center; }
+.drop[data-over] { border-color: var(--ds-coach); background: var(--ds-coach-soft, var(--ds-surface-2)); }
+@media (hover: none) { .dropMouse { display: none; } }
+.dropList { list-style: none; margin: 0; padding: 0; border: 1px solid var(--ds-rule); border-radius: var(--ds-radius-lg); max-block-size: 300px; overflow-y: auto; }
+.dropList > li { display: flex; align-items: center; gap: var(--ds-2); padding-inline: var(--ds-3) var(--ds-1); }
+.dropList > li + li { border-top: 1px solid var(--ds-rule); }
+.dropName { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--ds-text-sm); }
+.dropX { display: inline-flex; align-items: center; justify-content: center; flex: none; inline-size: 44px; block-size: 44px; border: 0; border-radius: var(--ds-radius-sm); background: none; color: var(--ds-ink-2); cursor: pointer; }
+.dropX:hover { background: var(--ds-surface-2); color: var(--ds-ink); }
+.dropLine { display: block; }

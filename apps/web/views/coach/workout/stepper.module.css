@@ -1,0 +1,15 @@
+/* D-231 · « − champ + » : un seul cadre, boutons toujours visibles, assez grands pour le doigt. */
+.stepper { display: inline-flex; align-items: stretch; min-height: 40px; border: 1px solid var(--ds-rule-strong); border-radius: var(--ds-radius-sm); background: var(--ds-surface); }
+.stepper:focus-within { border-color: var(--ds-focus); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ds-focus) 25%, transparent); }
+.stepper:has([aria-invalid='true']) { border-color: var(--ds-danger); }
+.stepper input { inline-size: 52px; min-height: 0; padding: 0; border: 0; background: none; text-align: center; font-variant-numeric: tabular-nums; appearance: textfield; -moz-appearance: textfield; }
+.stepper input:focus-visible { outline: none; box-shadow: none; }
+.stepper input::-webkit-inner-spin-button, .stepper input::-webkit-outer-spin-button { margin: 0; appearance: none; -webkit-appearance: none; }
+.button { display: inline-flex; align-items: center; justify-content: center; inline-size: 36px; padding: 0; border: 0; background: none; color: var(--ds-ink-2); cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+.button:hover { background: var(--ds-surface-2); color: var(--ds-ink); }
+.button:active { background: var(--ds-rule); }
+.button:first-child { border-radius: var(--ds-radius-sm) 0 0 var(--ds-radius-sm); }
+.button:last-child { border-radius: 0 var(--ds-radius-sm) var(--ds-radius-sm) 0; }
+@media (pointer: coarse) { .stepper { min-height: 44px; } .button { inline-size: 40px; } }
+/* Téléphone : minutes et secondes tiennent côte à côte. */
+@media (max-width: 559px) { .button { inline-size: 36px; } .stepper input { inline-size: 44px; } }

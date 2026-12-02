@@ -25,8 +25,8 @@ export default async function ImportLibraryPage({ params, searchParams }: { para
         <Cluster><LinkButton href={`/coach/${wid}/library`} variant="ghost" size="sm" icon="chevronLeft">Séances types</LinkButton></Cluster>
         <Heading level={1} size={1}>{program ? 'Importer un programme' : 'Importer mes séances'}</Heading>
         <Text muted>{program
-          ? 'Colle un ancien programme, semaine par semaine. Tu vois chaque séance avant d’enregistrer ; il devient un programme type que tu appliques ensuite à un élève, en brouillons.'
-          : 'Reprends ta base existante : un fichier CSV (enregistré depuis Excel, Numbers ou Google Sheets), des cellules copiées d’un tableur, ou une séance par ligne « Titre : séance ». Tu vois chaque séance avant d’importer ; rien n’est écrasé.'}</Text>
+          ? 'Choisis tes fichiers, ou colle le texte. Tu vois chaque séance avant d’enregistrer ; il devient un programme type que tu appliques ensuite à un élève, en brouillons.'
+          : 'Reprends ta base existante : un fichier Excel, CSV ou Word, des cellules copiées d’un tableur, ou une séance par ligne « Titre : séance ». Tu vois chaque séance avant d’importer ; rien n’est écrasé.'}</Text>
       </Stack>
       <SegmentedLinks label="Que veux-tu importer ?" items={[
         { href: base, label: 'Des séances', current: !program },

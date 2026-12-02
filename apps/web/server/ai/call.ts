@@ -105,6 +105,8 @@ export async function askStructured<T>(o: Omit<CommonOptions<T>, 'user'> & {
   user: string | Anthropic.Beta.BetaContentBlockParam[];
   /** IA-5 : jetons d’entrée estimés des blocs non textuels (image, PDF), pour la réserve du budget. */
   extraInputTokens?: number;
+  /** D-232 : lecture d’un long document, 100 s au plus sans nouvelle tentative (délai habituel : 20 s). */
+  long?: boolean;
   simulate: () => T;
 }): Promise<AiResult<T>> {
   await checkSwitch(o.actorId, o.workspaceId, o.manual);
@@ -121,7 +123,7 @@ export async function askStructured<T>(o: Omit<CommonOptions<T>, 'user'> & {
         system: prefix.system,
         messages: [{ role: 'user', content: o.user }],
         output_config: { effort: o.effort, format: { type: 'json_schema', schema: o.jsonSchema } },
-      });
+      }, o.long ? { timeout: 100_000, maxRetries: 0 } : undefined);
     } catch (e) { throw apiFailure(e, o.manual); }
     const usage = addUsage(NO_USAGE, response.model, response.usage);
     return { source: 'claude' as const, model: response.model, ...readFinal(response, o.schema, o.manual, usage), usage, toolCalls: [] };

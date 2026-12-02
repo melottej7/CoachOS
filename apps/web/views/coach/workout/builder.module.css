@@ -112,6 +112,12 @@ input.control { min-width: 0; }
 .stageNum { inline-size: 60px; }
 .numCompact { inline-size: 58px; }
 .stageFields > .inline { flex-wrap: nowrap; }
+/* D-231 : au téléphone, les nombres passent sous le numéro du palier, sur toute la largeur. */
+@media (max-width: 559px) {
+  .stageFields { grid-column: 1 / -1; grid-row: 2; }
+  .stageTools { grid-column: 3; grid-row: 1; }
+  .stageFields > .inline { flex-wrap: wrap; }
+}
 .stageNote { flex: 1 1 200px; min-inline-size: 0; }
 .stageTools { display: inline-flex; gap: 2px; }
 .stageBars { display: inline-flex; align-items: flex-end; gap: 2px; block-size: 28px; inline-size: min(220px, 40vw); }
@@ -121,7 +127,10 @@ input.control { min-width: 0; }
 /* D-184 · Séries une par une : répétitions et charge propres à chaque série. */
 .sets { display: flex; flex-direction: column; gap: var(--ds-2); padding: var(--ds-3); border-radius: var(--ds-radius); background: var(--ds-surface-2); }
 .setsRow { display: grid; align-items: center; justify-items: start; gap: var(--ds-3); }
-.setsRow .num { inline-size: 88px; }
+/* D-231 : colonnes de la largeur d’un « − champ + ». */
+.sets { --stepper: 126px; }
+@media (pointer: coarse) { .sets { --stepper: 134px; } }
+@media (max-width: 559px) { .sets { --stepper: 112px; padding: var(--ds-2); } .setsRow { gap: 6px; } .setsRow button[data-step] { inline-size: 32px; } .setsRow .num { inline-size: 46px; } }
 .setsHead { font-size: var(--ds-text-xs); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ds-ink-2); }
 .setsK { justify-self: center; font-family: var(--ds-font-display); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ds-ink-2); }
 /* D-186 · Carte réduite à une ligne, chevron pour réduire ou déplier. */
