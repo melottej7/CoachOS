@@ -92,7 +92,7 @@ Espace élève (D-129 à D-141) et espace coach (D-143 à D-160) refaits en dire
 - coach : bibliothèque (ouvrir une séance, voir ses exercices, la modifier, la renommer, déplacer un exercice) et calendrier (glisser une séance vers un autre jour).
 La notification d’arrivée par le lien est réglée par D-218.
 
-**Contrôles GitHub (D-236, branche `fleches-champs`, à pousser et fusionner, sans effet sur le site)** : parcours limités à 35 minutes au lieu de 20 ; l’exécution sur main après la n° 67 a été coupée à 20 minutes, sans échec connu.
+**Contrôles GitHub (D-236, en place, Pull Request n° 68, sans effet sur le site)** : parcours limités à 35 minutes au lieu de 20 ; l’exécution sur main après la n° 67 a été coupée à 20 minutes, sans échec connu.
 
 **Boutons − et + pour l’élève (D-235, en ligne, Pull Request n° 67)** : répétitions et kilos, pendant la séance et dans le retour.
 
