@@ -5,7 +5,7 @@ import {
 import { createTemplateSchema, templateFromWorkoutSchema, templateLevelOf, TEMPLATE_LEVELS, updateTemplateSchema } from './library';
 import { parseNotation } from './notation';
 import type { Block, Step } from './structure';
-import { coachosOption, coachosOptions, fitsLevel, searchTemplates, templateLevels, templateOption } from './template-picker';
+import { coachosOption, coachosOptions, fitsLevel, programLevels, searchTemplates, templateLevels, templateOption } from './template-picker';
 
 const steps = (bs: Block[]): Step[] => bs.flatMap((b) => (b.type === 'repeat' ? steps(b.steps) : [b]));
 const efforts = (bs: Block[]) => steps(bs).flatMap((s) => (s.intensity.kind === 'rpe' ? [s.intensity.min] : []));
@@ -85,6 +85,11 @@ describe('niveau des séances types (D-214)', () => {
     expect(templateLevels({ level: 'intermediate', meta: { levels: ['D'] } })).toEqual(['intermediate']);
     expect(templateLevels({ meta: { levels: ['D', 'I'] } })).toEqual(['beginner', 'intermediate']);
     expect(templateLevels({ meta: { levels: ['D', 'I', 'C'] } })).toEqual([]);
+    // Le générateur de programme lit les mêmes niveaux, dans son échelle : le coach prime sur Foulée, rien = proposée à tous.
+    expect(programLevels({ level: 'advanced', meta: { levels: ['D'] } })).toEqual(['C']);
+    expect(programLevels({ meta: { levels: ['D', 'I'] } })).toEqual(['D', 'I']);
+    expect(programLevels({ meta: { levels: ['D', 'I', 'C'] } })).toBeUndefined();
+    expect(programLevels({})).toBeUndefined();
     expect(fitsLevel({ levels: [] }, 'advanced')).toBe(true);
     expect(fitsLevel({ levels: ['beginner'] }, 'advanced')).toBe(false);
     expect(fitsLevel({ levels: ['beginner'] }, null)).toBe(true);

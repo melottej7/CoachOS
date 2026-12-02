@@ -12,12 +12,18 @@ import type { Block } from './structure';
  * Elles vivent dans le code, pas en base : en lecture seule pour tous les coachs, distinctes de leurs séances types.
  * Le coach en part pour une séance d’élève (la séance CoachOS ne change pas) ou la copie dans ses séances types pour la modifier.
  *
- * Repères par niveau (ACSM 2009 et 2026 ; méta-analyses de fréquence de Schoenfeld et coll. 2016 et 2018 ;
- * revues sur la musculation des coureurs, Sports Medicine 2016 et 2023) :
- * - Débutant : 2 à 3 séances par semaine, 2 à 3 séries de 10 à 15, effort 6 à 7 sur 10, repos 1 min à 1 min 30, machines d’abord.
- * - Intermédiaire : 3 à 4 séances, 3 à 4 séries de 6 à 12, effort 7 à 8, repos 1 min 30 à 2 min (3 min sur les gros mouvements).
- * - Confirmé : 4 à 6 séances, 3 à 5 séries de 3 à 12, effort 8 à 9, repos 2 à 3 min (3 à 5 min en force).
- * Chaque muscle au moins deux fois par semaine ; pas de charge écrite : l’effort (RPE) guide, le coach ajoute les kilos.
+ * Repères par niveau, corrigés le 2 décembre 2026. Source lue en entier : ACSM, « Progression Models in Resistance Training
+ * for Healthy Adults », Medicine & Science in Sports & Exercise, 2009 (doi 10.1249/MSS.0b013e3181915670) :
+ * - Débutant : tout le corps 2 à 3 jours par semaine, 1 à 3 séries de 8 à 12.
+ * - Intermédiaire : 3 jours en corps entier, ou 4 en haut / bas (chaque grand muscle deux fois par semaine).
+ * - Confirmé : 4 à 6 jours, le split par muscle est courant ; en prise de muscle, 3 à 6 séries de 1 à 12, surtout 6 à 12.
+ * - Repos : 1 à 2 min ; 2 à 3 min et plus sur les gros mouvements lourds (3 à 5 min en force).
+ * Choix de CoachOS, absents de ce texte : l’effort sur 10 et les répétitions en réserve ; des séries jusqu’à 15 chez le
+ * débutant ; l’initiation à la force en 4 × 6 ; la Smith machine chez le confirmé (l’ACSM y met l’accent sur les charges
+ * libres, que le catalogue n’a pas). Split sur 4 jours ou push-pull-legs sur 3 : chaque muscle environ une fois par semaine.
+ * Gainage du dos : d’après l’article de l’ACE sur les trois exercices de McGill (crunch partiel, planche latérale, bird dog ;
+ * tenues de 8 à 10 s au plus). Coureurs : résumés d’études lus seulement par la recherche, d’où des consignes prudentes.
+ * Pas de charge écrite : le coach ajoute les kilos.
  * Consignes générales, sans avis médical.
  */
 
@@ -31,13 +37,13 @@ export const COACHOS_METHOD_LABELS: Record<CoachosMethod, string> = {
 export const COACHOS_METHOD_HINTS: Record<CoachosMethod, string> = {
   'full-body': 'Tout le corps à chaque séance, 2 à 3 fois par semaine. La base pour débuter ou reprendre.',
   'upper-lower': 'Haut du corps un jour, bas du corps le suivant : 4 séances, chaque muscle deux fois par semaine.',
-  ppl: 'Poussée, tirage, jambes : 3 séances (ou 6 en doublant), pour qui s’entraîne déjà régulièrement.',
-  split: 'Un ou deux groupes musculaires par séance, beaucoup de volume : pour les confirmés, 4 à 5 séances par semaine.',
+  ppl: 'Poussée, tirage, jambes : en 3 séances, chaque muscle une fois par semaine ; en 6, deux fois. Pour qui s’entraîne déjà régulièrement.',
+  split: 'Un ou deux groupes musculaires par séance, beaucoup de volume, chaque muscle environ une fois par semaine : pour les confirmés, 4 séances.',
   force: 'Peu de répétitions, charges lourdes, longs repos : 5 × 5 et apparentées.',
   hypertrophy: 'Prise de muscle : 8 à 15 répétitions proches de l’échec, supersets, temps sous tension.',
   circuit: 'Exercices enchaînés avec peu de repos : endurance musculaire et cardio dans la même séance.',
   endurance: 'Renforcement pour la course, le vélo et le trail : force, pliométrie, mollets, hanches et gainage.',
-  core: 'Gainage du tronc et du dos : posture, prévention des douleurs, transfert vers tous les sports.',
+  core: 'Gainage du tronc et du dos : tenir une position et bouger sans perdre l’alignement.',
 };
 
 export type CoachosSessionId = `coachos-${string}`;
@@ -217,13 +223,13 @@ const DEFS: Def[] = [
   { id: 'run-prevention', method: 'endurance', level: D, title: 'Prévention mollets, hanches et chevilles', tips: 'Pour les coureurs et les trailers qui reprennent ou augmentent leur volume. Mouvements lents et contrôlés, sans douleur ; finis par la mobilité.', lines: [
     "échauffement 3' Talons-fesses", "3×15 Montées de mollets « descente en 3 s » R45\"", "3×12 Relevés de jambe sur le côté « par jambe » R30\"",
     "3×12 Kickback à quatre pattes « par jambe » R30\"", "3×10 Step-up sur banc « par jambe » R1'", '3×(30" Chaise + repos 30")', "2' Mobilité des hanches 90/90", "calme 2' Étirement des fléchisseurs de hanche"] },
-  { id: 'run-force', method: 'endurance', level: I, title: 'Renfo coureur : force', tips: 'Charges lourdes, peu de répétitions : la force améliore l’économie de course sans prendre de masse. Deux fois par semaine hors compétition, une fois en affûtage, jamais la veille d’une séance de qualité.', lines: [
+  { id: 'run-force', method: 'endurance', level: I, title: 'Renfo coureur : force', tips: 'Charges soutenues, peu de répétitions : la musculation peut aider à dépenser moins d’énergie à la même allure. Deux fois par semaine hors compétition, une fois en affûtage, jamais la veille d’une séance de qualité.', lines: [
     VELO, "4×6 Squat à la Smith machine RPE7 R2'30", "3×8 Fente à la Smith machine RPE7 « par jambe » R2'", "3×8 Soulevé de terre jambes tendues RPE7 R2'",
     "3×12 Mollets debout à la machine « descente en 3 s » R1'", '3×10 Pallof press « par côté » R45"', '3×(30" Planche latérale « par côté » + repos 30")'] },
   { id: 'run-pliometrie', method: 'endurance', level: I, title: 'Pliométrie du coureur', tips: 'Sauts courts et réactifs : le pied reste le moins longtemps possible au sol, réception silencieuse. Arrête dès que les sauts deviennent lourds. Sol souple, chaussures de course.', lines: [
     "échauffement 3' Corde à sauter", "4×10 Squat sauté R1'", "3×8 Fentes sautées « par jambe » R1'30", '3×(20" Sauts de patineur + repos 40")',
     "3×15 Montées de mollets une jambe « par jambe » R45\"", '3×(30" Planche + repos 30")'] },
-  { id: 'run-force-lourde', method: 'endurance', level: C, title: 'Force lourde du coureur', tips: 'Au-delà de 80 % du maximum, la méthode qui améliore le plus l’économie de course des coureurs entraînés. Après le squat lourd, des sauts explosifs. Une à deux fois par semaine, à 48 h d’une séance de qualité.', lines: [
+  { id: 'run-force-lourde', method: 'endurance', level: C, title: 'Force lourde du coureur', tips: 'Charges lourdes (plus de 80 % du maximum) puis sauts explosifs : ensemble, ils peuvent aider un coureur entraîné à dépenser moins d’énergie à la même allure. Une à deux fois par semaine, à 48 h d’une séance de qualité.', lines: [
     RAMEUR, "4×4 Squat à la Smith machine RPE8 R3'", "4×4 Soulevé de terre jambes tendues à la Smith machine RPE8 R3'", "3×5 Squat sauté R1'30",
     "3×6 Fente bulgare RPE8 « par jambe » R2'", "3×10 Montées de mollets une jambe « par jambe » R1'", '3×10 Bûcheron à la poulie « par côté » R45"'] },
   { id: 'run-pliometrie-avancee', method: 'endurance', level: C, title: 'Pliométrie avancée et gainage', tips: 'Sauts plus hauts et enchaînés, réception stable deux secondes sur les squats sautés. Qualité d’abord : arrête une série dès que les réceptions s’alourdissent.', lines: [
@@ -234,7 +240,7 @@ const DEFS: Def[] = [
   { id: 'core-bases', method: 'core', level: D, title: 'Gainage : les bases', tips: 'Rentre légèrement le ventre comme pour encaisser un petit choc et respire normalement. Arrête la série dès que le bas du dos se creuse.', lines: [
     "échauffement 2' Chat-vache", '3×(20" Planche genoux au sol + repos 40")', '3×10 Dead bug « par côté » R30"', '3×10 Bird dog « par côté » R30"',
     '3×(20" Planche latérale genou au sol « par côté » + repos 30")', '3×12 Crunch inversé R30"', '2×10 Superman R30"'] },
-  { id: 'core-dos', method: 'core', level: D, title: 'Gainage pour un dos solide', tips: 'Inspiré des trois exercices de Stuart McGill : crunch partiel, planche latérale, bird dog. Tenues courtes de 10 secondes répétées. Aucune douleur : si le dos tire, réduis l’amplitude.', lines: [
+  { id: 'core-dos', method: 'core', level: D, title: 'Gainage pour un dos solide', tips: 'Reprend l’idée des trois exercices de Stuart McGill (crunch partiel, planche latérale, bird dog) : des tenues courtes, 8 à 10 secondes, plutôt qu’une longue. Aucune douleur : si le dos tire, réduis l’amplitude.', lines: [
     "échauffement 2' Chat-vache", '3×8 Crunch « tête et épaules à peine décollées, une jambe pliée » R30"', '6×(10" Planche latérale genou au sol « côtés alternés » + repos 10")',
     '3×8 Bird dog « tiens 8 s en haut, par côté » R30"', "calme 2' Mobilité des hanches 90/90"] },
   { id: 'core-dynamique', method: 'core', level: I, title: 'Gainage dynamique', tips: 'Bassin immobile pendant que les bras et les jambes bougent : c’est le but. Ralentis plutôt que de laisser les hanches tourner.', lines: [

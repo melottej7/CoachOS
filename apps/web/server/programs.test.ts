@@ -9,7 +9,7 @@ import { decideGoal } from './commands/goal-decisions';
 import { saveAthleteProfile } from './commands/athlete-profile';
 import { buildProgram, buildRegeneration, createProgram, goalsAwaitingProgram, nextMonday, programContext, readGoalPlans, regenContext, regenerateProgram, seenOf } from './commands/programs';
 import { publishWorkouts, updateWorkout } from './commands/workouts';
-import { createTemplate } from './commands/library';
+import { createTemplate, updateTemplate } from './commands/library';
 import { coachWeek } from './repo/coach';
 import { athleteSchedule } from './repo/athlete';
 
@@ -82,6 +82,24 @@ describe('générateur de programme (serveur)', () => {
       `select r.title, r.instructions from public.workouts w join public.workout_revisions r on r.workspace_id = w.workspace_id and r.athlete_id = w.athlete_id and r.workout_id = w.id and r.number = w.working_revision where w.plan_id = $1`, [body.planId]));
     expect(revs.rows.every((x) => x.instructions.includes('Pourquoi cette séance ?'))).toBe(true);
     expect(revs.rows.find((x) => x.title === 'Seuil maison 3 × 8′')!.instructions).toMatch(/Choisie dans ta bibliothèque[\s\S]*Régulier, sans finir à bloc\./);
+  });
+
+  it('niveau d’une séance type (D-214) : le programme d’un élève intermédiaire la prend ou l’écarte selon le niveau donné', async () => {
+    const r = await createTemplate(meta(USERS.marine), { category: 'threshold', workout: {
+      sport: 'running', title: 'Seuil de niveau', instructions: null, durationSeconds: null, distanceM: null, intervals: parseNotation("10' Z1 + 3×(8' Z4 + R2') + 5' Z1", 'running').blocks } });
+    const { id } = r.body as { id: string };
+    let revision = 1;
+    const used = async (level: 'beginner' | 'intermediate' | 'advanced' | null) => {
+      await updateTemplate(meta(USERS.marine, { templateId: id }), { expectedRevision: revision++, level });
+      const ctx = (await programContext(USERS.marine, WORKSPACE_A, ATHLETES.noah, goal))!;
+      return buildProgram(ctx, nextMonday(today), ctx.defaultDays)!.weeks.some((w) => w.sessions.some((x) => x.libraryId === id));
+    };
+    // Sans niveau, elle est choisie : les deux refus ci-dessous viennent donc bien du niveau.
+    expect(await used(null)).toBe(true);
+    expect(await used('beginner')).toBe(false);
+    expect(await used('advanced')).toBe(false);
+    expect(await used('intermediate')).toBe(true);
+    await updateTemplate(meta(USERS.marine, { templateId: id }), { expectedRevision: revision, archive: true });
   });
 
   it('régénération partielle (D-063) : semaines demandées seulement, retouches protégées, publiée = nouvelle version à publier', async () => {

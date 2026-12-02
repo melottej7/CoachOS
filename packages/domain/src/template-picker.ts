@@ -40,6 +40,13 @@ export function templateLevels(t: { level?: TemplateLevel | null; meta?: { sourc
   return f && f.length < 3 ? [...new Set(f.map((l) => FOULEE_TO_TEMPLATE[l]))] : [];
 }
 
+const TEMPLATE_TO_FOULEE: Record<TemplateLevel, FouleeLevel> = { beginner: 'D', intermediate: 'I', advanced: 'C' };
+/** Les mêmes niveaux, dans l’échelle que lit le générateur de programme ; absent = proposée à tous. */
+export function programLevels(t: Parameters<typeof templateLevels>[0]): FouleeLevel[] | undefined {
+  const l = templateLevels(t);
+  return l.length ? l.map((x) => TEMPLATE_TO_FOULEE[x]) : undefined;
+}
+
 function summarize(w: LibraryWorkout): { summary: string; blocks: string } {
   const summary = w.intervals.length ? describeTotals(structureTotals(w.intervals, { sport: w.sport }))
     : w.durationSeconds ? `${Math.round(w.durationSeconds / 60)} min` : 'Durée libre';
