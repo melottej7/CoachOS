@@ -1,6 +1,6 @@
 # État d’exécution
 
-Dernière mise à jour : 2026-12-02 (D-161 à D-235). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
+Dernière mise à jour : 2026-12-02 (D-161 à D-236). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
 
 ## Où en est CoachOS
 
@@ -91,6 +91,8 @@ Espace élève (D-129 à D-141) et espace coach (D-143 à D-160) refaits en dire
 - élève : graphique dans « Progression », avec le choix du sport, inspiré de Strava ;
 - coach : bibliothèque (ouvrir une séance, voir ses exercices, la modifier, la renommer, déplacer un exercice) et calendrier (glisser une séance vers un autre jour).
 La notification d’arrivée par le lien est réglée par D-218.
+
+**Contrôles GitHub (D-236, branche `fleches-champs`, à pousser et fusionner, sans effet sur le site)** : parcours limités à 35 minutes au lieu de 20 ; l’exécution sur main après la n° 67 a été coupée à 20 minutes, sans échec connu.
 
 **Boutons − et + pour l’élève (D-235, en ligne, Pull Request n° 67)** : répétitions et kilos, pendant la séance et dans le retour.
 

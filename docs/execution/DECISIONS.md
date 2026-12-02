@@ -3048,3 +3048,9 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - **Suite de D-231** : les champs « Fait » (répétitions, kilos) de « Suivre » et du retour n’avaient pas de flèches sur téléphone.
 - **Désormais** : les mêmes boutons que chez le coach (`components/stepper`), 44 px au moins pendant la séance, 36 × 44 px dans le retour. Sans kilos notés, le premier appui part de la dernière fois. Le champ reste modifiable au clavier.
 - **Sans migration ni changement de contrat.**
+
+## D-236 · Contrôles GitHub : 35 minutes pour les parcours · 2026-12-02
+
+- Constat : après la Pull Request n° 67, les parcours sur main ont été coupés à la limite de 20 minutes ; le même code avait réussi en 14 minutes sur la Pull Request. Les exécutions récentes durent 12 à 17 minutes : la marge était trop mince.
+- Décision : limite à 35 minutes pour les parcours seulement. Le fondateur change le chiffre sur GitHub (ligne 43 de `ci.yml`) : la clé du Terminal n’a pas le droit « workflow », et c’est voulu.
+- Limite : le journal détaillé de l’exécution coupée n’a pas été lu ; un parcours bloqué reste possible. Si la coupure revient, garder aussi le rapport en cas de coupure (`failure() || cancelled()`) et le lire avant d’allonger encore.
