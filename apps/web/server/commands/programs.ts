@@ -1,5 +1,5 @@
 import {
-  addDays, createProgramSchema, generateProgram, mergeTweaks, methodTweaksFor, ruleLabel, parseWith, planRegeneration, chosenCounts, regenItemKey, programInstructions, programPhaseTitle, regenerateProgramSchema,
+  addDays, createProgramSchema, generateProgram, mergeTweaks, methodTweaksFor, ruleLabel, parseWith, planRegeneration, programLevels, chosenCounts, regenItemKey, programInstructions, programPhaseTitle, regenerateProgramSchema,
   regenWeekCount, todayIn, weekStart, WEEKDAY_MINUTES_CAP,
   type Block, type CreateProgramInput, type FeasibilityInput, type LibrarySession, type PlannedSession, type Program, type ProgramSession,
   type ProgramTweaks, type ProgramWeek, type RegenerateProgramInput, type Regeneration, type WorkoutInput,
@@ -15,8 +15,6 @@ import { readPerformances } from './performances';
 import { readGoalDecisions, type GoalDecision } from './goal-decisions';
 import { athleteStats } from '../repo/stats';
 import { fouleeMeta, listLibrary } from '../repo/library';
-
-const TEMPLATE_TO_FOULEE = { beginner: 'D', intermediate: 'I', advanced: 'C' } as const;
 import { readCoachMethod } from './coach-method';
 
 // D-061 : générateur de programme. Entrées lues en base (jamais reprises du navigateur) ; programme créé en brouillons.
@@ -67,8 +65,8 @@ export async function programContext(userId: string, wid: string, aid: string, g
   const library: LibrarySession[] = lib
     .filter((x) => x.workout.intervals?.length)
     .map((x) => ({ id: x.id, title: x.workout.title, category: x.category, sport: x.workout.sport, blocks: x.workout.intervals as Block[], instructions: x.workout.instructions ?? null,
-      // D-214 : le niveau donné par le coach à sa séance type compte comme un niveau Foulée pour le générateur.
-      levels: fouleeMeta(x.meta)?.levels ?? (x.level ? [TEMPLATE_TO_FOULEE[x.level]] : undefined), phases: fouleeMeta(x.meta)?.phases }));
+      // D-214 : le niveau donné par le coach prime sur celui de Foulée, comme dans « Partir d’une séance type ».
+      levels: programLevels({ level: x.level, meta: fouleeMeta(x.meta) }), phases: fouleeMeta(x.meta)?.phases }));
   const decision = decisions.find((d) => d.goalId === goalId) ?? null;
   const past = await athleteStats(userId, wid, aid, addDays(today, -41), today, today);
   const done = (past?.history ?? []).filter((r) => !r.canceled && (r.state === 'completed' || r.state === 'partial'));
