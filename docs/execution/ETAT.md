@@ -92,7 +92,7 @@ Espace élève (D-129 à D-141) et espace coach (D-143 à D-160) refaits en dire
 - coach : bibliothèque (ouvrir une séance, voir ses exercices, la modifier, la renommer, déplacer un exercice) et calendrier (glisser une séance vers un autre jour).
 La notification d’arrivée par le lien est réglée par D-218.
 
-**Import d’un programme depuis plusieurs fichiers (D-232, demande du fondateur du 2 décembre, en ligne, Pull Request n° 64, sans migration)** : photos, captures, PDF, Word, Excel, texte ou zip, plusieurs à la fois, choisis, glissés ou collés ; aperçu et brouillons inchangés. Vérifié en simulation et au navigateur (coach, 1440 et 390 px) ; droits testés (élève et autre espace refusés). Non vérifié : vrai écran Foulée lu par Claude, photo HEIC. **Prochaine action** : le fondateur essaie une semaine du programme de son élève, puis le reste.
+**Import d’un programme depuis plusieurs fichiers (D-232, demande du fondateur du 2 décembre, en ligne, Pull Request n° 64, sans migration)** : photos, captures, PDF, Word, Excel, texte ou zip, plusieurs à la fois, choisis, glissés ou collés ; aperçu et brouillons inchangés. Vérifié en simulation et au navigateur (coach, 1440 et 390 px) ; droits testés (élève et autre espace refusés). Le fondateur a essayé une semaine d’un vrai programme en ligne le 2 décembre : « ça marche ». Non vérifié : photo HEIC. **Prochaine action** : le fondateur importe le reste, applique et publie.
 
 **Boutons « − » et « + » dans l’éditeur de séance (D-231, retour du fondateur du 2 décembre, en ligne, Pull Request n° 64, sans migration)** : les flèches du navigateur, invisibles sur téléphone, laissent place à de vrais boutons autour de chaque nombre.
 
