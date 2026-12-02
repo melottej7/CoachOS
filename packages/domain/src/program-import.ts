@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isLocalDate, weekStart } from './dates';
 import { WEEK_TEMPLATE_MAX_WEEKS, weekDaySchema, type LibraryWorkout } from './library';
 import { parseNotation } from './notation';
 import type { Sport } from './sports';
@@ -54,6 +55,8 @@ const SESSION_START = new RegExp(
   'i',
 );
 const STRUCTURE_START = /^(?:\d+(?:[.,]\d+)?\s*(?:'|’|"|min|mn|h\b|h\d|km|m\b|k\b|[x×*]|:\d)|\d+\s+mins?\b|r\s*\d)/i;
+/** Jour écrit puis « · » ou « : » : une séance, même sans mot connu (« Dim · Rando 2h », « Mar · Renfo haut du corps »). */
+const DAY_MARK = /^(?:lun(?:di)?|mar(?:di)?|mer(?:credi)?|jeu(?:di)?|ven(?:dredi)?|sam(?:edi)?|dim(?:anche)?)\.?(?:\s+\d{1,2}(?:\/\d{1,2}(?:\/\d{2,4})?)?)?\s*[·:]\s*\S/i;
 const REST_LINE = /^(?:repos|off|kin[ée]|rien|libre\b|pas de course)/i;
 const RACE_LINE = /^(?:course\b|marathon|semi|race|objectif\s*:?\s*course)/i;
 
@@ -93,6 +96,7 @@ export function readSessionLine(raw: string, sport: Sport, shiftedZones = false)
   t = t.replace(/^s[ée]ance\s*\d*\s*(?:\(([^)]*)\))?\s*[·:.–—-]?\s*/i, (_m, hint?: string) => { weekend = /week-?end/i.test(hint ?? ''); return ''; });
   // Totaux et estimations : « (≈ 45') », « (~7 km) », « (33') », « (1h04) ».
   t = t.replace(/\(\s*[~≈][^()]*\)/g, ' ').replace(/\(\s*\d+\s*(?:'|’|min|h\d*)\s*(?:[-–]\s*\d+\s*(?:'|’))?\s*\)/gi, ' ').replace(/\s+/g, ' ').trim();
+  const marked = DAY_MARK.test(t);
   const d = takeDay(t);
   if (d.day === null && weekend) d.day = 7;
   t = d.rest;
@@ -101,7 +105,7 @@ export function readSessionLine(raw: string, sport: Sport, shiftedZones = false)
   t = t.replace(/\(?\s*\b(optionnel(?:le)?|facultati(?:f|ve)|bonus)\b\s*\)?\s*:?/gi, () => { optional = true; return ' '; }).replace(/\s+/g, ' ').trim();
   t = t.replace(/^s[ée]ance\s*[·:]?\s*/i, '');
   if (!t) return null;
-  if (!(SESSION_START.test(t) || STRUCTURE_START.test(t))) return null;
+  if (!(marked || SESSION_START.test(t) || STRUCTURE_START.test(t))) return null;
 
   // Titre et structure : « Fractionné 200 m (≈ 45') : 15' Z1 + … » ; « Footing 30' Z1-2 : test d’aisance. »
   let title = '', structure = t, prose: string | null = null;
@@ -135,7 +139,7 @@ export function readSessionLine(raw: string, sport: Sport, shiftedZones = false)
     const zone = /r[ée]cup/i.test(`${title} ${label}`) ? 1 : /\b(?:footing|endurance|ef|sortie|sl|long|foot)\b/i.test(`${title} ${label}`) ? 2 : null;
     if (zone) blocks = [{ ...blocks[0]!, intensity: { kind: 'zone', zone } }];
   }
-  if (!blocks.length && !isRace && !(SESSION_START.test(t) && t.split(' ').length <= 2)) return null;
+  if (!blocks.length && !isRace && !marked && !(SESSION_START.test(t) && t.split(' ').length <= 2)) return null;
   const cleanTitle = (title || (label && !/^\d/.test(label) ? `${label} ${structure.slice(label.length).trim()}` : structure))
     .replace(/\(\s*[~≈][^)]*\)/g, '').replace(/\s+/g, ' ').trim().replace(/[\s.,;:]+$/, '');
   return {
@@ -279,7 +283,7 @@ export function previewProgramImport(text: string, opts: { defaultSport: Sport; 
       .map((l) => norm(l).replace(/^#+\s*/, ''))
       .filter((l) => l !== titleText);
     const notes = intro.join('\n').slice(0, 4000).trim() || null;
-    programs.push({ title: (titleText || `Programme importé · ${weeks.length} semaines`).slice(0, 120), line: g.titleLine || weeks[0]!.line, weeks, sessions, errors, notes });
+    programs.push({ title: (titleText || `Programme importé · ${weeks.length} semaine${weeks.length > 1 ? 's' : ''}`).slice(0, 120), line: g.titleLine || weeks[0]!.line, weeks, sessions, errors, notes });
   }
   const errors = programs.length ? [] : ['Aucune semaine trouvée : chaque semaine doit commencer par une ligne « S1 », « Semaine 1 »…'];
   return { programs, errors };
@@ -298,13 +302,24 @@ export function programTemplateDays(p: ImportedProgram, skip: ReadonlySet<number
 }
 
 /** POST …/templates/import-program : programme type créé depuis l’aperçu (rien n’est appliqué à un élève). */
-export const importProgramSchema = z.object({
+const importProgramFields = z.object({
   title: z.string().trim().min(1, { message: 'Donne un nom au programme' }).max(120, { message: '120 caractères au plus' }),
   weeks: z.number().int().min(1).max(WEEK_TEMPLATE_MAX_WEEKS, { message: `${WEEK_TEMPLATE_MAX_WEEKS} semaines au plus` }),
   days: z.array(weekDaySchema).min(1, { message: 'Choisis au moins une séance' }).max(200),
   /** D-091 : consignes générales du programme, ajoutées à la première séance quand il est appliqué. */
   notes: z.string().trim().max(4000, { message: '4000 caractères au plus' }).nullish().transform((v) => (v ? v : null)),
-}).strict().superRefine((v, ctx) => {
+}).strict();
+const withinWeeks = (v: { weeks: number; days: { offset: number }[] }, ctx: z.RefinementCtx) => {
   if (v.days.some((d) => d.offset >= v.weeks * 7)) ctx.addIssue({ code: 'custom', path: ['days'], message: 'Une séance dépasse la dernière semaine' });
-});
+};
+export const importProgramSchema = importProgramFields.superRefine(withinWeeks);
 export type ImportProgramInput = z.output<typeof importProgramSchema>;
+
+/** POST …/athletes/{aid}/programs/import (D-234) : le programme lu va droit dans le calendrier de l’élève, en brouillons. */
+export const importProgramToAthleteSchema = importProgramFields.extend({
+  /** Lundi de la première semaine importée. */
+  monday: z.string().refine((v) => isLocalDate(v) && weekStart(v) === v, { message: 'La semaine commence un lundi' }),
+  /** Garder aussi le programme type dans la bibliothèque du coach. */
+  keep: z.boolean().default(false),
+}).superRefine(withinWeeks);
+export type ImportProgramToAthleteInput = z.output<typeof importProgramToAthleteSchema>;

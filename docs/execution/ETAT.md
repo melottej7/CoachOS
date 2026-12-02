@@ -1,6 +1,6 @@
 # État d’exécution
 
-Dernière mise à jour : 2026-12-02 (D-161 à D-232). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
+Dernière mise à jour : 2026-12-02 (D-161 à D-235). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
 
 ## Où en est CoachOS
 
@@ -92,9 +92,13 @@ Espace élève (D-129 à D-141) et espace coach (D-143 à D-160) refaits en dire
 - coach : bibliothèque (ouvrir une séance, voir ses exercices, la modifier, la renommer, déplacer un exercice) et calendrier (glisser une séance vers un autre jour).
 La notification d’arrivée par le lien est réglée par D-218.
 
-**Import d’un programme depuis plusieurs fichiers (D-232, demande du fondateur du 2 décembre, branche `fleches-champs`, sans migration, à pousser et fusionner)** : photos, captures, PDF, Word, Excel, texte ou zip, plusieurs à la fois, choisis, glissés ou collés ; aperçu et brouillons inchangés. Vérifié en simulation et au navigateur (coach, 1440 et 390 px) ; droits testés (élève et autre espace refusés). Non vérifié : vrai écran Foulée lu par Claude, photo HEIC. **Prochaine action** : le fondateur essaie une semaine du programme de son élève, puis le reste.
+**Boutons − et + pour l’élève (D-235, branche `fleches-champs`, à pousser et fusionner)** : répétitions et kilos, pendant la séance et dans le retour.
 
-**Boutons « − » et « + » dans l’éditeur de séance (D-231, retour du fondateur du 2 décembre, branche `fleches-champs`, sans migration, à pousser et fusionner)** : les flèches du navigateur, invisibles sur téléphone, laissent place à de vrais boutons autour de chaque nombre.
+**Import direct chez un élève (D-234, demande du fondateur du 2 décembre, branche `fleches-champs`, sans migration, à pousser et fusionner)** : depuis le calendrier ou la fiche, date de départ, brouillons, puis « Publier » en une fois. Un jour écrit ouvre toujours une séance. **Prochaine action** : la Pull Request, puis un essai sur un vrai élève.
+
+**Import d’un programme depuis plusieurs fichiers (D-232, demande du fondateur du 2 décembre, en ligne, Pull Request n° 64, sans migration)** : photos, captures, PDF, Word, Excel, texte ou zip, plusieurs à la fois, choisis, glissés ou collés ; aperçu et brouillons inchangés. Vérifié en simulation et au navigateur (coach, 1440 et 390 px) ; droits testés (élève et autre espace refusés). Le fondateur a essayé une semaine d’un vrai programme en ligne le 2 décembre : « ça marche », puis le programme entier publié. Non vérifié : photo HEIC.
+
+**Boutons « − » et « + » dans l’éditeur de séance (D-231, retour du fondateur du 2 décembre, en ligne, Pull Request n° 64, sans migration)** : les flèches du navigateur, invisibles sur téléphone, laissent place à de vrais boutons autour de chaque nombre.
 
 **Mesure du temps gagné : en pause (2 décembre, décision du fondateur)** : place à une semaine d’usage réel. Le travail, non terminé et non commité, reste dans `.claude/worktrees/focused-faraday-22115b`.
 

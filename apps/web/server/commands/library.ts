@@ -1,5 +1,5 @@
 import {
-  addDays, applyWeekSchema, importLibrarySchema, type ImportLibraryInput, importProgramSchema, type ImportProgramInput, createBlockTemplateSchema, createTemplateSchema, favoriteSchema, fouleeLibrary, type FouleeMeta, parseWith, starterLibrary, updateTemplateSchema, updateWeekTemplateSchema, weekFromAthleteSchema, weekStart,
+  addDays, applyWeekSchema, importLibrarySchema, type ImportLibraryInput, importProgramSchema, type ImportProgramInput, importProgramToAthleteSchema, type ImportProgramToAthleteInput, createBlockTemplateSchema, createTemplateSchema, favoriteSchema, fouleeLibrary, type FouleeMeta, parseWith, starterLibrary, updateTemplateSchema, updateWeekTemplateSchema, weekFromAthleteSchema, weekStart,
   coachosSession, copyCoachosSchema, linkCatalogExercises, templateFromWorkoutSchema,
   type Block, type BlockTemplatePayload, type CoachosMeta, type LibraryCategory, type LibraryWorkout, type TemplateLevel, type WeekDay, type WeekTemplatePayload,
 } from '@coachos/domain';
@@ -302,6 +302,54 @@ export async function weekFromAthlete(meta: Meta, body: unknown): Promise<Stored
   });
 }
 
+/** Un brouillon par séance, à partir du lundi donné ; les consignes générales arrivent avec la première (D-091). */
+async function placeDays(tx: Tx, wid: string, aid: string, timeZone: string, monday: string, p: { days: WeekDay[]; notes?: string | null }): Promise<{ workoutId: string; localDate: string }[]> {
+  const created: { workoutId: string; localDate: string }[] = [];
+  const order = new Map<number, number>();
+  const firstOffset = Math.min(...p.days.map((d) => d.offset));
+  let notesGiven = false;
+  for (const d of p.days) {
+    const localDate = addDays(monday, d.offset);
+    const sortOrder = order.get(d.offset) ?? 0;
+    order.set(d.offset, sortOrder + 1);
+    const w = await tx.query<{ id: string }>('insert into public.workouts(workspace_id, athlete_id, working_revision) values ($1, $2, 1) returning id', [wid, aid]);
+    const withNotes = p.notes && !notesGiven && d.offset === firstOffset;
+    if (withNotes) notesGiven = true;
+    const instructions = withNotes ? [`Consignes du programme\n${p.notes}`, d.workout.instructions].filter(Boolean).join('\n\n').slice(0, 5000) : d.workout.instructions;
+    await insertRevision(tx, wid, aid, w.rows[0]!.id, 1, { ...d.workout, instructions, localDate, timeZone, sortOrder });
+    created.push({ workoutId: w.rows[0]!.id, localDate });
+  }
+  return created;
+}
+
+/**
+ * importProgramToAthlete · C (D-234) : le programme lu dans l’aperçu va droit chez un élève affecté, en brouillons.
+ * Rien n’est publié, aucune séance prévue n’est touchée ; `keep` garde en plus le programme type dans la bibliothèque.
+ */
+export async function importProgramToAthlete(meta: Meta & { athleteId: string }, body: unknown): Promise<StoredResponse> {
+  const v = parse<ImportProgramToAthleteInput>(importProgramToAthleteSchema, body);
+  const wid = meta.workspaceId;
+  return commandAs(meta.actorId, async (tx) => {
+    await requireAssigned(tx, wid, meta.athleteId);
+    return idempotent(tx, { workspaceId: wid, actorId: meta.actorId, action: 'program.import', key: meta.idempotencyKey, body: { aid: meta.athleteId, ...v } }, async () => {
+      const a = await tx.query<{ time_zone: string; state: string }>('select time_zone, state from public.athletes where workspace_id = $1 and id = $2', [wid, meta.athleteId]);
+      if (!a.rows[0] || a.rows[0].state === 'archived') throw notVisible();
+      const days = [...v.days].sort((x, y) => x.offset - y.offset);
+      let templateId: string | null = null;
+      if (v.keep) {
+        const t = await tx.query<{ id: string }>(
+          `insert into public.templates(workspace_id, owner_id, kind, title, payload) values ($1, auth.uid(), 'week', $2, $3::jsonb) returning id`,
+          [wid, v.title, JSON.stringify({ days, weeks: v.weeks, notes: v.notes, meta: { source: 'import', importedAt: new Date().toISOString() } })],
+        );
+        templateId = t.rows[0]!.id;
+      }
+      const created = await placeDays(tx, wid, meta.athleteId, a.rows[0].time_zone, v.monday, { days, notes: v.notes });
+      await audit(tx, wid, meta.actorId, 'program.import', meta.athleteId, meta.requestId);
+      return { status: 201, body: { created, templateId } };
+    });
+  });
+}
+
 /**
  * applyWeekTemplate · C : un brouillon par séance de la semaine type, aux jours correspondants de la semaine choisie,
  * dans le fuseau de l’élève. Rien n’est publié ; les séances déjà présentes ne sont pas touchées.
@@ -322,24 +370,7 @@ export async function applyWeekTemplate(meta: Meta & { templateId: string }, bod
     return idempotent(tx, { workspaceId: wid, actorId: meta.actorId, action: 'template.week-apply', key: meta.idempotencyKey, body: { id: meta.templateId, ...v } }, async () => {
       const a = await tx.query<{ time_zone: string; state: string }>('select time_zone, state from public.athletes where workspace_id = $1 and id = $2', [wid, v.athleteId]);
       if (!a.rows[0] || a.rows[0].state === 'archived') throw notVisible();
-      const created: { workoutId: string; localDate: string }[] = [];
-      const order = new Map<number, number>();
-      // D-091 : les consignes générales du programme arrivent avec la première séance.
-      const firstOffset = Math.min(...tpl.payload.days.map((d) => d.offset));
-      let notesGiven = false;
-      for (const d of tpl.payload.days) {
-        const localDate = addDays(v.monday, d.offset);
-        const sortOrder = order.get(d.offset) ?? 0;
-        order.set(d.offset, sortOrder + 1);
-        const w = await tx.query<{ id: string }>(
-          'insert into public.workouts(workspace_id, athlete_id, working_revision) values ($1, $2, 1) returning id', [wid, v.athleteId],
-        );
-        const withNotes = tpl.payload.notes && !notesGiven && d.offset === firstOffset;
-        if (withNotes) notesGiven = true;
-        const instructions = withNotes ? [`Consignes du programme\n${tpl.payload.notes}`, d.workout.instructions].filter(Boolean).join('\n\n').slice(0, 5000) : d.workout.instructions;
-        await insertRevision(tx, wid, v.athleteId, w.rows[0]!.id, 1, { ...d.workout, instructions, localDate, timeZone: a.rows[0].time_zone, sortOrder });
-        created.push({ workoutId: w.rows[0]!.id, localDate });
-      }
+      const created = await placeDays(tx, wid, v.athleteId, a.rows[0].time_zone, v.monday, tpl.payload);
       await audit(tx, wid, meta.actorId, 'template.week-apply', meta.templateId, meta.requestId);
       return { status: 201, body: { created } };
     });

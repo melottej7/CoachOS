@@ -122,6 +122,13 @@ describe('import d’un ancien programme (D-085)', () => {
     expect(programTemplateDays(g, new Set([s3!.sessions[2]!.line]))).toHaveLength(11);
   });
 
+  it('un jour écrit (« Dim · ») ouvre toujours une séance, jamais une consigne de la précédente (D-234)', () => {
+    const p = previewProgramImport("S1\nMar · Footing 30' Z2\nJeu · Renfo haut du corps\nVen · Repos\nSam : Rando 2h\nDim · Longue 1h Z2\nRester facile.", { defaultSport: 'running' }).programs[0]!;
+    expect(p.weeks[0]!.sessions.map((s) => [s.day, s.title])).toEqual([[2, "Footing 30' Z2"], [4, 'Renfo haut du corps'], [6, 'Rando 2h'], [7, 'Longue 1h Z2']]);
+    expect(p.weeks[0]!.sessions[3]).toMatchObject({ minutes: 60, instructions: 'Rester facile.' });
+    expect(p.weeks[0]!.sessions[0]!.instructions).toBeNull();
+  });
+
   it('plusieurs programmes dans un document : la numérotation qui repart en ouvre un nouveau', () => {
     const text = `Préparation semi\nS1\nFooting 30'\nS2\nFooting 35'\nObjectif marathon\nS1\nEndurance 1h\nS2\nEndurance 1h10`;
     const p = previewProgramImport(text, { defaultSport: 'running' });

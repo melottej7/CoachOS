@@ -93,4 +93,26 @@ test('charge et répétitions série par série : le coach les règle, l’élè
   await expect(camille.getByText('Série 2 sur 3', { exact: true })).toBeVisible();
   await expect(camille.getByLabel('Répétitions faites')).toHaveValue('10');
   await expect(camille.getByLabel('Charge utilisée en kg')).toHaveValue('12');
+  // D-235 · Boutons − et + sous le pouce, pendant la séance puis dans le retour.
+  const press = async (label: string | RegExp, dir: 'up' | 'down') => camille.getByLabel(label).locator('xpath=..').locator(`[data-step="${dir}"]`).click();
+  await press('Charge utilisée en kg', 'up');
+  await press('Répétitions faites', 'down');
+  await expect(camille.getByLabel('Charge utilisée en kg')).toHaveValue('13');
+  await expect(camille.getByLabel('Répétitions faites')).toHaveValue('9');
+  const box = await camille.getByLabel('Charge utilisée en kg').locator('xpath=..').locator('[data-step="up"]').boundingBox();
+  expect(Math.min(box!.width, box!.height)).toBeGreaterThanOrEqual(44);
+  expect(await overflow(camille)).toBe(0);
+  await shot(camille, 'charges-suivre-390');
+  const desk = await as(browser, 'Camille Laurent', { width: 1440, height: 900 });
+  for (const [p, name] of [[camille, '390'], [desk, '1440']] as const) {
+    await p.goto(`/athlete/${WS_A}/workouts/${sid}/feedback`);
+    await p.getByRole('radio', { name: 'Faite', exact: true }).or(p.getByRole('button', { name: 'Faite', exact: true })).first().click();
+    const reps = p.getByLabel(/série 1 : répétitions/).first();
+    await expect(reps).toBeVisible();
+    const before = Number(await reps.inputValue());
+    await reps.locator('xpath=..').locator('[data-step="up"]').click();
+    await expect(reps).toHaveValue(String(before + 1));
+    expect(await overflow(p)).toBe(0);
+    await shot(p, `charges-retour-${name}`);
+  }
 });

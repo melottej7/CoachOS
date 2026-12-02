@@ -10,4 +10,8 @@
 .inputs { display: flex; gap: var(--ds-3); }
 .unit { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--ds-ink-2); }
 .num { width: 68px; min-height: 44px; padding: 0 var(--ds-2); border-radius: var(--ds-radius); border: 1px solid var(--ds-rule-strong); background: var(--ds-surface); color: var(--ds-ink); font-family: var(--ds-font-display); font-weight: 700; font-size: var(--ds-text-lg); text-align: center; font-variant-numeric: tabular-nums; }
-.num:focus-visible { outline: none; border-color: var(--ds-focus); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ds-focus) 25%, transparent); }
+/* D-235 · Boutons − et + ; au téléphone, « Série 1 » passe au-dessus de ses champs. */
+.stepper { min-height: 44px; }
+.stepper button { inline-size: 40px; }
+.stepper .num { inline-size: 48px; min-height: 0; border: 0; background: none; }
+@media (max-width: 559px) { .row { flex-direction: column; align-items: stretch; gap: var(--ds-1); } .inputs { justify-content: space-between; gap: var(--ds-2); } .stepper button { inline-size: 36px; } .stepper .num { inline-size: 44px; } }

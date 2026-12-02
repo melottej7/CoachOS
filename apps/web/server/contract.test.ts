@@ -18,7 +18,7 @@ import { confirmBilan, saveAthleteProfile, saveBilanByCoach, saveBilanDraft } fr
 import { saveAthleteReferences } from './commands/athlete-references';
 import { confirmLevel, createGoal, createNote, createTeam, deleteNote, setTeamMember, updateGoal, updateTeam } from './commands/portfolio';
 import { createAppointment, createTask, saveAutoRuleSettings, snoozeAutoTask, updateAppointment, updateTask } from './commands/tasks';
-import { addStarterLibrary, applyWeekTemplate, copyCoachosSession, importLibrary, importProgram, createTemplate, setTemplateFavorite, templateFromWorkout, updateTemplate, updateWeekTemplate, weekFromAthlete } from './commands/library';
+import { addStarterLibrary, applyWeekTemplate, copyCoachosSession, importLibrary, importProgram, importProgramToAthlete, createTemplate, setTemplateFavorite, templateFromWorkout, updateTemplate, updateWeekTemplate, weekFromAthlete } from './commands/library';
 import { createGroupSession, publishGroupSession, updateGroupBase } from './commands/group-sessions';
 import { openConversation, saveReceipt, saveTeamReceipt, sendMessage, sendTeamMessage, sendTeamVoice, sendVoice } from './commands/messages';
 import { deleteWorkspaceLogo, previewInvitation, saveWorkspaceProfile, setWorkspaceLogo } from './commands/workspace-profile';
@@ -336,6 +336,9 @@ describe('réponses conformes au contrat OpenAPI', () => {
       { offset: 13, workout: { sport: 'running', title: 'Sortie longue', intervals: [] } },
     ] });
     check('/workspaces/{wid}/templates/import-program', 'post', ip.status, ip.body);
+    const ia = await importProgramToAthlete({ ...m(), athleteId: ATHLETES.noah }, { title: 'Programme transféré', weeks: 1, monday: addDays(weekStart(todayIn(TIME_ZONE)), 210), keep: true,
+      days: [{ offset: 1, workout: { sport: 'running', title: 'Footing transféré', intervals: [] } }] });
+    check('/workspaces/{wid}/athletes/{aid}/programs/import', 'post', ia.status, ia.body);
     const fw = await templateFromWorkout({ ...m(), athleteId: ATHLETES.camille, workoutId: SEED_WORKOUTS.camilleLong }, { category: 'long' });
     check('/workspaces/{wid}/athletes/{aid}/workouts/{sid}/template', 'post', fw.status, fw.body);
     const monday = weekStart(todayIn(TIME_ZONE));
