@@ -51,9 +51,9 @@ export function simulateMethodProposal(seances: LibrarySessionFact[]): MethodPro
   const empty = Object.fromEntries(METHOD_NOTE_KEYS.map((k) => [k, ''])) as Record<MethodNoteKey, string>;
   if (seances.length < 3) return { status: 'abstain', notes: empty, remarque: 'Ta bibliothèque a moins de trois séances : ajoute-en quelques-unes, puis redemande.' };
   const notes = { ...empty };
-  // Échauffement : écrit « échauffement 10' … », ou première étape facile (« 10' RPE3 », « 15' Z1 ») comme la relit toNotation.
+  // Échauffement : écrit « échauffement 10' … », ou première étape facile (« 10' effort 3/10 », « 15' Z1 », « 15' facile ») comme la relit toNotation.
   const warm = mostCommon(seances.flatMap((s) => {
-    const m = s.deroule.match(/^(?:échauffement\s+)?(\d+(?:'\d*)?)\s+(?:RPE[1-4]|Z[12])\b/i) ?? s.deroule.match(/échauffement (\d+(?:'\d*)?)/i);
+    const m = s.deroule.match(/^(?:échauffement\s+)?(\d+(?:'\d*)?)\s+(?:(?:RPE|effort )[1-4]\b|Z[12]\b|(?:très )?facile)/i) ?? s.deroule.match(/échauffement (\d+(?:'\d*)?)/i);
     return m ? [m[1]!] : [];
   }));
   if (warm && warm[1] >= 2) notes.echauffement = `Je commence souvent par ${dur(warm[0])} d’échauffement (${warm[1]} séances sur ${seances.length}).`;

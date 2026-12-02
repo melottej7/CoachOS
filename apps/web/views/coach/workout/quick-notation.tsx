@@ -18,7 +18,8 @@ const STRENGTH_EXAMPLES: [write: string, means: string][] = [
   ['30" planche', '30 secondes de planche'],
   ["3×(12 fentes arrière + 30\" planche + repos 1')", 'un circuit de 3 tours'],
   ['« Garde le dos droit »', 'une consigne pour l’exercice juste avant'],
-  ["8' RPE3", '8 minutes d’échauffement, effort 3 sur 10'],
+  ['10 squats effort 7/10', 'une série à un effort de 7 sur 10'],
+  ["8' effort 3/10", '8 minutes d’échauffement, effort 3 sur 10'],
 ];
 
 const EXAMPLES: [write: string, means: string][] = [
@@ -26,9 +27,23 @@ const EXAMPLES: [write: string, means: string][] = [
   ['2km @4\'30/km', '2 km à 4\'30 par kilomètre'],
   ['10×(400m Z6 + R200m)', '10 fois : 400 m en zone 6, puis 200 m de récupération'],
   ['3×(10\' Z4 + R2\')', '3 fois : 10 minutes en zone 4, puis 2 minutes de récupération'],
+  ["6×(1' Z4 + R1' marche)", 'la récupération en marchant ; « trot » marche aussi'],
   ['« Reste détendu »', 'une consigne pour l’étape juste avant'],
   ['+', 'passe à l’étape suivante'],
   ["vélo 1h Z2 + course 20' Z3", 'un enchaînement de deux sports'],
+];
+
+/** D-233 : pour un débutant, les zones s’écrivent en mots ; les chiffres restent lus. */
+const WORD_EXAMPLES: [write: string, means: string][] = [
+  ["10' très facile", 'zone 1 : récupération'],
+  ["30' facile", 'zone 2 : il parle en phrases complètes'],
+  ["20' modéré", 'zone 3 : il parle par bouts de phrase'],
+  ["6×(1' soutenu + R1' marche)", 'zone 4, puis 1 minute de récupération en marchant'],
+  ["3×(2' dur + R2' trot)", 'zone 5, puis 2 minutes de récupération en trottinant'],
+  ["6×(30\" très dur + R1')", 'zone 6'],
+  ["5×(15\" vite + R1')", 'zone 7 : vite mais relâché'],
+  ['« Reste détendu »', 'une consigne pour l’étape juste avant'],
+  ['+', 'passe à l’étape suivante'],
 ];
 
 /** D-164 : le cardio en paliers ne s’écrit pas en notation rapide ; « Remplacer » l’effacerait. */
@@ -37,8 +52,8 @@ const hasCardio = (bs: Block[]): boolean => bs.some((b) => (b.type === 'step' ? 
 /** Consignes « … » écrites dans un bloc (et ses répétitions), pour montrer qu’elles sont gardées. */
 const notesOf = (b: Block): string[] => (b.type === 'step' ? (b.note ? [b.note] : []) : b.steps.flatMap(notesOf));
 
-export function QuickNotation({ sport, blocks, refs, onApply }: {
-  sport: Sport; blocks: Block[]; refs?: References; onApply: (blocks: Block[], mode: 'replace' | 'append') => void;
+export function QuickNotation({ sport, blocks, refs, words, onApply }: {
+  sport: Sport; blocks: Block[]; refs?: References; words?: boolean; onApply: (blocks: Block[], mode: 'replace' | 'append') => void;
 }) {
   const id = useId();
   const [text, setText] = useState('');
@@ -51,7 +66,7 @@ export function QuickNotation({ sport, blocks, refs, onApply }: {
     <details className={s.qn} open={open} onToggle={(e) => {
       const o = (e.currentTarget as HTMLDetailsElement).open;
       setOpen(o);
-      if (o && !text.trim() && !cardio) setText(toNotation(blocks, sport));
+      if (o && !text.trim() && !cardio) setText(toNotation(blocks, sport, { words }));
     }}>
       <summary className={s.qnSummary}><Icon name="edit" size={16} />Écrire la séance en texte</summary>
       <Stack gap={3} className={s.qnBody}>
@@ -61,14 +76,14 @@ export function QuickNotation({ sport, blocks, refs, onApply }: {
         </Text>
         <label htmlFor={`${id}-t`} className={s.label}>Ta séance en texte</label>
         <textarea id={`${id}-t`} className={cx(s.control, s.qnText)} rows={rows} spellCheck={false} autoCapitalize="off" autoComplete="off"
-          placeholder={sport === 'strength' ? "8' RPE3 + 4×(10 squats 20kg + repos 1'30) + 3×(30\" planche + repos 30\")" : "15' Z1 + 8×(400m Z6 + R200m) + 10' Z1"} value={text} onChange={(e) => setText(e.target.value)}
+          placeholder={sport === 'strength' ? "8' effort 3/10 + 4×(10 squats 20kg + repos 1'30) + 3×(30\" planche + repos 30\")" : words ? "10' très facile + 6×(1' soutenu + R1' marche) + 8' très facile" : "15' Z1 + 8×(400m Z6 + R200m) + 10' Z1"} value={text} onChange={(e) => setText(e.target.value)}
           aria-describedby={`${id}-out`} aria-invalid={parsed.errors.length ? true : undefined} />
         <Disclosure summary="Comment l’écrire ?">
           <Stack gap={2}>
             <DataTable caption="Exemples d’écriture" head={['Tu écris', 'Ça donne']}
-              rows={(sport === 'strength' ? STRENGTH_EXAMPLES : EXAMPLES).map(([w, m]) => ({ key: w, cells: [<code key="w">{w}</code>, m] }))} />
+              rows={(sport === 'strength' ? STRENGTH_EXAMPLES : words ? WORD_EXAMPLES : EXAMPLES).map(([w, m]) => ({ key: w, cells: [<code key="w">{w}</code>, m] }))} />
             {sport === 'strength' ? <Text size="sm" muted>Le nom écrit après le nombre de répétitions désigne l’exercice ; s’il existe dans ta bibliothèque, l’élève voit sa vidéo.</Text> : null}
-            <Text size="sm" muted>Aussi : <code>45&quot;</code> secondes, <code>1h30</code>, <code>RPE7</code>, <code>95%FTP</code>, <code>150bpm</code>. <code>x</code> ou <code>*</code> valent <code>×</code>.</Text>
+            <Text size="sm" muted>Aussi : <code>45&quot;</code> secondes, <code>1h30</code>, {sport === 'strength' ? null : <><code>{words ? 'Z2' : 'facile'}</code>, </>}<code>95%FTP</code>, <code>150bpm</code>. <code>x</code> ou <code>*</code> valent <code>×</code>.</Text>
           </Stack>
         </Disclosure>
         <div id={`${id}-out`} aria-live="polite">

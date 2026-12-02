@@ -977,11 +977,13 @@ function BlockList({ blocks, sport, depth, prefix, parent, refs, dnd, onChange }
 type Indicator = { top: number; left: number; width: number };
 
 /** Constructeur complet, contrôlé par le formulaire de séance. */
-export function WorkoutBuilder({ wid, sport, value, onChange, refs, athleteFirst, vmaHref, library, exercises: listed = [], strengthOn = true, gear, lastDone, dictation }: {
+export function WorkoutBuilder({ wid, sport, value, onChange, refs, athleteFirst, vmaHref, library, exercises: listed = [], strengthOn = true, gear, lastDone, dictation, words }: {
   /** D-181 : espace du coach, pour ajouter des exercices de machine à sa bibliothèque depuis la séance. */
   wid?: string;
   /** IA-1 (D-189) : « Dicter ou écrire avec l’IA », quand l’IA est allumée pour l’espace ; élève visé ou null. */
   dictation?: { athleteId: string | null };
+  /** D-233 : élève ou séance type de niveau débutant, la séance en texte s’écrit en mots (« 15' facile »). */
+  words?: boolean;
   sport: Sport; value: EBlock[]; onChange: (b: EBlock[]) => void; refs?: References; athleteFirst?: string; vmaHref?: string;
   /** D-074 : blocs réutilisables du coach (insérer, garder). Absent : seulement les modèles rapides. */
   library?: { wid: string; blocks: SavedBlock[] };
@@ -1228,7 +1230,7 @@ export function WorkoutBuilder({ wid, sport, value, onChange, refs, athleteFirst
         <AiDictation wid={wid} sport={sport} athleteId={dictation.athleteId} hasBlocks={blocks.length > 0}
           onApply={applyWritten} />
       ) : null}
-      <QuickNotation sport={sport} blocks={blocks} refs={refs} onApply={applyWritten} />
+      <QuickNotation sport={sport} blocks={blocks} refs={refs} words={words} onApply={applyWritten} />
       {shelve.length && wid ? (
         <p className={s.hint} role="status">
           <span>

@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
-import { LIBRARY_CATEGORIES, LIBRARY_CATEGORY_LABELS, SPORT_LABELS, SPORT_TITLE_EXAMPLES, sportsFor, TEMPLATE_LEVEL_LABELS, TEMPLATE_LEVELS, type LibraryCategory, type LibraryWorkout, type Modules, type Sport, type TemplateLevel } from '@coachos/domain';
+import { LIBRARY_CATEGORIES, LIBRARY_CATEGORY_LABELS, SPORT_LABELS, SPORT_TITLE_EXAMPLES, sportsFor, TEMPLATE_LEVEL_LABELS, TEMPLATE_LEVELS, writesInWords, type LibraryCategory, type LibraryWorkout, type Modules, type Sport, type TemplateLevel } from '@coachos/domain';
 import { fieldError, useIntent } from '@/components/use-intent';
 import { AnchorButton, Button, Cluster, Field, Grid, Input, Select, Stack, Textarea } from '@/design';
 import { ErrorSummary } from '@/views/error-summary';
@@ -63,7 +63,7 @@ export function LibraryForm({ wid, initial, savedBlocks, exercises, modules, ai 
           </Field>
         </Grid>
         <WorkoutBuilder wid={wid} strengthOn={modules?.strength ?? true} sport={sport} value={blocks} onChange={setBlocks}
-          library={savedBlocks ? { wid, blocks: savedBlocks } : undefined} exercises={exercises} dictation={ai ? { athleteId: null } : undefined} />
+          library={savedBlocks ? { wid, blocks: savedBlocks } : undefined} exercises={exercises} words={writesInWords(level)} dictation={ai ? { athleteId: null } : undefined} />
         <Field id="lib-instructions" label="Consignes" hint="Facultatif · reprises dans chaque séance créée à partir de celle-ci">
           <Textarea id="lib-instructions" maxLength={5000} value={instructions} onChange={(e) => setInstructions(e.target.value)} hasHint />
         </Field>

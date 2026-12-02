@@ -1,4 +1,4 @@
-import { addDays, checkDictation, isLocalDate, namesToRefs, SPORTS, todayIn, weekStart, type PersonRef, type ResultState, type Sport } from '@coachos/domain';
+import { addDays, checkDictation, isLocalDate, namesToRefs, SPORTS, todayIn, weekStart, writesInWords, type PersonRef, type ResultState, type Sport } from '@coachos/domain';
 import { z } from 'zod';
 import { readAs } from '../db/client';
 import type { AiReadTool, AiScope } from './tools';
@@ -183,14 +183,19 @@ const brouillonReponse: AiReadTool<{ retour: string; texte: string }> = {
 
 const brouillonSeance: AiReadTool<{ eleve: string; date: string; sport: Sport; titre: string; lignes: string[] }> = {
   name: 'brouillonSeance',
-  description: 'Prépare un BROUILLON de séance pour un élève (notation CoachOS, une ligne par bloc). Rien n’est créé : le coach l’ouvre dans l’éditeur.',
+  description: 'Prépare un BROUILLON de séance pour un élève (notation CoachOS, une ligne par bloc ; en endurance des zones Z1 à Z7, jamais RPE ; en musculation effort 7/10). Rien n’est créé : le coach l’ouvre dans l’éditeur.',
   input: z.object({ eleve: refIn, date: z.string().refine(isLocalDate), sport: z.enum(SPORTS), titre: z.string().trim().min(1).max(120), lignes: z.array(z.string().max(300)).min(1).max(20) }).strict(),
   wire: z.object({ eleve: refWire, date: z.string().describe('AAAA-MM-JJ'), sport: z.enum(SPORTS), titre: z.string(), lignes: z.array(z.string()) }).strict(),
   run: async (scope, { eleve, date, sport, titre, lignes }) => {
     const s = as(scope);
-    if (!athleteOf(s, eleve)) return { refuse: true, aide: 'Élève inconnu.' };
+    const person = athleteOf(s, eleve);
+    if (!person) return { refuse: true, aide: 'Élève inconnu.' };
     if (s.drafts.sessions.length >= 3) return { refuse: true, aide: 'Trois brouillons au plus.' };
-    const c = checkDictation(lignes, sport);
+    // D-233 : zones, ou mots pour un débutant (niveau confirmé dans ce sport, sinon niveau déclaré).
+    const level = await readAs(scope.actorId, async (tx) => (await tx.query<{ level: string | null }>(
+      `select coalesce((select l.level from public.athlete_sport_levels l where l.workspace_id = $1 and l.athlete_id = $2 and l.sport_code = $3),
+                       (select p.level from public.athlete_profiles p where p.workspace_id = $1 and p.athlete_id = $2)) as level`, [scope.workspaceId, person.id, sport])).rows[0]?.level ?? null);
+    const c = checkDictation(lignes, sport, { words: writesInWords(level), zonesOnly: true });
     s.drafts.sessions.push({ eleve: eleve.toUpperCase(), date, sport, title: titre, notation: c.notation, unread: c.lines.filter((l) => l.error).map((l) => l.text) });
     return { brouillon: true, lignesNonLues: c.lines.filter((l) => l.error).length };
   },

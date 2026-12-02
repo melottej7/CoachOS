@@ -3027,3 +3027,10 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - **Vérifié** : 730 tests, typecheck, construction, 60 parcours ; navigateur, coach à 1440 et 390 px.
 - **Non vérifié** : lecture d’un vrai écran Foulée par Claude, photo HEIC d’iPhone, très gros PDF.
 
+## D-233 · Séances écrites sans RPE : zones, ou mots pour un débutant · 2026-12-02
+
+- **Choix du fondateur** (« Oui, partout ») : RPE fait double emploi avec ses zones. En endurance : zones pour les intermédiaires et les confirmés, mots pour les débutants (très facile, facile, modéré, soutenu, dur, très dur, vite = Z1 à Z7, même donnée). En musculation : « effort 7/10 ». L’ancien « RPE7 » reste lu, jamais écrit.
+- **Le texte suit le niveau** (`toNotation(…, { words })`) : éditeur d’une séance, séance type, programme et dictée par l’IA, brouillon de l’assistant. Groupe : mots si tous sont débutants. Changer le niveau change l’écriture, jamais la séance. Séances de groupe et imports : zones.
+- **IA** (`program-v4`, `dictation-v4`) : `ecriture` dans le contexte, consignes sans exemple RPE ; un effort sur 10 écrit malgré tout en endurance devient la zone de même niveau (barème du profil de séance). En dictée, l’effort dit par le coach reste le sien.
+- **Marche et trot** lus sans guillemets hors musculation (« R1' marche », « marche 1' ») : la ligne refusée de sa capture se lit. L’élève lit maintenant « récupération 1 min · marche », ainsi que l’effort et la consigne d’une répétition (cachés jusque-là). Exemple illisible de l’aide corrigé.
+- Sans migration ni changement de contrat. **Vérifié** : 726 tests, typecheck, lint, construction ; parcours `ecriture-sans-rpe` (coach et élève, 1440 et 390 px) ; suite complète : 57 sur 58, le dernier (`bibliotheque-apercu`, au doigt) échoue par un repère de texte ambigu de son test, hors tranche, et passe relancé seul deux fois. Non vérifié : une vraie réponse de Claude avec les nouvelles consignes ; l’écran en ligne.

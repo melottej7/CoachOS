@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import {
   athleteFileHref, COACHOS_SESSION_COUNT, DAY_FLAG_LABEL, LIBRARY_CATEGORIES, LIBRARY_CATEGORY_LABELS, SPORT_LABELS, TEMPLATE_LEVEL_LABELS, TEMPLATE_LEVELS, type Block, type LibraryCategory, type References, type Sport,
-  sportsFor, type Modules, type LastDone, SPORT_TITLE_EXAMPLES, type TemplateLevel, type TemplateOption,
+  sportsFor, type Modules, type LastDone, SPORT_TITLE_EXAMPLES, writesInWords, type TemplateLevel, type TemplateOption,
 } from '@coachos/domain';
 import { fromEditor, toEditor, WorkoutBuilder, type AthleteGearInfo, type EBlock, type ExerciseOption, type SavedBlock } from './builder';
 import { mutate, newKey } from '@/components/api-client';
@@ -158,7 +158,7 @@ export function WorkoutForm({ wid, aid, athleteName, timeZone, initial, edit, ca
           </Field>
         </Grid>
         <WorkoutBuilder wid={wid} strengthOn={modules?.strength ?? true} sport={values.sport} value={blocks} onChange={setBlocks} refs={refs} athleteFirst={athleteName.split(' ')[0] ?? athleteName} vmaHref={athleteFileHref(wid, aid, 'refs-title')}
-          library={savedBlocks ? { wid, blocks: savedBlocks } : undefined} exercises={exercises} gear={gear} lastDone={lastDone} dictation={ai ? { athleteId: aid } : undefined} />
+          library={savedBlocks ? { wid, blocks: savedBlocks } : undefined} exercises={exercises} gear={gear} lastDone={lastDone} words={writesInWords(athleteLevel)} dictation={ai ? { athleteId: aid } : undefined} />
         {blocks.length ? null : (
           <Field id="duration" label="Durée en minutes" hint="Facultatif" error={err('data.durationSeconds')}>
             <Input id="duration" type="number" inputMode="numeric" min={1} max={1440} value={values.minutes} onChange={set('minutes')} invalid={!!err('data.durationSeconds')} hasHint />
