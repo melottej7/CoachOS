@@ -335,6 +335,11 @@ export function FollowSession({ wid, sid, title, blocks, exercises, backHref, fe
   const coreCount = parts.filter((p) => !p.phase).length;
   const openParts = parts.map((p, k) => ({ k, name: p.name, summary: p.summary })).filter((o) => o.k !== curK && !doneParts.includes(o.k) && !skipped.includes(o.k));
   const swapList = Object.values(swaps);
+  // D-229 : sur un échauffement, un retour au calme ou un cardio sur machine, « Machine prise ? » veut dire « j’en fais une autre ».
+  const curSwappable = cur && !done ? swappableNames(base, baseParts[curK]!) : [];
+  const curCardio = cur ? base.slice(cur.first, cur.last + 1).find((f) => f.step.cardio)?.step.cardio?.machine ?? null : null;
+  const machineFor = cur && !done && !curSwappable.length && (cur.phase || curCardio) ? { from: cur.name, current: curCardio } : null;
+  const machineNote = machineFor ? swaps[swapKey(curK, cur!.name)]?.name ?? null : null;
   if (!seq.length) return <Text muted>Cette séance n’a pas de déroulé à suivre.</Text>;
 
   return (
@@ -365,10 +370,11 @@ export function FollowSession({ wid, sid, title, blocks, exercises, backHref, fe
       <Outline dialog={outline} seq={seq} current={i} onPick={(n) => go(n)} />
       {sheet ? (
         <ChangeSheet extraOnly={sheet === 'extra' || done} current={cur?.name ?? ''} others={openParts} known={Object.values(exercises)}
-          swappable={cur && !done ? swappableNames(base, baseParts[curK]!).map((from) => {
+          swappable={cur && !done ? curSwappable.map((from) => {
             const st = base.slice(cur.first, cur.last + 1).find((f) => f.step.exercise?.name === from)?.step.exercise;
             return { from, starterKey: st?.id ? exercises[st.id]?.starterKey ?? null : null };
           }) : []}
+          machine={machineFor}
           swaps={Object.fromEntries(Object.entries(swaps).filter(([key]) => key.startsWith(`${curK}|`)).map(([key, v]) => [key.slice(key.indexOf('|') + 1), v]))}
           onOrder={startPart} onSwap={(from, to) => swap(curK, from, to)} onUndoSwap={(from) => unswap(curK, from)} onExtra={addExtra} onClose={() => setSheet(null)} />
       ) : null}
@@ -396,7 +402,7 @@ export function FollowSession({ wid, sid, title, blocks, exercises, backHref, fe
         <GateScreen key={`pret-${i}`} wid={wid} f={seq[i]!} part={parts[partOf(i)]!} k={Math.min(parts.length, new Set([...doneParts, ...skipped].filter((x) => x !== curK)).size + 1)} n={parts.length}
           nth={{ k: Math.min(coreCount, new Set([...doneParts, ...skipped].filter((x) => x !== curK && !parts[x]?.phase)).size + 1), n: coreCount }} seq={seq} after={gate.after}
           exercises={shownExercises} lastDone={lastDone} started={clock.started} pausedFor={clock.pausedFor} cues={cues} speak={entry === 'flow'}
-          onGo={ready} onSkip={skipPart} onPrev={i > 0 ? () => go(i - 1) : null} onChange={() => setSheet('change')} />
+          onGo={ready} onSkip={skipPart} onPrev={i > 0 ? () => go(i - 1) : null} onChange={() => setSheet('change')} machineNote={machineNote} />
       ) : breath && breath.at === i ? (
         <BreatherScreen key={`souffle-${i}`} breath={breath} next={seq[i]!} prev={seq[i - 1] ?? null} started={clock.started} paused={clock.paused} cues={cues}
           onTimer={(sec) => setBreath({ ...breath, pick: sec, until: sec === null ? null : Date.now() + sec * 1000 })} onGo={() => { clock.resume(); setBreath(null); }} onPrev={() => go(i - 1)} onPause={clock.pause} onResume={clock.resume} />
@@ -404,7 +410,7 @@ export function FollowSession({ wid, sid, title, blocks, exercises, backHref, fe
         <StepScreen key={i} wid={wid} sid={sid} f={seq[i]!} prev={seq[i - 1] ?? null} next={seq[i + 1] ?? null} exercises={shownExercises} logged={log[i]} lastDone={lastDone}
           carriedKg={carriedKg(i)}
           paused={clock.paused} pausedAt={clock.pausedAt} pausedFor={clock.pausedFor} started={clock.started} elapsed={clock.elapsed} cues={cues} onBegin={clock.start} entry={entry}
-          onPause={clock.pause} onResume={clock.resume} onLog={(v) => note(i, v)} onNext={advance} onPrev={i > 0 ? () => go(i - 1) : null} />
+          onPause={clock.pause} onResume={clock.resume} onLog={(v) => note(i, v)} onNext={advance} onPrev={i > 0 ? () => go(i - 1) : null} machineNote={machineNote} />
       )}
     </Stack>
   );
@@ -439,11 +445,13 @@ function Outline({ dialog, seq, current, onPick }: { dialog: RefObject<HTMLDialo
 
 type Entry = 'manual' | 'flow' | 'ready';
 
-function StepScreen({ wid, sid, f, prev, next, exercises, logged, carriedKg = null, onLog, onNext, onPrev, onBegin, onPause, onResume, entry, lastDone, paused, pausedAt, pausedFor, started, elapsed, cues }: {
+function StepScreen({ wid, sid, f, prev, next, exercises, logged, carriedKg = null, onLog, onNext, onPrev, onBegin, onPause, onResume, entry, lastDone, paused, pausedAt, pausedFor, started, elapsed, cues, machineNote = null }: {
   wid: string; sid: string; f: FollowStep; prev: FollowStep | null; next: FollowStep | null; exercises: Record<string, Exercise>; lastDone: Record<string, LastDone>;
   logged?: { reps: number | null; kg: number | null }; carriedKg?: number | null; onLog: (v: { reps: number | null; kg: number | null }) => void;
   onNext: () => void; onPrev: (() => void) | null; onBegin: () => void; onPause: () => void; onResume: () => void; entry: Entry;
   paused: boolean; pausedAt: number | null; pausedFor: number; started: boolean; elapsed: number; cues: Cues;
+  /** D-229 : machine choisie à la place de celle prévue (échauffement, retour au calme, cardio). */
+  machineNote?: string | null;
 }) {
   const st = f.step;
   const ex = st.exercise?.id ? exercises[st.exercise.id] : undefined;
@@ -499,6 +507,7 @@ function StepScreen({ wid, sid, f, prev, next, exercises, logged, carriedKg = nu
           <h2 id="fw-name" className={s.name}>{name}</h2>
         </Cluster>
         {target ? <p className={s.target}>{target}</p> : null}
+        {machineNote ? <Text size="sm">Sur <strong>{machineNote}</strong>, noté pour ton coach.</Text> : null}
         {st.note ? <Text muted>{st.note}</Text> : null}
         {last ? <Text size="sm">La dernière fois : <strong>{last.text}</strong></Text> : null}
       </Stack>
@@ -558,8 +567,10 @@ function StepScreen({ wid, sid, f, prev, next, exercises, logged, carriedKg = nu
  * qui court. L’élève prend son temps (boire, aller aux toilettes, changer de machine) et lance quand il est prêt :
  * 5 s de mise en place, puis le chrono part. Le chronomètre de séance est en pause pendant ce temps.
  */
-function GateScreen({ wid, f, part, k, n, nth, seq, after, exercises, lastDone, started, pausedFor, cues, speak, onGo, onSkip, onPrev, onChange }: {
+function GateScreen({ wid, f, part, k, n, nth, seq, after, exercises, lastDone, started, pausedFor, cues, speak, onGo, onSkip, onPrev, onChange, machineNote = null }: {
   wid: string; f: FollowStep; part: FollowExercise; k: number; n: number; seq: FollowStep[]; after: string | null;
+  /** D-229 : machine choisie à la place de celle prévue (échauffement, retour au calme, cardio). */
+  machineNote?: string | null;
   /** D-196 : rang parmi les exercices seuls (sans l’échauffement ni le retour au calme), pour l’affichage et la voix. */
   nth: { k: number; n: number };
   exercises: Record<string, Exercise>; lastDone: Record<string, LastDone>; started: boolean; pausedFor: number; cues: Cues;
@@ -592,6 +603,7 @@ function GateScreen({ wid, f, part, k, n, nth, seq, after, exercises, lastDone, 
           <h2 id="fw-gate" className={s.name}>{part.name}</h2>
         </Cluster>
         {part.summary ? <p className={s.target}>{part.summary}</p> : null}
+        {machineNote ? <Text size="sm">Sur <strong>{machineNote}</strong>, noté pour ton coach.</Text> : null}
         {stages.length > 1 ? (
           <ol className={s.stages} aria-label="Paliers à venir">
             {stages.map((x) => (

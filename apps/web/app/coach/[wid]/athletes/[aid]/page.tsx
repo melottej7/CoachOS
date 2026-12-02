@@ -226,10 +226,11 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
             </Section>
           ) : null}
 
-          {review ? (
+          {/* D-230 : sans assez de séances publiées, la semaine dernière n’a rien à dire ; elle ne prend pas le haut du dossier. */}
+          {review && review.status !== 'insufficient' ? (
             <Section id="semaine" title={current ? 'Cette semaine (en cours)' : 'Semaine dernière'}
               aside={<Text size="sm" muted>{current ? `Depuis le ${formatShortDate(lastMonday)}, jusqu’à hier` : `Du ${formatShortDate(lastMonday)} au ${formatShortDate(addDays(lastMonday, 6))}`} · d’après ses retours</Text>}>
-              <WeekReviewCard review={review} wid={wid} aid={aid} first={first} title={review.status === 'insufficient' ? 'Pas assez de séances publiées pour un résumé.' : 'Prévu, déclaré et manquant :'} />
+              <WeekReviewCard review={review} wid={wid} aid={aid} first={first} title="Prévu, déclaré et manquant :" />
             </Section>
           ) : null}
 

@@ -119,7 +119,7 @@ export default async function Today({ params, searchParams }: { params: Promise<
           <LinkList label="Séances à venir">
             {upcoming.map((w) => {
               const v = sessionView(w.intervals, w.sport, refs, w.durationSeconds);
-              return <LinkListItem key={w.id} href={`${base}/workouts/${w.id}`} leading={<ZoneChip zone={Math.min(7, v.keyZone) as ZoneLevel} />} title={w.title} meta={`${dayLabel(w.localDate)}${v.minutes ? ` · ${v.minutes} min` : ''}`} />;
+              return <LinkListItem key={w.id} href={`${base}/workouts/${w.id}`} leading={v.keyZone ? <ZoneChip zone={Math.min(7, v.keyZone) as ZoneLevel} /> : undefined} title={w.title} meta={`${dayLabel(w.localDate)}${v.minutes ? ` · ${v.minutes} min` : ''}`} />;
             })}
           </LinkList>
         </Stack>

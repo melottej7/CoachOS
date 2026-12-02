@@ -2,8 +2,8 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
-  alternativeName, machineExercise, MACHINE_EXERCISES, STARTER_EXERCISES, starterKey,
-  type Exercise, type FollowExtra, type FollowSwap,
+  alternativeName, machineExercise, MACHINE_EXERCISES, MACHINE_LABELS, MACHINES, STARTER_EXERCISES, starterKey,
+  type Exercise, type FollowExtra, type FollowSwap, type Machine,
 } from '@coachos/domain';
 import { Banner, Button, IconButton, Input, Text } from '@/design';
 import s from './follow-change.module.css';
@@ -25,8 +25,10 @@ function resolve(name: string, known: Exercise[]): Pick<FollowSwap, 'exerciseId'
   return { name: st ? st[0] : n, exerciseId: null, starterKey: st ? starterKey(st[0]) : null };
 }
 
-export function ChangeSheet({ current, others, swappable, swaps, known, onOrder, onSwap, onUndoSwap, onExtra, onClose, extraOnly = false }: {
+export function ChangeSheet({ current, others, swappable, swaps, known, onOrder, onSwap, onUndoSwap, onExtra, onClose, extraOnly = false, machine = null }: {
   current: string;
+  /** Échauffement, retour au calme ou cardio sur machine (D-229) : « j’en fais une autre », même durée, même effort. */
+  machine?: { from: string; current: Machine | null } | null;
   /** Exercices encore à faire, hors celui de l’écran. */
   others: OpenPart[];
   /** Noms d’origine remplaçables dans l’exercice en cours (un circuit en a plusieurs). */
@@ -58,6 +60,28 @@ export function ChangeSheet({ current, others, swappable, swaps, known, onOrder,
       </div>
       <div className={s.body}>
         {said ? <Banner tone="success">{said}</Banner> : null}
+        {!extraOnly && machine ? (
+          <section className={s.part} aria-labelledby={`${id}-m`}>
+            <h3 id={`${id}-m`} className={s.h}>Une autre machine ?</h3>
+            <Text size="sm" muted>Même durée, même effort, sur ce que tu trouves. Ton coach le verra dans ton retour.</Text>
+            {swaps[machine.from.toLowerCase()] ? (
+              <div className={s.row}>
+                <Text size="sm">Sur <strong>{swaps[machine.from.toLowerCase()]!.name}</strong></Text>
+                <Button size="sm" variant="ghost" onClick={() => onUndoSwap(machine.from)}>Annuler</Button>
+              </div>
+            ) : (
+              <ul className={s.list}>
+                {[...MACHINES.filter((m) => m !== 'other' && m !== machine.current).map((m) => MACHINE_LABELS[m]), 'Sans machine (course, corde, marche)'].map((label) => (
+                  <li key={label}>
+                    <button type="button" className={s.pick} onClick={() => { onSwap(machine.from, { name: label, exerciseId: null, starterKey: null, from: machine.from }); setSaid(`${machine.from} : sur ${label.toLowerCase()}.`); }}>
+                      <span className={s.pickName}>{label}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        ) : null}
         {!extraOnly && others.length ? (
           <section className={s.part} aria-labelledby={`${id}-o`}>
             <h3 id={`${id}-o`} className={s.h}>Commencer par un autre exercice</h3>

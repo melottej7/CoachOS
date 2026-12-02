@@ -1,5 +1,6 @@
 'use client';
 
+import { TimeZoneSelect } from '@/views/shared/time-zone-select';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { fieldError, useIntent } from '@/components/use-intent';
@@ -89,9 +90,7 @@ export function AthleteForm({ wid, zones, defaultZone }: { wid: string; zones: s
           <Input id="displayName" required maxLength={100} autoFocus value={displayName} disabled={!!createdId} onChange={(e) => setDisplayName(e.target.value)} invalid={!!err('displayName')} />
         </Field>
         <Field id="timeZone" label="Fuseau horaire de l’élève" hint="Ses séances suivent ses dates locales">
-          <Select id="timeZone" value={timeZone} onChange={(e) => setTimeZone(e.target.value)} aria-describedby="timeZone-hint">
-            {zones.map((z) => <option key={z} value={z}>{z.replace(/_/g, ' ')}</option>)}
-          </Select>
+          <TimeZoneSelect id="timeZone" value={timeZone} onChange={setTimeZone} zones={zones} describedBy="timeZone-hint" />
         </Field>
         <Field id="email" label="Adresse e-mail pour l’invitation" hint="Facultatif · seule cette adresse pourra rejoindre l’espace avec le lien ; elle n’est pas conservée" error={err('email')}>
           <Input id="email" type="email" inputMode="email" autoComplete="off" maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)} invalid={!!err('email')} hasHint />
