@@ -1,6 +1,6 @@
 import {
   AI_DICTATION_JSON_SCHEMA, AI_DICTATION_PROMPT_VERSION, AI_DICTATION_SYSTEM_PROMPT, checkDictation, dictationOutputSchema, dictationRequestSchema,
-  dictationUserMessage, MACHINE_EXERCISES, parseWith, redactNames, simulateDictation,
+  dictationUserMessage, MACHINE_EXERCISES, parseWith, redactNames, simulateDictation, writesInWords,
   type DictationFacts, type DictationOutput, type DictationRequest,
 } from '@coachos/domain';
 import { AI_COULD_NOT, evidenceHash, recordSuggestion, runWithTools } from '../ai/call';
@@ -75,7 +75,7 @@ export async function dictateWorkout(meta: { actorId: string; idempotencyKey: st
     },
   });
   const out: DictationOutput = answer.output ?? { status: 'abstain', lignes: [], remarque: `${AI_COULD_NOT} ${MANUAL}.` };
-  const check = checkDictation(out.lignes, v.sport);
+  const check = checkDictation(out.lignes, v.sport, { words: writesInWords(facts.eleve?.niveau) });
 
   // Où vit chaque exercice nommé : vérifié ici, jamais repris de la réponse du modèle.
   const library = await readAs(meta.actorId, (tx) => tx.query<{ name: string }>('select name from public.exercises where workspace_id = $1 and not archived', [wid]));

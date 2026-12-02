@@ -140,7 +140,9 @@ export function sessionView(blocks: Block[], sport: Sport, refs?: References, de
       const target = key ? personalTarget(key, sport, refs) : null;
       return {
         zone: maxZone(b), title: `${b.times} × ${describeMeasure(work.measure)}`,
-        detail: `récupération ${describeMeasure(rec.measure)}${recZone ? ` en Z${recZone}` : ''}`,
+        // D-233 : l’élève lit aussi l’effort sur 10 et les consignes (« récupération 1 min · marche »).
+        detail: [work.intensity.kind === 'rpe' ? describeIntensity(work.intensity) : null, work.note,
+          `récupération ${describeMeasure(rec.measure)}${recZone ? ` en Z${recZone}` : ''}`, rec.note].filter(Boolean).join(' · '),
         target, feel: zoneFeel(maxZone(b), target, key?.sport ?? sport), repeat: true, badge: null, exerciseIds: [], stages: [], stageBars: [],
       };
     }

@@ -1,11 +1,13 @@
 import { stepLevel } from './session-profile';
 import type { Sport } from './sports';
-import { cardioName, type Block, type Cardio, type Intensity, type Machine, type Measure, type Phase, type Stage, type Step } from './structure';
+import { cardioName, ZONE_WORDS, type Block, type Cardio, type Intensity, type Machine, type Measure, type Phase, type Stage, type Step, type Zone } from './structure';
 
 // CE-B-09 (D-041) : saisie rapide d’une séance en notation texte, comme sur papier, et l’inverse.
 //   « 15' Z1 + 8×(400m Z5 + R200m) + 10' Z1 »
 // Durées : 15'  1'30  45"  1h  1h30 · Distances : 400m  10km  1,5km · Bloc libre : libre
-// Intensités : Z1…Z7 · @4'30/km  @4'30-4'15/km  @1'45/100m · RPE7 · 95%FTP  250W · 150bpm  85%FC
+// Intensités : Z1…Z7 · @4'30/km  @4'30-4'15/km  @1'45/100m · effort 7/10 · 95%FTP  250W · 150bpm  85%FC
+// D-233 : les zones s’écrivent aussi en mots (très facile, facile, modéré, soutenu, dur, très dur, vite) ; l’ancienne
+// écriture « RPE7 » reste lue, jamais écrite. « R1' marche », « 2' trot » : la marche et le trot sans guillemets.
 // Phases : R200m = récupération ; « échauffement », « calme », « repos » en tête d’étape (sinon déduites) ;
 // sport en multisport : « vélo 1h Z2 + course 20' Z3 » ; note entre guillemets « ».
 
@@ -65,7 +67,22 @@ function parseMeasure(t: string): { measure: Measure; rest: string } | null {
   return null;
 }
 
-function parseIntensity(t: string): { intensity: Intensity; rest: string } {
+/** D-233 : effort ressenti sur 10, « effort 7/10 » (et l’ancien « RPE7 ») ; « effort 10 km » n’en est pas un. */
+const EFFORT = String.raw`\b(?:rpe|effort)\s*(10|[1-9])(?:\s*[-–]\s*(10|[1-9]))?(?!\d)(?:\s*\/\s*10(?!\d))?(?![.,]?\d|\s*[-–]\s*\d|\s*(?:['’"”%×*]|(?:k?m|min|mn|sec|s|h|w|bpm|x|r[ée]p)(?![a-zà-ÿ])))`;
+/** D-233 : les mots d’une zone, du plus long au plus court (« très dur » avant « dur »). */
+const WORD_ZONES: [RegExp, Zone][] = [
+  [/(?<![a-zà-ÿ])tr[èe]s\s+facile(?![a-zà-ÿ])/i, 1], [/(?<![a-zà-ÿ])facile(?![a-zà-ÿ])/i, 2],
+  [/(?<![a-zà-ÿ])mod[ée]r[ée]e?(?![a-zà-ÿ])/i, 3], [/(?<![a-zà-ÿ])soutenue?(?![a-zà-ÿ])/i, 4],
+  [/(?<![a-zà-ÿ])tr[èe]s\s+dure?(?![a-zà-ÿ])/i, 6], [/(?<![a-zà-ÿ])dure?(?![a-zà-ÿ])/i, 5],
+  [/(?<![a-zà-ÿ])vite(?:(?:\s+et|\s+mais|\s*,)?\s+rel[âa]ch[ée]e?)?(?![a-zà-ÿ])/i, 7],
+];
+/** D-233 : marche ou trot, lus sans guillemets hors musculation (en salle, la marche est le tapis). */
+const GAIT = String.raw`(?:en\s+)?(?:marche(?:\s+(?:active|rapide|lente|tranquille|facile|souple))?|marchant|trot(?:\s+(?:léger|leger|lent|facile|souple|tranquille))?|trottin(?:ant|é))`;
+const GAIT_AFTER = new RegExp(String.raw`(?<![a-zà-ÿ])(${GAIT})(?![a-zà-ÿ])`, 'i');
+const GAIT_FIRST = new RegExp(String.raw`^(${GAIT})\s*(?::\s*)?(?=\d)`, 'i');
+const GAIT_ONLY = new RegExp(String.raw`^${GAIT}$`, 'i');
+
+function parseIntensity(t: string, words = false): { intensity: Intensity; rest: string } {
   const take = (m: RegExpMatchArray, intensity: Intensity) => ({ intensity, rest: t.replace(m[0], ' ') });
   let m: RegExpMatchArray | null;
   if ((m = t.match(/\bz\s*([1-7])\b/i))) return take(m, { kind: 'zone', zone: Number(m[1]) });
@@ -73,7 +90,7 @@ function parseIntensity(t: string): { intensity: Intensity; rest: string } {
     const a = mmss(m[1]!, m[2]!), b = m[3] ? mmss(m[3], m[4]!) : null;
     return take(m, { kind: 'pace', unit: m[5] && m[5].replace(/\s/g, '').toLowerCase() === '100m' ? 'per_100m' : 'per_km', min: b === null ? a : Math.min(a, b), max: b === null ? null : Math.max(a, b) });
   }
-  if ((m = t.match(/\brpe\s*(\d{1,2})(?:\s*[-–]\s*(\d{1,2}))?/i))) return take(m, { kind: 'rpe', min: Number(m[1]), max: m[2] ? Number(m[2]) : null });
+  if ((m = t.match(new RegExp(EFFORT, 'i')))) return take(m, { kind: 'rpe', min: Number(m[1]), max: m[2] ? Number(m[2]) : null });
   // D-096 : charge en kg (« 40kg », « @40 kg », « 20-24kg »), arrondie au demi-kilo.
   if ((m = t.match(/@?\s*(\d{1,3}(?:[.,]\d)?)(?:\s*[-–]\s*(\d{1,3}(?:[.,]\d)?))?\s*kg\b/i))) {
     const kg = (x: string) => Math.round(Number(x.replace(',', '.')) * 2) / 2;
@@ -83,6 +100,7 @@ function parseIntensity(t: string): { intensity: Intensity; rest: string } {
   if ((m = t.match(/(\d{2,4})(?:\s*[-–]\s*(\d{2,4}))?\s*w\b/i))) return take(m, { kind: 'power', unit: 'w', min: Number(m[1]), max: m[2] ? Number(m[2]) : null });
   if ((m = t.match(/(\d{2,3})(?:\s*[-–]\s*(\d{2,3}))?\s*bpm\b/i))) return take(m, { kind: 'hr', unit: 'bpm', min: Number(m[1]), max: m[2] ? Number(m[2]) : null });
   if ((m = t.match(/(\d{2,3})(?:\s*[-–]\s*(\d{2,3}))?\s*%\s*(?:fc\s*max|fcm|fc)\b/i))) return take(m, { kind: 'hr', unit: 'pct_max', min: Number(m[1]), max: m[2] ? Number(m[2]) : null });
+  if (words) for (const [re, zone] of WORD_ZONES) if ((m = t.match(re))) return take(m, { kind: 'zone', zone });
   return { intensity: { kind: 'none' }, rest: t };
 }
 
@@ -198,7 +216,7 @@ const exerciseName = (words: string) => {
 
 /**
  * D-196 · Cardio sur machine en salle : dans une séance de musculation, une durée suivie du seul nom d’une machine
- * (et de ses réglages) est une étape de cardio, plus un exercice : « échauffement 10' vélo RPE3 », « 10' tapis 6km/h 5% »,
+ * (et de ses réglages) est une étape de cardio, plus un exercice : « échauffement 10' vélo effort 3/10 », « 10' tapis 6km/h 5% »,
  * « 12' rameur 2'10/500m ». « Marche », « marche rapide » : le tapis. Un nom d’exercice (« crunch vélo ») reste un exercice.
  */
 const MACHINE_WORDS: [RegExp, Machine][] = [
@@ -243,7 +261,7 @@ function cardioFrom(body: string, seconds: number): { cardio: Cardio; note: stri
   take(/\b(?:niveau|niv\.?|level|r[ée]sistance)\s*(\d{1,2})\b/i, (m) => { const v = Number(m[1]); return within(v, 1, 40) && ((st.level = v), true); });
   take(/(\d{2,3})\s*(?:rpm|tr\s*\/\s*min|tours?\s*\/\s*min|coups?\s*\/\s*min|spm|pas\s*\/\s*min)(?![a-zà-ÿ])/i, (m) => { const v = Number(m[1]); return within(v, 10, 250) && ((st.cadence = v), true); });
   take(/(\d{2,4})\s*w(?:atts?)?\b/i, (m) => { const v = Number(m[1]); return within(v, 1, 2500) && ((st.watts = v), true); });
-  take(/\brpe\s*(\d{1,2})(?:\s*[-–]\s*\d{1,2})?\b/i, (m) => { const v = Number(m[1]); return within(v, 1, 10) && ((st.rpe = v), true); });
+  take(new RegExp(EFFORT, 'i'), (m) => { const v = Number(m[1]); return within(v, 1, 10) && ((st.rpe = v), true); });
   take(/\bz\s*([1-7])(?:\s*[-–]\s*z?\s*[1-7])?\b/i, (m) => (notes.push(m[0].replace(/\s+/g, '').toUpperCase()), true));
   const named = machineOf(t.replace(/[\s,;·]+/g, ' ').trim());
   if (!named) return null;
@@ -267,8 +285,11 @@ function parseStep(raw: string, errors: NotationError[], lenient = false, inRepe
   for (const [re, p] of PHASE_WORDS) { const m = t.match(re); if (m) { phase = p; t = t.slice(m[0].length).replace(/^\s*:?\s*/, ''); break; } }
   if (!phase && /^r\s*(?=\d)/i.test(t)) { phase = 'recovery'; t = t.replace(/^r\s*/i, ''); }
   if (lenient && !phase && /^r\b\s*/i.test(t)) { phase = 'recovery'; t = t.replace(/^r\b\s*/i, ''); }
-  // D-196 : « vélo 10' RPE3 », « rameur 12' » : la machine en tête passe après la durée.
+  // D-196 : « vélo 10' effort 3/10 », « rameur 12' » : la machine en tête passe après la durée.
   if (gym) { const h = t.match(/^([a-zà-ÿ'’ -]+?)\s*(?=\d)/i); if (h && machineOf(h[1]!)) t = `${t.slice(h[0].length)} ${h[1]!.trim()}`; }
+  // D-233 : « marche 5' », « trot 200m » : le mot en tête passe après la durée.
+  const free = !lenient && !strength;
+  if (free) { const h = t.match(GAIT_FIRST); if (h) t = `${t.slice(h[0].length)} ${h[1]!.trim()}`; }
   // D-184 : séries différentes, « 12/10/8 Tirage 10/12/14kg » : la première se lit comme d’habitude, la liste suit la carte.
   let lists: { reps: number[] | null; kg: number[] | null } | null = null;
   if (strength) {
@@ -304,8 +325,12 @@ function parseStep(raw: string, errors: NotationError[], lenient = false, inRepe
   // D-084 : un plafond cardiaque (« < 160 bpm ») reste une consigne écrite, pas une intensité enregistrée.
   const cap = lenient ? body.match(/(?:<|sous|max\.?|moins de)\s*(\d{2,3})\s*bpm/i) : null;
   if (cap) { body = body.replace(cap[0], ' '); note = [`sous ${cap[1]} bpm`, note].filter(Boolean).join(' · '); }
-  let { intensity, rest } = parseIntensity(body);
   let walk = false, recup = false;
+  // D-233 : la marche et le trot sans guillemets deviennent la consigne de l’étape (« R1' marche » = « R1' « marche » »).
+  const gait = free ? body.match(GAIT_AFTER) : null;
+  if (gait) { body = body.replace(gait[0], ' '); note = [gait[1]!.toLowerCase().replace(/\s+/g, ' '), note].filter(Boolean).join(' · ').slice(0, 200); }
+  let { intensity, rest } = parseIntensity(body, free);
+  if (gait) { walk = /march/i.test(gait[0]); recup = !walk && intensity.kind === 'none'; }
   if (lenient) {
     // Les mots restants deviennent la note de l’étape : rien n’est perdu, rien n’est refusé.
     walk = /\bmarche\b/i.test(rest);
@@ -544,15 +569,15 @@ function fmtMeasure(m: Measure): string {
   if (m.kind === 'reps') return `${m.reps} rép`;
   return 'libre';
 }
-function fmtIntensity(i: Intensity): string {
+function fmtIntensity(i: Intensity, words = false): string {
   switch (i.kind) {
-    case 'zone': return `Z${i.zone}`;
+    case 'zone': return words ? ZONE_WORDS[i.zone as Zone] : `Z${i.zone}`;
     case 'pace': {
       // Allure : la plus lente d’abord, comme on la lit (« 4'30-4'15 »).
       const slow = i.max ?? i.min, fast = i.min;
       return `@${fmtPace(slow)}${slow !== fast ? `-${fmtPace(fast)}` : ''}/${i.unit === 'per_100m' ? '100m' : 'km'}`;
     }
-    case 'rpe': return `RPE${rng(i.min, i.max, '')}`;
+    case 'rpe': return `effort ${rng(i.min, i.max, '')}/10`;
     case 'power': return i.unit === 'pct_ftp' ? rng(i.min, i.max, '%FTP') : rng(i.min, i.max, 'W');
     case 'hr': return i.unit === 'bpm' ? rng(i.min, i.max, 'bpm') : rng(i.min, i.max, '%FC');
     case 'load': return rng(i.min, i.max, 'kg').replace(/\./g, ',');
@@ -566,17 +591,18 @@ function fmtStage(x: Stage): string {
   return [
     x.level !== null ? `niveau ${x.level}` : '', x.speedKmh !== null ? `${n(x.speedKmh)}km/h` : '', x.inclinePct !== null ? `${n(x.inclinePct)}%` : '',
     x.cadence !== null ? `${x.cadence}rpm` : '', x.watts !== null ? `${x.watts}W` : '',
-    x.split500 !== null ? `${Math.floor(x.split500 / 60)}'${String(x.split500 % 60).padStart(2, '0')}/500m` : '', x.rpe !== null ? `RPE${x.rpe}` : '',
+    x.split500 !== null ? `${Math.floor(x.split500 / 60)}'${String(x.split500 % 60).padStart(2, '0')}/500m` : '', x.rpe !== null ? `effort ${x.rpe}/10` : '',
   ].filter(Boolean).map((v) => ` ${v}`).join('');
 }
 
-function fmtStep(s: Step, sport: Sport, inRepeat: boolean, explicit: boolean): string {
+function fmtStep(s: Step, sport: Sport, inRepeat: boolean, explicit: boolean, words: boolean): string {
   const sp = s.sport && s.sport !== sport ? `${SPORT_WORD[s.sport] ?? ''} ` : '';
   let ph = '';
   if (s.phase === 'recovery') ph = 'R';
   else if (s.phase === 'rest') ph = 'repos ';
   else if (explicit || (inRepeat && s.phase !== 'work') || s.phase === 'other') ph = `${PHASE_WORD[s.phase]} `;
-  const intensity = fmtIntensity(s.intensity);
+  const gym = sport === 'strength' || s.sport === 'strength';
+  const intensity = fmtIntensity(s.intensity, words && !gym);
   // D-096 : « 10 Squat 40kg », « 30" Planche ».
   // D-164 : un cardio en paliers s’écrit par sa durée et son nom ; ses paliers ne passent pas par la notation rapide.
   // D-184 : séries différentes, « 12/10/8 Tirage 10/12/14kg ».
@@ -584,17 +610,17 @@ function fmtStep(s: Step, sport: Sport, inRepeat: boolean, explicit: boolean): s
   const reps = s.measure.kind === 'reps' ? (each ? each.map((p) => p.reps ?? (s.measure as { reps: number }).reps).join('/') : String(s.measure.reps)) : null;
   const load = each && s.intensity.kind === 'load' ? `${each.map((p) => String(p.kg ?? (s.intensity as { min: number }).min).replace('.', ',')).join('/')}kg` : intensity;
   const measure = s.cardio ? `${fmtMeasure(s.measure)} ${cardioName(s)}${s.cardio.stages.length === 1 ? fmtStage(s.cardio.stages[0]!) : ''}` : s.exercise ? (reps !== null ? `${reps} ${s.exercise.name}` : `${fmtMeasure(s.measure)} ${s.exercise.name}`) : fmtMeasure(s.measure);
-  return `${sp}${ph}${measure}${load ? ` ${load}` : ''}${s.note ? ` « ${s.note} »` : ''}`;
+  return `${sp}${ph}${measure}${load ? ` ${load}` : ''}${!s.note ? '' : !gym && GAIT_ONLY.test(s.note) ? ` ${s.note}` : ` « ${s.note} »`}`;
 }
 
-function fmtSeq(blocks: Block[], sport: Sport, inRepeat: boolean, explicit: Set<string>, path: string): string {
+function fmtSeq(blocks: Block[], sport: Sport, inRepeat: boolean, explicit: Set<string>, path: string, words: boolean): string {
   return blocks.map((b, i) => {
     const p = `${path}${i}`;
     if (b.type === 'repeat') {
-      const inner = fmtSeq(b.steps, sport, true, explicit, `${p}.`);
+      const inner = fmtSeq(b.steps, sport, true, explicit, `${p}.`, words);
       return b.steps.length === 1 && b.steps[0]!.type === 'step' ? `${b.times}×${inner}` : `${b.times}×(${inner})`;
     }
-    return fmtStep(b, sport, inRepeat, explicit.has(p));
+    return fmtStep(b, sport, inRepeat, explicit.has(p), words);
   }).join(' + ');
 }
 
@@ -608,10 +634,24 @@ function phasesDiffer(a: Block[], b: Block[], path: string, out: Set<string>) {
   });
 }
 
-/** Blocs → texte relisible par `parseNotation` (phases écrites seulement quand elles ne se déduisent pas). */
-export function toNotation(blocks: Block[], sport: Sport): string {
-  const explicit = new Set<string>();
-  const first = fmtSeq(blocks, sport, false, explicit, '');
+/**
+ * Blocs → texte relisible par `parseNotation` (phases écrites seulement quand elles ne se déduisent pas).
+ * D-233 : `words` écrit les zones en mots, pour un élève débutant ; la musculation garde l’effort sur 10.
+ */
+export function toNotation(blocks: Block[], sport: Sport, opts: { words?: boolean } = {}): string {
+  const explicit = new Set<string>(), words = Boolean(opts.words);
+  const first = fmtSeq(blocks, sport, false, explicit, '', words);
   phasesDiffer(blocks, parseNotation(first, sport).blocks, '', explicit);
-  return explicit.size ? fmtSeq(blocks, sport, false, explicit, '') : first;
+  return explicit.size ? fmtSeq(blocks, sport, false, explicit, '', words) : first;
 }
+
+/** D-233 : les débutants s’entraînent au ressenti (mots), les autres par zones. */
+export const writesInWords = (level: string | null | undefined): boolean => level === 'beginner';
+
+const zoned = (b: Block, sport: Sport): Block => {
+  if (b.type === 'repeat') return { ...b, steps: b.steps.map((x) => zoned(x, sport)) };
+  if (b.intensity.kind !== 'rpe' || sport === 'strength' || b.sport === 'strength') return b;
+  return { ...b, intensity: { kind: 'zone', zone: stepLevel(b, sport).level } };
+};
+/** D-233 : en endurance, un effort sur 10 écrit par l’IA devient la zone de même niveau (même barème que le profil de séance). */
+export const effortToZones = (blocks: Block[], sport: Sport): Block[] => blocks.map((b) => zoned(b, sport));

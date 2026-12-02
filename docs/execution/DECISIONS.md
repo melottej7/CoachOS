@@ -3008,3 +3008,11 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - **Dossier de l’élève** : « Semaine dernière » n’apparaît que s’il y a un résumé ; sans assez de séances publiées, rien ne prend le haut du dossier.
 - Non fait : les deux noms accessibles relevés par l’audit (choix du bilan, carte d’un retour) : à la relecture, les légendes existent (masquées) et la carte porte son texte ; rien à corriger sans mesure au lecteur d’écran.
 - Sans migration. **Vérifié** : typecheck, lint ; parcours `invitation-lien`, `coach-inconnu`, `aa-fluidite` ; vu à 390 px (fuseau, redirection, dossier d’une élève invitée).
+
+## D-233 · Séances écrites sans RPE : zones, ou mots pour un débutant · 2026-12-02
+
+- **Choix du fondateur** (« Oui, partout ») : RPE fait double emploi avec ses zones. En endurance : zones pour les intermédiaires et les confirmés, mots pour les débutants (très facile, facile, modéré, soutenu, dur, très dur, vite = Z1 à Z7, même donnée). En musculation : « effort 7/10 ». L’ancien « RPE7 » reste lu, jamais écrit.
+- **Le texte suit le niveau** (`toNotation(…, { words })`) : éditeur d’une séance, séance type, programme et dictée par l’IA, brouillon de l’assistant. Groupe : mots si tous sont débutants. Changer le niveau change l’écriture, jamais la séance. Séances de groupe et imports : zones.
+- **IA** (`program-v4`, `dictation-v4`) : `ecriture` dans le contexte, consignes sans exemple RPE ; un effort sur 10 écrit malgré tout en endurance devient la zone de même niveau (barème du profil de séance). En dictée, l’effort dit par le coach reste le sien.
+- **Marche et trot** lus sans guillemets hors musculation (« R1' marche », « marche 1' ») : la ligne refusée de sa capture se lit. L’élève lit maintenant « récupération 1 min · marche », ainsi que l’effort et la consigne d’une répétition (cachés jusque-là). Exemple illisible de l’aide corrigé.
+- Sans migration ni changement de contrat. **Vérifié** : 726 tests, typecheck, lint, construction ; parcours `ecriture-sans-rpe` (coach et élève, 1440 et 390 px) ; suite complète : 57 sur 58, le dernier (`bibliotheque-apercu`, au doigt) échoue par un repère de texte ambigu de son test, hors tranche, et passe relancé seul deux fois. Non vérifié : une vraie réponse de Claude avec les nouvelles consignes ; l’écran en ligne.
