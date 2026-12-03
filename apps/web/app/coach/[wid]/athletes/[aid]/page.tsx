@@ -17,7 +17,7 @@ import { latestInvitation } from '@/server/commands/invitations';
 import { pendingErasure } from '@/server/commands/privacy';
 import { coachContext } from '@/server/repo/context';
 import { athleteFile } from '@/server/repo/portfolio';
-import { athleteActivities, athleteStats, strengthHistory } from '@/server/repo/stats';
+import { athleteActivities, athleteScore, athleteStats, strengthHistory } from '@/server/repo/stats';
 import { athleteMeasureFacts, athleteWeekReview } from '@/server/repo/week-review';
 import { readPerformances } from '@/server/commands/performances';
 import { readGoalDecisions } from '@/server/commands/goal-decisions';
@@ -38,6 +38,7 @@ import { ReferencesForm } from '@/views/coach/athlete/references-form';
 import { LoadProgress } from '@/views/stats/load-progress';
 import { StatsPanel } from '@/views/stats/stats-panel';
 import { ActivityChart } from '@/views/stats/activity-chart';
+import { EnduranceScoreCard, scoreTitle } from '@/views/stats/endurance-score-card';
 import s from '@/views/coach/athlete/fiche.module.css';
 import { aiEnabled } from '@/server/ai/settings';
 
@@ -131,6 +132,8 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
   const loads = loadProgress(history);
   // D-220 : graphique par sport, lu seulement quand l’onglet Progression est ouvert.
   const acts = tab === 'progression' && active ? await athleteActivities(actor.userId, wid, aid, goalToday) : null;
+  // D-238 : score d’endurance, même condition.
+  const score = tab === 'progression' && active ? await athleteScore(actor.userId, wid, aid, goalToday) : null;
   const done = (past?.history ?? []).filter((r) => !r.canceled && (r.state === 'completed' || r.state === 'partial'));
   const last4 = (past?.history ?? []).filter((r) => !r.canceled && r.localDate > addDays(goalToday, -28));
   const achievedKm = Math.max(
@@ -307,6 +310,11 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
 
       {tab === 'progression' ? (
         <Stack gap={6}>
+          {score ? (
+            <Section id="score" title={scoreTitle(score.kind, false)} aside={<Text size="sm" muted>Visible par {first}</Text>}>
+              <EnduranceScoreCard data={score} you={false} />
+            </Section>
+          ) : null}
           {acts ? (
             <Section id="activite" title="Activité par sport">
               <ActivityChart acts={acts} today={goalToday} you={false} />

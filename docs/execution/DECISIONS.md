@@ -3062,3 +3062,13 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - Bibliothèque : « Donner à un élève » sur chaque semaine type ou programme, avec la date de départ ; semaine prochaine par défaut, sauf le lundi ; jours passés signalés.
 - Les séances décochées à la main le restent quand on change d’élève ou de date. Le programme n’est rangé qu’une fois.
 - Routes existantes seulement (`programs/import`, `week-templates/…/apply`) : mêmes droits, brouillons, publication en deux temps, sans migration.
+
+## D-238 · Score d’endurance : l’élève se compare à lui-même · 2026-12-03
+
+- **Demande du fondateur** : « un score d’endurance relative, un peu pour donner à l’élève l’impression de s’améliorer en étant régulier ou pas ».
+- **Formule** : chaque semaine, on regarde quelle part du programme est faite (une longue séance compte plus). Le score va de 0 à 100 et fait un petit pas vers cette part : 12 % du chemin en montant, 6 % en descendant. Exemple : tout faire pendant 12 semaines mène de 0 à environ 78.
+- **Sans effort ressenti, allure ni montre** : marche sans RPE, sans Garmin ni Strava, et ne pousse pas à forcer. Faire plus que prévu ne rapporte rien.
+- **Ne coûtent rien** : repos, semaine légère, séance annulée ou reportée, fatigue, « pas à 100 % » ; après un « Non », rien ne compte jusqu’à la prochaine séance faite. Après deux semaines sans séance faite, le score attend.
+- **Peu de données** : chiffre à partir de 3 séances faites sur 2 semaines, message avant. Sans retour : 3 jours de délai. Sans durée : durée habituelle de l’élève. Renforcement : moitié ; s’il est seul, « Score de régularité ».
+- **Choix par défaut, réversibles** : visible par l’élève et son coach (Progression), pas sur Aujourd’hui, aucun classement, aucune couleur d’alerte.
+- Sans migration, route ni contrat modifiés : calculé à la lecture (`endurance-score.ts`, `athleteScore`), jamais envoyé à l’IA. Mêmes droits que les statistiques.

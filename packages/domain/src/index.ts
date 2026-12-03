@@ -21,6 +21,7 @@ export * from './library';
 export * from './rearrange';
 export * from './stats';
 export * from './activity-chart';
+export * from './endurance-score';
 export * from './fit';
 export * from './activity-file';
 export * from './bilan';
