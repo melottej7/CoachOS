@@ -3054,3 +3054,11 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - Constat : après la Pull Request n° 67, les parcours sur main ont été coupés à la limite de 20 minutes ; le même code avait réussi en 14 minutes sur la Pull Request. Les exécutions récentes durent 12 à 17 minutes : la marge était trop mince.
 - Décision : limite à 35 minutes pour les parcours seulement. Le fondateur change le chiffre sur GitHub (ligne 43 de `ci.yml`) : la clé du Terminal n’a pas le droit « workflow », et c’est voulu.
 - Limite : le journal détaillé de l’exécution coupée n’a pas été lu ; un parcours bloqué reste possible. Si la coupure revient, garder aussi le rapport en cas de coupure (`failure() || cancelled()`) et le lire avant d’allonger encore.
+
+## D-237 · L’élève se choisit au bout de l’import, ou depuis la bibliothèque · 2026-12-03
+
+- Constat du fondateur : après l’import par photos, il n’a pas trouvé comment donner le programme à un élève. « Pour qui ? » était tout en haut, avant les photos ; en bas, seul « Enregistrer le programme type » se voyait.
+- Décision : bloc « Où va ce programme ? » à côté du bouton final (« Chez un élève » d’abord, ou « Dans ma bibliothèque »). Après l’enregistrement, « Donner à un élève » ; après un don, « Donner aussi à un autre élève ».
+- Bibliothèque : « Donner à un élève » sur chaque semaine type ou programme, avec la date de départ ; semaine prochaine par défaut, sauf le lundi ; jours passés signalés.
+- Les séances décochées à la main le restent quand on change d’élève ou de date. Le programme n’est rangé qu’une fois.
+- Routes existantes seulement (`programs/import`, `week-templates/…/apply`) : mêmes droits, brouillons, publication en deux temps, sans migration.

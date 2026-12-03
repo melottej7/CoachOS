@@ -19,6 +19,7 @@
 .list > li + li { border-top: 1px solid var(--ds-rule); }
 .row { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--ds-2) var(--ds-3); padding: var(--ds-3) var(--ds-4); }
 .rowMain { flex: 1 1 260px; display: flex; flex-direction: column; gap: var(--ds-1); min-width: 0; overflow-wrap: anywhere; }
+.give { flex: 1 0 100%; min-width: 0; padding-top: var(--ds-2); }
 .rowTitle { margin: 0; font-weight: 700; font-size: var(--ds-text-md, 16px); }
 .days { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; font-size: var(--ds-text-sm); }
 .days strong { display: inline-block; min-width: 5.5em; color: var(--ds-ink-2); font-weight: 600; }

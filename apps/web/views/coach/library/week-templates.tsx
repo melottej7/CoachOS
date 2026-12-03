@@ -6,9 +6,10 @@ import { useState } from 'react';
 import { formatClock, structureTotals, templateDayLabel, type WeekDay } from '@coachos/domain';
 import { useIntent } from '@/components/use-intent';
 import { Button, Cluster, Disclosure, Input, Text } from '@/design';
+import { GiveTemplate, type GiveAthlete } from './give-program';
 import s from './library.module.css';
 
-// D-051, refonte Chrono (D-154) : semaines types et programmes types. On les applique depuis la semaine d’un élève.
+// D-051, refonte Chrono (D-154) : semaines types et programmes types. On les donne à un élève d’ici (D-237) ou depuis sa semaine.
 
 export interface WeekTemplateRow { id: string; revision: number; title: string; days: WeekDay[]; weeks: number; notes?: string | null }
 
@@ -17,11 +18,12 @@ function minutes(d: WeekDay): number {
   return t.seconds || d.workout.durationSeconds || 0;
 }
 
-export function WeekTemplateList({ wid, items }: { wid: string; items: WeekTemplateRow[] }) {
+export function WeekTemplateList({ wid, items, athletes }: { wid: string; items: WeekTemplateRow[]; athletes: GiveAthlete[] }) {
   const router = useRouter();
   const { run, pending, error } = useIntent<unknown>();
   const [editing, setEditing] = useState<string | null>(null);
   const [title, setTitle] = useState('');
+  const [giving, setGiving] = useState<string | null>(null);
 
   async function patch(t: WeekTemplateRow, body: Record<string, unknown>) {
     const r = await run('PATCH', `/api/v1/workspaces/${wid}/week-templates/${t.id}`, { expectedRevision: t.revision, ...body });
@@ -63,11 +65,17 @@ export function WeekTemplateList({ wid, items }: { wid: string; items: WeekTempl
               </div>
               {editing === t.id ? null : (
                 <Cluster gap={1}>
+                  {athletes.length && t.days.length ? <Button size="sm" icon="send" aria-expanded={giving === t.id} onClick={() => setGiving(giving === t.id ? null : t.id)}>Donner à un élève</Button> : null}
                   <Button size="sm" variant="ghost" icon="edit" onClick={() => { setEditing(t.id); setTitle(t.title); }}>Renommer</Button>
                   <Button size="sm" variant="ghost" icon="trash" disabled={pending}
                     onClick={() => { if (window.confirm(`Archiver « ${t.title} » ? Les séances déjà données ne changent pas.`)) void patch(t, { archive: true }); }}>Archiver</Button>
                 </Cluster>
               )}
+              {giving === t.id ? (
+                <div className={s.give}>
+                  <GiveTemplate wid={wid} template={{ id: t.id, title: t.title, offsets: t.days.map((d) => d.offset) }} athletes={athletes} onClose={() => setGiving(null)} />
+                </div>
+              ) : null}
             </li>
           );
         })}
