@@ -1,11 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { addDays, todayIn, weekStart } from '@coachos/domain';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { openDatabase, setDb } from './db/client';
+import { getDb, openDatabase, setDb } from './db/client';
 import { ATHLETES, TIME_ZONE, USERS, WORKSPACE_A } from './db/fixtures';
 import { createWorkout } from './commands/workouts';
 import { createGoal } from './commands/portfolio';
-import { athleteActivities, athleteStats } from './repo/stats';
+import { athleteActivities, athleteScore, athleteStats } from './repo/stats';
 import { portfolio } from './repo/portfolio';
 
 // D-037 : suivi de l’entraînement, coach affecté ou élève lui-même ; séances publiées seulement.
@@ -78,5 +78,35 @@ describe('statistiques d’un élève', () => {
     for (const user of [USERS.noah, USERS.hugo, USERS.lea]) expect(await athleteActivities(user, WORKSPACE_A, ATHLETES.camille, today)).toBeNull();
     // Le coach d’un autre espace ne lit pas les élèves de cet espace, même en visant son propre espace.
     expect(await athleteActivities(USERS.lea, WORKSPACE_A, ATHLETES.noah, today)).toBeNull();
+  });
+
+  it('score d’endurance (D-238) : élève lui-même et coach affecté seulement ; un brouillon n’y change rien', async () => {
+    const coach = await athleteScore(USERS.marine, WORKSPACE_A, ATHLETES.camille, today);
+    expect(coach).not.toBeNull();
+    expect(await athleteScore(USERS.camille, WORKSPACE_A, ATHLETES.camille, today)).toEqual(coach);
+    for (const user of [USERS.noah, USERS.hugo, USERS.lea]) expect(await athleteScore(user, WORKSPACE_A, ATHLETES.camille, today)).toBeNull();
+    expect(await athleteScore(USERS.camille, WORKSPACE_A, ATHLETES.noah, today)).toBeNull();
+    // Historique publié et fait : le chiffre apparaît, identique pour l’élève et son coach.
+    await (await getDb()).transaction(async (tx) => {
+      for (const back of [28, 21, 14, 7]) {
+        const id = randomUUID();
+        await tx.query('insert into public.workouts(workspace_id, athlete_id, id, working_revision, published_revision) values ($1, $2, $3, 1, 1)', [WORKSPACE_A, ATHLETES.camille, id]);
+        await tx.query(
+          `insert into public.workout_revisions(workspace_id, athlete_id, workout_id, number, local_date, time_zone, sport_code, title, instructions, duration_seconds)
+           values ($1, $2, $3, 1, $4, $5, 'running', 'Footing', '', 2400)`,
+          [WORKSPACE_A, ATHLETES.camille, id, addDays(today, -back), TIME_ZONE],
+        );
+        await tx.query(
+          `insert into public.workout_results(workspace_id, athlete_id, workout_id, workout_revision, state, source) values ($1, $2, $3, 1, 'completed', 'manual')`,
+          [WORKSPACE_A, ATHLETES.camille, id],
+        );
+      }
+    });
+    const scored = await athleteScore(USERS.marine, WORKSPACE_A, ATHLETES.camille, today);
+    expect(scored!.score).toBeGreaterThan(0);
+    expect(await athleteScore(USERS.camille, WORKSPACE_A, ATHLETES.camille, today)).toEqual(scored);
+    const meta = { actorId: USERS.marine, idempotencyKey: randomUUID(), requestId: randomUUID(), workspaceId: WORKSPACE_A, athleteId: ATHLETES.camille };
+    await createWorkout(meta, { data: { localDate: addDays(today, -5), timeZone: TIME_ZONE, sport: 'running', title: 'Brouillon', durationSeconds: 3600, intervals: [] } });
+    expect(await athleteScore(USERS.marine, WORKSPACE_A, ATHLETES.camille, today)).toEqual(scored);
   });
 });

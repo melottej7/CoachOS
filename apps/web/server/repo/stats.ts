@@ -1,4 +1,4 @@
-import { addDays, comparePeriods, summarize, toDoneActivity, weekStart, type DoneActivity, type GoalState, type LocalDate, type PeriodDelta, type Sport, type StatItem, type StatsSummary , type StrengthEntry } from '@coachos/domain';
+import { addDays, comparePeriods, enduranceScore, SCORE_HISTORY_WEEKS, summarize, toDoneActivity, weekStart, type Difficulty, type DoneActivity, type EnduranceScore, type GoalState, type LocalDate, type PeriodDelta, type Readiness, type ResultState, type Sport, type StatItem, type StatsSummary , type StrengthEntry } from '@coachos/domain';
 import { commandAs } from '../db/client';
 
 // Statistiques d’un élève (D-037) : coach affecté ou élève lui-même. Séances publiées seulement (jamais les brouillons).
@@ -108,5 +108,34 @@ export async function athleteActivities(userId: string, wid: string, aid: string
       });
       return a ? [a] : [];
     });
+  });
+}
+
+/**
+ * D-238 · Score d’endurance, calculé à la lecture sur un an de séances publiées (rien n’est enregistré).
+ * Même contrôle que les statistiques : coach affecté ou élève lui-même.
+ */
+export async function athleteScore(userId: string, wid: string, aid: string, today: LocalDate): Promise<EnduranceScore | null> {
+  return commandAs(userId, async (tx) => {
+    const ok = await tx.query<{ ok: boolean }>('select (private.assigned($1, $2) or private.own_athlete($1, $2)) as ok', [wid, aid]);
+    if (!ok.rows[0]?.ok) return null;
+    const rows = await tx.query<{
+      local_date: string; sport_code: Sport; canceled: boolean; duration_seconds: number | null; state: ResultState | null; done_seconds: number | null;
+      difficulties: Difficulty[] | null; readiness: Readiness | null;
+    }>(
+      `select to_char(r.local_date, 'YYYY-MM-DD') as local_date, r.sport_code, r.canceled, r.duration_seconds,
+              res.state, res.duration_seconds as done_seconds, f.difficulties, f.readiness
+       from public.workouts w
+       join public.workout_revisions r on r.workspace_id = w.workspace_id and r.athlete_id = w.athlete_id and r.workout_id = w.id and r.number = w.published_revision
+       left join public.workout_results res on res.workspace_id = w.workspace_id and res.athlete_id = w.athlete_id and res.workout_id = w.id
+       left join public.feedbacks f on f.workspace_id = res.workspace_id and f.athlete_id = res.athlete_id and f.result_id = res.id
+       where w.workspace_id = $1 and w.athlete_id = $2 and w.published_revision is not null and not r.canceled
+         and r.local_date between $3::date and $4::date`,
+      [wid, aid, addDays(weekStart(today), -7 * SCORE_HISTORY_WEEKS), addDays(weekStart(today), 6)],
+    );
+    return enduranceScore(rows.rows.map((x) => ({
+      localDate: x.local_date, sport: x.sport_code, canceled: x.canceled, plannedSeconds: x.duration_seconds, state: x.state, doneSeconds: x.done_seconds,
+      difficulties: x.difficulties ?? [], readiness: x.readiness,
+    })), today);
   });
 }

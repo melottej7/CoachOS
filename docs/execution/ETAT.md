@@ -1,6 +1,6 @@
 # État d’exécution
 
-Dernière mise à jour : 2026-12-02 (D-161 à D-236). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
+Dernière mise à jour : 2026-12-03 (D-161 à D-236, D-238 ; D-237 sur sa branche). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
 
 ## Où en est CoachOS
 
@@ -91,6 +91,8 @@ Espace élève (D-129 à D-141) et espace coach (D-143 à D-160) refaits en dire
 - élève : graphique dans « Progression », avec le choix du sport, inspiré de Strava ;
 - coach : bibliothèque (ouvrir une séance, voir ses exercices, la modifier, la renommer, déplacer un exercice) et calendrier (glisser une séance vers un autre jour).
 La notification d’arrivée par le lien est réglée par D-218.
+
+**Score d’endurance (D-238, branche `score-endurance`, commit local, à pousser et fusionner, sans migration)** : carte en haut de Progression chez l’élève et dans le dossier du coach ; un chiffre sur 100, un mot, l’écart sur 4 semaines, une petite courbe. Basé sur le programme suivi, sans RPE ni montre. Vérifié : 755 tests, typecheck, construction, 63 parcours sur 63, droits testés. Vu élève et coach à 390 et 1440 px, clair et sombre, sur données fictives. Prochaine action : le fondateur l’essaie et dit s’il veut aussi le voir sur Aujourd’hui.
 
 **Contrôles GitHub (D-236, branche `fleches-champs`, à pousser et fusionner, sans effet sur le site)** : parcours limités à 35 minutes au lieu de 20 ; l’exécution sur main après la n° 67 a été coupée à 20 minutes, sans échec connu.
 

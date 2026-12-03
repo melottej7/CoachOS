@@ -47,3 +47,26 @@ test('graphique de progression : élève à 390 px, coach à 1440 px', async ({ 
   expect(await overflow(coach)).toBe(0);
   await coach.close();
 });
+
+test('score d’endurance (D-238) : chiffre ou message de départ, le même chez l’élève (390 px) et son coach (1440 px)', async ({ browser }) => {
+  // Le jeu fictif a peu de séances : pas de faux chiffre, mais un message clair. D’autres parcours peuvent en ajouter.
+  const shown = /^\d+sur 100|score s’affich/;
+  const camille = await as(browser, 'Camille Laurent', { width: 390, height: 844 });
+  await camille.goto(`/athlete/${WS_A}/progress`);
+  const card = camille.getByRole('region', { name: 'Ton score d’endurance' });
+  await expect(card.locator('p').first()).toHaveText(shown);
+  const digits = (x: string | null) => x?.match(/^\d+(?=sur 100)/)?.[0] ?? null;
+  const mine = digits(await card.locator('p').first().textContent());
+  await card.getByText('Comment ce score est calculé').click();
+  await expect(card.getByText(/Faire plus que prévu ne rapporte rien/)).toBeVisible();
+  expect(await overflow(camille)).toBe(0);
+  await camille.close();
+
+  const coach = await as(browser, 'Marine Roy', { width: 1440, height: 900 });
+  await coach.goto(`/coach/${WS_A}/athletes/${CAMILLE}?onglet=progression`);
+  const first = coach.locator('section#score p').filter({ hasText: shown }).first();
+  await expect(first).toBeVisible();
+  expect(digits(await first.textContent())).toBe(mine);
+  expect(await overflow(coach)).toBe(0);
+  await coach.close();
+});

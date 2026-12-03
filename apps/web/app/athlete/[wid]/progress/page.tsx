@@ -4,12 +4,13 @@ import {
 } from '@coachos/domain';
 import { requireActor } from '@/server/auth/session';
 import { athleteContext } from '@/server/repo/context';
-import { athleteActivities, athleteStats, strengthHistory } from '@/server/repo/stats';
+import { athleteActivities, athleteScore, athleteStats, strengthHistory } from '@/server/repo/stats';
 import { readPerformances } from '@/server/commands/performances';
 import { Card, Cluster, Eyebrow, Heading, LinkButton, Stack, Text } from '@/design';
 import { StatsPanel } from '@/views/stats/stats-panel';
 import { LoadProgress } from '@/views/stats/load-progress';
 import { ActivityChart } from '@/views/stats/activity-chart';
+import { EnduranceScoreCard } from '@/views/stats/endurance-score-card';
 import s from './progress.module.css';
 
 export const metadata = { title: 'Progression' };
@@ -28,11 +29,12 @@ export default async function Progress({ params, searchParams }: { params: Promi
   const weeks = [4, 8, 12].includes(Number(periode)) ? Number(periode) : 8;
   const from = addDays(weekStart(today), -7 * (weeks - 1));
   const to = addDays(weekStart(today), 6);
-  const [data, history, results, acts] = await Promise.all([
+  const [data, history, results, acts, score] = await Promise.all([
     athleteStats(actor.userId, wid, aid, from, to, today),
     strengthHistory(actor.userId, wid, aid),
     readPerformances(actor.userId, wid, aid),
     athleteActivities(actor.userId, wid, aid, today),
+    athleteScore(actor.userId, wid, aid, today),
   ]);
   if (!data) notFound();
   const loads = loadProgress(history);
@@ -70,6 +72,12 @@ export default async function Progress({ params, searchParams }: { params: Promi
           </Cluster>
         </Card>
       )}
+
+      {score ? (
+        <Card pad={5} as="section" aria-labelledby="mon-score">
+          <EnduranceScoreCard data={score} you headingId="mon-score" />
+        </Card>
+      ) : null}
 
       <Card pad={5} as="section" aria-labelledby="mon-activite">
         <Stack gap={4}>

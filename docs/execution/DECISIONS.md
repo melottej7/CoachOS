@@ -3054,3 +3054,13 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - Constat : après la Pull Request n° 67, les parcours sur main ont été coupés à la limite de 20 minutes ; le même code avait réussi en 14 minutes sur la Pull Request. Les exécutions récentes durent 12 à 17 minutes : la marge était trop mince.
 - Décision : limite à 35 minutes pour les parcours seulement. Le fondateur change le chiffre sur GitHub (ligne 43 de `ci.yml`) : la clé du Terminal n’a pas le droit « workflow », et c’est voulu.
 - Limite : le journal détaillé de l’exécution coupée n’a pas été lu ; un parcours bloqué reste possible. Si la coupure revient, garder aussi le rapport en cas de coupure (`failure() || cancelled()`) et le lire avant d’allonger encore.
+
+## D-238 · Score d’endurance : l’élève se compare à lui-même · 2026-12-03
+
+- **Demande du fondateur** : « un score d’endurance relative, un peu pour donner à l’élève l’impression de s’améliorer en étant régulier ou pas ».
+- **Formule** : chaque semaine, on regarde quelle part du programme est faite (une longue séance compte plus). Le score va de 0 à 100 et fait un petit pas vers cette part : 12 % du chemin en montant, 6 % en descendant. Exemple : tout faire pendant 12 semaines mène de 0 à environ 78.
+- **Sans effort ressenti, allure ni montre** : marche sans RPE, sans Garmin ni Strava, et ne pousse pas à forcer. Faire plus que prévu ne rapporte rien.
+- **Ne coûtent rien** : repos, semaine légère, séance annulée ou reportée, fatigue, « pas à 100 % » ; après un « Non », rien ne compte jusqu’à la prochaine séance faite. Après deux semaines sans séance faite, le score attend.
+- **Peu de données** : chiffre à partir de 3 séances faites sur 2 semaines, message avant. Sans retour : 3 jours de délai. Sans durée : durée habituelle de l’élève. Renforcement : moitié ; s’il est seul, « Score de régularité ».
+- **Choix par défaut, réversibles** : visible par l’élève et son coach (Progression), pas sur Aujourd’hui, aucun classement, aucune couleur d’alerte.
+- Sans migration, route ni contrat modifiés : calculé à la lecture (`endurance-score.ts`, `athleteScore`), jamais envoyé à l’IA. Mêmes droits que les statistiques.
