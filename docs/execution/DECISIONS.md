@@ -3098,3 +3098,10 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - Les durées suivent les retouches du coach ; une remarque longue de l’IA est repliée ; « L’IA a lu » passe sous les semaines.
 - Écran seulement : sans changement de serveur, de contrat ni de migration.
 
+## D-242 · Programme avec l’IA : ligne non lue jamais retirée en silence, notation plus tolérante · 2026-12-04
+
+- **Constat du fondateur** : sortie longue du dimanche affichée « 2 h 10 » avec « Non lu : 2×(20' Z3 + R5' Z2) « allure marathon » ». La ligne non lue disparaissait de la séance, qui restait enregistrable sans ses blocs à allure marathon.
+- **Écran** : une séance avec une ligne non lue garde toutes ses lignes dans la zone de saisie ; elle est marquée « à corriger » et bloque l’enregistrement jusqu’à correction (ou modification par l’IA).
+- **Notation** : une consigne après une répétition va aux étapes d’effort (« 2×(20' Z3 + R5' Z2) « allure marathon » ») ; en endurance comme en musculation, « 3×10' Z4 R2' » se lit « 3×(10' Z4 + R2') ».
+- **Consigne de l’IA** (`program-v7`) : chaque étape d’endurance commence par sa durée ou sa distance, le nom en consigne (40' Z2 « footing », lignes droites en répétition).
+

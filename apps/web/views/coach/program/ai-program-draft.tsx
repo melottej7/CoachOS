@@ -46,7 +46,9 @@ export function AiProgramDraft({ wid, target, targetLabel, defaultMonday, calend
   useEffect(() => { if (answer && answer.version > 1) top.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, [answer]);
 
   const key = (w: number, i: number) => `${w}-${i}`;
-  const notationOf = (w: number, i: number, x: Session) => edits[key(w, i)] ?? x.notation;
+  // D-242 : une ligne non lue reste dans la séance (à corriger), jamais retirée en silence : sinon la séance
+  // s’enregistrerait sans elle (ex. les blocs à allure marathon d’une sortie longue).
+  const notationOf = (w: number, i: number, x: Session) => edits[key(w, i)] ?? (x.lines.some((l) => l.error) ? x.lines.map((l) => l.text).join(' + ') : x.notation);
   /** Durée suivant la notation en cours (retouches comprises) ; celle du serveur si la séance ne se lit pas. */
   const minutesOf = (w: number, i: number, x: Session) => {
     const r = parseNotation(notationOf(w, i, x), x.sport);
@@ -175,7 +177,6 @@ export function AiProgramDraft({ wid, target, targetLabel, defaultMonday, calend
                             <label htmlFor={id} className={s.label}>{formatWeekday(x.date)} {formatShortDate(x.date)} · {SPORT_LABELS[x.sport]}</label>
                             <textarea id={id} className={`${s.control} ${s.qnText}`} rows={Math.min(5, Math.max(2, Math.ceil(value.length / 55)))} spellCheck={false} autoCapitalize="off"
                               value={value} onChange={(e) => setEdits((m) => ({ ...m, [key(w.number, i)]: e.target.value }))} aria-invalid={bad ? true : undefined} />
-                            {x.lines.filter((l) => l.error).map((l, k) => <Text key={k} size="sm" tone="danger">Non lu : « {l.text} »</Text>)}
                             {r.errors.length ? <Text size="sm" tone="danger">{r.errors[0]!.message}</Text>
                               : value.trim() ? <Text size="sm" muted>{r.blocks.map((b) => describeBlock(b, x.sport)).join(' · ')}</Text> : <Text size="sm" tone="danger">Séance vide</Text>}
                           </Stack>
