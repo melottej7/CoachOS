@@ -14,13 +14,15 @@ import { SPORTS } from './workout';
  * suit le niveau, zones ou mots). Rien n’est publié : « Enregistrer en brouillon » crée des séances non publiées.
  */
 
-export const AI_PROGRAM_PROMPT_VERSION = 'program-v4'; // v2 (D-196) : échauffement sur machine cardio en salle ; v3 (D-210) : nom d’exercice sans dose ; v4 (D-233) : zones ou mots, jamais RPE
+export const AI_PROGRAM_PROMPT_VERSION = 'program-v5'; // v2 (D-196) : échauffement sur machine cardio en salle ; v3 (D-210) : nom d’exercice sans dose ; v4 (D-233) : zones ou mots, jamais RPE ; v5 (D-239) : demande longue lue en entier, titre de 60 caractères
 export const AI_PROGRAM_MAX_WEEKS = 12;
+/** D-239 : la demande du coach peut être longue et détaillée (objectif, chrono, volume actuel, jours, contraintes…). */
+export const AI_PROGRAM_REQUEST_MAX = 10_000;
 const MAX_PER_WEEK = 6;
 const MAX_SESSION_SECONDS = 4 * 3600;
 
 export const programRequestSchema = z.object({
-  text: z.string().trim().min(3, { message: 'Écris ta demande' }).max(1000, { message: '1000 caractères au plus' }),
+  text: z.string().trim().min(3, { message: 'Écris ta demande' }).max(AI_PROGRAM_REQUEST_MAX, { message: '10 000 caractères au plus' }),
   weeks: z.number().int().min(1, { message: '1 semaine au moins' }).max(AI_PROGRAM_MAX_WEEKS, { message: `${AI_PROGRAM_MAX_WEEKS} semaines au plus` }),
   startMonday: z.string().refine(isLocalDate, { message: 'Date invalide' }).refine((d) => isLocalDate(d) && weekStart(d) === d, { message: 'Choisis un lundi' }),
   target: z.discriminatedUnion('kind', [
@@ -30,12 +32,20 @@ export const programRequestSchema = z.object({
 }).strict();
 export type ProgramRequest = z.output<typeof programRequestSchema>;
 
-const sessionOut = z.object({ jour: z.number().int().min(1).max(7), sport: z.enum(SPORTS), titre: z.string().max(120), lignes: z.array(z.string().max(300)).max(20) }).strict();
+/**
+ * Sortie de l’IA. D-239 : le format envoyé au modèle ne porte pas de longueur ; des bornes serrées ici rejetaient tout
+ * le programme pour une remarque ou une intention un peu longue. Les bornes ne sont plus que des garde-fous larges ;
+ * ce qui sort du cadre (semaine en trop, séances en trop, titre long) devient un risque lu par checkProgramDraft.
+ */
+const TITLE_MAX = 120;
+/** checkDictation lit 30 lignes au plus : au-delà, la séance est signalée plutôt que tronquée en silence. */
+const SESSION_MAX_LINES = 30;
+const sessionOut = z.object({ jour: z.number().int().min(1).max(7), sport: z.enum(SPORTS), titre: z.string().max(1000), lignes: z.array(z.string().max(2000)).max(60) }).strict();
 export const programDraftSchema = z.object({
   status: z.enum(['ready', 'abstain']),
-  intention: z.string().max(400),
-  semaines: z.array(z.object({ numero: z.number().int().min(1).max(AI_PROGRAM_MAX_WEEKS), intention: z.string().max(300), seances: z.array(sessionOut).max(7) }).strict()).max(AI_PROGRAM_MAX_WEEKS),
-  remarque: z.string().max(400),
+  intention: z.string().max(8000),
+  semaines: z.array(z.object({ numero: z.number().int().min(1).max(99), intention: z.string().max(4000), seances: z.array(sessionOut).max(21) }).strict()).max(2 * AI_PROGRAM_MAX_WEEKS),
+  remarque: z.string().max(8000),
 }).strict();
 export type ProgramDraft = z.output<typeof programDraftSchema>;
 
@@ -70,7 +80,8 @@ export const AI_PROGRAM_JSON_SCHEMA = {
 export const AI_PROGRAM_SYSTEM_PROMPT = [
   'Rôle : assistant interne d’un coach d’endurance et de musculation. Tu rédiges un brouillon de programme que le coach relira, corrigera et enregistrera lui-même. La décision est humaine ; rien n’est publié.',
   'Avant d’écrire, lis ce qui est utile avec les outils : lireEleve ou lireGroupe (niveau, repères), lireChargesRecentes (charges réellement faites), lireSeancesPrevues (séances déjà au calendrier, à ne pas doubler), listerExercices (bibliothèque et machines de la salle). Une dizaine d’appels au plus.',
-  'Rends exactement le nombre de semaines demandé, numérotées à partir de 1, avec l’intention de chaque semaine en une phrase. Chaque séance : jour (1 = lundi … 7 = dimanche), sport, titre court, lignes dans la notation de CoachOS (la même que pour une séance dictée : 4×10 presse à cuisses 60kg R2\', 3×(8\' Z4 + R2\'), échauffement 10\' Z1, 3×45" gainage).',
+  'La demande du coach peut être longue et détaillée : lis-la en entier et suis chacune de ses consignes (objectif, chrono, volume actuel, jours, contraintes) ; si l’une est impossible, dis-le dans remarque.',
+  'Rends exactement le nombre de semaines demandé, numérotées à partir de 1, avec l’intention de chaque semaine en une phrase. Chaque séance : jour (1 = lundi … 7 = dimanche), sport, titre court (60 caractères au plus), lignes dans la notation de CoachOS (la même que pour une séance dictée : 4×10 presse à cuisses 60kg R2\', 3×(8\' Z4 + R2\'), échauffement 10\' Z1, 3×45" gainage).',
   'Intensité en course, trail, vélo et natation : jamais RPE ni effort sur 10. Suis « ecriture » du contexte : « zones » = Z1 à Z7 (Z1 récupération, Z2 endurance facile, Z3 endurance active, Z4 seuil, Z5 allure 5 km, Z6 VMA, Z7 vitesse) ; « mots » (élève débutant, au ressenti) = très facile, facile, modéré, soutenu, dur, très dur, vite, dans le même ordre : échauffement 10\' très facile, 6×(1\' soutenu + R1\' marche). Une récupération en marchant ou en trottinant s’écrit R1\' marche ou R2\' trot. En musculation, l’effort s’écrit effort 7/10.',
   'Musculation en salle : la première ligne est l’échauffement sur une machine cardio, avec le mot échauffement, la durée, la machine et l’effort : échauffement 10\' vélo effort 3/10. Machines : tapis, vélo, elliptique, rameur, stepper, SkiErg ; réglages possibles : niveau 6, 6km/h, 5%, 90rpm, 2\'10/500m. La marche s’écrit sur le tapis (échauffement 10\' tapis 5km/h 5%), jamais comme un exercice. Retour au calme éventuel en dernière ligne : calme 5\' vélo effort 2/10.',
   'Le nom de l’exercice ne porte ni séries, ni répétitions, ni kilos : 4×10 presse à cuisses 60kg, jamais « presse à cuisses 4×10 » ni « 3 séries de 10 presse ». Une fourchette s’écrit en consigne : 4×8 presse à cuisses 60kg « 8 à 10 répétitions ».',
@@ -102,6 +113,15 @@ export interface CheckedProgram { weeks: CheckedWeek[]; risks: ProgramRisk[]; ok
  * Relecture serveur du brouillon : chaque séance par parseNotation, puis les bornes (semaines, séances par semaine,
  * jour en double, durée) et la progression du volume. Rien n’est corrigé : les écarts deviennent des risques à lire.
  */
+/** Titre de séance : 120 caractères au plus à l’enregistrement ; un titre plus long est raccourci au dernier mot entier. */
+function shortTitle(raw: string): string {
+  const t = raw.trim().replace(/\s+/g, ' ');
+  if (!t) return 'Séance';
+  if (t.length <= TITLE_MAX) return t;
+  const cut = t.slice(0, TITLE_MAX - 1);
+  return `${cut.slice(0, cut.lastIndexOf(' ') > 60 ? cut.lastIndexOf(' ') : cut.length).trimEnd()}…`;
+}
+
 export function checkProgramDraft(draft: ProgramDraft, startMonday: LocalDate, weeks: number, opts: { words?: boolean } = {}): CheckedProgram {
   const risks: ProgramRisk[] = [];
   const out: CheckedWeek[] = [];
@@ -118,9 +138,11 @@ export function checkProgramDraft(draft: ProgramDraft, startMonday: LocalDate, w
       days.add(s.jour);
       const c = checkDictation(s.lignes, s.sport, { words: opts.words, zonesOnly: true });
       const seconds = structureTotals(c.blocks, { sport: s.sport }).seconds;
-      if (seconds > MAX_SESSION_SECONDS) risks.push({ level: 'block', text: `Semaine ${w.numero}, « ${s.titre} » : plus de 4 heures.` });
-      const ok = c.lines.length > 0 && c.lines.every((l) => !l.error) && seconds <= MAX_SESSION_SECONDS;
-      return { date: addDays(monday, s.jour - 1), day: s.jour, sport: s.sport, title: s.titre.trim() || 'Séance', notation: c.notation, lines: c.lines, blocks: c.blocks, minutes: Math.round(seconds / 60), ok };
+      if (seconds > MAX_SESSION_SECONDS) risks.push({ level: 'block', text: `Semaine ${w.numero}, « ${shortTitle(s.titre)} » : plus de 4 heures.` });
+      const tooManyLines = s.lignes.length > SESSION_MAX_LINES;
+      if (tooManyLines) risks.push({ level: 'risk', text: `Semaine ${w.numero}, « ${shortTitle(s.titre)} » : ${s.lignes.length} lignes, ${SESSION_MAX_LINES} lues au plus.` });
+      const ok = c.lines.length > 0 && c.lines.every((l) => !l.error) && seconds <= MAX_SESSION_SECONDS && !tooManyLines;
+      return { date: addDays(monday, s.jour - 1), day: s.jour, sport: s.sport, title: shortTitle(s.titre), notation: c.notation, lines: c.lines, blocks: c.blocks, minutes: Math.round(seconds / 60), ok };
     });
     out.push({ number: w.numero, monday, intention: w.intention, minutes: sessions.reduce((n, s) => n + s.minutes, 0), sessions });
   }

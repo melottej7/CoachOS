@@ -22653,7 +22653,7 @@
                   "text": {
                     "type": "string",
                     "minLength": 3,
-                    "maxLength": 1000
+                    "maxLength": 10000
                   },
                   "weeks": {
                     "type": "integer",

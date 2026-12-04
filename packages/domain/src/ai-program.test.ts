@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkProgramDraft, programRequestSchema, simulateProgram, type ProgramDraft } from './index';
+import { checkProgramDraft, programDraftSchema, programRequestSchema, simulateProgram, type ProgramDraft } from './index';
 
 // IA-3 (D-191) : programme rédigé par l’agent, relu et contrôlé par le serveur.
 
@@ -11,6 +11,28 @@ describe('programme par l’agent (IA-3)', () => {
     expect(programRequestSchema.safeParse({ text: 'Force', weeks: 8, startMonday: '2026-11-30', target }).success).toBe(true);
     expect(programRequestSchema.safeParse({ text: 'Force', weeks: 13, startMonday: '2026-11-30', target }).success).toBe(false);
     expect(programRequestSchema.safeParse({ text: 'Force', weeks: 4, startMonday: '2026-12-01', target }).success).toBe(false);
+  });
+
+  it('D-239 : demande détaillée jusqu’à 10 000 caractères', () => {
+    const long = 'Marathon dans 6 semaines, objectif sous 3h20, 45 km la semaine passée. '.repeat(150).slice(0, 10_000);
+    expect(programRequestSchema.safeParse({ text: long, weeks: 6, startMonday: '2026-12-07', target }).success).toBe(true);
+    expect(programRequestSchema.safeParse({ text: `${long}x`, weeks: 6, startMonday: '2026-12-07', target }).success).toBe(false);
+  });
+
+  it('D-239 : textes longs de l’IA acceptés, titre raccourci, trop de lignes signalé (jamais tout le programme rejeté)', () => {
+    const para = 'Phrase d’explication du coach virtuel sur la progression et l’affûtage. '.repeat(20);
+    const lignes = Array.from({ length: 32 }, () => "5' Z2");
+    const draft = programDraftSchema.parse({ status: 'ready', intention: para, remarque: para, semaines: [
+      { numero: 1, intention: para, seances: [{ jour: 7, sport: 'running', titre: `Sortie longue ${'progressive '.repeat(20)}`, lignes: ["1h30 Z2 « régulier, ravitaillement toutes les 30 minutes, bien s’hydrater avant et après la séance »"] }] },
+      { numero: 2, intention: '', seances: [{ jour: 3, sport: 'running', titre: 'Footing', lignes }] },
+    ] });
+    expect(draft.remarque.length).toBeGreaterThan(400);
+    const c = checkProgramDraft(draft, '2026-12-07', 2);
+    const long = c.weeks[0]!.sessions[0]!;
+    expect(long.title.length).toBeLessThanOrEqual(120);
+    expect(long.title).toMatch(/^Sortie longue progressive .*…$/);
+    expect(c.weeks[1]!.sessions[0]!.ok).toBe(false);
+    expect(c.risks.map((r) => r.text).join(' | ')).toMatch(/32 lignes, 30 lues au plus/);
   });
 
   it('simulation : déterministe, semaine légère toutes les 4, charges reprises ou « charge à choisir » ; tout se lit', () => {
