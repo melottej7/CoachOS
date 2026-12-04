@@ -4,7 +4,7 @@ import { expect, test, type Browser, type Page } from './contextes';
  * IA-3 (D-191) · « Programme avec l’IA » en simulation : pour Camille au téléphone (390 px), le coach écrit sa demande,
  * relit le programme semaine par semaine, corrige une séance et enregistre en brouillon (rien publié) ; pour un groupe
  * sur ordinateur (1440 px), le brouillon s’affiche avec ce que l’IA a lu. D-240 : une modification demandée donne une
- * version 2. Photos si SHOTS est défini.
+ * version 2 ; D-241 : vue d’ensemble, détail à la demande. Photos si SHOTS est défini.
  */
 
 const WS_A = '10000000-0000-4000-8000-00000000000a';
@@ -31,7 +31,11 @@ test('programme avec l’IA : relu, corrigé, enregistré en brouillon', async (
   await expect(coach.getByText('IA simulée', { exact: true })).toBeVisible();
   await expect(coach.getByText(/^Semaine 1 ·/)).toBeVisible();
   await expect(coach.getByText(/^L’IA a lu : la bibliothèque et les machines, les charges réalisées\.$/)).toBeVisible();
-  const first = coach.locator('textarea[id^="aip-1-0"]');
+  // D-241 : vue d’ensemble ; le détail d’une séance s’ouvre en la touchant.
+  await expect(coach.getByText(/^2 semaines · 6 séances · .+ au total$/)).toBeVisible();
+  const first = coach.locator('#aip-1-0');
+  await expect(first).toBeHidden();
+  await coach.locator('details', { has: first }).locator('summary').click();
   await first.fill(`${await first.inputValue()} + 3×45" gainage`);
   await expect(coach.getByText(/Gainage · 45 s/).first()).toBeVisible();
   expect(await overflow(coach)).toBe(0);

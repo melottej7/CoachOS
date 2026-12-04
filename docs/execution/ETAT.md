@@ -1,6 +1,6 @@
 # État d’exécution
 
-Dernière mise à jour : 2026-12-04 (D-161 à D-240). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
+Dernière mise à jour : 2026-12-04 (D-161 à D-241). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
 
 ## Où en est CoachOS
 
@@ -96,7 +96,9 @@ La notification d’arrivée par le lien est réglée par D-218.
 
 **Programme avec l’IA, demande longue (D-239, en ligne par la Pull Request n° 69, sans migration)** : la demande du coach passe à 10 000 caractères ; un texte long de l’IA ne fait plus rejeter le programme ; message clair et champ fautif journalisé.
 
-**Programme avec l’IA, modifier (D-240, branche `claude/modifier-programme-ia`, Pull Request à fusionner, sans migration)** : sous le brouillon, « Modifier avec l’IA » donne des informations en plus ou demande des changements ; l’IA repart du programme relu (retouches comprises) et rend la version suivante. Vérifié : 760 tests, typecheck, lint, parcours `ia-programme` dans Chrome (version 2 à 390 px, photo vue). Non vérifié ici : construction (polices Google inaccessibles ; Vercel la fait sur la Pull Request), suite complète de bout en bout. Prochaine action : le fondateur fusionne et essaie sur sa demande de marathon.
+**Programme avec l’IA, modifier (D-240, en ligne par la Pull Request n° 70, sans migration)** : sous le brouillon, « Modifier avec l’IA » donne des informations en plus ou demande des changements ; l’IA repart du programme relu (retouches comprises) et rend la version suivante.
+
+**Programme avec l’IA, vue d’ensemble (D-241, branche `claude/apercu-programme-ia`, Pull Request à fusionner, écran seulement)** : totaux et volume par semaine en tête, une ligne par séance (jour, titre, durée), détail et correction en touchant la séance. Vérifié : 760 tests, typecheck, lint, parcours `ia-programme` dans Chrome à 390 et 1440 px, photos vues. Prochaine action : le fondateur fusionne et dit si la lecture lui convient.
 
 **Donner un programme à un élève (D-237, retour du fondateur du 3 décembre, en ligne, fusion directe dans main à la demande du fondateur, commit ba77eaf, sans migration)** : choix de l’élève au bout de l’import, et bouton « Donner à un élève » dans la bibliothèque. L’import par photos a réussi en ligne chez le fondateur. Vérifié : 738 tests, types, construction, 63 parcours, 1440 et 390 px ; contrôles GitHub (exécution 140), Vercel et santé verts. Non vérifié : écran en ligne et iPhone.
 
