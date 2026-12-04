@@ -95,7 +95,11 @@ function readFinal<T>(message: Anthropic.Beta.BetaMessage, schema: z.ZodType<T>,
   try { parsed = JSON.parse(text); } catch { throw Object.assign(unavailable('La réponse de l’IA est incomplète.', manual), { usage }); }
   // Validation complète (bornes comprises) : rien d’autre qu’une sortie autorisée n’atteint l’app.
   const ok = schema.safeParse(parsed);
-  if (!ok.success) throw Object.assign(unavailable('La réponse de l’IA ne respecte pas les réglages autorisés.', manual), { usage });
+  if (!ok.success) {
+    // D-239 : le champ fautif et la règle seulement (jamais le contenu), pour savoir quoi corriger.
+    console.error(JSON.stringify({ module: 'ai', code: 'output_schema', issues: ok.error.issues.slice(0, 5).map((i) => ({ path: i.path.join('.'), code: i.code })) }));
+    throw Object.assign(unavailable('La réponse de l’IA n’a pas le format attendu.', manual), { usage });
+  }
   return { output: ok.data, declined: null };
 }
 

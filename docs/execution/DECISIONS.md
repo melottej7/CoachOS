@@ -3072,3 +3072,13 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - **Peu de données** : chiffre à partir de 3 séances faites sur 2 semaines, message avant. Sans retour : 3 jours de délai. Sans durée : durée habituelle de l’élève. Renforcement : moitié ; s’il est seul, « Score de régularité ».
 - **Choix par défaut, réversibles** : visible par l’élève et son coach (Progression), pas sur Aujourd’hui, aucun classement, aucune couleur d’alerte.
 - Sans migration, route ni contrat modifiés : calculé à la lecture (`endurance-score.ts`, `athleteScore`), jamais envoyé à l’IA. Mêmes droits que les statistiques.
+
+## D-239 · Programme avec l’IA : demande longue, plus de rejet pour un texte long · 2026-12-04
+
+- **Constat du fondateur** : « La réponse de l’IA ne respecte pas les réglages autorisés » sur une demande de marathon. Ce n’étaient pas ses réglages : le serveur rejetait tout le programme dès qu’un texte de l’IA dépassait une borne serrée (intention ou remarque de 400 caractères, ligne de 300), bornes absentes du format envoyé au modèle.
+- **Demande du fondateur** : « il faut pouvoir donner beaucoup de détails » sur le programme attendu.
+- **Demande du coach** : 10 000 caractères au lieu de 1 000 ; la zone de saisie grandit avec le texte, compteur à partir de 8 000. La consigne demande à l’IA de lire la demande en entier et de suivre chaque consigne (`program-v5`).
+- **Sortie de l’IA** : bornes larges (garde-fous) ; titre de plus de 120 caractères raccourci au dernier mot ; semaine ou séances en trop et plus de 30 lignes deviennent des risques lus par le coach, jamais un rejet du tout.
+- **Message** : « La réponse de l’IA n’a pas le format attendu », et le journal note le champ fautif et la règle, sans contenu.
+- Sans migration ; contrat OpenAPI mis à jour (`text` : 10 000).
+

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { AI_PROGRAM_MAX_WEEKS, describeBlock, formatShortDate, formatWeekday, parseNotation, SPORT_LABELS, type Sport } from '@coachos/domain';
+import { AI_PROGRAM_MAX_WEEKS, AI_PROGRAM_REQUEST_MAX, describeBlock, formatShortDate, formatWeekday, parseNotation, SPORT_LABELS, type Sport } from '@coachos/domain';
 import { useIntent } from '@/components/use-intent';
 import { Badge, Banner, Button, Card, Cluster, Field, Input, LinkButton, Stack, Text, Textarea } from '@/design';
 import s from '@/views/coach/workout/builder.module.css';
@@ -59,9 +59,10 @@ export function AiProgramDraft({ wid, target, targetLabel, defaultMonday, calend
     <Stack gap={5}>
       <Card pad={5}>
         <Stack gap={4}>
-          <Field id="aip-text" label={`Ta demande pour ${targetLabel}`} hint="Ex. « 8 semaines de force, 3 séances par semaine, salle Basic-Fit, priorité au dos »">
-            <Textarea id="aip-text" rows={3} maxLength={1000} value={text} onChange={(e) => setText(e.target.value)} hasHint />
+          <Field id="aip-text" label={`Ta demande pour ${targetLabel}`} hint="Donne tous les détails utiles : objectif et chrono, volume actuel, jours disponibles, séances clés, contraintes. Jusqu’à 10 000 caractères.">
+            <Textarea id="aip-text" rows={Math.min(16, Math.max(4, Math.ceil(text.length / 45) + 1))} maxLength={AI_PROGRAM_REQUEST_MAX} value={text} onChange={(e) => setText(e.target.value)} hasHint />
           </Field>
+          {text.length > AI_PROGRAM_REQUEST_MAX * 0.8 ? <Text size="sm" muted role="status">{text.length.toLocaleString('fr-FR')} / {AI_PROGRAM_REQUEST_MAX.toLocaleString('fr-FR')} caractères</Text> : null}
           <Cluster gap={4}>
             <Field id="aip-weeks" label="Semaines">
               <Input id="aip-weeks" type="number" inputMode="numeric" min={1} max={AI_PROGRAM_MAX_WEEKS} value={weeks}

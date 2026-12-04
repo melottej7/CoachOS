@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import Anthropic from '@anthropic-ai/sdk';
 import { addDays, todayIn, weekStart } from '@coachos/domain';
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { commandAs, openDatabase, setDb } from './db/client';
 import { ATHLETES, TIME_ZONE, USERS, WORKSPACE_A, WORKSPACE_B } from './db/fixtures';
 import { AppError } from './errors';
@@ -135,5 +135,20 @@ describe('programme par l’agent (IA-3)', () => {
     expect(await write({ kind: 'team', id: team })).toEqual(words);
     runner([], true);
     expect(await codeOf(proposeProgramDraft(meta(USERS.marine), { text: 'Force', weeks: 1, startMonday: monday, target: athlete(ATHLETES.noah) }))).toBe('TEMPORARILY_UNAVAILABLE');
+    // D-239 : demande détaillée (plusieurs milliers de caractères) et longs textes de l’IA : le programme passe.
+    const para = 'Explication détaillée de la progression vers le marathon, semaine après semaine. '.repeat(12);
+    runner([{ stop: 'end_turn', text: JSON.stringify({ ...run, intention: para, remarque: para, semaines: [{ ...run.semaines[0], intention: para }] }) }]);
+    const detailed = 'Marathon dans 6 semaines, objectif sous 3h20, 45 km la semaine passée, séances dures bien encaissées. '.repeat(60);
+    const longOk = (await proposeProgramDraft(meta(USERS.marine), { text: detailed, weeks: 1, startMonday: monday, target: athlete(ATHLETES.noah) })).body as ProgramProposalResponse;
+    expect(detailed.length).toBeGreaterThan(5000);
+    expect(longOk).toMatchObject({ source: 'claude', status: 'ready', note: para });
+    // Sortie hors format : message clair, le champ fautif est journalisé sans contenu.
+    const logged: string[] = [];
+    const spy = vi.spyOn(console, 'error').mockImplementation((m: string) => { logged.push(m); });
+    runner([{ stop: 'end_turn', text: JSON.stringify({ ...run, semaines: [{ ...run.semaines[0], seances: [{ ...run.semaines[0]!.seances[0], jour: 9 }] }] }) }]);
+    const bad = proposeProgramDraft(meta(USERS.marine), { text: 'Force', weeks: 1, startMonday: monday, target: athlete(ATHLETES.noah) });
+    await expect(bad).rejects.toThrow(/n’a pas le format attendu/);
+    spy.mockRestore();
+    expect(logged.join('\n')).toMatch(/"code":"output_schema".*"path":"semaines\.0\.seances\.0\.jour"/);
   });
 });
