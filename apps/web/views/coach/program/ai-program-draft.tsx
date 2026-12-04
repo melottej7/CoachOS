@@ -1,16 +1,18 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { AI_PROGRAM_MAX_WEEKS, AI_PROGRAM_REQUEST_MAX, describeBlock, formatShortDate, formatWeekday, parseNotation, SPORT_LABELS, type Sport } from '@coachos/domain';
+import { AI_PROGRAM_MAX_WEEKS, AI_PROGRAM_REQUEST_MAX, describeBlock, formatDuration, formatShortDate, formatWeekday, parseNotation, SPORT_LABELS, structureTotals, type Sport } from '@coachos/domain';
 import { useIntent } from '@/components/use-intent';
-import { Badge, Banner, Button, Card, Cluster, Field, Input, LinkButton, Stack, Text, Textarea } from '@/design';
+import { Badge, Banner, Button, Card, Cluster, Disclosure, Field, Input, LinkButton, Stack, Text, Textarea, WeekBars } from '@/design';
 import s from '@/views/coach/workout/builder.module.css';
+import v from './ai-program-draft.module.css';
 
 /**
  * IA-3 (D-191) · « Préparer un programme avec l’IA ». Le coach écrit sa demande ; l’IA rend un brouillon semaine par
  * semaine (intention, séances en notation) avec ce qu’elle a lu ; le coach corrige chaque séance, puis « Enregistrer en
  * brouillon » : rien n’est publié, la publication reste la commande habituelle. D-240 : sous le brouillon, le coach
- * ajoute des informations ou demande des changements ; l’IA repart du programme relu, retouches comprises.
+ * ajoute des informations ou demande des changements ; l’IA repart du programme relu, retouches comprises. D-241 : vue
+ * d’ensemble d’abord (volume par semaine, une ligne par séance : jour, titre, durée) ; le détail s’ouvre sur la séance.
  */
 
 type Session = { date: string; day: number; sport: Sport; title: string; notation: string; lines: { text: string; error: string | null }[]; minutes: number; ok: boolean };
@@ -45,6 +47,13 @@ export function AiProgramDraft({ wid, target, targetLabel, defaultMonday, calend
 
   const key = (w: number, i: number) => `${w}-${i}`;
   const notationOf = (w: number, i: number, x: Session) => edits[key(w, i)] ?? x.notation;
+  /** Durée suivant la notation en cours (retouches comprises) ; celle du serveur si la séance ne se lit pas. */
+  const minutesOf = (w: number, i: number, x: Session) => {
+    const r = parseNotation(notationOf(w, i, x), x.sport);
+    return r.errors.length || !r.blocks.length ? x.minutes : Math.round(structureTotals(r.blocks, { sport: x.sport }).seconds / 60);
+  };
+  const weekMinutes = (w: Answer['program']['weeks'][number]) => w.sessions.reduce((n, x, i) => n + minutesOf(w.number, i, x), 0);
+  const hm = (min: number) => formatDuration(min * 60) ?? '';
   const all = answer?.program.weeks.flatMap((w) => w.sessions.map((x, i) => ({ w: w.number, i, x, notation: notationOf(w.number, i, x) }))) ?? [];
   const errors = all.filter((a) => { const r = parseNotation(a.notation, a.x.sport); return !a.notation.trim() || r.errors.length > 0 || !r.blocks.length; });
   const blocked = answer?.program.risks.some((r) => r.level === 'block') ?? false;
@@ -119,36 +128,66 @@ export function AiProgramDraft({ wid, target, targetLabel, defaultMonday, calend
             </details>
           ) : null}
           {answer.intention ? <Text>{answer.intention}</Text> : null}
-          {answer.note ? <Text size="sm">{answer.note}</Text> : null}
-          {answer.read.length ? <Text size="sm" muted>L’IA a lu : {[...new Set(answer.read.filter((r) => r.ok).map((r) => READ_LABELS[r.name] ?? r.name))].join(', ')}.</Text> : null}
+          {answer.note ? (answer.note.length > 220 && answer.program.weeks.length
+            ? <Disclosure summary="Remarque de l’IA"><Text size="sm" prose>{answer.note}</Text></Disclosure>
+            : <Text size="sm">{answer.note}</Text>) : null}
           {answer.program.risks.length ? (
             <ul className={s.qnErrors} aria-label="Points à vérifier">{answer.program.risks.map((r, k) => <li key={k}>{r.text}</li>)}</ul>
           ) : null}
+          {answer.program.weeks.length ? (() => {
+            const total = answer.program.weeks.reduce((n, w) => n + weekMinutes(w), 0);
+            const count = all.length;
+            return (
+              <Stack gap={2}>
+                <Text size="sm" strong>{answer.program.weeks.length} semaine{answer.program.weeks.length > 1 ? 's' : ''} · {count} séance{count > 1 ? 's' : ''} · {hm(total)} au total</Text>
+                {answer.program.weeks.length > 2 ? (
+                  <WeekBars title="Volume prévu par semaine" legend={{ fill: 'Volume prévu' }}
+                    bars={answer.program.weeks.map((w) => { const m = weekMinutes(w); return { key: String(w.number), label: `S${w.number}`, track: 0, fill: m, detail: `Semaine ${w.number} : ${hm(m)}, ${w.sessions.length} séance${w.sessions.length > 1 ? 's' : ''}` }; })} />
+                ) : null}
+              </Stack>
+            );
+          })() : null}
           {answer.program.weeks.map((w) => (
             <Card key={w.number} pad={4}>
-              <Stack gap={3}>
+              <Stack gap={2}>
                 <Stack gap={1}>
-                  <Text strong>Semaine {w.number} · {formatShortDate(w.monday)} · {w.minutes} min</Text>
+                  <div className={v.weekHead}>
+                    <Text strong>Semaine {w.number} · {formatShortDate(w.monday)}</Text>
+                    <span className={v.weekMeta}>{hm(weekMinutes(w))} · {w.sessions.length} séance{w.sessions.length > 1 ? 's' : ''}</span>
+                  </div>
                   {w.intention ? <Text size="sm" muted>{w.intention}</Text> : null}
                 </Stack>
-                {w.sessions.map((x, i) => {
-                  const value = notationOf(w.number, i, x);
-                  const r = parseNotation(value, x.sport);
-                  const id = `aip-${w.number}-${i}`;
-                  return (
-                    <Stack key={i} gap={1}>
-                      <label htmlFor={id} className={s.label}>{formatWeekday(x.date)} {formatShortDate(x.date)} · {x.title} · {SPORT_LABELS[x.sport]}</label>
-                      <textarea id={id} className={`${s.control} ${s.qnText}`} rows={Math.min(5, Math.max(2, Math.ceil(value.length / 55)))} spellCheck={false} autoCapitalize="off"
-                        value={value} onChange={(e) => setEdits((m) => ({ ...m, [key(w.number, i)]: e.target.value }))} aria-invalid={r.errors.length || !value.trim() ? true : undefined} />
-                      {x.lines.filter((l) => l.error).map((l, k) => <Text key={k} size="sm" tone="danger">Non lu : « {l.text} »</Text>)}
-                      {r.errors.length ? <Text size="sm" tone="danger">{r.errors[0]!.message}</Text>
-                        : value.trim() ? <Text size="sm" muted>{r.blocks.map((b) => describeBlock(b, x.sport)).join(' · ')}</Text> : <Text size="sm" tone="danger">Séance vide</Text>}
-                    </Stack>
-                  );
-                })}
+                <ul className={v.sessions} aria-label={`Séances de la semaine ${w.number}`}>
+                  {w.sessions.map((x, i) => {
+                    const value = notationOf(w.number, i, x);
+                    const r = parseNotation(value, x.sport);
+                    const id = `aip-${w.number}-${i}`;
+                    const bad = r.errors.length > 0 || !value.trim();
+                    return (
+                      <li key={i}>
+                        <Disclosure open={!x.ok || undefined} summary={
+                          <span className={v.sessionLine}>
+                            <span className={v.sessionName}><span className={v.day}>{formatWeekday(x.date)}</span> {x.title}</span>
+                            {bad ? <span className={v.fix}>à corriger</span> : <span className={v.duration}>{hm(minutesOf(w.number, i, x))}</span>}
+                          </span>
+                        }>
+                          <Stack gap={1}>
+                            <label htmlFor={id} className={s.label}>{formatWeekday(x.date)} {formatShortDate(x.date)} · {SPORT_LABELS[x.sport]}</label>
+                            <textarea id={id} className={`${s.control} ${s.qnText}`} rows={Math.min(5, Math.max(2, Math.ceil(value.length / 55)))} spellCheck={false} autoCapitalize="off"
+                              value={value} onChange={(e) => setEdits((m) => ({ ...m, [key(w.number, i)]: e.target.value }))} aria-invalid={bad ? true : undefined} />
+                            {x.lines.filter((l) => l.error).map((l, k) => <Text key={k} size="sm" tone="danger">Non lu : « {l.text} »</Text>)}
+                            {r.errors.length ? <Text size="sm" tone="danger">{r.errors[0]!.message}</Text>
+                              : value.trim() ? <Text size="sm" muted>{r.blocks.map((b) => describeBlock(b, x.sport)).join(' · ')}</Text> : <Text size="sm" tone="danger">Séance vide</Text>}
+                          </Stack>
+                        </Disclosure>
+                      </li>
+                    );
+                  })}
+                </ul>
               </Stack>
             </Card>
           ))}
+          {answer.read.length ? <Text size="sm" muted>L’IA a lu : {[...new Set(answer.read.filter((r) => r.ok).map((r) => READ_LABELS[r.name] ?? r.name))].join(', ')}.</Text> : null}
           {answer.status === 'ready' && all.length ? (
             <Cluster gap={3}>
               <Button variant="primary" icon="check" loading={save.pending} disabled={errors.length > 0 || blocked} onClick={() => void keep()}>Enregistrer en brouillon ({all.length} séance{all.length > 1 ? 's' : ''})</Button>

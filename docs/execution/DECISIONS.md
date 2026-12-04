@@ -3090,3 +3090,11 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - **Bornes** : mêmes élève ou groupe, semaines et premier lundi ; 10 modifications au plus et 40 000 caractères au total, sinon relancer une demande complète. La version précédente reste enregistrable, marquée `updated`.
 - `POST /workspaces/{wid}/ai-program/revise` (`reviseProgramDraft`), réponse avec `version` et `changes` ; sans migration. Droits : seul le coach auteur de la proposition, sur un élève ou un groupe qui lui est toujours affecté.
 
+## D-241 · Programme avec l’IA : vue d’ensemble d’abord · 2026-12-04
+
+- **Demande du fondateur** : présenter le programme proposé « de manière plus claire, avec moins de détail, pour une meilleure vue d’ensemble ».
+- **En tête** : nombre de semaines et de séances, durée totale, puis le volume prévu par semaine (`WeekBars`, à partir de 3 semaines) pour voir la progression et les semaines légères.
+- **Par semaine** : date, durée et nombre de séances, intention, puis une ligne par séance (jour, titre, durée). La séance s’ouvre d’un geste pour lire et corriger sa notation ; une séance à corriger est ouverte et marquée « à corriger ».
+- Les durées suivent les retouches du coach ; une remarque longue de l’IA est repliée ; « L’IA a lu » passe sous les semaines.
+- Écran seulement : sans changement de serveur, de contrat ni de migration.
+
