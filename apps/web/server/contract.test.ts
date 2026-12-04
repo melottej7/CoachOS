@@ -34,7 +34,7 @@ import { setVideoStore } from './storage/video-store';
 import { setWorkspaceAi } from './ai/settings';
 import { dictateWorkout } from './commands/ai-dictation';
 import { proposeMethod } from './commands/ai-method';
-import { proposeProgramDraft, saveAiProgram } from './commands/ai-program';
+import { proposeProgramDraft, reviseProgramDraft, saveAiProgram } from './commands/ai-program';
 import { askAssistant } from './commands/ai-assistant';
 import { proposeExerciseCues, transcribeProgramDocument } from './commands/ai-library';
 import { proposeFeedbackReply, settleReplySuggestion } from './commands/ai-reply';
@@ -262,6 +262,8 @@ describe('réponses conformes au contrat OpenAPI', () => {
     check('/workspaces/{wid}/method/proposal', 'post', prop.status, prop.body);
     const aiProg = await proposeProgramDraft(m(), { text: 'Force, 2 séances par semaine', weeks: 1, startMonday: '2026-11-30', target: { kind: 'athlete', id: ATHLETES.noah } });
     check('/workspaces/{wid}/ai-program', 'post', aiProg.status, aiProg.body);
+    const aiRev = await reviseProgramDraft(m(), { suggestionId: (aiProg.body as { suggestionId: string }).suggestionId, text: 'Ajoute du gainage', edits: [] });
+    check('/workspaces/{wid}/ai-program/revise', 'post', aiRev.status, aiRev.body);
     const pb = aiProg.body as { suggestionId: string; program: { weeks: { sessions: { date: string; sport: string; title: string; notation: string }[] }[] } };
     const progSaved = await saveAiProgram(m(), { suggestionId: pb.suggestionId, sessions: pb.program.weeks[0]!.sessions.map((x) => ({ date: x.date, sport: x.sport, title: x.title, notation: x.notation })) });
     check('/workspaces/{wid}/ai-program/save', 'post', progSaved.status, progSaved.body);

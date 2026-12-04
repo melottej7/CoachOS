@@ -1,8 +1,9 @@
 import { createHash } from 'node:crypto';
 import {
-  addDays, AI_PROGRAM_JSON_SCHEMA, AI_PROGRAM_PROMPT_VERSION, AI_PROGRAM_SYSTEM_PROMPT, checkProgramDraft, isLocalDate, parseNotation, parseWith,
-  programDraftSchema, programRequestSchema, programUserMessage, redactNames, simulateProgram, SPORTS, writesInWords,
-  type CheckedProgram, type ProgramDraft, type ProgramFacts, type ProgramRequest, type Sport,
+  addDays, AI_PROGRAM_HISTORY_MAX, AI_PROGRAM_JSON_SCHEMA, AI_PROGRAM_MAX_REVISIONS, AI_PROGRAM_PROMPT_VERSION, AI_PROGRAM_SYSTEM_PROMPT, applyProgramEdits,
+  checkProgramDraft, isLocalDate, parseNotation, parseWith, programDraftSchema, programRequestSchema, programRevisionMessage, programRevisionSchema,
+  programUserMessage, redactNames, simulateProgram, SPORTS, writesInWords,
+  type CheckedProgram, type ProgramDraft, type ProgramFacts, type ProgramRequest, type ProgramRevision, type Sport,
 } from '@coachos/domain';
 import { z } from 'zod';
 import { AI_COULD_NOT, evidenceHash, recordSuggestion, runWithTools } from '../ai/call';
@@ -63,6 +64,8 @@ async function resolveTarget(actorId: string, wid: string, target: ProgramReques
 
 export interface ProgramProposalResponse {
   suggestionId: string; source: 'simulation' | 'claude'; status: 'ready' | 'abstain'; intention: string; note: string;
+  /** D-240 : 1 pour la proposition, puis une de plus par modification ; `changes` : les modifications demandées, dans l’ordre. */
+  version: number; changes: string[];
   program: { weeks: { number: number; monday: string; intention: string; minutes: number; sessions: { date: string; day: number; sport: Sport; title: string; notation: string; lines: { text: string; error: string | null }[]; minutes: number; ok: boolean }[] }[]; risks: { level: string; text: string }[]; ok: boolean };
   read: { name: string; ok: boolean }[];
 }
@@ -72,25 +75,31 @@ const publicProgram = (c: CheckedProgram): ProgramProposalResponse['program'] =>
   weeks: c.weeks.map((w) => ({ ...w, sessions: w.sessions.map(({ blocks: _b, ...s }) => s) })),
 });
 
-/** proposeProgramDraft · C : brouillon de programme (rien n’est créé ni publié). */
-export async function proposeProgramDraft(meta: Meta, body: unknown): Promise<StoredResponse> {
-  const p = parseWith(programRequestSchema, body);
-  if (!p.ok) throw invalid(p.fields);
-  const v = p.value as ProgramRequest;
+/** Ce que garde le journal ai_suggestions d’un programme (lu pour une modification). */
+interface StoredProgram { request: string; changes?: string[]; target: ProgramRequest['target']; weeks: number; startMonday: string; draft: ProgramDraft }
+
+/** Une proposition (sans programme actuel) ou une modification (programme relu par le coach et modifications). */
+interface Round { target: ProgramRequest['target']; weeks: number; startMonday: string; request: string; changes: string[]; current: ProgramDraft | null; revisionOf: string | null }
+
+/** Rédaction par l’agent, relecture serveur, journal ai_suggestions ; rien n’est créé ni publié. */
+async function draftProgram(meta: Meta, round: Round, idem: { action: string; body: unknown }): Promise<StoredResponse> {
   const wid = meta.workspaceId;
   const refs = new AthleteRefs();
   const scope = await openScope(meta.actorId, wid, refs);
-  const target = await resolveTarget(meta.actorId, wid, v.target);
+  const target = await resolveTarget(meta.actorId, wid, round.target);
   const facts: ProgramFacts = {
     cible: { type: target.kind === 'athlete' ? 'eleve' : 'groupe', refs: target.members.map((m) => refs.ref(m.id)), groupe: target.kind === 'team' ? target.name : null },
-    sport: target.sport, semaines: v.weeks, premierLundi: v.startMonday, ecriture: target.words ? 'mots' : 'zones',
+    sport: target.sport, semaines: round.weeks, premierLundi: round.startMonday, ecriture: target.words ? 'mots' : 'zones',
   };
-  const text = redactNames(v.text, target.members.map((m) => m.name));
+  const names = target.members.map((m) => m.name);
+  const text = redactNames(round.request, names);
+  const changes = round.changes.map((c) => redactNames(c, names));
+  const current = round.current && { ...round.current, semaines: round.current.semaines.map((w) => ({ ...w, seances: w.seances.map((x) => ({ ...x, lignes: x.lignes.map((l) => redactNames(l, names)) })) })) };
   const method = (await readCoachMethod(meta.actorId, wid)).method;
 
   const answer = await runWithTools<ProgramDraft>({
     actorId: meta.actorId, workspaceId: wid, scope, manual: MANUAL, effort: 'medium', maxTokens: 16_000, maxIterations: 8, long: true,
-    system: AI_PROGRAM_SYSTEM_PROMPT, method, user: programUserMessage(facts, text),
+    system: AI_PROGRAM_SYSTEM_PROMPT, method, user: current ? programRevisionMessage(facts, text, current, changes) : programUserMessage(facts, text),
     jsonSchema: AI_PROGRAM_JSON_SCHEMA as unknown as Record<string, unknown>, schema: programDraftSchema,
     simulate: async (call) => {
       const ex = await call('listerExercices', { recherche: null, muscle: null }) as { bibliotheque: { nom: string; muscle: string }[]; machines: { nom: string; muscle: string; niveau: number }[] };
@@ -98,29 +107,66 @@ export async function proposeProgramDraft(meta: Meta, body: unknown): Promise<St
       const charges = await call('lireChargesRecentes', { eleve: facts.cible.refs[0], exercice: null }) as { exercices?: { exercice: string; seances: { series: { kg: number | null }[] }[] }[] };
       for (const e of charges.exercices ?? []) { const kg = e.seances[0]?.series.at(-1)?.kg; if (kg) loads[e.exercice.toLowerCase()] = kg; }
       return simulateProgram({
-        text, weeks: v.weeks, sport: target.sport,
+        text: [text, ...changes].join('\n'), weeks: round.weeks, sport: target.sport,
         exercises: [...ex.machines.filter((m) => m.niveau === 1).map((m) => ({ nom: m.nom, muscle: m.muscle, machine: true })), ...ex.bibliotheque.map((b) => ({ nom: b.nom, muscle: b.muscle, machine: false }))],
         loads,
       });
     },
   });
   const draft: ProgramDraft = answer.output ?? { status: 'abstain', intention: '', semaines: [], remarque: `${AI_COULD_NOT} ${MANUAL}.` };
-  const checked = checkProgramDraft(draft, v.startMonday, v.weeks, { words: target.words });
-  const hash = evidenceHash({ facts, text, v: AI_PROGRAM_PROMPT_VERSION });
+  const checked = checkProgramDraft(draft, round.startMonday, round.weeks, { words: target.words });
+  const hash = evidenceHash({ facts, text, changes, current, v: AI_PROGRAM_PROMPT_VERSION });
   const read = answer.toolCalls.map((t: ToolCallTrace) => ({ name: t.name, ok: t.ok }));
 
-  return commandAs(meta.actorId, async (tx) => idempotent(tx, { workspaceId: wid, actorId: meta.actorId, action: 'ai.program', key: meta.idempotencyKey, body: v }, async () => {
+  return commandAs(meta.actorId, async (tx) => idempotent(tx, { workspaceId: wid, actorId: meta.actorId, action: idem.action, key: meta.idempotencyKey, body: idem.body }, async () => {
     const id = await recordSuggestion(tx, {
       workspaceId: wid, athleteId: target.kind === 'athlete' ? target.id : null, module: 'program', model: answer.model, promptVersion: AI_PROGRAM_PROMPT_VERSION, hash,
-      output: { request: text, target: v.target, weeks: v.weeks, startMonday: v.startMonday, facts, source: answer.source, draft, risks: checked.risks, usage: answer.usage, declined: answer.declined, toolCalls: answer.toolCalls },
+      output: {
+        request: text, changes, revisionOf: round.revisionOf, target: round.target, weeks: round.weeks, startMonday: round.startMonday, facts, source: answer.source,
+        draft, risks: checked.risks, usage: answer.usage, declined: answer.declined, toolCalls: answer.toolCalls,
+      },
     });
-    await audit(tx, wid, meta.actorId, 'ai.program', id, meta.requestId);
+    // La version précédente reste lisible et enregistrable ; elle est seulement marquée remplacée.
+    if (round.revisionOf) await tx.query(`update public.ai_suggestions set state = 'updated' where workspace_id = $1 and id = $2 and coach_id = auth.uid() and state = 'ready'`, [wid, round.revisionOf]);
+    await audit(tx, wid, meta.actorId, idem.action, id, meta.requestId);
     const resp: ProgramProposalResponse = {
       suggestionId: id, source: answer.source, status: draft.status === 'ready' && checked.weeks.length ? 'ready' : 'abstain',
-      intention: draft.intention, note: draft.remarque, program: publicProgram(checked), read,
+      intention: draft.intention, note: draft.remarque, version: changes.length + 1, changes, program: publicProgram(checked), read,
     };
     return { status: 200, body: resp };
   }));
+}
+
+/** proposeProgramDraft · C : brouillon de programme (rien n’est créé ni publié). */
+export async function proposeProgramDraft(meta: Meta, body: unknown): Promise<StoredResponse> {
+  const p = parseWith(programRequestSchema, body);
+  if (!p.ok) throw invalid(p.fields);
+  const v = p.value as ProgramRequest;
+  return draftProgram(meta, { target: v.target, weeks: v.weeks, startMonday: v.startMonday, request: v.text, changes: [], current: null, revisionOf: null }, { action: 'ai.program', body: v });
+}
+
+/**
+ * reviseProgramDraft · C (D-240) : le coach donne des informations en plus ou demande des changements sur un programme
+ * proposé ; l’IA repart du programme qu’il a relu (ses retouches comprises) et rend une nouvelle version complète.
+ * Même élève ou groupe, mêmes semaines, même premier lundi ; rien n’est créé ni publié.
+ */
+export async function reviseProgramDraft(meta: Meta, body: unknown): Promise<StoredResponse> {
+  const p = parseWith(programRevisionSchema, body);
+  if (!p.ok) throw invalid(p.fields);
+  const v = p.value as ProgramRevision;
+  const prev = await commandAs(meta.actorId, async (tx) => (await tx.query<{ output: StoredProgram }>(
+    `select output from public.ai_suggestions where workspace_id = $1 and id = $2 and module = 'program' and coach_id = auth.uid()`, [meta.workspaceId, v.suggestionId])).rows[0]);
+  if (!prev) throw notVisible();
+  const o = prev.output;
+  const before = o.changes ?? [];
+  if (before.length >= AI_PROGRAM_MAX_REVISIONS) throw invalid([{ path: 'text', rule: `${AI_PROGRAM_MAX_REVISIONS} modifications au plus : relance une nouvelle demande complète` }]);
+  const total = [o.request, ...before, v.text].reduce((n, t) => n + t.length, 0);
+  if (total > AI_PROGRAM_HISTORY_MAX) throw invalid([{ path: 'text', rule: 'Demande et modifications trop longues au total : relance une nouvelle demande complète' }]);
+  const applied = applyProgramEdits(o.draft, v.edits);
+  if (applied.unknown.length) throw invalid([{ path: 'edits', rule: 'Séance retouchée introuvable : recharge la page' }]);
+  return draftProgram(meta, {
+    target: o.target, weeks: o.weeks, startMonday: o.startMonday, request: o.request, changes: [...before, v.text], current: applied.draft, revisionOf: v.suggestionId,
+  }, { action: 'ai.program.revise', body: v });
 }
 
 const saveSchema = z.object({

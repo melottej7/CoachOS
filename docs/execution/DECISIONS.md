@@ -3082,3 +3082,11 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - **Message** : « La réponse de l’IA n’a pas le format attendu », et le journal note le champ fautif et la règle, sans contenu.
 - Sans migration ; contrat OpenAPI mis à jour (`text` : 10 000).
 
+## D-240 · Programme avec l’IA : ajouter des informations et demander des modifications · 2026-12-04
+
+- **Demande du fondateur** : « une fois qu’un programme est fait par l’IA, il faut pouvoir lui donner des informations en plus et demander des modifications ».
+- **Écran** : sous le brouillon, « Modifier avec l’IA » (texte libre, 10 000 caractères) et « Modifier le programme ». Le brouillon affiche « Version n » et la liste des modifications demandées ; retour en haut du brouillon à chaque nouvelle version. Aussi possible après une abstention, pour compléter la demande.
+- **Ce que reçoit l’IA** : la demande d’origine, le programme que le coach a sous les yeux (ses retouches de séances comprises ; une séance vidée est retirée), puis les modifications dans l’ordre, la dernière marquée nouvelle (`program-v6`). Elle rend un programme complet, relu par le serveur comme une proposition.
+- **Bornes** : mêmes élève ou groupe, semaines et premier lundi ; 10 modifications au plus et 40 000 caractères au total, sinon relancer une demande complète. La version précédente reste enregistrable, marquée `updated`.
+- `POST /workspaces/{wid}/ai-program/revise` (`reviseProgramDraft`), réponse avec `version` et `changes` ; sans migration. Droits : seul le coach auteur de la proposition, sur un élève ou un groupe qui lui est toujours affecté.
+

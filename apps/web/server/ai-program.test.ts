@@ -6,7 +6,7 @@ import { commandAs, openDatabase, setDb } from './db/client';
 import { ATHLETES, TIME_ZONE, USERS, WORKSPACE_A, WORKSPACE_B } from './db/fixtures';
 import { AppError } from './errors';
 import { setAnthropicClient } from './ai/client';
-import { proposeProgramDraft, saveAiProgram, type ProgramProposalResponse } from './commands/ai-program';
+import { proposeProgramDraft, reviseProgramDraft, saveAiProgram, type ProgramProposalResponse } from './commands/ai-program';
 
 // IA-3 (D-191) : programme rédigé par l’agent pour un élève ou un groupe, relu, enregistré en brouillon.
 
@@ -89,6 +89,34 @@ describe('programme par l’agent (IA-3)', () => {
     expect(no.note).toMatch(/entre 1 et 6/);
   });
 
+  it('D-240 · modifier : simulation, version 2 puis 3, version précédente marquée remplacée ; droits ; retouche introuvable refusée', async () => {
+    const r = (await proposeProgramDraft(meta(USERS.marine), { text: 'Force pour Camille, 2 séances par semaine', weeks: 2, startMonday: monday, target: athlete(ATHLETES.camille) })).body as ProgramProposalResponse;
+    expect(r).toMatchObject({ version: 1, changes: [] });
+    const v2 = (await reviseProgramDraft(meta(USERS.marine), { suggestionId: r.suggestionId, text: 'Camille a mal au dos : pas de soulevé de terre', edits: [] })).body as ProgramProposalResponse;
+    expect(v2).toMatchObject({ source: 'simulation', status: 'ready', version: 2, changes: ['l’élève a mal au dos : pas de soulevé de terre'] });
+    expect(v2.program.weeks).toHaveLength(2);
+    expect(v2.program.weeks[0]!.monday).toBe(monday);
+    const v3 = (await reviseProgramDraft(meta(USERS.marine), { suggestionId: v2.suggestionId, text: 'Ajoute du gainage', edits: [] })).body as ProgramProposalResponse;
+    expect(v3).toMatchObject({ version: 3, changes: ['l’élève a mal au dos : pas de soulevé de terre', 'Ajoute du gainage'] });
+    const states = (await commandAs(USERS.marine, (tx) => tx.query<{ id: string; state: string }>('select id, state from public.ai_suggestions where id = any($1)', [[r.suggestionId, v2.suggestionId, v3.suggestionId]]))).rows;
+    expect(Object.fromEntries(states.map((x) => [x.id, x.state]))).toEqual({ [r.suggestionId]: 'updated', [v2.suggestionId]: 'updated', [v3.suggestionId]: 'ready' });
+    // La nouvelle version s’enregistre comme une proposition.
+    const sessions = v3.program.weeks.flatMap((w) => w.sessions.map((x) => ({ date: x.date, sport: x.sport, title: x.title, notation: x.notation })));
+    expect((await saveAiProgram(meta(USERS.marine), { suggestionId: v3.suggestionId, sessions })).body).toEqual({ created: 4, kind: 'athlete' });
+    // Droits : un autre coach, un élève, un identifiant inconnu ; retouche hors programme ; texte vide.
+    expect(await codeOf(reviseProgramDraft(meta(USERS.hugo, WORKSPACE_B), { suggestionId: r.suggestionId, text: 'Plus de volume' }))).toBe('RESOURCE_NOT_VISIBLE');
+    expect(await codeOf(reviseProgramDraft(meta(USERS.camille), { suggestionId: r.suggestionId, text: 'Plus de volume' }))).toBe('RESOURCE_NOT_VISIBLE');
+    expect(await codeOf(reviseProgramDraft(meta(USERS.marine), { suggestionId: randomUUID(), text: 'Plus de volume' }))).toBe('RESOURCE_NOT_VISIBLE');
+    expect(await codeOf(reviseProgramDraft(meta(USERS.marine), { suggestionId: r.suggestionId, text: 'Plus de volume', edits: [{ semaine: 2, index: 9, notation: '3×10 squats' }] }))).toBe('INVALID_FIELDS');
+    expect(await codeOf(reviseProgramDraft(meta(USERS.marine), { suggestionId: r.suggestionId, text: ' ' }))).toBe('INVALID_FIELDS');
+  });
+
+  it('D-240 · modifier : 10 modifications au plus', async () => {
+    let id = ((await proposeProgramDraft(meta(USERS.marine), { text: 'Force, 1 séance par semaine', weeks: 1, startMonday: monday, target: athlete(ATHLETES.noah) })).body as ProgramProposalResponse).suggestionId;
+    for (let i = 1; i <= 10; i++) id = ((await reviseProgramDraft(meta(USERS.marine), { suggestionId: id, text: `Précision ${i}` })).body as ProgramProposalResponse).suggestionId;
+    expect(await codeOf(reviseProgramDraft(meta(USERS.marine), { suggestionId: id, text: 'Encore une' }))).toBe('INVALID_FIELDS');
+  });
+
   it('Claude (faux runner) : en flux, effort medium, tours plafonnés ; plafond atteint : rien ; modèle indisponible : voie manuelle', async () => {
     process.env.ANTHROPIC_API_KEY = 'test-sans-appel';
     delete process.env.COACHOS_AI;
@@ -150,5 +178,23 @@ describe('programme par l’agent (IA-3)', () => {
     await expect(bad).rejects.toThrow(/n’a pas le format attendu/);
     spy.mockRestore();
     expect(logged.join('\n')).toMatch(/"code":"output_schema".*"path":"semaines\.0\.seances\.0\.jour"/);
+
+    // D-240 : la modification envoie la demande, le programme relu (retouche du coach comprise) et les modifications.
+    const twoSessions = { ...run, intention: 'Reprise.', remarque: 'Bien s’hydrater.', semaines: [{ numero: 1, intention: 'Départ.', seances: [
+      { jour: 4, sport: 'running', titre: 'Fractionné', lignes: ["échauffement 10' Z2", "6×(1' Z4 + R1' marche)"] },
+      { jour: 2, sport: 'running', titre: 'Footing', lignes: ["40' Z2"] },
+    ] }] };
+    runner([{ stop: 'end_turn', text: JSON.stringify(twoSessions) }]);
+    const first = (await proposeProgramDraft(meta(USERS.marine), { text: 'Reprise en course pour Noah', weeks: 1, startMonday: monday, target: athlete(ATHLETES.noah) })).body as ProgramProposalResponse;
+    expect(first.program.weeks[0]!.sessions.map((x) => x.title)).toEqual(['Footing', 'Fractionné']); // triées par jour
+    runner([{ stop: 'end_turn', text: JSON.stringify({ ...twoSessions, remarque: 'Séance du mardi raccourcie.' }) }]);
+    const revised = (await reviseProgramDraft(meta(USERS.marine), { suggestionId: first.suggestionId, text: 'Noah ne peut courir que 30 minutes le mardi', edits: [{ semaine: 1, index: 0, notation: "35' Z2" }] })).body as ProgramProposalResponse;
+    expect(revised).toMatchObject({ source: 'claude', version: 2, note: 'Séance du mardi raccourcie.' });
+    const sent = (seen.at(-1)!.messages as { content: string }[])[0]!.content;
+    expect(sent).toMatch(/<demande>Reprise en course pour l’élève<\/demande>/);
+    expect(sent).toMatch(/<programme_actuel>.*"lignes":\["35' Z2"\].*"Fractionné".*<\/programme_actuel>/s);
+    expect(sent).not.toMatch(/40' Z2/); // la séance retouchée remplace celle de l’IA
+    expect(sent).toMatch(/<modification numero="1" nouvelle="oui">l’élève ne peut courir que 30 minutes le mardi<\/modification>/);
+    expect(sent).not.toMatch(/Noah|Dubois/);
   });
 });
