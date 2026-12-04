@@ -77,7 +77,7 @@ export default async function Library({ params, searchParams }: { params: Promis
           <Heading level={2} size={3} id="weeks-title">Semaines types</Heading>
           <Text size="sm" muted>Une semaine ou un programme de plusieurs semaines. « Donner à un élève » l’ajoute dans son calendrier, en brouillons.</Text>
         </Stack>
-        <WeekTemplateList wid={wid} athletes={athletes} items={weeks.map((w) => ({ id: w.id, revision: w.revision, title: w.title, days: w.days, weeks: w.weeks, notes: w.notes }))} />
+        <WeekTemplateList wid={wid} athletes={athletes} preselect={pour} items={weeks.map((w) => ({ id: w.id, revision: w.revision, title: w.title, days: w.days, weeks: w.weeks, notes: w.notes }))} />
       </Stack>
 
       <Stack as="section" gap={3} aria-labelledby="blocs-title" id="blocs">

@@ -101,7 +101,7 @@ const lireGroupe: AiReadTool<{ nom: string }> = {
 
 const lireEleve: AiReadTool<{ eleve: string }> = {
   name: 'lireEleve',
-  description: 'Profil sportif d’un élève (par sa référence courte) : sport, niveau déclaré et confirmé, expérience, disponibilités, repères VMA, FTP, CSS, date du prochain objectif. Ni nom, ni santé, ni note.',
+  description: 'Profil sportif d’un élève (par sa référence courte) : sport, niveau déclaré et confirmé, expérience, disponibilités, repères VMA, FTP, CSS, objectif (général, ou daté avec distance et chrono visé). Ni nom, ni santé, ni note.',
   input: z.object({ eleve: refSchema }).strict(),
   wire: z.object({ eleve: refWire }).strict(),
   run: async (scope, { eleve }) => {
@@ -110,8 +110,10 @@ const lireEleve: AiReadTool<{ eleve: string }> = {
     return readAs(scope.actorId, async (tx) => {
       const a = await tx.query('select 1 from public.athletes where workspace_id = $1 and id = $2 and state <> \'archived\'', [scope.workspaceId, aid]);
       if (!a.rows.length) return notFound;
-      const p = (await tx.query<{ sport_code: string; level: string; experience: string; weekly_sessions: string; weekly_hours: string | null; available_days: number[]; next_event_date: string | Date | null }>(
-        'select sport_code, level, experience, weekly_sessions, weekly_hours, available_days, next_event_date from public.athlete_profiles where workspace_id = $1 and athlete_id = $2', [scope.workspaceId, aid],
+      const p = (await tx.query<{ sport_code: string; level: string; experience: string; weekly_sessions: string; weekly_hours: string | null; available_days: number[]; next_event_date: string | Date | null;
+        goal_kind: string | null; goal_general: string | null; goal_distance: string | null; goal_target_seconds: number | null }>(
+        `select sport_code, level, experience, weekly_sessions, weekly_hours, available_days, next_event_date, goal_kind, goal_general, goal_distance, goal_target_seconds
+           from public.athlete_profiles where workspace_id = $1 and athlete_id = $2`, [scope.workspaceId, aid],
       )).rows[0];
       const levels = (await tx.query<{ sport_code: string; level: string }>(
         'select sport_code, level from public.athlete_sport_levels where workspace_id = $1 and athlete_id = $2 order by sport_code', [scope.workspaceId, aid],
@@ -124,6 +126,11 @@ const lireEleve: AiReadTool<{ eleve: string }> = {
         profil: p ? {
           sport: p.sport_code, niveauDeclare: p.level, experience: p.experience, seancesParSemaine: p.weekly_sessions, heuresParSemaine: p.weekly_hours,
           joursDisponibles: p.available_days ?? [], prochainObjectif: p.next_event_date ? isoDate(p.next_event_date) : null,
+          // D-244 : objectif guidé, sans le texte libre de l’élève.
+          objectif: p.goal_kind ? {
+            type: p.goal_kind === 'general' ? 'général' : 'daté', general: p.goal_general, distance: p.goal_distance,
+            date: p.next_event_date ? isoDate(p.next_event_date) : null, chronoViseSecondes: p.goal_target_seconds === null ? null : Number(p.goal_target_seconds),
+          } : null,
         } : null,
         niveauxConfirmes: levels.map((l) => ({ sport: l.sport_code, niveau: l.level })),
         reperes: { vmaKmh: r?.vma_kmh != null ? Number(r.vma_kmh) : null, ftpW: r?.ftp_w ?? null, cssSecPour100m: r?.css_sec_per_100 ?? null },

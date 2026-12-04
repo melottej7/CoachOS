@@ -1,10 +1,10 @@
 import { z } from 'zod';
 import {
-  athleteProfileSchema, BREAK_LENGTHS, EQUIPMENT, HOME_EQUIPMENT, STRENGTH_FOCUS, TRAINING_PLACES, EXPERIENCES, LEVELS, LONGEST_RECENT, PRACTICE_STATUSES, PREFERRED_TIMES, RESUMED_SINCE, WEEKDAY_MINUTES,
+  athleteProfileSchema, BREAK_LENGTHS, EQUIPMENT, formatChrono, GOAL_DISTANCE_LABELS, GOAL_DISTANCES, GOAL_GENERAL_LABELS, GOAL_GENERALS, GOAL_KINDS, HOME_EQUIPMENT, STRENGTH_FOCUS, TRAINING_PLACES, EXPERIENCES, LEVELS, LONGEST_RECENT, PRACTICE_STATUSES, PREFERRED_TIMES, RESUMED_SINCE, WEEKDAY_MINUTES,
   WEEKLY_HOURS, WEEKLY_SESSIONS,
   type AthleteProfileInput, type PracticeStatus,
 } from './athlete-profile';
-import { isLocalDate } from './dates';
+import { formatLongDate, isLocalDate } from './dates';
 import type { Sport } from './sports';
 import { SPORTS } from './workout';
 
@@ -117,6 +117,10 @@ export const bilanDraftSchema = z
         weeklyHours: z.enum(WEEKLY_HOURS).nullish(),
         availableDays: z.array(z.number().int().min(1).max(7)).max(7).nullish(),
         mainGoal: z.string().max(300).nullish(),
+        goalKind: z.enum(GOAL_KINDS).nullish(),
+        goalGeneral: z.enum(GOAL_GENERALS).nullish(),
+        goalDistance: z.enum(GOAL_DISTANCES).nullish(),
+        goalTargetSeconds: z.number().int().min(600).max(172_800).nullish(),
         nextEventName: z.string().max(120).nullish(),
         nextEventDate: z.string().refine(isLocalDate, { message: 'Date invalide' }).nullish(),
         weekdayMinutes: z.enum(WEEKDAY_MINUTES).nullish(),
@@ -147,13 +151,14 @@ export const BILAN_STATUS_LABELS: Record<BilanStatus, string> = {
 /** Champs du profil suivis pour la provenance des réponses. */
 export const BILAN_FIELDS = [
   'sport', 'otherSports', 'strengthFocus', 'trainingPlaces', 'practiceStatus', 'experience', 'breakLength', 'resumedSince', 'weeklySessions', 'longestRecent', 'level', 'weeklyHours',
-  'availableDays', 'mainGoal', 'nextEventName', 'nextEventDate', 'weekdayMinutes', 'preferredTime', 'longDay', 'equipment', 'practicalConstraints',
+  'availableDays', 'mainGoal', 'goalKind', 'goalGeneral', 'goalDistance', 'goalTargetSeconds', 'nextEventName', 'nextEventDate', 'weekdayMinutes', 'preferredTime', 'longDay', 'equipment', 'practicalConstraints',
 ] as const;
 export type BilanField = (typeof BILAN_FIELDS)[number];
 export const BILAN_FIELD_LABELS: Record<BilanField, string> = {
   sport: 'Sport principal', otherSports: 'Autres sports', strengthFocus: 'Musculation : à travailler', trainingPlaces: 'Musculation : où', practiceStatus: 'Situation', experience: 'Pratique régulière', breakLength: 'Durée de l’arrêt', resumedSince: 'Reprise',
   weeklySessions: 'Séances par semaine', longestRecent: 'Plus longue sortie', level: 'Niveau', weeklyHours: 'Heures par semaine',
-  availableDays: 'Jours disponibles', mainGoal: 'Objectif', nextEventName: 'Prochaine course', nextEventDate: 'Date de la course',
+  availableDays: 'Jours disponibles', mainGoal: 'Objectif : précisions', goalKind: 'Type d’objectif', goalGeneral: 'Objectif général', goalDistance: 'Distance visée',
+  goalTargetSeconds: 'Chrono visé', nextEventName: 'Prochaine course', nextEventDate: 'Date de la course',
   weekdayMinutes: 'Temps en semaine', preferredTime: 'Moment préféré', longDay: 'Jour de la séance longue', equipment: 'Matériel', practicalConstraints: 'Contraintes',
 };
 
@@ -171,3 +176,18 @@ export function nextSources(
   }
   return out;
 }
+
+/**
+ * D-244 · L’objectif en une ligne : « Marathon · Marathon de Paris · 12 avril 2027 · chrono visé 3 h 20 » ou « Me remettre
+ * en forme ». Un profil antérieur sans type garde son texte et sa course. Null s’il n’y a rien.
+ */
+export function describeGoal(a: BilanAnswers): string | null {
+  const date = a.nextEventDate ? formatLongDate(a.nextEventDate).toLowerCase() : null;
+  if (a.goalKind === 'general') return a.goalGeneral ? GOAL_GENERAL_LABELS[a.goalGeneral] : null;
+  if (a.goalKind === 'dated') {
+    return [a.goalDistance ? GOAL_DISTANCE_LABELS[a.goalDistance] : null, a.nextEventName, date, a.goalTargetSeconds ? `chrono visé ${formatChrono(a.goalTargetSeconds)}` : null]
+      .filter(Boolean).join(' · ') || null;
+  }
+  return [a.nextEventName, date].filter(Boolean).join(' · ') || null;
+}
+

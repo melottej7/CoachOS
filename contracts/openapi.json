@@ -1202,7 +1202,11 @@
           "preferredTime",
           "longDay",
           "equipment",
-          "practicalConstraints"
+          "practicalConstraints",
+          "goalKind",
+          "goalGeneral",
+          "goalDistance",
+          "goalTargetSeconds"
         ],
         "properties": {
           "sport": {
@@ -1575,6 +1579,34 @@
                 },
                 "maxItems": 3,
                 "description": "D-110 : où l’élève fait sa musculation."
+              },
+              "goalKind": {
+                "type": "string",
+                "enum": [
+                  "athlete",
+                  "interview"
+                ]
+              },
+              "goalGeneral": {
+                "type": "string",
+                "enum": [
+                  "athlete",
+                  "interview"
+                ]
+              },
+              "goalDistance": {
+                "type": "string",
+                "enum": [
+                  "athlete",
+                  "interview"
+                ]
+              },
+              "goalTargetSeconds": {
+                "type": "string",
+                "enum": [
+                  "athlete",
+                  "interview"
+                ]
               }
             }
           },
@@ -1706,6 +1738,68 @@
             },
             "maxItems": 3,
             "description": "D-110 : où l’élève fait sa musculation."
+          },
+          "goalKind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "general",
+                  "dated"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "goalGeneral": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "fitness",
+                  "weight",
+                  "regular",
+                  "comeback",
+                  "progress",
+                  "other"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "goalDistance": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "5k",
+                  "10k",
+                  "half",
+                  "marathon",
+                  "trail",
+                  "other"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "goalTargetSeconds": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 600,
+                "maximum": 172800
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },
@@ -16861,6 +16955,68 @@
                     },
                     "maxItems": 3,
                     "description": "D-110 : où l’élève fait sa musculation."
+                  },
+                  "goalKind": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "general",
+                          "dated"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "goalGeneral": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "fitness",
+                          "weight",
+                          "regular",
+                          "comeback",
+                          "progress",
+                          "other"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "goalDistance": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "5k",
+                          "10k",
+                          "half",
+                          "marathon",
+                          "trail",
+                          "other"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "goalTargetSeconds": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 600,
+                        "maximum": 172800
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 }
               }
@@ -23396,6 +23552,248 @@
         }
       }
     },
+    "/workspaces/{wid}/athletes/{aid}/goal-analysis": {
+      "post": {
+        "operationId": "analyzeGoal",
+        "summary": "Analyse de l’objectif d’un élève affecté par l’agent : réalisme, durée et séances conseillées, axes, points d’attention, demande prête pour le programme ; rien n’est créé (D-245).",
+        "tags": [
+          "ai"
+        ],
+        "x-release": "MVP",
+        "x-role": "C",
+        "x-requests-per-minute": 6,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wid",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "path",
+            "name": "aid",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {}
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Résultat",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "suggestionId",
+                    "source",
+                    "analysis",
+                    "createdAt",
+                    "stale"
+                  ],
+                  "properties": {
+                    "suggestionId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "source": {
+                      "type": "string",
+                      "enum": [
+                        "simulation",
+                        "claude"
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "stale": {
+                      "type": "boolean"
+                    },
+                    "analysis": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "status",
+                        "realisme",
+                        "resume",
+                        "explication",
+                        "semaines",
+                        "seancesParSemaine",
+                        "axes",
+                        "attention",
+                        "demande"
+                      ],
+                      "properties": {
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "ready",
+                            "abstain"
+                          ]
+                        },
+                        "realisme": {
+                          "type": "string",
+                          "enum": [
+                            "realiste",
+                            "ambitieux",
+                            "difficile",
+                            "a_preciser"
+                          ]
+                        },
+                        "resume": {
+                          "type": "string"
+                        },
+                        "explication": {
+                          "type": "string"
+                        },
+                        "semaines": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 12
+                        },
+                        "seancesParSemaine": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 7
+                        },
+                        "axes": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "attention": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "demande": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "MALFORMED_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "AUTH_REQUIRED_OR_INVALID_SIGNATURE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "ACTION_FORBIDDEN_OR_FEATURE_DISABLED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RESOURCE_NOT_VISIBLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "CONFLICT_OR_QUOTA",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INVALID_FIELDS",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "TEMPORARILY_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/workspaces/{wid}/ai-program/save": {
       "post": {
         "operationId": "saveAiProgram",
@@ -25716,6 +26114,68 @@
                         },
                         "maxItems": 3,
                         "description": "D-110 : où l’élève fait sa musculation."
+                      },
+                      "goalKind": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "general",
+                              "dated"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "goalGeneral": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "fitness",
+                              "weight",
+                              "regular",
+                              "comeback",
+                              "progress",
+                              "other"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "goalDistance": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "5k",
+                              "10k",
+                              "half",
+                              "marathon",
+                              "trail",
+                              "other"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "goalTargetSeconds": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": 600,
+                            "maximum": 172800
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
                       }
                     }
                   }
@@ -26201,6 +26661,68 @@
                         },
                         "maxItems": 3,
                         "description": "D-110 : où l’élève fait sa musculation."
+                      },
+                      "goalKind": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "general",
+                              "dated"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "goalGeneral": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "fitness",
+                              "weight",
+                              "regular",
+                              "comeback",
+                              "progress",
+                              "other"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "goalDistance": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "5k",
+                              "10k",
+                              "half",
+                              "marathon",
+                              "trail",
+                              "other"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "goalTargetSeconds": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": 600,
+                            "maximum": 172800
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
                       }
                     }
                   }

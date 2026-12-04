@@ -5,6 +5,7 @@ import {
   AI_PROGRAM_MAX_WEEKS, AI_PROGRAM_REQUEST_MAX, describeBlock, formatDuration, formatShortDate, formatWeekday, INTENSITY_BAND_LABELS, INTENSITY_BANDS, intensityMix, parseNotation,
   SPORT_LABELS, structureTotals, type IntensityBand, type Sport,
 } from '@coachos/domain';
+import { appendSaid, DictateButton } from '@/components/dictate-button';
 import { useIntent } from '@/components/use-intent';
 import { Badge, Banner, Button, Card, Cluster, Disclosure, Field, Input, LinkButton, Stack, Text, Textarea, WeekBars, type ChartSeries } from '@/design';
 import s from '@/views/coach/workout/builder.module.css';
@@ -36,11 +37,13 @@ const READ_LABELS: Record<string, string> = {
   lireSeancesBibliotheque: 'tes séances de bibliothèque', lireSeancesPrevues: 'les séances déjà prévues',
 };
 
-export function AiProgramDraft({ wid, target, targetLabel, defaultMonday, calendarHref }: {
+export function AiProgramDraft({ wid, target, targetLabel, defaultMonday, calendarHref, defaultText = '', defaultWeeks = 4 }: {
   wid: string; target: { kind: 'athlete' | 'team'; id: string }; targetLabel: string; defaultMonday: string; calendarHref: string;
+  /** D-245 : demande et durée reprises de l’analyse de l’objectif. */
+  defaultText?: string; defaultWeeks?: number;
 }) {
-  const [text, setText] = useState('');
-  const [weeks, setWeeks] = useState(4);
+  const [text, setText] = useState(defaultText.slice(0, AI_PROGRAM_REQUEST_MAX));
+  const [weeks, setWeeks] = useState(Math.max(1, Math.min(AI_PROGRAM_MAX_WEEKS, defaultWeeks)));
   const [monday, setMonday] = useState(defaultMonday);
   const [answer, setAnswer] = useState<Answer | null>(null);
   const [edits, setEdits] = useState<Record<string, string>>({});
@@ -111,7 +114,7 @@ export function AiProgramDraft({ wid, target, targetLabel, defaultMonday, calend
     <Stack gap={5}>
       <Card pad={5}>
         <Stack gap={4}>
-          <Field id="aip-text" label={`Ta demande pour ${targetLabel}`} hint="Donne tous les détails utiles : objectif et chrono, volume actuel, jours disponibles, séances clés, contraintes. Jusqu’à 10 000 caractères.">
+          <Field id="aip-text" label={`Ta demande pour ${targetLabel}`} hint="Donne tous les détails utiles : objectif et chrono, volume actuel, jours disponibles, séances clés, contraintes. Écris ou dicte, jusqu’à 10 000 caractères.">
             <Textarea id="aip-text" rows={Math.min(16, Math.max(4, Math.ceil(text.length / 45) + 1))} maxLength={AI_PROGRAM_REQUEST_MAX} value={text} onChange={(e) => setText(e.target.value)} hasHint />
           </Field>
           {text.length > AI_PROGRAM_REQUEST_MAX * 0.8 ? <Text size="sm" muted role="status">{text.length.toLocaleString('fr-FR')} / {AI_PROGRAM_REQUEST_MAX.toLocaleString('fr-FR')} caractères</Text> : null}
@@ -126,6 +129,8 @@ export function AiProgramDraft({ wid, target, targetLabel, defaultMonday, calend
           </Cluster>
           <Cluster gap={3}>
             <Button variant="primary" icon="bolt" loading={ask.pending} disabled={text.trim().length < 3 || revise.pending} onClick={() => void propose()}>Préparer le programme</Button>
+            {/* D-246 : dicter la demande, avec autant de détails qu’on veut. */}
+            <DictateButton onSaid={(said) => setText((t) => appendSaid(t, said, AI_PROGRAM_REQUEST_MAX))} />
             {ask.pending ? <Text as="span" size="sm" muted role="status">L’IA lit les données et rédige ; jusqu’à deux minutes.</Text> : null}
           </Cluster>
           {ask.error ? <Text size="sm" tone="danger" role="alert">{ask.error.kind === 'error' ? (ask.error.fields?.[0]?.rule ?? ask.error.message) : 'Pas de connexion : réessaie.'}</Text> : null}
@@ -243,6 +248,7 @@ export function AiProgramDraft({ wid, target, targetLabel, defaultMonday, calend
               </Field>
               <Cluster gap={3}>
                 <Button variant="primary" icon="bolt" loading={revise.pending} disabled={change.trim().length < 3 || ask.pending} onClick={() => void modify()}>Modifier le programme</Button>
+                <DictateButton onSaid={(said) => setChange((t) => appendSaid(t, said, AI_PROGRAM_REQUEST_MAX))} />
                 {revise.pending ? <Text as="span" size="sm" muted role="status">L’IA reprend le programme ; jusqu’à deux minutes.</Text> : null}
               </Cluster>
               {revise.error ? <Text size="sm" tone="danger" role="alert">{revise.error.kind === 'error' ? (revise.error.fields?.[0]?.rule ?? revise.error.message) : 'Pas de connexion : réessaie.'}</Text> : null}

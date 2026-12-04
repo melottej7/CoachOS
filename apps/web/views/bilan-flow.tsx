@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   BREAK_LENGTHS, BREAK_LENGTH_LABELS, DAY_LABELS, EQUIPMENT_LABELS, equipmentFor, PREFERRED_TIMES, PREFERRED_TIME_LABELS, WEEKDAY_MINUTES, WEEKDAY_MINUTES_LABELS, EXPERIENCES, EXPERIENCE_LABELS, LEVELS, LEVEL_LABELS, LONGEST_RECENT, LONGEST_RECENT_LABELS,
   PRACTICE_STATUSES, PRACTICE_STATUS_LABELS, RESUMED_SINCE, RESUMED_SINCE_LABELS, SPORTS, SPORT_LABELS, SPORT_WITH_ARTICLE,
-  WEEKLY_HOURS, WEEKLY_HOURS_LABELS, WEEKLY_SESSIONS, WEEKLY_SESSIONS_LABELS, bilanCompletion, bilanSports, bilanSteps, deriveBilan, formatLongDate, resumeStep,
+  WEEKLY_HOURS, WEEKLY_HOURS_LABELS, WEEKLY_SESSIONS, WEEKLY_SESSIONS_LABELS, bilanCompletion, bilanSports, bilanSteps, deriveBilan, describeGoal, formatLongDate, resumeStep,
   STRENGTH_FOCUS, STRENGTH_FOCUS_LABELS, STRENGTH_LEVEL_HINTS, EQUIPMENT, HOME_EQUIPMENT, TRAINING_PLACES, TRAINING_PLACE_HINTS, TRAINING_PLACE_LABELS, type Equipment,
   type BilanAnswers, type BilanStep, type Sport,
 } from '@coachos/domain';
@@ -15,6 +15,7 @@ import {
   AnswerList, Badge, Banner, Button, ChipChecks, ChipChoice, Field, Grid, Heading, Icon, IconButton, Input, Stack, Text, Textarea,
 } from '@/design';
 import { ErrorSummary } from './error-summary';
+import { GoalFields } from './goal-fields';
 import s from './bilan-flow.module.css';
 
 /**
@@ -295,21 +296,14 @@ export function BilanFlow({ wid, mode, initial, startAt, firstName, aid, expecte
       ),
     },
     goal: {
-      title: you('Quel est ton objectif ?', `Quel est l’objectif de ${firstName} ?`), hint: you('Facultatif. En une phrase : ce que tu veux réussir, et quand.', 'Facultatif. En une phrase : ce qu’il ou elle veut réussir, et quand.'),
+      title: you('Quel est ton objectif ?', `Quel est l’objectif de ${firstName} ?`), hint: you('Facultatif. Un objectif général, ou précis et daté : choisis, puis précise.', 'Facultatif. Un objectif général, ou précis et daté : choisis, puis précise.'),
       body: (
         <>
-          <Field id="bilan-goal" label="Objectif principal">
-            <Textarea id="bilan-goal" maxLength={300} value={a.mainGoal ?? ''} onChange={(e) => setA((x) => ({ ...x, mainGoal: e.target.value }))}
-              placeholder={strength ? 'Ex. Faire 10 pompes complètes d’ici l’été, me sentir plus solide en courant' : 'Ex. Courir mon premier 10 km sans m’arrêter'} />
-          </Field>
-          <Grid min={200} gap={4}>
-            <Field id="bilan-event" label={strength ? 'Échéance ou événement' : 'Prochaine course'} hint="Facultatif">
-              <Input id="bilan-event" hasHint maxLength={120} value={a.nextEventName ?? ''} onChange={(e) => setA((x) => ({ ...x, nextEventName: e.target.value }))} />
-            </Field>
-            <Field id="bilan-event-date" label="Date">
-              <Input id="bilan-event-date" type="date" value={a.nextEventDate ?? ''} onChange={(e) => setA((x) => ({ ...x, nextEventDate: e.target.value || null }))} />
-            </Field>
-          </Grid>
+          {/* D-244 : objectif guidé (général, ou précis et daté), le même que dans le profil de l’élève. */}
+          <GoalFields idPrefix="bilan-goal" self={!coach} sport={sport}
+            value={{ goalKind: a.goalKind ?? null, goalGeneral: a.goalGeneral ?? null, goalDistance: a.goalDistance ?? null, goalTargetSeconds: a.goalTargetSeconds ?? null,
+              nextEventName: a.nextEventName ?? null, nextEventDate: a.nextEventDate ?? null, mainGoal: a.mainGoal ?? null }}
+            onChange={(patch) => setA((x) => ({ ...x, ...patch }))} />
           {nextButton()}
         </>
       ),
@@ -411,7 +405,7 @@ function recapRows(a: BilanAnswers): [BilanStep, string, string][] {
     if (st === 'equipment') rows.push([st, 'Matériel et contraintes', [
       a.equipment?.length ? a.equipment.map((e) => EQUIPMENT_LABELS[e]).join(', ') : null, a.practicalConstraints?.trim() || null,
     ].filter(Boolean).join(' · ') || 'Non précisé']);
-    if (st === 'goal') rows.push([st, 'Objectif', [a.mainGoal, a.nextEventName, a.nextEventDate ? formatLongDate(a.nextEventDate).toLowerCase() : null].filter(Boolean).join(' · ') || 'Non précisé']);
+    if (st === 'goal') rows.push([st, 'Objectif', [describeGoal(a), a.mainGoal?.trim() || null].filter(Boolean).join(' · ') || 'Non précisé']);
   }
   return rows;
 }

@@ -8,7 +8,7 @@ import { athleteFileTab,
   addDays, LEVEL_LABELS, RESULT_STATE_LABELS, SPORT_LABELS, todayIn, weekStart, urgencyLabel, utcToLocal, WEEKLY_HOURS_LABELS, WEEKLY_SESSIONS_LABELS,
   EQUIPMENT_LABELS, PREFERRED_TIME_LABELS, WEEKDAY_MINUTES_LABELS, STRENGTH_FOCUS_LABELS, TRAINING_PLACE_LABELS,
   measureFreshness, assessGoal, BILAN_FIELD_LABELS, BILAN_STATUS_LABELS, chronoFromTitle, BREAK_LENGTH_LABELS, DEFAULT_GOAL_KM, distanceFromTitle, FEASIBILITY_LABELS, bilanCompletion, deriveBilan, LONGEST_RECENT_LABELS, PRACTICE_STATUS_LABELS, RESUMED_SINCE_LABELS,
-  type ResultState, type Sport, loadProgress,
+  type ResultState, type Sport, loadProgress, describeGoal, GOAL_KIND_LABELS,
 } from '@coachos/domain';
 import { readAthleteProfile, readBilanDraft, readBilanVersions } from '@/server/commands/athlete-profile';
 import { goalsAwaitingProgram } from '@/server/commands/programs';
@@ -204,10 +204,10 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
           </Stack>
         </Cluster>
         <Cluster gap={2}>
-          <LinkButton href={`${base}/calendar?athlete=${aid}`} variant="primary" icon="calendar">Préparer ses séances</LinkButton>
+          {/* D-247 : un seul point d’entrée pour créer le programme (à la main, bibliothèque ou IA), à partir de l’objectif. */}
+          <LinkButton href={`${base}/athletes/${aid}/creer-programme`} variant="primary" icon="plus">Créer son programme</LinkButton>
+          <LinkButton href={`${base}/calendar?athlete=${aid}`} icon="calendar">Préparer ses séances</LinkButton>
           <LinkButton href={`${base}/messages/${aid}`} icon="chat">Écrire à {first}</LinkButton>
-          <LinkButton href={`${base}/library/import?mode=programme&eleve=${aid}`} icon="upload">Importer un programme</LinkButton>
-          {aiOn ? <LinkButton href={`${base}/athletes/${aid}/programme-ia`} icon="bolt">Programme avec l’IA</LinkButton> : null}
         </Cluster>
         <HomeActions wid={wid} athletes={[self]} teams={[]} today={today} timeZone={a.timeZone} athleteId={a.id} labels={{ task: 'Tâche', appointment: 'Planifier un appel' }} />
       </Stack>
@@ -422,9 +422,11 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
                 label, value: <>{v}{profile.sources[f] === 'interview' ? <> <Badge>Entretien</Badge></> : null}</>,
               }))} />
               <Stack gap={1}>
-                <Text strong>Objectif {profile.sources.mainGoal === 'interview' ? <Badge>Entretien</Badge> : 'déclaré'}</Text>
-                <Text prose>{profile.mainGoal ?? 'Non précisé.'}</Text>
-                {profile.nextEventName || profile.nextEventDate ? <Text size="sm">Prochaine course : {profile.nextEventName ?? 'Sans nom'}{profile.nextEventDate ? `, ${formatLongDate(profile.nextEventDate).toLowerCase()}` : ''}</Text> : null}
+                <Text strong>Objectif {(profile.sources.goalKind ?? profile.sources.mainGoal) === 'interview' ? <Badge>Entretien</Badge> : 'déclaré'}</Text>
+                {/* D-244 : objectif guidé en une ligne, puis les précisions de l’élève. */}
+                {profile.goalKind ? <Text>{GOAL_KIND_LABELS[profile.goalKind]} : {describeGoal(profile) ?? 'à préciser'}</Text> : null}
+                {profile.mainGoal ? <Text prose>{profile.goalKind ? `Précisions : ${profile.mainGoal}` : profile.mainGoal}</Text> : !profile.goalKind ? <Text prose>Non précisé.</Text> : null}
+                {!profile.goalKind && (profile.nextEventName || profile.nextEventDate) ? <Text size="sm">Prochaine course : {profile.nextEventName ?? 'Sans nom'}{profile.nextEventDate ? `, ${formatLongDate(profile.nextEventDate).toLowerCase()}` : ''}</Text> : null}
               </Stack>
               {profile.status === 'confirmed' ? (
                 <Text size="sm" muted>Confirmé{profile.confirmedAt ? ` le ${fmt(profile.confirmedAt, tz)}` : ''}. Si {first} le modifie, il repassera « à confirmer ».</Text>
