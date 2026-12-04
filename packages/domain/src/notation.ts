@@ -380,6 +380,14 @@ function parseSeq(text: string, depth: number, errors: NotationError[], lenient 
       if (times < 2 || times > 50) errors.push({ item: part, message: `« ${part} » : de 2 à 50 répétitions` });
       if (depth >= 2) { errors.push({ item: part, message: 'Une répétition peut en contenir une autre, pas davantage' }); continue; }
       let inner = r[2]!.trim();
+      // D-242 : « 2×(20' Z3 + R5' Z2) « allure marathon » » : la consigne après la parenthèse va aux étapes d’effort.
+      let groupNote: string | null = null;
+      if (inner.startsWith('(')) {
+        let dep = 0, close = -1;
+        for (let k = 0; k < inner.length; k++) { if (inner[k] === '(') dep++; if (inner[k] === ')' && --dep === 0) { close = k; break; } }
+        const q = close > 0 ? inner.slice(close + 1).match(/^\s*«\s*([^»]*?)\s*»\s*$/) : null;
+        if (q) { groupNote = q[1] || null; inner = inner.slice(0, close + 1); }
+      }
       // Lecture tolérante : « 8×(20" + R40") à la fin » → la répétition, les mots qui suivent en note.
       if (lenient && inner.startsWith('(')) {
         let dep = 0, close = -1;
@@ -389,7 +397,8 @@ function parseSeq(text: string, depth: number, errors: NotationError[], lenient 
       }
       if (inner.startsWith('(') && inner.endsWith(')') && splitTop(inner.slice(1, -1)) !== null) inner = inner.slice(1, -1);
       // D-179 : en musculation, « 4×10 presse 60kg R2' » = 4 séries de 10 à 60 kg, 2' de récupération entre les séries.
-      else if (strength && splitTop(inner)?.length === 1) {
+      // D-242 : de même en endurance, « 3×10' Z4 R2' » = « 3×(10' Z4 + R2') ».
+      else if (splitTop(inner)?.length === 1) {
         // D-208 : une consigne en fin de ligne (« 3×10 presse R1'30 « charge à choisir » ») reste avec l’exercice, la récupération en sort.
         const tail = inner.match(/\s*(«[^»]*»|"[^"]*")\s*$/);
         const head = tail ? inner.slice(0, tail.index) : inner;
@@ -397,6 +406,10 @@ function parseSeq(text: string, depth: number, errors: NotationError[], lenient 
         if (rec) inner = `${rec[1]}${tail ? ` ${tail[1]}` : ''} + ${rec[2]}`;
       }
       const steps = parseSeq(inner, depth + 1, errors, lenient, strength);
+      if (groupNote) {
+        const work = steps.filter((x): x is ParsedStep => x.type === 'step' && x.phase !== 'recovery' && x.phase !== 'rest');
+        for (const x of work.length ? work : steps.filter((y): y is ParsedStep => y.type === 'step')) x.note = [x.note, groupNote].filter(Boolean).join(' · ').slice(0, 200);
+      }
       const n = Math.max(2, Math.min(50, times));
       // D-184 : une liste par série (« 12/10/8 », « 10/12/14kg ») devient le réglage de chaque série de la carte.
       for (const s of steps) {

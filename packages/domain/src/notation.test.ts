@@ -63,4 +63,17 @@ describe('notation texte (D-041)', () => {
     }
     expect(toNotation(parseNotation("15' Z1 + 8×(400m Z5 + R200m) + 10' Z1", 'running').blocks, 'running')).toBe("15' Z1 + 8×(400m Z5 + R200m) + 10' Z1");
   });
+
+  it('D-242 : consigne après une répétition, récupération après l’étape répétée', () => {
+    const a = parseNotation("2×(20' Z3 + R5' Z2) « allure marathon »", 'running');
+    expect(a.errors).toEqual([]);
+    expect(toNotation(a.blocks, 'running')).toBe("2×(20' Z3 « allure marathon » + R5' Z2)");
+    const b = parseNotation("3×10' Z4 R2' « seuil »", 'running');
+    expect(b.errors).toEqual([]);
+    expect(b.blocks).toEqual(parseNotation("3×(10' Z4 « seuil » + R2')", 'running').blocks);
+    expect(parseNotation("6×100m Z6 « lignes droites » R30\"", 'running').errors).toEqual([]);
+    expect(parseNotation("6×(80m Z6 + R80m trot) « lignes droites »", 'running').errors).toEqual([]);
+    expect(parseNotation("footing 40' Z2", 'running').errors).not.toEqual([]); // le nom va en consigne : 40' Z2 « footing »
+  });
 });
+
