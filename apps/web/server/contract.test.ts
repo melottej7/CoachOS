@@ -4,7 +4,7 @@ import path from 'node:path';
 import Ajv2020 from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { openDatabase, setDb } from './db/client';
+import { commandAs, openDatabase, setDb } from './db/client';
 import { ATHLETES, TIME_ZONE, USERS, WORKSPACE_A } from './db/fixtures';
 import { repoRoot } from './db/migrate';
 import { SEED_WORKOUTS } from './db/seed';
@@ -35,6 +35,7 @@ import { setWorkspaceAi } from './ai/settings';
 import { dictateWorkout } from './commands/ai-dictation';
 import { proposeMethod } from './commands/ai-method';
 import { proposeProgramDraft, reviseProgramDraft, saveAiProgram } from './commands/ai-program';
+import { analyzeGoal } from './commands/ai-goal';
 import { askAssistant } from './commands/ai-assistant';
 import { proposeExerciseCues, transcribeProgramDocument } from './commands/ai-library';
 import { proposeFeedbackReply, settleReplySuggestion } from './commands/ai-reply';
@@ -264,6 +265,10 @@ describe('réponses conformes au contrat OpenAPI', () => {
     check('/workspaces/{wid}/ai-program', 'post', aiProg.status, aiProg.body);
     const aiRev = await reviseProgramDraft(m(), { suggestionId: (aiProg.body as { suggestionId: string }).suggestionId, text: 'Ajoute du gainage', edits: [] });
     check('/workspaces/{wid}/ai-program/revise', 'post', aiRev.status, aiRev.body);
+    await commandAs(USERS.marine, (tx) => tx.query(`update public.athlete_profiles set goal_kind = 'dated', goal_distance = '10k', next_event_date = '2027-03-07', goal_target_seconds = 3000
+      where workspace_id = $1 and athlete_id = $2`, [WORKSPACE_A, ATHLETES.noah]));
+    const goalAnalysis = await analyzeGoal({ ...m(), athleteId: ATHLETES.noah }, {});
+    check('/workspaces/{wid}/athletes/{aid}/goal-analysis', 'post', goalAnalysis.status, goalAnalysis.body);
     const pb = aiProg.body as { suggestionId: string; program: { weeks: { sessions: { date: string; sport: string; title: string; notation: string }[] }[] } };
     const progSaved = await saveAiProgram(m(), { suggestionId: pb.suggestionId, sessions: pb.program.weeks[0]!.sessions.map((x) => ({ date: x.date, sport: x.sport, title: x.title, notation: x.notation })) });
     check('/workspaces/{wid}/ai-program/save', 'post', progSaved.status, progSaved.body);

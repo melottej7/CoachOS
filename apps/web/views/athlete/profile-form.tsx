@@ -6,11 +6,12 @@ import { useState, type FormEvent } from 'react';
 import {
   DAY_LABELS, EXPERIENCES, EXPERIENCE_LABELS, LEVELS, LEVEL_LABELS, LOCALES, LOCALE_LABELS, SPORTS, SPORT_LABELS,
   WEEKLY_HOURS, WEEKLY_HOURS_LABELS, WEEKLY_SESSIONS, WEEKLY_SESSIONS_LABELS,
-  type Experience, type Level, type Locale, type Sport, type WeeklyHours, type WeeklySessions,
+  type Experience, type GoalDistance, type GoalGeneral, type GoalKind, type Level, type Locale, type Sport, type WeeklyHours, type WeeklySessions,
 } from '@coachos/domain';
 import { fieldError, useIntent } from '@/components/use-intent';
 import { Banner, Button, ChipChecks, ChipChoice, ChoiceGroup, Divider, Eyebrow, Field, Grid, Input, Select, Stack, Text, Textarea } from '@/design';
 import { ErrorSummary } from '@/views/error-summary';
+import { GoalFields, type GoalValue } from '@/views/goal-fields';
 
 /** Ce que le formulaire « Mes informations » reçoit (repris de l’ancien accueil, supprimé en D-159). */
 export interface OnboardingInitial {
@@ -20,6 +21,8 @@ export interface OnboardingInitial {
   profile: {
     sport: Sport; level: Level; experience: Experience; weeklySessions: WeeklySessions; weeklyHours: WeeklyHours | null;
     availableDays: number[]; mainGoal: string | null; nextEventName: string | null; nextEventDate: string | null;
+    /** D-244 : objectif guidé. */
+    goalKind?: GoalKind | null; goalGeneral?: GoalGeneral | null; goalDistance?: GoalDistance | null; goalTargetSeconds?: number | null;
     /** Réponses du bilan (D-054) non modifiables ici : renvoyées telles quelles pour ne pas les effacer. */
     bilan?: {
       practiceStatus: string | null; breakLength: string | null; resumedSince: string | null; longestRecent: string | null;
@@ -46,9 +49,10 @@ export function ProfileForm({ wid, coachSpace, zones, initial, after }: { wid: s
   const [sessions, setSessions] = useState<WeeklySessions | null>(p?.weeklySessions ?? null);
   const [hours, setHours] = useState<WeeklyHours | null>(p?.weeklyHours ?? null);
   const [days, setDays] = useState<number[]>(p?.availableDays ?? []);
-  const [goal, setGoal] = useState(p?.mainGoal ?? '');
-  const [eventName, setEventName] = useState(p?.nextEventName ?? '');
-  const [eventDate, setEventDate] = useState(p?.nextEventDate ?? '');
+  const [goal, setGoal] = useState<GoalValue>({
+    goalKind: p?.goalKind ?? null, goalGeneral: p?.goalGeneral ?? null, goalDistance: p?.goalDistance ?? null, goalTargetSeconds: p?.goalTargetSeconds ?? null,
+    nextEventName: p?.nextEventName ?? null, nextEventDate: p?.nextEventDate ?? null, mainGoal: p?.mainGoal ?? null,
+  });
   const [missing, setMissing] = useState<string | null>(null);
   const me = useIntent<unknown>();
   const tz = useIntent<unknown>();
@@ -69,7 +73,7 @@ export function ProfileForm({ wid, coachSpace, zones, initial, after }: { wid: s
     }
     const saved = await prof.run('PUT', `/api/v1/workspaces/${wid}/athlete-profile`, {
       sport, level, experience, weeklySessions: sessions, weeklyHours: hours || null,
-      availableDays: days, mainGoal: goal, nextEventName: eventName, nextEventDate: eventDate || null,
+      availableDays: days, ...goal, nextEventDate: goal.nextEventDate || null,
       ...(p?.bilan ?? {}),
     });
     if (saved) { router.push(after); router.refresh(); }
@@ -116,17 +120,8 @@ export function ProfileForm({ wid, coachSpace, zones, initial, after }: { wid: s
         <Divider />
         <Stack as="section" gap={4} aria-labelledby="s-objectifs">
           <Eyebrow as="h3" tone="coach" id="s-objectifs">Tes objectifs</Eyebrow>
-          <Field id="goal" label="Ton objectif principal" hint="Facultatif · par exemple « courir un 10 km sans m’arrêter »" error={fieldError(error, 'mainGoal') ?? null}>
-            <Textarea id="goal" maxLength={300} value={goal} onChange={(e) => setGoal(e.target.value)} hasHint invalid={!!fieldError(error, 'mainGoal')} />
-          </Field>
-          <Grid cols={2} gap={3}>
-            <Field id="eventName" label="Prochaine course" hint="Facultatif">
-              <Input id="eventName" maxLength={120} value={eventName} onChange={(e) => setEventName(e.target.value)} hasHint />
-            </Field>
-            <Field id="eventDate" label="Date" error={fieldError(error, 'nextEventDate') ?? null}>
-              <Input id="eventDate" type="date" value={eventDate} onChange={(e) => setEventDate(e.target.value)} invalid={!!fieldError(error, 'nextEventDate')} />
-            </Field>
-          </Grid>
+          <GoalFields idPrefix="goal" self sport={sport} value={goal} onChange={(patch) => setGoal((g) => ({ ...g, ...patch }))}
+            errors={{ goalGeneral: fieldError(error, 'goalGeneral') ?? undefined, nextEventDate: fieldError(error, 'nextEventDate') ?? undefined }} />
           <ChipChecks legend="Tes jours disponibles pour t’entraîner" value={days} onChange={(v) => setDays([...v].sort())}
             options={DAY_LABELS.map((d, k) => ({ value: k + 1, label: d }))} />
           <Text size="sm" muted>Ces réponses sont visibles uniquement par ton coach, dans l’espace « {coachSpace} ». Aucune question de santé.</Text>

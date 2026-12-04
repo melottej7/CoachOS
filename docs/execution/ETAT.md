@@ -1,6 +1,6 @@
 # État d’exécution
 
-Dernière mise à jour : 2026-12-04 (D-161 à D-243). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
+Dernière mise à jour : 2026-12-04 (D-161 à D-247). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
 
 ## Où en est CoachOS
 
@@ -102,7 +102,9 @@ La notification d’arrivée par le lien est réglée par D-218.
 
 **Programme avec l’IA, ligne non lue (D-242, en ligne par la Pull Request n° 72)** : une ligne non lue reste dans la séance, « à corriger », et bloque l’enregistrement ; consigne après une répétition et « 3×10' Z4 R2' » lus ; consigne de l’IA `program-v7`.
 
-**Programme avec l’IA, couleurs d’intensité (D-243, branche `claude/graphique-intensite`, Pull Request à fusionner, écran seulement)** : barres de semaine empilées endurance, spécifique, intense, renforcement, avec pourcentages écrits par semaine. Vérifié : 763 tests, typecheck, lint, parcours `ia-programme` dans Chrome (groupe de 4 semaines à 1440 px, photo vue). Prochaine action : le fondateur fusionne et regarde son programme marathon.
+**Programme avec l’IA, couleurs d’intensité (D-243, en ligne par la Pull Request n° 73, écran seulement)** : barres de semaine empilées endurance, spécifique, intense, renforcement, avec pourcentages écrits par semaine.
+
+**Objectif de l’élève et « Créer son programme » (D-244 à D-247, branche `claude/objectif-eleve`, migration `20261204100000_goal_guided.sql` à appliquer avant la fusion)** : objectif guidé (général, ou précis et daté avec distance et chrono visé) dans le bilan et le profil ; « Analyser l’objectif » par l’IA à la demande ; écran « Créer son programme » avec trois façons (à la main, bibliothèque, IA préremplie) ; « Dicter » sur les demandes à l’IA. Vérifié : 766 tests, typecheck, lint, droits (analyse : autre espace, élève, élève non affecté), parcours `objectif-programme` (élève à 390, coach à 1440 et 390, photos vues), `ia-programme`, `import-chez-eleve`, `boucle`, `coach-inconnu`, `invitation-lien`, `aa-fluidite`. Non vérifié : dictée vocale (pas de micro ici), construction (Vercel la fait). Prochaine action : le fondateur applique la migration, fusionne, puis essaie avec un élève.
 
 **Donner un programme à un élève (D-237, retour du fondateur du 3 décembre, en ligne, fusion directe dans main à la demande du fondateur, commit ba77eaf, sans migration)** : choix de l’élève au bout de l’import, et bouton « Donner à un élève » dans la bibliothèque. L’import par photos a réussi en ligne chez le fondateur. Vérifié : 738 tests, types, construction, 63 parcours, 1440 et 390 px ; contrôles GitHub (exécution 140), Vercel et santé verts. Non vérifié : écran en ligne et iPhone.
 
@@ -127,6 +129,11 @@ La notification d’arrivée par le lien est réglée par D-218.
 ## Pour le fondateur
 
 Liste unique, dans l’ordre d’utilité. Pour chaque point : ce que c’est, pourquoi, ce que ça débloque, le temps, les clics. Tout le reste avance sans toi.
+
+00 nonies. **Objectif de l’élève et « Créer son programme » (D-244 à D-247)** · 5 minutes · **la migration d’abord, la fusion ensuite** (sinon la page de profil casse en ligne).
+   - Migration : sur ton ordinateur, dossier du projet à jour (`git pull`), puis dans le Terminal `npx supabase db push --remote` ; attends « Finished supabase db push. » (`20261204100000_goal_guided.sql`).
+   - Ensuite seulement : fusionne la Pull Request de la branche `claude/objectif-eleve`.
+   - À essayer : un élève › « Créer son programme » › « Analyser l’objectif » › « Préparer avec l’IA » ; « Dicter » sur la demande.
 
 00 octies. **Retouches de la nuit en ligne (D-229, D-230, Pull Request n° 58, 2 décembre)** · 2 minutes sur ton téléphone · à essayer : dans « Suivre », sur l’échauffement, « Machine prise ? Changer » › « Une autre machine ? » › Rameur ; et « Ajouter un élève » › le fuseau en clair (« Belgique · Bruxelles »).
 

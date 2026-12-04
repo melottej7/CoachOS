@@ -72,10 +72,10 @@ export function GivenBanner({ wid, aid, first, monday, ids, onOther }: { wid: st
 }
 
 /** D-237 : donner un programme de la bibliothèque à un élève, sans passer par son calendrier. */
-export function GiveTemplate({ wid, template, athletes, onClose }: { wid: string; template: { id: string; title: string; offsets: number[] }; athletes: GiveAthlete[]; onClose: () => void }) {
+export function GiveTemplate({ wid, template, athletes, preselect, onClose }: { wid: string; template: { id: string; title: string; offsets: number[] }; athletes: GiveAthlete[]; preselect?: string; onClose: () => void }) {
   const router = useRouter();
   const { run, pending, error } = useIntent<{ created: { workoutId: string }[] }>();
-  const [aid, setAid] = useState('');
+  const [aid, setAid] = useState(athletes.some((a) => a.id === preselect) ? preselect! : '');
   const [start, setStart] = useState<string | null>(null);
   const [given, setGiven] = useState<{ aid: string; first: string; monday: string; ids: string[] } | null>(null);
   const athlete = athletes.find((a) => a.id === aid) ?? null;

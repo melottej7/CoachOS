@@ -60,7 +60,9 @@ test('importer un programme chez un élève, puis le publier', async ({ browser 
   // Au téléphone, depuis la fiche : les jours passés de la semaine en cours sont décochés d’office, un jour occupé est signalé.
   const phone = await as(browser, 'Marine Roy', 390);
   await phone.goto(`/coach/${WS_A}/athletes/${NOAH}`);
-  await phone.getByRole('link', { name: 'Importer un programme' }).click();
+  // D-247 : depuis la fiche, « Créer son programme » mène aux trois façons ; l’import est sous « Depuis ta bibliothèque ».
+  await phone.getByRole('link', { name: 'Créer son programme' }).click();
+  await phone.getByRole('link', { name: 'ou importer un fichier (Excel, Word, photo)' }).click();
   await phone.locator('#pimp-text').fill("S1\nMar · Footing en double 30' Z2");
   await phone.getByLabel('Sa première semaine commence').selectOption(monday);
   await expect(phone.getByText('Noah a déjà une séance ce jour-là')).toBeVisible();

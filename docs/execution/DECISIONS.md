@@ -3113,3 +3113,24 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - **Jamais la couleur seule** : pourcentages écrits sous chaque semaine (« Endurance 78 % · Spécifique 22 % ») et dans la bulle de la colonne. Palette vérifiée : claire conforme ; sombre (couleurs des zones existantes) un peu proche pour un daltonien entre Z3 et Z6, compensée par l’espace, la légende et le texte.
 - `WeekBars` accepte des séries empilées (`series`, `stack`) sans changer les statistiques. Écran seulement.
 
+## D-244 · Objectif guidé de l’élève · 2026-12-04
+
+- **Demande du fondateur** : « que l’élève puisse définir un objectif clair : soit quelque chose de global (se remettre en forme, perdre du poids) soit quelque chose de précis et daté ». Choix : saisie guidée.
+- **Écran** (bilan de l’élève, bilan en entretien, « Mes informations ») : d’abord « Un objectif général » ou « Un objectif précis et daté », puis seulement les questions de ce type : intention (remise en forme, perte de poids, régularité, reprise, progression, autre) ; ou distance (course et trail), nom de la course, date obligatoire, chrono visé facultatif (« 3h20 », « 45:30 », relu en clair). Précisions libres pour les deux.
+- **Perte de poids** : un choix d’intention seulement, jamais un chiffre de poids ni de santé (D-084 précisé par le fondateur).
+- Migration additive `20261204100000_goal_guided.sql` (quatre colonnes facultatives) ; les anciens objectifs en texte restent lus. `lireEleve` donne l’objectif guidé à l’IA, sans le texte libre.
+
+## D-245 · Analyse de l’objectif par l’IA, à la demande · 2026-12-04
+
+- Choix du fondateur : à la demande. « Analyser l’objectif » : l’IA lit le profil (outils en lecture), l’objectif guidé, le nom de la course et les précisions (noms retirés), puis rend réalisme, durée et séances conseillées, axes, points d’attention et une demande prête pour « Avec l’IA » (`goal-v1`). Jamais d’avis médical, de régime ni de chiffre de poids.
+- Gardée dans `ai_suggestions` (module `goal`, ajouté par la même migration) ; marquée « à refaire » quand l’objectif change. Seul le coach qui l’a demandée la voit. `POST /workspaces/{wid}/athletes/{aid}/goal-analysis`.
+
+## D-246 · Dicter la demande à l’IA · 2026-12-04
+
+- « Dicter » sur la demande de programme et sur « Modifier avec l’IA » : reconnaissance vocale du navigateur en français, ajoutée à la suite du texte (10 000 caractères, D-239). Bouton absent si le navigateur ne sait pas ; le micro du clavier du téléphone suffit.
+
+## D-247 · « Créer son programme » : un écran, trois façons · 2026-12-04
+
+- Choix du fondateur : un écran dédié. Depuis la fiche de l’élève, « Créer son programme » (bouton principal) montre l’objectif, l’analyse de l’IA, puis trois cartes d’une phrase chacune : « À la main » (calendrier), « Depuis ta bibliothèque » (semaines types, élève déjà choisi ; ou importer un fichier), « Avec l’IA » (demande et durée reprises de l’analyse, ou de l’objectif). Toujours en brouillons.
+- « Importer un programme » et « Programme avec l’IA » quittent la rangée de la fiche : ils sont dans l’écran. Les groupes gardent leur bouton.
+

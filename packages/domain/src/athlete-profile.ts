@@ -127,6 +127,52 @@ export const STRENGTH_LEVEL_HINTS: Record<Level, string> = {
   competitive: 'Je prépare une compétition ou je vise des charges précises.',
 };
 
+/**
+ * D-244 · Objectif guidé : général (une intention, sans date) ou précis et daté (une course ou une échéance, une date,
+ * un chrono visé facultatif). Les précisions restent en texte libre (`mainGoal`). Aucun chiffre de poids ni de santé.
+ */
+export const GOAL_KINDS = ['general', 'dated'] as const;
+export type GoalKind = (typeof GOAL_KINDS)[number];
+export const GOAL_KIND_LABELS: Record<GoalKind, string> = { general: 'Un objectif général', dated: 'Un objectif précis et daté' };
+export const GOAL_KIND_HINTS: Record<GoalKind, string> = {
+  general: 'Me remettre en forme, perdre du poids, m’entraîner régulièrement…',
+  dated: 'Une course ou une échéance, à une date, avec un chrono si tu en vises un.',
+};
+export const GOAL_GENERALS = ['fitness', 'weight', 'regular', 'comeback', 'progress', 'other'] as const;
+export type GoalGeneral = (typeof GOAL_GENERALS)[number];
+export const GOAL_GENERAL_LABELS: Record<GoalGeneral, string> = {
+  fitness: 'Me remettre en forme', weight: 'Perdre du poids', regular: 'M’entraîner régulièrement', comeback: 'Reprendre après une pause',
+  progress: 'Progresser, être plus performant', other: 'Autre',
+};
+export const GOAL_DISTANCES = ['5k', '10k', 'half', 'marathon', 'trail', 'other'] as const;
+export type GoalDistance = (typeof GOAL_DISTANCES)[number];
+export const GOAL_DISTANCE_LABELS: Record<GoalDistance, string> = { '5k': '5 km', '10k': '10 km', half: 'Semi-marathon', marathon: 'Marathon', trail: 'Trail', other: 'Autre distance' };
+
+/**
+ * Chrono visé écrit comme on le dit : « 3h20 », « 3:20:00 », « 45' », « 45 min », « 45:30 ». Deux nombres « a:b » :
+ * heures et minutes si a < 10 (« 3:20 »), sinon minutes et secondes (« 45:30 ») ; aucune course visée ne dure moins de 10 minutes.
+ */
+export function parseChrono(text: string): number | null {
+  const t = text.trim().toLowerCase().replace(/\s+/g, '').replace(/[’′]/g, "'").replace(/″/g, '"');
+  if (!t) return null;
+  let m = t.match(/^(\d{1,2})h(?:(\d{1,2})(?:'|m|min)?(?:(\d{1,2})(?:"|s)?)?)?$/);
+  if (m) return Number(m[1]) * 3600 + Number(m[2] ?? 0) * 60 + Number(m[3] ?? 0);
+  m = t.match(/^(\d{1,2}):(\d{2}):(\d{2})$/);
+  if (m) return Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]);
+  m = t.match(/^(\d{1,3}):(\d{2})$/);
+  if (m) return Number(m[1]) < 10 ? Number(m[1]) * 3600 + Number(m[2]) * 60 : Number(m[1]) * 60 + Number(m[2]);
+  m = t.match(/^(\d{1,3})(?:'|m|min)(?:(\d{1,2})(?:"|s)?)?$/);
+  if (m) return Number(m[1]) * 60 + Number(m[2] ?? 0);
+  return null;
+}
+
+/** « 3 h 20 », « 45 min », « 45 min 30 s ». */
+export function formatChrono(seconds: number): string {
+  const h = Math.floor(seconds / 3600), m = Math.floor((seconds % 3600) / 60), s = seconds % 60;
+  if (h) return `${h} h ${String(m).padStart(2, '0')}${s ? ` min ${s} s` : ''}`;
+  return `${m} min${s ? ` ${s} s` : ''}`;
+}
+
 export const athleteProfileSchema = z
   .object({
     practiceStatus: optEnum(PRACTICE_STATUSES),
@@ -148,6 +194,10 @@ export const athleteProfileSchema = z
       .default([])
       .transform((days) => [...new Set(days)].sort()),
     mainGoal: optionalText(300),
+    goalKind: optEnum(GOAL_KINDS),
+    goalGeneral: optEnum(GOAL_GENERALS),
+    goalDistance: optEnum(GOAL_DISTANCES),
+    goalTargetSeconds: z.number().int().min(600, { message: 'Chrono trop court' }).max(172_800, { message: 'Chrono trop long' }).nullish().transform((v) => v ?? null),
     nextEventName: optionalText(120),
     nextEventDate: z
       .string()
@@ -167,7 +217,13 @@ export const athleteProfileSchema = z
       ctx.addIssue({ code: 'custom', path: ['breakLength'], message: 'Indique la durée de l’arrêt' });
     }
     if (v.practiceStatus === 'resumed' && !v.resumedSince) ctx.addIssue({ code: 'custom', path: ['resumedSince'], message: 'Indique depuis quand tu as repris' });
-  });
+    if (v.goalKind === 'general' && !v.goalGeneral) ctx.addIssue({ code: 'custom', path: ['goalGeneral'], message: 'Choisis ton objectif' });
+    if (v.goalKind === 'dated' && !v.nextEventDate) ctx.addIssue({ code: 'custom', path: ['nextEventDate'], message: 'Indique la date' });
+  })
+  // D-244 : seules les réponses du type d’objectif choisi sont gardées.
+  .transform((v) => (v.goalKind === 'general'
+    ? { ...v, goalDistance: null, goalTargetSeconds: null, nextEventName: null, nextEventDate: null }
+    : v.goalKind === 'dated' ? { ...v, goalGeneral: null } : v));
 
 export type AthleteProfileInput = z.output<typeof athleteProfileSchema>;
 

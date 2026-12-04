@@ -18,7 +18,8 @@ function minutes(d: WeekDay): number {
   return t.seconds || d.workout.durationSeconds || 0;
 }
 
-export function WeekTemplateList({ wid, items, athletes }: { wid: string; items: WeekTemplateRow[]; athletes: GiveAthlete[] }) {
+/** D-247 : `preselect` (venu de « Créer son programme ») choisit d’avance l’élève à qui donner le programme. */
+export function WeekTemplateList({ wid, items, athletes, preselect }: { wid: string; items: WeekTemplateRow[]; athletes: GiveAthlete[]; preselect?: string }) {
   const router = useRouter();
   const { run, pending, error } = useIntent<unknown>();
   const [editing, setEditing] = useState<string | null>(null);
@@ -73,7 +74,7 @@ export function WeekTemplateList({ wid, items, athletes }: { wid: string; items:
               )}
               {giving === t.id ? (
                 <div className={s.give}>
-                  <GiveTemplate wid={wid} template={{ id: t.id, title: t.title, offsets: t.days.map((d) => d.offset) }} athletes={athletes} onClose={() => setGiving(null)} />
+                  <GiveTemplate wid={wid} template={{ id: t.id, title: t.title, offsets: t.days.map((d) => d.offset) }} athletes={athletes} preselect={preselect} onClose={() => setGiving(null)} />
                 </div>
               ) : null}
             </li>

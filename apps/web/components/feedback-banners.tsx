@@ -27,7 +27,9 @@ export const FIELD_LABELS: Record<string, string> = {
   websiteUrl: 'Site web',
   socialUrl: 'Réseau social',
   contactEmail: 'E-mail de contact',
-  mainGoal: 'Objectif principal',
+  mainGoal: 'Précisions sur l’objectif',
+  goalGeneral: 'Objectif général',
+  goalTargetSeconds: 'Chrono visé',
   nextEventName: 'Prochaine course',
   nextEventDate: 'Date de la course',
   sport: 'Sport',
@@ -61,9 +63,11 @@ export const FIELD_IDS: Record<string, string> = {
   websiteUrl: 'website',
   socialUrl: 'social',
   contactEmail: 'contact',
-  mainGoal: 'goal',
-  nextEventName: 'eventName',
-  nextEventDate: 'eventDate',
+  mainGoal: 'goal-details',
+  goalGeneral: 'goal-general-fitness',
+  goalTargetSeconds: 'goal-chrono',
+  nextEventName: 'goal-event',
+  nextEventDate: 'goal-date',
 };
 
 /**

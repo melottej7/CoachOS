@@ -23,7 +23,8 @@ async function as(browser: Browser, who: string, viewport: { width: number; heig
 test('programme avec l’IA : relu, corrigé, enregistré en brouillon', async ({ browser }) => {
   const coach = await as(browser, 'Marine Roy', { width: 390, height: 844 });
   await coach.goto(`/coach/${WS_A}/athletes/${CAMILLE}`);
-  await coach.getByRole('link', { name: 'Programme avec l’IA' }).click();
+  await coach.getByRole('link', { name: 'Créer son programme' }).click();
+  await coach.getByRole('link', { name: 'Préparer avec l’IA' }).click();
   await coach.waitForURL(/programme-ia/);
   await coach.getByLabel(/Ta demande pour Camille/).fill('Force en salle, 3 séances par semaine');
   await coach.getByLabel('Semaines').fill('2');
