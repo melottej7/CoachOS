@@ -3105,3 +3105,11 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - **Notation** : une consigne après une répétition va aux étapes d’effort (« 2×(20' Z3 + R5' Z2) « allure marathon » ») ; en endurance comme en musculation, « 3×10' Z4 R2' » se lit « 3×(10' Z4 + R2') ».
 - **Consigne de l’IA** (`program-v7`) : chaque étape d’endurance commence par sa durée ou sa distance, le nom en consigne (40' Z2 « footing », lignes droites en répétition).
 
+## D-243 · Programme avec l’IA : volume par semaine coloré par intensité · 2026-12-04
+
+- **Demande du fondateur** : des couleurs sur chaque barre de semaine « pour avoir la proportion de spécifique ».
+- **Bandes** : endurance (Z1–Z2), spécifique (Z3–Z4), intense (Z5–Z7) ; une séance de musculation compte en renforcement. Calcul `intensityMix` (profil de séance, distance estimée), mis à l’échelle de la durée de chaque séance ; il suit les retouches du coach.
+- **Graphique** : colonnes empilées de la base vers le haut, 2 px de fond entre segments, légende des seules bandes présentes ; couleurs des zones du produit (Z2, Z3, Z6), renforcement en neutre. Programme de musculation seule : une couleur, comme avant.
+- **Jamais la couleur seule** : pourcentages écrits sous chaque semaine (« Endurance 78 % · Spécifique 22 % ») et dans la bulle de la colonne. Palette vérifiée : claire conforme ; sombre (couleurs des zones existantes) un peu proche pour un daltonien entre Z3 et Z6, compensée par l’espace, la légende et le texte.
+- `WeekBars` accepte des séries empilées (`series`, `stack`) sans changer les statistiques. Écran seulement.
+
