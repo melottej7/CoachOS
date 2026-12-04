@@ -14,10 +14,13 @@ import { SPORTS } from './workout';
  * suit le niveau, zones ou mots). Rien n’est publié : « Enregistrer en brouillon » crée des séances non publiées.
  */
 
-export const AI_PROGRAM_PROMPT_VERSION = 'program-v5'; // v2 (D-196) : échauffement sur machine cardio en salle ; v3 (D-210) : nom d’exercice sans dose ; v4 (D-233) : zones ou mots, jamais RPE ; v5 (D-239) : demande longue lue en entier, titre de 60 caractères
+export const AI_PROGRAM_PROMPT_VERSION = 'program-v6'; // v2 (D-196) : échauffement sur machine cardio en salle ; v3 (D-210) : nom d’exercice sans dose ; v4 (D-233) : zones ou mots, jamais RPE ; v5 (D-239) : demande longue lue en entier, titre de 60 caractères ; v6 (D-240) : modification d’un programme proposé
 export const AI_PROGRAM_MAX_WEEKS = 12;
 /** D-239 : la demande du coach peut être longue et détaillée (objectif, chrono, volume actuel, jours, contraintes…). */
 export const AI_PROGRAM_REQUEST_MAX = 10_000;
+/** D-240 : modifications successives d’un même programme, et longueur totale de la demande et des modifications. */
+export const AI_PROGRAM_MAX_REVISIONS = 10;
+export const AI_PROGRAM_HISTORY_MAX = 40_000;
 const MAX_PER_WEEK = 6;
 const MAX_SESSION_SECONDS = 4 * 3600;
 
@@ -31,6 +34,22 @@ export const programRequestSchema = z.object({
   ]),
 }).strict();
 export type ProgramRequest = z.output<typeof programRequestSchema>;
+
+/**
+ * D-240 · Modifier un programme proposé : ce que le coach ajoute ou veut changer, et ses retouches de séances
+ * (semaine, rang de la séance dans la semaine relue, notation) pour que l’IA reparte de ce qu’il a sous les yeux.
+ */
+export const programRevisionSchema = z.object({
+  suggestionId: z.string().uuid(),
+  text: z.string().trim().min(3, { message: 'Écris ce que tu veux changer ou ajouter' }).max(AI_PROGRAM_REQUEST_MAX, { message: '10 000 caractères au plus' }),
+  edits: z.array(z.object({
+    semaine: z.number().int().min(1).max(AI_PROGRAM_MAX_WEEKS),
+    index: z.number().int().min(0).max(20),
+    notation: z.string().trim().max(700, { message: '700 caractères au plus' }),
+  }).strict()).max(72).default([]),
+}).strict();
+export type ProgramRevision = z.output<typeof programRevisionSchema>;
+export type ProgramEdit = ProgramRevision['edits'][number];
 
 /**
  * Sortie de l’IA. D-239 : le format envoyé au modèle ne porte pas de longueur ; des bornes serrées ici rejetaient tout
@@ -89,6 +108,7 @@ export const AI_PROGRAM_SYSTEM_PROMPT = [
   'Progression prudente : pas plus de 10 % de volume en plus d’une semaine à l’autre, une semaine plus légère toutes les 3 ou 4 semaines, au plus 6 séances par semaine, jamais deux séances le même jour.',
   'Exercices : le nom exact de la bibliothèque ou des machines quand il existe ; sinon le mot du coach. N’invente pas de données sur l’élève.',
   'Si la demande est impossible ou dangereuse (trop de séances, objectif irréaliste, avis médical), réponds status « abstain », semaines vides, et explique dans remarque ce qu’il faut changer. Tutoiement, phrases courtes.',
+  'Modification : quand <programme_actuel> est fourni, c’est le programme que le coach a relu, ses retouches comprises. Pars de lui et applique la modification marquée nouvelle ; les modifications précédentes y sont déjà appliquées et restent valables. Garde tel quel ce que la modification ne touche pas et rends le programme complet. Le nombre de semaines et le premier lundi ne changent pas : si on te le demande, dis dans remarque qu’il faut relancer une nouvelle demande.',
 ].join('\n');
 
 export interface ProgramFacts {
@@ -100,9 +120,39 @@ export interface ProgramFacts {
   ecriture: 'zones' | 'mots';
 }
 
+/** Texte libre placé entre balises : aucune balise du message ne peut y être ouverte ou fermée. */
+const untag = (t: string) => t.replace(/<\/?\s*(demande|contexte|programme_actuel|modification)\b[^>]*>/gi, ' ');
+
 export function programUserMessage(facts: ProgramFacts, text: string): string {
-  const safe = text.replace(/<\/?\s*(demande|contexte)\s*>/gi, ' ');
-  return `<contexte>${JSON.stringify(facts)}</contexte>\n<demande>${safe}</demande>`;
+  return `<contexte>${JSON.stringify(facts)}</contexte>\n<demande>${untag(text)}</demande>`;
+}
+
+/** D-240 : demande d’origine, programme relu par le coach, puis les modifications dans l’ordre (la dernière est nouvelle). */
+export function programRevisionMessage(facts: ProgramFacts, request: string, current: ProgramDraft, changes: string[]): string {
+  const mods = changes.map((c, i) => `<modification numero="${i + 1}"${i === changes.length - 1 ? ' nouvelle="oui"' : ''}>${untag(c)}</modification>`);
+  return [programUserMessage(facts, request), `<programme_actuel>${untag(JSON.stringify(current))}</programme_actuel>`, ...mods].join('\n');
+}
+
+/**
+ * D-240 : applique les retouches du coach au brouillon de l’IA. Le rang d’une séance suit l’ordre de checkProgramDraft
+ * (première semaine de ce numéro, séances triées par jour) ; une notation vide retire la séance. Renvoie aussi les
+ * retouches qui ne désignent aucune séance.
+ */
+export function applyProgramEdits(draft: ProgramDraft, edits: ProgramEdit[]): { draft: ProgramDraft; unknown: ProgramEdit[] } {
+  const unknown: ProgramEdit[] = [];
+  const semaines = draft.semaines.map((w) => ({ ...w, seances: [...w.seances] }));
+  const sorted = new Map<number, (ProgramDraft['semaines'][number]['seances'][number] | null)[]>();
+  for (const e of edits) {
+    const wi = semaines.findIndex((w) => w.numero === e.semaine);
+    if (wi < 0) { unknown.push(e); continue; }
+    const list = sorted.get(wi) ?? [...semaines[wi]!.seances].sort((a, b) => a.jour - b.jour);
+    sorted.set(wi, list);
+    const cur = list[e.index];
+    if (!cur) { unknown.push(e); continue; }
+    list[e.index] = e.notation ? { ...cur, lignes: [e.notation] } : null;
+  }
+  for (const [wi, list] of sorted) semaines[wi]!.seances = list.filter((x): x is NonNullable<typeof x> => x !== null);
+  return { draft: { ...draft, semaines }, unknown };
 }
 
 export interface CheckedSession { date: LocalDate; day: number; sport: Sport; title: string; notation: string; lines: DictationLine[]; blocks: Block[]; minutes: number; ok: boolean }

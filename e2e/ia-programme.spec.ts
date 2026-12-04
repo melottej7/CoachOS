@@ -3,7 +3,8 @@ import { expect, test, type Browser, type Page } from './contextes';
 /**
  * IA-3 (D-191) · « Programme avec l’IA » en simulation : pour Camille au téléphone (390 px), le coach écrit sa demande,
  * relit le programme semaine par semaine, corrige une séance et enregistre en brouillon (rien publié) ; pour un groupe
- * sur ordinateur (1440 px), le brouillon s’affiche avec ce que l’IA a lu. Photos si SHOTS est défini.
+ * sur ordinateur (1440 px), le brouillon s’affiche avec ce que l’IA a lu. D-240 : une modification demandée donne une
+ * version 2. Photos si SHOTS est défini.
  */
 
 const WS_A = '10000000-0000-4000-8000-00000000000a';
@@ -35,6 +36,14 @@ test('programme avec l’IA : relu, corrigé, enregistré en brouillon', async (
   await expect(coach.getByText(/Gainage · 45 s/).first()).toBeVisible();
   expect(await overflow(coach)).toBe(0);
   await shot(coach, 'programme-ia-390');
+  // D-240 : le coach ajoute une information ; l’IA rend une version 2 du programme.
+  await coach.getByLabel('Modifier avec l’IA').fill('Camille a une compétition le samedi de la semaine 2 : allège la fin de semaine');
+  await coach.getByRole('button', { name: 'Modifier le programme' }).click();
+  await expect(coach.getByText('Version 2', { exact: true })).toBeVisible();
+  await expect(coach.getByText('1 modification demandée')).toBeVisible();
+  await expect(coach.getByLabel('Modifier avec l’IA')).toHaveValue('');
+  expect(await overflow(coach)).toBe(0);
+  await shot(coach, 'programme-ia-version-2-390');
   await coach.getByRole('button', { name: /Enregistrer en brouillon \(6 séances\)/ }).click();
   await expect(coach.getByText('6 séances enregistrées en brouillon')).toBeVisible();
   await expect(coach.getByText('Rien n’est publié.')).toBeVisible();
