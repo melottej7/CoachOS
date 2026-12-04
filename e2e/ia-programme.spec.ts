@@ -4,7 +4,7 @@ import { expect, test, type Browser, type Page } from './contextes';
  * IA-3 (D-191) · « Programme avec l’IA » en simulation : pour Camille au téléphone (390 px), le coach écrit sa demande,
  * relit le programme semaine par semaine, corrige une séance et enregistre en brouillon (rien publié) ; pour un groupe
  * sur ordinateur (1440 px), le brouillon s’affiche avec ce que l’IA a lu. D-240 : une modification demandée donne une
- * version 2 ; D-241 : vue d’ensemble, détail à la demande. Photos si SHOTS est défini.
+ * version 2 ; D-241 : vue d’ensemble, détail à la demande ; D-243 : volume coloré par intensité. Photos si SHOTS est défini.
  */
 
 const WS_A = '10000000-0000-4000-8000-00000000000a';
@@ -64,11 +64,15 @@ test('programme avec l’IA : relu, corrigé, enregistré en brouillon', async (
   await desk.goto(`/coach/${WS_A}/groups/${tid}/week`);
   await desk.getByRole('link', { name: 'Programme avec l’IA' }).click();
   await desk.getByLabel(/Ta demande pour le groupe/).fill('Endurance, 2 séances par semaine');
-  await desk.getByLabel('Semaines').fill('1');
+  await desk.getByLabel('Semaines').fill('4');
   await desk.getByRole('button', { name: 'Préparer le programme' }).click();
   await expect(desk.getByText(/^Semaine 1 ·/)).toBeVisible();
+  // D-243 : volume par semaine coloré par intensité, avec légende et pourcentages écrits.
+  await expect(desk.getByRole('figure', { name: /part de chaque intensité/ })).toBeVisible();
+  await expect(desk.getByText('Spécifique (Z3–Z4)')).toBeVisible();
+  await expect(desk.getByText(/^Endurance \d+ %/).first()).toBeVisible();
   expect(await overflow(desk)).toBe(0);
   await shot(desk, 'programme-ia-groupe-1440');
-  await desk.getByRole('button', { name: /Enregistrer en brouillon \(2 séances\)/ }).click();
-  await expect(desk.getByText('2 séances enregistrées en brouillon')).toBeVisible();
+  await desk.getByRole('button', { name: /Enregistrer en brouillon \(8 séances\)/ }).click();
+  await expect(desk.getByText('8 séances enregistrées en brouillon')).toBeVisible();
 });

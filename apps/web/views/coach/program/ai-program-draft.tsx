@@ -1,9 +1,12 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { AI_PROGRAM_MAX_WEEKS, AI_PROGRAM_REQUEST_MAX, describeBlock, formatDuration, formatShortDate, formatWeekday, parseNotation, SPORT_LABELS, structureTotals, type Sport } from '@coachos/domain';
+import {
+  AI_PROGRAM_MAX_WEEKS, AI_PROGRAM_REQUEST_MAX, describeBlock, formatDuration, formatShortDate, formatWeekday, INTENSITY_BAND_LABELS, INTENSITY_BANDS, intensityMix, parseNotation,
+  SPORT_LABELS, structureTotals, type IntensityBand, type Sport,
+} from '@coachos/domain';
 import { useIntent } from '@/components/use-intent';
-import { Badge, Banner, Button, Card, Cluster, Disclosure, Field, Input, LinkButton, Stack, Text, Textarea, WeekBars } from '@/design';
+import { Badge, Banner, Button, Card, Cluster, Disclosure, Field, Input, LinkButton, Stack, Text, Textarea, WeekBars, type ChartSeries } from '@/design';
 import s from '@/views/coach/workout/builder.module.css';
 import v from './ai-program-draft.module.css';
 
@@ -22,6 +25,11 @@ interface Answer {
   program: { weeks: { number: number; monday: string; intention: string; minutes: number; sessions: Session[] }[]; risks: { level: string; text: string }[]; ok: boolean };
   read: { name: string; ok: boolean }[];
 }
+
+/** D-243 : couleurs des zones du produit (Z2, Z3, Z6) ; renforcement en neutre. Toujours avec libellé et pourcentage. */
+const BAND_COLORS: Record<IntensityBand, string> = { easy: 'var(--ds-z2)', specific: 'var(--ds-z3)', intense: 'var(--ds-z6)', strength: 'var(--ds-ink-2)' };
+const SERIES: ChartSeries[] = INTENSITY_BANDS.map((b) => ({ key: b, label: INTENSITY_BAND_LABELS[b], color: BAND_COLORS[b] }));
+const SHORT: Record<IntensityBand, string> = { easy: 'Endurance', specific: 'Spécifique', intense: 'Intense', strength: 'Renforcement' };
 
 const READ_LABELS: Record<string, string> = {
   listerExercices: 'la bibliothèque et les machines', lireGroupe: 'le groupe', lireEleve: 'le profil et les repères', lireChargesRecentes: 'les charges réalisées',
@@ -55,6 +63,22 @@ export function AiProgramDraft({ wid, target, targetLabel, defaultMonday, calend
     return r.errors.length || !r.blocks.length ? x.minutes : Math.round(structureTotals(r.blocks, { sport: x.sport }).seconds / 60);
   };
   const weekMinutes = (w: Answer['program']['weeks'][number]) => w.sessions.reduce((n, x, i) => n + minutesOf(w.number, i, x), 0);
+  /** D-243 : minutes de la semaine par bande d’intensité (séances lisibles seulement), à l’échelle de leur durée. */
+  const weekMix = (w: Answer['program']['weeks'][number]) => {
+    const out: Record<IntensityBand, number> = { easy: 0, specific: 0, intense: 0, strength: 0 };
+    w.sessions.forEach((x, i) => {
+      const r = parseNotation(notationOf(w.number, i, x), x.sport);
+      if (r.errors.length || !r.blocks.length) return;
+      const mix = intensityMix(r.blocks, x.sport);
+      const sum = INTENSITY_BANDS.reduce((n, b) => n + mix[b], 0);
+      if (sum) for (const b of INTENSITY_BANDS) out[b] += (mix[b] / sum) * minutesOf(w.number, i, x);
+    });
+    return out;
+  };
+  const pctText = (mix: Record<IntensityBand, number>) => {
+    const sum = INTENSITY_BANDS.reduce((n, b) => n + mix[b], 0);
+    return sum ? INTENSITY_BANDS.filter((b) => mix[b] > 0).map((b) => `${SHORT[b]} ${Math.round((mix[b] / sum) * 100)} %`).join(' · ') : '';
+  };
   const hm = (min: number) => formatDuration(min * 60) ?? '';
   const all = answer?.program.weeks.flatMap((w) => w.sessions.map((x, i) => ({ w: w.number, i, x, notation: notationOf(w.number, i, x) }))) ?? [];
   const errors = all.filter((a) => { const r = parseNotation(a.notation, a.x.sport); return !a.notation.trim() || r.errors.length > 0 || !r.blocks.length; });
@@ -142,10 +166,24 @@ export function AiProgramDraft({ wid, target, targetLabel, defaultMonday, calend
             return (
               <Stack gap={2}>
                 <Text size="sm" strong>{answer.program.weeks.length} semaine{answer.program.weeks.length > 1 ? 's' : ''} · {count} séance{count > 1 ? 's' : ''} · {hm(total)} au total</Text>
-                {answer.program.weeks.length > 2 ? (
-                  <WeekBars title="Volume prévu par semaine" legend={{ fill: 'Volume prévu' }}
-                    bars={answer.program.weeks.map((w) => { const m = weekMinutes(w); return { key: String(w.number), label: `S${w.number}`, track: 0, fill: m, detail: `Semaine ${w.number} : ${hm(m)}, ${w.sessions.length} séance${w.sessions.length > 1 ? 's' : ''}` }; })} />
-                ) : null}
+                {answer.program.weeks.length > 2 ? (() => {
+                  const mixes = answer.program.weeks.map(weekMix);
+                  // Couleurs d’intensité dès qu’il y a de l’endurance ; un programme de musculation seule garde une couleur.
+                  const endurance = mixes.some((m) => m.easy + m.specific + m.intense > 0);
+                  const used = SERIES.filter((x) => mixes.some((m) => m[x.key as IntensityBand] > 0));
+                  return (
+                    <WeekBars title="Volume prévu par semaine et part de chaque intensité" legend={{ fill: 'Volume prévu' }} series={endurance ? used : undefined}
+                      bars={answer.program.weeks.map((w, k) => {
+                        const m = weekMinutes(w);
+                        const mix = mixes[k]!;
+                        return {
+                          key: String(w.number), label: `S${w.number}`, track: 0, fill: endurance ? used.reduce((n, x) => n + mix[x.key as IntensityBand], 0) : m,
+                          stack: endurance ? used.map((x) => mix[x.key as IntensityBand]) : undefined,
+                          detail: `Semaine ${w.number} : ${hm(m)}, ${w.sessions.length} séance${w.sessions.length > 1 ? 's' : ''}${endurance && pctText(mix) ? ` · ${pctText(mix)}` : ''}`,
+                        };
+                      })} />
+                  );
+                })() : null}
               </Stack>
             );
           })() : null}
@@ -157,6 +195,7 @@ export function AiProgramDraft({ wid, target, targetLabel, defaultMonday, calend
                     <Text strong>Semaine {w.number} · {formatShortDate(w.monday)}</Text>
                     <span className={v.weekMeta}>{hm(weekMinutes(w))} · {w.sessions.length} séance{w.sessions.length > 1 ? 's' : ''}</span>
                   </div>
+                  {(() => { const mix = weekMix(w); return mix.easy + mix.specific + mix.intense > 0 ? <Text size="sm" muted>{pctText(mix)}</Text> : null; })()}
                   {w.intention ? <Text size="sm" muted>{w.intention}</Text> : null}
                 </Stack>
                 <ul className={v.sessions} aria-label={`Séances de la semaine ${w.number}`}>

@@ -96,3 +96,20 @@ export function sessionProfile(blocks: Block[], sport: Sport, refs?: References)
   walk(blocks, null);
   return out;
 }
+
+/**
+ * D-243 · Part de l’intensité dans une séance, pour le volume d’un programme : endurance (Z1–Z2), spécifique (Z3–Z4),
+ * intense (Z5–Z7) ; une séance de musculation compte en renforcement. Secondes (estimées pour une distance).
+ */
+export type IntensityBand = 'easy' | 'specific' | 'intense' | 'strength';
+export const INTENSITY_BANDS: readonly IntensityBand[] = ['easy', 'specific', 'intense', 'strength'];
+export const INTENSITY_BAND_LABELS: Record<IntensityBand, string> = { easy: 'Endurance (Z1–Z2)', specific: 'Spécifique (Z3–Z4)', intense: 'Intense (Z5–Z7)', strength: 'Renforcement' };
+
+export function intensityMix(blocks: Block[], sport: Sport, refs?: References): Record<IntensityBand, number> {
+  const out: Record<IntensityBand, number> = { easy: 0, specific: 0, intense: 0, strength: 0 };
+  for (const b of sessionProfile(blocks, sport, refs)) {
+    const band: IntensityBand = sport === 'strength' ? 'strength' : b.level <= 2 ? 'easy' : b.level <= 4 ? 'specific' : 'intense';
+    out[band] += b.seconds;
+  }
+  return out;
+}
