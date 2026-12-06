@@ -243,4 +243,52 @@ describe('programme par l’agent (IA-3)', () => {
     expect(sent).toMatch(/<modification numero="1" nouvelle="oui">l’élève ne peut courir que 30 minutes le mardi<\/modification>/);
     expect(sent).not.toMatch(/Noah|Dubois/);
   });
+
+  it('D-257 · méthode CoachOS : squelette calculé pour un élève en course, suivi par la simulation, envoyé à Claude, écarts signalés ; droits', async () => {
+    const start = addDays(weekStart(todayIn(TIME_ZONE)), 7);
+    const race = addDays(start, 7 * 11 + 6); // dimanche de la 12e semaine
+    await commandAs(USERS.hugo, (tx) => tx.query(`insert into public.athlete_profiles(workspace_id, athlete_id, sport_code, level, experience, weekly_sessions, weekly_hours, practice_status, longest_recent, available_days, goal_kind, goal_distance, next_event_date)
+      values ($1, $2, 'running', 'intermediate', '1to3', '2to3', '2to4', 'regular', '45to60', '{2,4,7}', 'dated', 'half', $3)
+      on conflict (workspace_id, athlete_id) do update set sport_code = 'running', level = 'intermediate', experience = '1to3', weekly_sessions = '2to3', weekly_hours = '2to4', practice_status = 'regular',
+        longest_recent = '45to60', available_days = '{2,4,7}', goal_kind = 'dated', goal_distance = 'half', next_event_date = $3`, [WORKSPACE_B, ATHLETES.lea, race]));
+    const body = { text: 'Prépare son semi', weeks: 12, startMonday: start, target: athlete(ATHLETES.lea) };
+    const r = (await proposeProgramDraft(meta(USERS.hugo, WORKSPACE_B), body)).body as ProgramProposalResponse;
+    expect(r).toMatchObject({ source: 'simulation', status: 'ready' });
+    expect(r.method!.weeks.map((w) => w.phase)).toEqual(['Tremplin', 'Tremplin', 'Tremplin', 'Semaine allégée', 'Développement', 'Développement', 'Spécifique', 'Semaine allégée', 'Spécifique', 'Spécifique', 'Affûtage', 'Affûtage']);
+    expect(r.method!.weeks[11]!.race).toBe(true);
+    expect(r.method!.notes.join(' ')).toMatch(/Repère inconnu : test en semaine 1/);
+    expect(r.program.weeks[0]!.sessions.some((x) => /^Test/.test(x.title))).toBe(true);
+    expect(r.program.weeks[3]!.minutes).toBeLessThan(r.program.weeks[2]!.minutes);
+    expect(r.program.risks.filter((x) => x.level === 'risk')).toEqual([]);
+    // Un autre coach ne prépare rien pour cet élève ; l’élève non plus.
+    expect(await codeOf(proposeProgramDraft(meta(USERS.marine, WORKSPACE_B), body))).toBe('RESOURCE_NOT_VISIBLE');
+    expect(await codeOf(proposeProgramDraft(meta(USERS.lea, WORKSPACE_B), body))).not.toBe('OK');
+
+    // Claude : le squelette part dans sa balise, sans nom ; une hausse brutale et trop d’intensité sont signalées.
+    process.env.ANTHROPIC_API_KEY = 'test-sans-appel';
+    delete process.env.COACHOS_AI;
+    const seen: Record<string, unknown>[] = [];
+    const steep = { status: 'ready', intention: 'Semi.', remarque: '', semaines: [
+      { numero: 1, intention: '', seances: [{ jour: 2, sport: 'running', titre: 'Test 6 minutes', lignes: ["15' Z2", "6' Z6", "10' Z1"] }, { jour: 7, sport: 'running', titre: 'Longue', lignes: ["45' Z2"] }] },
+      { numero: 2, intention: '', seances: [
+        { jour: 2, sport: 'running', titre: 'Seuil', lignes: ["15' Z2", "3×(12' Z4 + R2')", "10' Z1"] },
+        { jour: 3, sport: 'running', titre: 'VMA', lignes: ["15' Z2", "10×(1' Z6 + R1')", "10' Z1"] },
+        { jour: 7, sport: 'running', titre: 'Longue', lignes: ["40' Z2"] },
+      ] },
+    ] };
+    setAnthropicClient({ beta: { messages: { toolRunner: (params: Record<string, unknown>) => {
+      seen.push(params);
+      return (async function* run() { yield { model: 'claude-opus-5-5', stop_reason: 'end_turn', usage: { input_tokens: 1000, output_tokens: 500 }, content: [{ type: 'text', text: JSON.stringify(steep) }] }; })();
+    } } } } as unknown as Anthropic);
+    const c = (await proposeProgramDraft(meta(USERS.hugo, WORKSPACE_B), { ...body, weeks: 2, startMonday: start })).body as ProgramProposalResponse;
+    const sent = (seen.at(-1)!.messages as { content: string }[])[0]!.content;
+    expect(sent).toMatch(/<squelette>\{"departMinutes":\d+.*"phase":"tremplin".*<\/squelette>/s);
+    expect(sent).not.toMatch(/Léa|Moreau/);
+    expect(JSON.stringify(seen.at(-1)!.system)).toMatch(/Méthode CoachOS/);
+    const texts = c.program.risks.map((x) => x.text).join('\n');
+    expect(texts).toMatch(/Méthode · hausse de volume trop forte : semaine 2/);
+    expect(texts).toMatch(/Méthode · moins de 75 % du temps en endurance/);
+    expect(texts).not.toMatch(/plus de 30 %/); // la méthode remplace le contrôle général
+    expect(c.program.ok).toBe(true); // signalé, jamais bloqué
+  });
 });

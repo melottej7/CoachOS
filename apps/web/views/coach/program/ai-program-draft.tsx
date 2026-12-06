@@ -27,6 +27,8 @@ interface Answer {
   weeks: number; written: number;
   program: { weeks: { number: number; monday: string; intention: string; minutes: number; sessions: Session[] }[]; risks: { level: string; text: string }[]; ok: boolean };
   read: { name: string; ok: boolean }[];
+  /** D-257 : squelette de la méthode CoachOS (élève en endurance). */
+  method?: { notes: string[]; weeks: { number: number; phase: string; minutes: number; long: number; sessions: number; quality: number; test: string | null; race: boolean }[] } | null;
 }
 
 /** D-243 : couleurs des zones du produit (Z2, Z3, Z6) ; renforcement en neutre. Toujours avec libellé et pourcentage. */
@@ -183,6 +185,11 @@ export function AiProgramDraft({ wid, target, targetLabel, defaultMonday, calend
             </details>
           ) : null}
           {answer.intention ? <Text>{answer.intention}</Text> : null}
+          {answer.method ? (
+            <Disclosure summary="Méthode CoachOS : les repères de ce programme">
+              <ul className={v.methodNotes}>{answer.method.notes.map((n, k) => <li key={k}><Text as="span" size="sm">{n}</Text></li>)}</ul>
+            </Disclosure>
+          ) : null}
           {answer.note ? (answer.note.length > 220 && answer.program.weeks.length
             ? <Disclosure summary="Remarque de l’IA"><Text size="sm" prose>{answer.note}</Text></Disclosure>
             : <Text size="sm">{answer.note}</Text>) : null}
@@ -236,6 +243,16 @@ export function AiProgramDraft({ wid, target, targetLabel, defaultMonday, calend
                     <span className={v.weekMeta}>{hm(weekMinutes(w))} · {w.sessions.length} séance{w.sessions.length > 1 ? 's' : ''}</span>
                   </div>
                   {(() => { const mix = weekMix(w); return mix.easy + mix.specific + mix.intense > 0 ? <Text size="sm" muted>{pctText(mix)}</Text> : null; })()}
+                  {(() => {
+                    // D-257 : ce que la méthode prévoit pour cette semaine, à comparer au volume proposé.
+                    const m = answer.method?.weeks.find((x) => x.number === w.number);
+                    return m ? (
+                      <Text size="sm" muted>
+                        <span className={v.phase}>{m.race ? 'Semaine de l’objectif' : m.phase}</span>
+                        {` · visé ${hm(m.minutes)}${m.long ? ` · longue ${hm(m.long)}` : ''}${m.quality ? ` · ${m.quality} qualité${m.quality > 1 ? 's' : ''}` : ''}${m.test ? ` · ${m.test}` : ''}`}
+                      </Text>
+                    ) : null;
+                  })()}
                   {w.intention ? <Text size="sm" muted>{w.intention}</Text> : null}
                 </Stack>
                 <ul className={v.sessions} aria-label={`Séances de la semaine ${w.number}`}>

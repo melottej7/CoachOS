@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { addDays, isLocalDate, weekStart, type LocalDate } from './dates';
 import { checkDictation, type DictationLine } from './ai-dictation';
 import type { ProgramRisk } from './program';
+import { METHOD_PHASE_LABELS, METHOD_PROMPT, type MethodSkeleton } from './program-method';
 import type { Sport } from './sports';
 import { structureTotals, type Block } from './structure';
 import { SPORTS } from './workout';
@@ -14,7 +15,7 @@ import { SPORTS } from './workout';
  * suit le niveau, zones ou mots). Rien n’est publié : « Enregistrer en brouillon » crée des séances non publiées.
  */
 
-export const AI_PROGRAM_PROMPT_VERSION = 'program-v8'; // v8 (D-250) : programme long écrit par tranches ; v2 (D-196) : échauffement sur machine cardio en salle ; v3 (D-210) : nom d’exercice sans dose ; v4 (D-233) : zones ou mots, jamais RPE ; v5 (D-239) : demande longue lue en entier, titre de 60 caractères ; v6 (D-240) : modification d’un programme proposé ; v7 (D-242) : étape d’endurance qui commence par sa durée
+export const AI_PROGRAM_PROMPT_VERSION = 'program-v9'; // v9 (D-257) : méthode CoachOS tirée de Foulée et squelette calculé ; v8 (D-250) : programme long écrit par tranches ; v2 (D-196) : échauffement sur machine cardio en salle ; v3 (D-210) : nom d’exercice sans dose ; v4 (D-233) : zones ou mots, jamais RPE ; v5 (D-239) : demande longue lue en entier, titre de 60 caractères ; v6 (D-240) : modification d’un programme proposé ; v7 (D-242) : étape d’endurance qui commence par sa durée
 /** D-250 : jusqu’à un an. Au-delà de AI_PROGRAM_CHUNK_WEEKS, l’IA écrit le programme par tranches enchaînées. */
 export const AI_PROGRAM_MAX_WEEKS = 52;
 /** D-250 : semaines écrites par appel (un appel tient en deux minutes). */
@@ -113,11 +114,12 @@ export const AI_PROGRAM_SYSTEM_PROMPT = [
   'Musculation en salle : la première ligne est l’échauffement sur une machine cardio, avec le mot échauffement, la durée, la machine et l’effort : échauffement 10\' vélo effort 3/10. Machines : tapis, vélo, elliptique, rameur, stepper, SkiErg ; réglages possibles : niveau 6, 6km/h, 5%, 90rpm, 2\'10/500m. La marche s’écrit sur le tapis (échauffement 10\' tapis 5km/h 5%), jamais comme un exercice. Retour au calme éventuel en dernière ligne : calme 5\' vélo effort 2/10.',
   'Le nom de l’exercice ne porte ni séries, ni répétitions, ni kilos : 4×10 presse à cuisses 60kg, jamais « presse à cuisses 4×10 » ni « 3 séries de 10 presse ». Une fourchette s’écrit en consigne : 4×8 presse à cuisses 60kg « 8 à 10 répétitions ».',
   'Charges : pars des charges réalisées quand elles existent ; sinon n’écris pas de kilos et ajoute la consigne « charge à choisir » entre guillemets après l’exercice. Pas de pourcentage du maximum.',
-  'Progression prudente : pas plus de 10 % de volume en plus d’une semaine à l’autre, une semaine plus légère toutes les 3 ou 4 semaines, au plus 6 séances par semaine, jamais deux séances le même jour.',
+  'Progression : en musculation, pas plus de 10 % de volume en plus d’une semaine à l’autre ; en endurance, la hausse suit la méthode CoachOS ci-dessous. Une semaine plus légère toutes les 3 ou 4 semaines, au plus 6 séances par semaine, jamais deux séances le même jour.',
   'Exercices : le nom exact de la bibliothèque ou des machines quand il existe ; sinon le mot du coach. N’invente pas de données sur l’élève.',
   'Si la demande est impossible ou dangereuse (trop de séances, objectif irréaliste, avis médical), réponds status « abstain », semaines vides, et explique dans remarque ce qu’il faut changer. Tutoiement, phrases courtes.',
   'Modification : quand <programme_actuel> est fourni, c’est le programme que le coach a relu, ses retouches comprises. Pars de lui et applique la modification marquée nouvelle ; les modifications précédentes y sont déjà appliquées et restent valables. Garde tel quel ce que la modification ne touche pas et rends le programme complet (seulement la tranche pour un programme long). Le nombre de semaines et le premier lundi ne changent pas : si on te le demande, dis dans remarque qu’il faut relancer une nouvelle demande.',
   'Programme long : quand le contexte porte « tranche », le programme compte « semaines » semaines et s’écrit en plusieurs fois. Rends seulement les semaines de tranche.de à tranche.a, avec leur numéro dans le programme entier. Pense d’abord tout le programme (phases, semaines légères, affûtage avant l’objectif) : l’intention générale le décrit en entier. Les semaines d’avant la tranche sont déjà écrites dans <programme_actuel> : poursuis leur progression sans les réécrire. Avec une modification, pars des semaines de la tranche dans <programme_actuel> et applique-la. Les semaines résumées (« resume ») ne sont qu’un rappel.',
+  METHOD_PROMPT,
 ].join('\n');
 
 export interface ProgramFacts {
@@ -170,17 +172,23 @@ function compactForChunk(d: ProgramDraft, chunk: ProgramChunk): unknown {
 }
 
 /** Texte libre placé entre balises : aucune balise du message ne peut y être ouverte ou fermée. */
-const untag = (t: string) => t.replace(/<\/?\s*(demande|contexte|programme_actuel|modification)\b[^>]*>/gi, ' ');
+const untag = (t: string) => t.replace(/<\/?\s*(demande|contexte|programme_actuel|modification|squelette)\b[^>]*>/gi, ' ');
 
-export function programUserMessage(facts: ProgramFacts, text: string): string {
-  return `<contexte>${JSON.stringify(facts)}</contexte>\n<demande>${untag(text)}</demande>`;
+/** D-257 : le squelette de la méthode, tel que l’IA le lit (semaines en français, hausse permise, repères). */
+export function skeletonForAi(sk: MethodSkeleton): unknown {
+  return { departMinutes: sk.depart, viseMinutes: sk.vise, hausse: sk.ramp.label, reperes: sk.notes, semaines: sk.semaines };
+}
+
+export function programUserMessage(facts: ProgramFacts, text: string, skeleton: MethodSkeleton | null = null): string {
+  const sk = skeleton ? `\n<squelette>${JSON.stringify(skeletonForAi(skeleton))}</squelette>` : '';
+  return `<contexte>${JSON.stringify(facts)}</contexte>${sk}\n<demande>${untag(text)}</demande>`;
 }
 
 /** D-240 : demande d’origine, programme relu par le coach, puis les modifications dans l’ordre (la dernière est nouvelle). */
-export function programRevisionMessage(facts: ProgramFacts, request: string, current: ProgramDraft, changes: string[]): string {
+export function programRevisionMessage(facts: ProgramFacts, request: string, current: ProgramDraft, changes: string[], skeleton: MethodSkeleton | null = null): string {
   const mods = changes.map((c, i) => `<modification numero="${i + 1}"${i === changes.length - 1 ? ' nouvelle="oui"' : ''}>${untag(c)}</modification>`);
   const shown = facts.tranche ? compactForChunk(current, facts.tranche) : current;
-  return [programUserMessage(facts, request), `<programme_actuel>${untag(JSON.stringify(shown))}</programme_actuel>`, ...mods].join('\n');
+  return [programUserMessage(facts, request, skeleton), `<programme_actuel>${untag(JSON.stringify(shown))}</programme_actuel>`, ...mods].join('\n');
 }
 
 /**
@@ -222,7 +230,7 @@ function shortTitle(raw: string): string {
   return `${cut.slice(0, cut.lastIndexOf(' ') > 60 ? cut.lastIndexOf(' ') : cut.length).trimEnd()}…`;
 }
 
-export function checkProgramDraft(draft: ProgramDraft, startMonday: LocalDate, weeks: number, opts: { words?: boolean; expected?: number } = {}): CheckedProgram {
+export function checkProgramDraft(draft: ProgramDraft, startMonday: LocalDate, weeks: number, opts: { words?: boolean; expected?: number; /** D-257 : la méthode contrôle la hausse de volume. */ method?: boolean } = {}): CheckedProgram {
   const risks: ProgramRisk[] = [];
   const out: CheckedWeek[] = [];
   // D-250 : programme long en cours d’écriture, on attend les semaines écrites jusqu’ici.
@@ -248,7 +256,7 @@ export function checkProgramDraft(draft: ProgramDraft, startMonday: LocalDate, w
     });
     out.push({ number: w.numero, monday, intention: w.intention, minutes: sessions.reduce((n, s) => n + s.minutes, 0), sessions });
   }
-  for (let i = 1; i < out.length; i++) {
+  if (!opts.method) for (let i = 1; i < out.length; i++) {
     const prev = out[i - 1]!.minutes, cur = out[i]!.minutes;
     if (prev > 0 && cur > prev * 1.3) risks.push({ level: 'risk', text: `Semaine ${out[i]!.number} : volume en hausse de ${Math.round((cur / prev - 1) * 100)} % (plus de 30 %).` });
   }
@@ -263,6 +271,40 @@ export interface ProgramSimInput {
   chunk?: ProgramChunk | null;
   exercises: { nom: string; muscle: string; machine: boolean }[];
   loads: Record<string, number>;
+  /** D-257 : squelette de la méthode (endurance) ; la simulation le suit. */
+  skeleton?: MethodSkeleton | null;
+}
+
+const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+const SIM_DAYS: Record<number, number[]> = { 1: [3], 2: [2, 6], 3: [2, 4, 7], 4: [2, 4, 6, 7], 5: [1, 2, 4, 6, 7], 6: [1, 2, 3, 4, 6, 7] };
+/** D-257 : simulation qui suit le squelette semaine par semaine (volume, séance longue, qualité, test). */
+function simulateFromSkeleton(sk: MethodSkeleton, sport: Sport, chunk: ProgramChunk | null | undefined, weeks: number): ProgramDraft {
+  const from = chunk?.de ?? 1, to = chunk?.a ?? weeks;
+  const semaines = sk.semaines.filter((w) => w.numero >= from && w.numero <= to).map((w) => {
+    const days = SIM_DAYS[w.seances] ?? SIM_DAYS[3]!;
+    const seances: ProgramDraft['semaines'][number]['seances'] = [];
+    let left = w.minutes;
+    const longDay = days.at(-1)!;
+    if (w.longue > 0) { seances.push({ jour: longDay, sport, titre: 'Sortie longue', lignes: [`${w.longue}' Z2 « sortie longue »`] }); left -= w.longue; }
+    const others = days.filter((d) => d !== longDay || w.longue === 0);
+    // Qualité loin de la séance longue : premiers jours de la semaine.
+    const quality = others.slice(0, w.qualite);
+    // Séance de qualité à la mesure de la semaine : 25′ d’échauffement et de retour au calme, puis 2 à 4 répétitions.
+    const share = Math.round(left / Math.max(1, others.length));
+    for (const d of quality) {
+      const test = w.test && d === quality[0];
+      const reps = clamp(Math.floor((share - 25) / 7), 2, 4);
+      seances.push(test
+        ? { jour: d, sport, titre: 'Test 6 minutes', lignes: ["15' Z2", "6' Z6 « test : le plus vite possible, régulier »", "10' Z1"] }
+        : { jour: d, sport, titre: w.phase === 'affutage' ? 'Rappel d’allure' : 'Seuil', lignes: ["15' Z2", w.phase === 'affutage' ? "4×(3' Z4 + R1')" : `${reps}×(5' Z4 + R2')`, "10' Z1"] });
+      left -= test ? 31 : w.phase === 'affutage' ? 41 : 25 + 7 * reps;
+    }
+    const easy = others.filter((d) => !quality.includes(d));
+    for (const d of easy) seances.push({ jour: d, sport, titre: 'Footing', lignes: [`${Math.max(20, Math.round(left / Math.max(1, easy.length) / 5) * 5)}' Z2 « footing »`] });
+    if (w.course) seances.length = Math.min(seances.length, 2);
+    return { numero: w.numero, intention: `${METHOD_PHASE_LABELS[w.phase]} : ${w.accent}`, seances: seances.sort((a, b) => a.jour - b.jour) };
+  });
+  return { status: 'ready', intention: `Programme selon la méthode CoachOS : ${sk.notes[1] ?? ''}`.trim(), semaines, remarque: '' };
 }
 
 const pick = <T,>(xs: T[], n: number, from: number) => Array.from({ length: Math.min(n, xs.length) }, (_, i) => xs[(from + i) % xs.length]!);
@@ -277,6 +319,7 @@ export function simulateProgram(input: ProgramSimInput): ProgramDraft {
   const perWeek = Number(t.match(/(\d+)\s*(?:séances?|seances?|fois)\s*(?:par|\/)\s*semaine/)?.[1] ?? 3);
   if (perWeek > MAX_PER_WEEK || perWeek < 1) return { status: 'abstain', intention: '', semaines: [], remarque: `${perWeek} séances par semaine : je ne peux pas le préparer sans risque. Demande entre 1 et ${MAX_PER_WEEK} séances par semaine.` };
   const strength = input.sport === 'strength' || /(force|muscu|renfo|salle|basic|machine)/.test(t);
+  if (!strength && input.skeleton) return simulateFromSkeleton(input.skeleton, (input.sport ?? 'running') as Sport, input.chunk, input.weeks);
   const days = ({ 1: [3], 2: [2, 5], 3: [1, 3, 5], 4: [1, 2, 4, 6], 5: [1, 2, 3, 5, 6], 6: [1, 2, 3, 4, 5, 6] } as Record<number, number[]>)[perWeek]!;
   const pool = [...input.exercises].sort((a, b) => Number(b.machine) - Number(a.machine) || a.nom.localeCompare(b.nom, 'fr'));
   const from = input.chunk?.de ?? 1;

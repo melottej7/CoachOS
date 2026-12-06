@@ -1,6 +1,6 @@
 # État d’exécution
 
-Dernière mise à jour : 2026-12-06 (D-161 à D-254 ; D-249 et D-253 = messagerie, en ligne). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
+Dernière mise à jour : 2026-12-06 (D-161 à D-257, dont D-255 et D-256 sur d’autres branches ; D-249 et D-253 = messagerie, en ligne). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
 
 ## Où en est CoachOS
 
@@ -130,6 +130,8 @@ La notification d’arrivée par le lien est réglée par D-218.
 
 **Cartes de tâches (D-254, branche `cartes-taches`, sans migration)** : toucher ouvre la tâche ; « Fait », « Plus tard », « Annuler » à droite. Restent, demandés par le fondateur : séance ajoutée par l’élève, course au calendrier, glisser une séance côté élève, créer un programme depuis la semaine de l’élève.
 
+**Méthode CoachOS pour l’IA de programme (D-257, branche `claude/methode-ia`, partie de `cartes-taches`, sans migration)** : la méthode de Foulée (annexe H du dossier de transmission, `~/Downloads/FOULEE_DOSSIER_TRANSMISSION.md`) et METHODE_FONDATEUR.md deviennent celle de l’IA. Le code calcule un squelette pour un élève en endurance : phases, volume visé, séance longue, qualités, test. La hausse dépend du passé, choix du fondateur : +10 % pour un débutant, beaucoup plus vite pour un ancien pratiquant. L’IA (`program-v9`) écrit dans ce cadre, le serveur signale les écarts sans bloquer, et l’écran montre phase et volume visé par semaine. **Plan validé en trois tranches** : T1 faite ici ; **T2 : bilan plus complet, inspiré du questionnaire de Foulée** (§2.3 et §6.4 du dossier : situation actuelle, passé, chrono ou repère récent, objectif, temps disponible), adapté à chaque sport (course et trail : chrono ; vélo : FTP ou test ; natation : 400 m ; triathlon : chaque sport ; musculation à part), avec des zones estimées d’après le bilan (migration additive : source et date du repère) ; **T3 : « Mes zones » de l’élève** (5 zones pour débutant et intermédiaire, 7 pour confirmé, comme Foulée) et les tests qui les précisent (6 minutes, 5 km, 20 minutes vélo, 400 m nage), résultat validé par le coach en un clic. Prochaine action : T2.
+
 **Prochaine tranche** : traiter d’abord les retours du fondateur sur l’IA (point 0 ci-dessous), les premiers messages « Une idée, un souci ? » Sinon, étape 3 du plan D-200 : mesure du temps gagné (sans identité d’élève).
 
 **Bibliothèque et calendrier plus directs (D-221, branche `claude/biblio-calendrier-31b2c8`, sans migration, Pull Request n° 53 ouverte, construction Vercel verte)** : clic sur une séance de la bibliothèque → aperçu lisible, « Renommer » sur place, exercices réordonnés à la poignée (doigt, souris, clavier) ; calendrier : glisser au doigt (appui d’un instant), « Déplacer au… » en un toucher, « Publier » juste après le déplacement d’une séance publiée. Prochaine action : le fondateur fusionne la Pull Request n° 53, puis contrôle `/api/health`.
@@ -137,6 +139,10 @@ La notification d’arrivée par le lien est réglée par D-218.
 ## Pour le fondateur
 
 Liste unique, dans l’ordre d’utilité. Pour chaque point : ce que c’est, pourquoi, ce que ça débloque, le temps, les clics. Tout le reste avance sans toi.
+
+00 undecies. **Méthode de Foulée dans l’IA de programme (D-257)** · 5 minutes après la mise en ligne, sans migration · la branche `claude/methode-ia` part de `cartes-taches` : fusionne d’abord `cartes-taches` (ou les deux d’un coup avec cette Pull Request).
+   - À essayer : un élève en course avec un objectif daté › « Créer son programme » › « Préparer avec l’IA » › 12 semaines. Chaque semaine affiche sa phase (Tremplin, Semaine allégée, Spécifique, Affûtage) et le volume visé ; ouvre « Méthode CoachOS : les repères de ce programme ».
+   - Dis-moi si la hausse te paraît juste pour tes élèves, et quelles alertes « Méthode · … » te semblent utiles ou de trop.
 
 00 decies. **Messagerie comme Messenger (D-249)** · 5 minutes · **la migration d’abord, la fusion ensuite** (sinon les conversations cassent en ligne).
    - Migration : **faite le 6 décembre** (`20261206100000_message_replies_reactions.sql`, « Finished supabase db push. » lu dans le Terminal).

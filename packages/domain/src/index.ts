@@ -44,6 +44,7 @@ export * from './ai-coach';
 export * from './ai-dictation';
 export * from './ai-method';
 export * from './ai-program';
+export * from './program-method';
 export * from './ai-goal';
 export * from './ai-assistant';
 export * from './ai-import';

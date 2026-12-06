@@ -3,6 +3,7 @@ import {
   addDays, AI_PROGRAM_HISTORY_MAX, AI_PROGRAM_JSON_SCHEMA, AI_PROGRAM_MAX_REVISIONS, AI_PROGRAM_MAX_SESSIONS, mergeProgramChunk, programChunk, programContinueSchema, writtenWeeks, AI_PROGRAM_PROMPT_VERSION, AI_PROGRAM_SYSTEM_PROMPT, applyProgramEdits,
   checkProgramDraft, isLocalDate, parseNotation, parseWith, programDraftSchema, programRequestSchema, programRevisionMessage, programRevisionSchema,
   programUserMessage, redactNames, simulateProgram, SPORTS, writesInWords,
+  checkMethod, GOAL_DISTANCE_KM, METHOD_PHASE_LABELS, methodSkeleton, todayIn, usesMethod, type MethodSkeleton,
   type CheckedProgram, type ProgramChunk, type ProgramDraft, type ProgramFacts, type ProgramRequest, type ProgramRevision, type Sport,
 } from '@coachos/domain';
 import { z } from 'zod';
@@ -12,6 +13,9 @@ import { commandAs, readAs } from '../db/client';
 import { invalid, notVisible } from '../errors';
 import { audit, idempotent, type StoredResponse } from './idempotency';
 import { readCoachMethod } from './coach-method';
+import { readAthleteProfile } from './athlete-profile';
+import { readAthleteReferences } from './athlete-references';
+import { readPerformances } from './performances';
 import { createGroupSession } from './group-sessions';
 import { requireAssigned } from './portfolio';
 import { createWorkout, publishInTx, requireAssignedCoach } from './workouts';
@@ -25,7 +29,8 @@ import { createWorkout, publishInTx, requireAssignedCoach } from './workouts';
 
 const MANUAL = 'Tu peux préparer le programme à la main (calendrier, bibliothèque, générateur)';
 type Meta = { actorId: string; idempotencyKey: string; requestId: string; workspaceId: string };
-type Target = { kind: 'athlete' | 'team'; id: string; name: string; members: { id: string; name: string; tz: string }[]; sport: Sport | null; timeZone: string; /** D-233 : élève débutant, ou tous les membres du groupe. */ words: boolean };
+type Target = { kind: 'athlete' | 'team'; id: string; name: string; members: { id: string; name: string; tz: string }[]; sport: Sport | null; timeZone: string; /** D-233 : élève débutant, ou tous les membres du groupe. */ words: boolean;
+  /** D-257 : niveau confirmé, sinon déclaré (élève seul). */ level?: string | null };
 
 /** Niveau confirmé pour le sport du bilan, sinon niveau déclaré, sinon le seul niveau confirmé (élève sans bilan). */
 const LEVEL = `coalesce(
@@ -42,7 +47,7 @@ async function resolveTarget(actorId: string, wid: string, target: ProgramReques
            left join public.athlete_profiles p on p.workspace_id = a.workspace_id and p.athlete_id = a.id
           where a.workspace_id = $1 and a.id = $2`, [wid, target.id])).rows[0];
       if (!a) throw notVisible();
-      return { kind: 'athlete', id: target.id, name: a.display_name, members: [{ id: target.id, name: a.display_name, tz: a.time_zone }], sport: a.sport, timeZone: a.time_zone, words: writesInWords(a.level) };
+      return { kind: 'athlete', id: target.id, name: a.display_name, members: [{ id: target.id, name: a.display_name, tz: a.time_zone }], sport: a.sport, timeZone: a.time_zone, words: writesInWords(a.level), level: a.level };
     });
   }
   return commandAs(actorId, async (tx) => {
@@ -62,6 +67,49 @@ async function resolveTarget(actorId: string, wid: string, target: ProgramReques
   });
 }
 
+/**
+ * D-257 · Squelette de la méthode CoachOS pour un élève en endurance : bilan, niveau, repères et résultats, objectif, et
+ * minutes PRÉVUES des séances faites ces 4 dernières semaines (prescriptions CoachOS : aucune durée importée ni Strava).
+ * Groupe ou musculation : pas de squelette, les consignes de la méthode restent.
+ */
+async function methodFor(actorId: string, wid: string, target: Target, weeks: number, startMonday: string): Promise<{ skeleton: MethodSkeleton; km: number | null } | null> {
+  if (target.kind !== 'athlete' || !usesMethod(target.sport)) return null;
+  const aid = target.id;
+  const [profile, refs, perfs] = await Promise.all([readAthleteProfile(actorId, wid, aid), readAthleteReferences(actorId, wid, aid), readPerformances(actorId, wid, aid)]);
+  if (!profile) return null;
+  const today = todayIn(target.timeZone);
+  const recent = await readAs(actorId, async (tx) => (await tx.query<{ s: number | null }>(
+    `select sum(case when res.state = 'completed' then coalesce(r.duration_seconds, 0) else coalesce(r.duration_seconds, 0) / 2 end)::int as s
+       from public.workouts w
+       join public.workout_revisions r on r.workspace_id = w.workspace_id and r.athlete_id = w.athlete_id and r.workout_id = w.id and r.number = w.published_revision
+       join public.workout_results res on res.workspace_id = w.workspace_id and res.athlete_id = w.athlete_id and res.workout_id = w.id
+      where w.workspace_id = $1 and w.athlete_id = $2 and w.published_revision is not null and not r.canceled and r.sport_code <> 'strength'
+        and res.state in ('completed', 'partial') and r.local_date > $3::date and r.local_date <= $4::date`,
+    [wid, aid, addDays(today, -28), today])).rows[0]?.s ?? null);
+  const sport = target.sport!;
+  const run = sport === 'running' || sport === 'trail' || sport === 'triathlon' || sport === 'duathlon';
+  const recentResult = perfs.some((x) => x.doneOn >= addDays(today, -183) && (run ? x.sport === 'running' || x.sport === 'trail' : x.sport === sport));
+  const referenceKnown = sport === 'cycling' ? refs.ftpW !== null : sport === 'swimming' ? refs.cssSecPer100 !== null : refs.vmaKmh !== null || recentResult;
+  const dated = profile.goalKind !== 'general' && profile.nextEventDate;
+  const km = dated && profile.goalDistance ? GOAL_DISTANCE_KM[profile.goalDistance] : null;
+  const level = (['beginner', 'intermediate', 'advanced', 'competitive'] as const).find((l) => l === target.level) ?? profile.level;
+  const skeleton = methodSkeleton({
+    sport, weeks, startMonday, level, practiceStatus: profile.practiceStatus, experience: profile.experience, breakLength: profile.breakLength, resumedSince: profile.resumedSince,
+    longestRecent: profile.longestRecent, weeklySessions: profile.weeklySessions, weeklyHours: profile.weeklyHours, availableDays: profile.availableDays,
+    recentWeeklyMin: recent ? Math.round(recent / 60 / 4) : null,
+    goal: dated ? { distanceKm: km, eventDate: profile.nextEventDate, targetSeconds: profile.goalTargetSeconds } : null,
+    referenceKnown,
+  });
+  return skeleton ? { skeleton, km } : null;
+}
+
+/** Ce que l’écran montre du squelette : repères, puis une ligne par semaine. */
+export interface MethodView { notes: string[]; weeks: { number: number; phase: string; minutes: number; long: number; sessions: number; quality: number; test: string | null; race: boolean }[] }
+const methodView = (sk: MethodSkeleton): MethodView => ({
+  notes: sk.notes,
+  weeks: sk.semaines.map((w) => ({ number: w.numero, phase: METHOD_PHASE_LABELS[w.phase], minutes: w.minutes, long: w.longue, sessions: w.seances, quality: w.qualite, test: w.test, race: w.course })),
+});
+
 export interface ProgramProposalResponse {
   suggestionId: string; source: 'simulation' | 'claude'; status: 'ready' | 'abstain'; intention: string; note: string;
   /** D-240 : 1 pour la proposition, puis une de plus par modification ; `changes` : les modifications demandées, dans l’ordre. */
@@ -70,6 +118,8 @@ export interface ProgramProposalResponse {
   weeks: number; written: number;
   program: { weeks: { number: number; monday: string; intention: string; minutes: number; sessions: { date: string; day: number; sport: Sport; title: string; notation: string; lines: { text: string; error: string | null }[]; minutes: number; ok: boolean }[] }[]; risks: { level: string; text: string }[]; ok: boolean };
   read: { name: string; ok: boolean }[];
+  /** D-257 : squelette de la méthode CoachOS (élève en endurance), null sinon. */
+  method: MethodView | null;
 }
 
 const publicProgram = (c: CheckedProgram): ProgramProposalResponse['program'] => ({
@@ -107,10 +157,12 @@ async function draftProgram(meta: Meta, round: Round, idem: { action: string; bo
   const changes = round.changes.map((c) => redactNames(c, names));
   const current = round.current && { ...round.current, semaines: round.current.semaines.map((w) => ({ ...w, seances: w.seances.map((x) => ({ ...x, lignes: x.lignes.map((l) => redactNames(l, names)) })) })) };
   const method = (await readCoachMethod(meta.actorId, wid)).method;
+  const plan = await methodFor(meta.actorId, wid, target, round.weeks, round.startMonday);
+  const skeleton = plan?.skeleton ?? null;
 
   const answer = await runWithTools<ProgramDraft>({
     actorId: meta.actorId, workspaceId: wid, scope, manual: MANUAL, effort: 'medium', maxTokens: 16_000, maxIterations: 8, long: true,
-    system: AI_PROGRAM_SYSTEM_PROMPT, method, user: current ? programRevisionMessage(facts, text, current, changes) : programUserMessage(facts, text),
+    system: AI_PROGRAM_SYSTEM_PROMPT, method, user: current ? programRevisionMessage(facts, text, current, changes, skeleton) : programUserMessage(facts, text, skeleton),
     jsonSchema: AI_PROGRAM_JSON_SCHEMA as unknown as Record<string, unknown>, schema: programDraftSchema,
     simulate: async (call) => {
       const ex = await call('listerExercices', { recherche: null, muscle: null }) as { bibliotheque: { nom: string; muscle: string }[]; machines: { nom: string; muscle: string; niveau: number }[] };
@@ -118,7 +170,7 @@ async function draftProgram(meta: Meta, round: Round, idem: { action: string; bo
       const charges = await call('lireChargesRecentes', { eleve: facts.cible.refs[0], exercice: null }) as { exercices?: { exercice: string; seances: { series: { kg: number | null }[] }[] }[] };
       for (const e of charges.exercices ?? []) { const kg = e.seances[0]?.series.at(-1)?.kg; if (kg) loads[e.exercice.toLowerCase()] = kg; }
       return simulateProgram({
-        text: [text, ...changes].join('\n'), weeks: round.weeks, sport: target.sport, chunk: round.chunk,
+        text: [text, ...changes].join('\n'), weeks: round.weeks, sport: target.sport, chunk: round.chunk, skeleton,
         exercises: [...ex.machines.filter((m) => m.niveau === 1).map((m) => ({ nom: m.nom, muscle: m.muscle, machine: true })), ...ex.bibliotheque.map((b) => ({ nom: b.nom, muscle: b.muscle, machine: false }))],
         loads,
       });
@@ -130,8 +182,19 @@ async function draftProgram(meta: Meta, round: Round, idem: { action: string; bo
     ? mergeProgramChunk(round.before ?? null, written.status === 'ready' ? written : { ...written, semaines: [] }, round.chunk)
     : written;
   const done = round.chunk ? writtenWeeks(draft) : round.weeks;
-  const checked = checkProgramDraft(draft, round.startMonday, round.weeks, { words: target.words, expected: round.chunk && done < round.weeks ? round.chunk.a : round.weeks });
-  const hash = evidenceHash({ facts, text, changes, current, v: AI_PROGRAM_PROMPT_VERSION });
+  const checkOpts = { words: target.words, expected: round.chunk && done < round.weeks ? round.chunk.a : round.weeks };
+  let checked = checkProgramDraft(draft, round.startMonday, round.weeks, checkOpts);
+  // D-257 : écarts à la méthode, lus par le coach (jamais bloquants). Le squelette vaut pour l’endurance : un programme
+  // surtout de musculation (demande de force pour un coureur) ne l’affiche pas.
+  const all = checked.weeks.flatMap((w) => w.sessions);
+  const enduranceMin = all.filter((x) => x.sport !== 'strength').reduce((n, x) => n + x.minutes, 0);
+  const applies = Boolean(skeleton) && (all.length === 0 || enduranceMin * 2 >= all.reduce((n, x) => n + x.minutes, 0));
+  if (skeleton && applies && draft.status === 'ready') {
+    // La méthode remplace le contrôle général de la hausse (+30 %) par celui du profil de l’élève.
+    checked = checkProgramDraft(draft, round.startMonday, round.weeks, { ...checkOpts, method: true });
+    checked.risks.push(...checkMethod(checked, skeleton, plan!.km));
+  }
+  const hash = evidenceHash({ facts, text, changes, current, skeleton, v: AI_PROGRAM_PROMPT_VERSION });
   const read = answer.toolCalls.map((t: ToolCallTrace) => ({ name: t.name, ok: t.ok }));
 
   return commandAs(meta.actorId, async (tx) => idempotent(tx, { workspaceId: wid, actorId: meta.actorId, action: idem.action, key: meta.idempotencyKey, body: idem.body }, async () => {
@@ -139,7 +202,7 @@ async function draftProgram(meta: Meta, round: Round, idem: { action: string; bo
       workspaceId: wid, athleteId: target.kind === 'athlete' ? target.id : null, module: 'program', model: answer.model, promptVersion: AI_PROGRAM_PROMPT_VERSION, hash,
       output: {
         request: text, changes, revisionOf: round.revisionOf, target: round.target, weeks: round.weeks, startMonday: round.startMonday, facts, source: answer.source,
-        draft, basis: round.basis ?? null, risks: checked.risks, usage: answer.usage, declined: answer.declined, toolCalls: answer.toolCalls,
+        draft, basis: round.basis ?? null, risks: checked.risks, skeleton, usage: answer.usage, declined: answer.declined, toolCalls: answer.toolCalls,
       },
     });
     // La version précédente reste lisible et enregistrable ; elle est seulement marquée remplacée.
@@ -148,6 +211,7 @@ async function draftProgram(meta: Meta, round: Round, idem: { action: string; bo
     const resp: ProgramProposalResponse = {
       suggestionId: id, source: answer.source, status: draft.status === 'ready' && checked.weeks.length ? 'ready' : 'abstain',
       intention: draft.intention, note: draft.remarque, version: changes.length + 1, changes, weeks: round.weeks, written: done, program: publicProgram(checked), read,
+      method: skeleton && applies ? methodView(skeleton) : null,
     };
     return { status: 200, body: resp };
   }));

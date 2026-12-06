@@ -101,7 +101,7 @@ const lireGroupe: AiReadTool<{ nom: string }> = {
 
 const lireEleve: AiReadTool<{ eleve: string }> = {
   name: 'lireEleve',
-  description: 'Profil sportif d’un élève (par sa référence courte) : sport, niveau déclaré et confirmé, expérience, disponibilités, repères VMA, FTP, CSS, objectif (général, ou daté avec distance et chrono visé). Ni nom, ni santé, ni note.',
+  description: 'Profil sportif d’un élève (par sa référence courte) : sport, niveau déclaré et confirmé, expérience, disponibilités, repères VMA, FTP, CSS, objectif (général, ou daté avec distance et chrono visé), résultats de référence des 12 derniers mois (courses et tests saisis par le coach). Ni nom, ni santé, ni note.',
   input: z.object({ eleve: refSchema }).strict(),
   wire: z.object({ eleve: refWire }).strict(),
   run: async (scope, { eleve }) => {
@@ -121,6 +121,11 @@ const lireEleve: AiReadTool<{ eleve: string }> = {
       const r = (await tx.query<{ vma_kmh: string | null; ftp_w: number | null; css_sec_per_100: number | null }>(
         'select vma_kmh, ftp_w, css_sec_per_100 from public.athlete_references where workspace_id = $1 and athlete_id = $2', [scope.workspaceId, aid],
       )).rows[0];
+      // D-257 : résultats de référence saisis dans CoachOS (coach, ou test validé par lui) ; jamais d’activité importée.
+      const perfs = (await tx.query<{ sport_code: string; kind: string; distance_m: number; duration_s: number; done_on: string | Date }>(
+        `select sport_code, kind, distance_m, duration_s, done_on from public.athlete_performances
+          where workspace_id = $1 and athlete_id = $2 and done_on > current_date - 365 order by done_on desc limit 10`, [scope.workspaceId, aid],
+      )).rows;
       return {
         eleve: scope.refs.ref(aid),
         profil: p ? {
@@ -134,6 +139,7 @@ const lireEleve: AiReadTool<{ eleve: string }> = {
         } : null,
         niveauxConfirmes: levels.map((l) => ({ sport: l.sport_code, niveau: l.level })),
         reperes: { vmaKmh: r?.vma_kmh != null ? Number(r.vma_kmh) : null, ftpW: r?.ftp_w ?? null, cssSecPour100m: r?.css_sec_per_100 ?? null },
+        resultats: perfs.map((x) => ({ sport: x.sport_code, type: x.kind === 'race' ? 'course' : x.kind === 'test' ? 'test' : 'séance de référence', distanceKm: Math.round(Number(x.distance_m) / 10) / 100, tempsSecondes: Number(x.duration_s), date: isoDate(x.done_on) })),
       };
     });
   },

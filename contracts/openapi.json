@@ -22943,7 +22943,8 @@
                     "version",
                     "changes",
                     "weeks",
-                    "written"
+                    "written",
+                    "method"
                   ],
                   "properties": {
                     "suggestionId": {
@@ -23155,6 +23156,81 @@
                       "type": "integer",
                       "minimum": 0,
                       "maximum": 52
+                    },
+                    "method": {
+                      "description": "D-257 · Squelette de la méthode CoachOS (élève en endurance) ; null pour un groupe ou en musculation.",
+                      "oneOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "notes",
+                            "weeks"
+                          ],
+                          "properties": {
+                            "notes": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "weeks": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                  "number",
+                                  "phase",
+                                  "minutes",
+                                  "long",
+                                  "sessions",
+                                  "quality",
+                                  "test",
+                                  "race"
+                                ],
+                                "properties": {
+                                  "number": {
+                                    "type": "integer",
+                                    "minimum": 1
+                                  },
+                                  "phase": {
+                                    "type": "string"
+                                  },
+                                  "minutes": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "long": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "sessions": {
+                                    "type": "integer",
+                                    "minimum": 1
+                                  },
+                                  "quality": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "test": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "race": {
+                                    "type": "boolean"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      ]
                     }
                   }
                 }
@@ -23353,7 +23429,8 @@
                     "version",
                     "changes",
                     "weeks",
-                    "written"
+                    "written",
+                    "method"
                   ],
                   "properties": {
                     "suggestionId": {
@@ -23565,6 +23642,81 @@
                       "type": "integer",
                       "minimum": 0,
                       "maximum": 52
+                    },
+                    "method": {
+                      "description": "D-257 · Squelette de la méthode CoachOS (élève en endurance) ; null pour un groupe ou en musculation.",
+                      "oneOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "notes",
+                            "weeks"
+                          ],
+                          "properties": {
+                            "notes": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "weeks": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                  "number",
+                                  "phase",
+                                  "minutes",
+                                  "long",
+                                  "sessions",
+                                  "quality",
+                                  "test",
+                                  "race"
+                                ],
+                                "properties": {
+                                  "number": {
+                                    "type": "integer",
+                                    "minimum": 1
+                                  },
+                                  "phase": {
+                                    "type": "string"
+                                  },
+                                  "minutes": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "long": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "sessions": {
+                                    "type": "integer",
+                                    "minimum": 1
+                                  },
+                                  "quality": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "test": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "race": {
+                                    "type": "boolean"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      ]
                     }
                   }
                 }
@@ -23728,7 +23880,8 @@
                     "version",
                     "changes",
                     "weeks",
-                    "written"
+                    "written",
+                    "method"
                   ],
                   "properties": {
                     "suggestionId": {
@@ -23940,6 +24093,81 @@
                       "type": "integer",
                       "minimum": 0,
                       "maximum": 52
+                    },
+                    "method": {
+                      "description": "D-257 · Squelette de la méthode CoachOS (élève en endurance) ; null pour un groupe ou en musculation.",
+                      "oneOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "notes",
+                            "weeks"
+                          ],
+                          "properties": {
+                            "notes": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "weeks": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                  "number",
+                                  "phase",
+                                  "minutes",
+                                  "long",
+                                  "sessions",
+                                  "quality",
+                                  "test",
+                                  "race"
+                                ],
+                                "properties": {
+                                  "number": {
+                                    "type": "integer",
+                                    "minimum": 1
+                                  },
+                                  "phase": {
+                                    "type": "string"
+                                  },
+                                  "minutes": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "long": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "sessions": {
+                                    "type": "integer",
+                                    "minimum": 1
+                                  },
+                                  "quality": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "test": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "race": {
+                                    "type": "boolean"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      ]
                     }
                   }
                 }

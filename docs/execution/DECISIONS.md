@@ -3183,3 +3183,14 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - **Annuler un suivi automatique** seulement quand il vise une seule chose (un retour, une discussion, l’appel, l’invitation) ; les suivis qui reviennent d’eux-mêmes (message, prochaines séances, bilan, niveau, VMA) n’ont que « Plus tard ».
 - Retirés de la carte : la raison, les badges et le créneau de travail (D-065) ; les notes d’une tâche manuelle restent sur une ligne.
 - **Vérifié** : 776 tests, typecheck, construction, parcours ; accueil et dossier vus à 1440 et 390 px, « Plus tard › Demain » range la tâche.
+
+## D-257 · Méthode CoachOS pour l’IA de programme, tirée de Foulée · 2026-12-06
+
+- **Demande du fondateur** : donner à l’IA la méthode de Foulée. Plan validé (« Oui, lance ») avec une précision sur la hausse de volume : +10 % pour les débutants et les profils à risque seulement, beaucoup plus vite pour un ancien pratiquant.
+- **Règle** :
+  - **Squelette.** Pour un élève en endurance (course, trail, vélo, natation, triathlon, duathlon), le code calcule le cadre du programme : phases (tremplin de 3 semaines puis décharge, cycles 3 + 1, ou 2 + 1 pour un prudent en reprise, spécifique, affûtage d’une à trois semaines selon la distance, après l’objectif), volume visé, séance longue, séances de qualité, test. Sources : annexe H du dossier Foulée et METHODE_FONDATEUR.md.
+  - **Hausse selon le passé** : +10 % (débutant, longue coupure) ; +15 % ou +20 min ; ancien pratiquant (3 ans et plus) jusqu’à +25 % ou +30 min sous 80 % du volume visé.
+  - **Test et sources.** Repère inconnu : test en semaine 1 (en semaine 6 pour un débutant en course/marche), plus un test de fin sans objectif daté. Départ : minutes prévues des séances faites ces 4 semaines, jamais Strava.
+  - **L’IA** reçoit la méthode et le squelette (`program-v9`) et lit les résultats de l’élève, sans leur nom. La demande du coach et « Ma méthode » passent avant ; la musculation et les groupes gardent les règles générales.
+  - **Contrôles regroupés, jamais bloquants** : hausse au-delà du profil, moins de 75 % en endurance (65 % en spécifique semi et marathon), semaine allégée qui ne l’est pas, affûtage chargé, deux séances dures de suite, test oublié. L’écran du coach montre la phase et le volume visé de chaque semaine.
+- **Vérifié** : 795 tests (3 ignorés sans Docker), typecheck, lint, construction ; parcours `methode-programme` (élève à 390 et 1440 px, coach à 390 et 1440 px, photos vues) et `ia-programme` ; droits (autre coach, élève). **Non vérifié** : un vrai appel à Claude (IA simulée seulement), vélo et natation au navigateur.
