@@ -27,6 +27,28 @@ export interface ThreadMessage {
   fromCoach: boolean;
   voiceId: string | null;
   voiceDurationS: number | null;
+  /** D-249 : message ou retour de séance auquel celui-ci répond. */
+  replyToId?: string | null;
+  replyToFeedbackId?: string | null;
+  /** D-249 : réactions regroupées par emoji, dans l’ordre d’arrivée. */
+  reactions?: Reaction[];
+}
+
+/** Réaction regroupée : emoji, nombre de personnes, et si l’une d’elles est le lecteur. */
+export interface Reaction { emoji: string; count: number; mine: boolean }
+
+type ReactionRow = { message_id: string; user_id: string; emoji: string };
+
+/** Regroupe les réactions par message, puis par emoji (ordre de la première réaction). */
+function groupReactions(rows: ReactionRow[], uid: string): Map<string, Reaction[]> {
+  const out = new Map<string, Reaction[]>();
+  for (const r of rows) {
+    const list = out.get(r.message_id) ?? [];
+    const g = list.find((x) => x.emoji === r.emoji);
+    if (g) { g.count += 1; g.mine ||= r.user_id === uid; } else list.push({ emoji: r.emoji, count: 1, mine: r.user_id === uid });
+    out.set(r.message_id, list);
+  }
+  return out;
 }
 
 export interface InboxEntry {
@@ -38,7 +60,7 @@ export interface InboxEntry {
   state?: 'invited' | 'active';
 }
 
-type MsgRow = { id: string; created_at: Date; body: string; sender_id: string | null; voice_id: string | null; voice_duration_s: number | null; appointment_id?: string | null; workout_id?: string | null };
+type MsgRow = { id: string; created_at: Date; body: string; sender_id: string | null; voice_id: string | null; voice_duration_s: number | null; appointment_id?: string | null; workout_id?: string | null; reply_to_id?: string | null; reply_to_feedback_id?: string | null };
 
 async function me(tx: Tx): Promise<string> {
   return (await tx.query<{ uid: string }>('select auth.uid() as uid')).rows[0]!.uid;
@@ -93,7 +115,11 @@ async function teamEntries(tx: Tx, wid: string, teamSql: string): Promise<InboxE
   return out;
 }
 
-export interface DirectThread { athleteId: string; athleteName: string; athleteTimeZone: string; coachName: string; conversationId: string | null; messages: ThreadMessage[]; feedbacks: FeedbackEvent[] }
+export interface DirectThread {
+  athleteId: string; athleteName: string; athleteTimeZone: string; coachName: string; conversationId: string | null; messages: ThreadMessage[]; feedbacks: FeedbackEvent[];
+  /** D-249 : l’autre personne du fil a lu jusqu’à cet instant (« Vu »). */
+  seenThroughAt?: string | null;
+}
 
 /** Fil privé d’un élève (vu par son coach affecté ou par l’élève). null si non visible. */
 export async function directThread(userId: string, wid: string, aid: string): Promise<DirectThread | null> {
@@ -111,11 +137,17 @@ export async function directThread(userId: string, wid: string, aid: string): Pr
     const coachIds = new Set((await tx.query<{ user_id: string }>('select user_id from public.memberships where workspace_id = $1 and active', [wid])).rows.map((r) => r.user_id));
     const rows = cid
       ? (await tx.query<MsgRow>(
-          `select * from (select id, created_at, body, sender_id, voice_id, voice_duration_s, appointment_id, workout_id from public.messages
+          `select * from (select id, created_at, body, sender_id, voice_id, voice_duration_s, appointment_id, workout_id, reply_to_id, reply_to_feedback_id from public.messages
              where workspace_id = $1 and conversation_id = $2 order by created_at desc, id desc limit 200) x order by created_at, id`,
           [wid, cid],
         )).rows
       : [];
+    const reactions = rows.length
+      ? groupReactions((await tx.query<ReactionRow>(
+          `select message_id, user_id, emoji from public.message_reactions where workspace_id = $1 and athlete_id = $2 and message_id = any($3::uuid[]) order by created_at`,
+          [wid, aid, rows.map((r) => r.id)],
+        )).rows, uid)
+      : new Map<string, Reaction[]>();
     // Noms : l’élève connaît le nom de son coach par l’espace ; le coach connaît l’élève.
     const coach = await tx.query<{ name: string | null }>(
       `select coalesce((select display_name from public.users where id = auth.uid() and private.current_coach($1)), 'Ton coach') as name`,
@@ -133,6 +165,9 @@ export async function directThread(userId: string, wid: string, aid: string): Pr
           appointmentId: m.appointment_id ?? null,
           workoutId: m.workout_id ?? null,
           workout: null,
+          replyToId: m.reply_to_id ?? null,
+          replyToFeedbackId: m.reply_to_feedback_id ?? null,
+          reactions: reactions.get(m.id) ?? [],
         };
       }),
       // Retours de séance de l’élève (version observée), lisibles par l’élève et son coach affecté.
@@ -167,12 +202,25 @@ async function withWorkouts(userId: string, wid: string, aid: string, t: DirectT
 }
 
 /**
+ * « Vu » (D-249) : jusqu’où l’autre personne du fil a lu. Les accusés de lecture ne sont pas lisibles sous RLS ;
+ * seul l’instant le plus récent des autres lecteurs de ce fil est rendu, jamais qui ni quand en détail.
+ */
+async function withSeen(userId: string, wid: string, t: DirectThread): Promise<DirectThread> {
+  if (!t.conversationId) return t;
+  const r = await commandAs(userId, async (tx) => (await tx.query<{ at: Date | null }>(
+    `select max(read_through_at) as at from public.read_receipts where workspace_id = $1 and conversation_id = $2 and user_id <> auth.uid()`,
+    [wid, t.conversationId],
+  )).rows[0]?.at ?? null);
+  return { ...t, seenThroughAt: r ? new Date(r).toISOString() : null };
+}
+
+/**
  * Cartes de rendez-vous des messages visibles. L’élève n’a pas accès à la table des rendez-vous (préparation,
  * compte rendu) : seuls les champs utiles à la carte sont lus côté serveur, pour les rendez-vous de cet élève
  * cités par un message qu’il voit déjà.
  */
 async function withCards(userId: string, wid: string, aid: string, t0: DirectThread): Promise<DirectThread> {
-  const t = await withWorkouts(userId, wid, aid, t0);
+  const t = await withSeen(userId, wid, await withWorkouts(userId, wid, aid, t0));
   const ids = [...new Set(t.messages.map((m) => m.appointmentId).filter(Boolean))] as string[];
   if (!ids.length) return t;
   const rows = await commandAs(userId, async (tx) => (await tx.query<{ id: string; title: string; kind: AppointmentCard['kind']; starts_at: Date; duration_min: number; time_zone: string; video_url: string | null; status: AppointmentCard['status'] }>(
@@ -197,10 +245,16 @@ export async function teamThread(userId: string, wid: string, tid: string): Prom
     if (!t.rows[0]) return null;
     const uid = await me(tx);
     const rows = (await tx.query<MsgRow & { sender_name: string; sender_role: string }>(
-      `select * from (select id, created_at, body, sender_id, sender_name, sender_role, voice_id, voice_duration_s from public.team_messages
+      `select * from (select id, created_at, body, sender_id, sender_name, sender_role, voice_id, voice_duration_s, reply_to_id from public.team_messages
          where workspace_id = $1 and team_id = $2 order by created_at desc, id desc limit 200) x order by created_at, id`,
       [wid, tid],
     )).rows;
+    const reactions = rows.length
+      ? groupReactions((await tx.query<ReactionRow>(
+          `select message_id, user_id, emoji from public.team_message_reactions where workspace_id = $1 and team_id = $2 and message_id = any($3::uuid[]) order by created_at`,
+          [wid, tid, rows.map((r) => r.id)],
+        )).rows, uid)
+      : new Map<string, Reaction[]>();
     // Liste des membres : visible par le coach (affectations), pas par les élèves.
     const members = await tx.query<{ display_name: string }>(
       `select a.display_name from public.team_athletes ta join public.athletes a on a.workspace_id = ta.workspace_id and a.id = ta.athlete_id
@@ -213,6 +267,7 @@ export async function teamThread(userId: string, wid: string, tid: string): Prom
       messages: rows.map((m) => ({
         id: m.id, createdAt: new Date(m.created_at).toISOString(), body: m.body, mine: m.sender_id === uid, senderName: m.sender_name,
         fromCoach: m.sender_role === 'coach', voiceId: m.voice_id, voiceDurationS: m.voice_duration_s === null ? null : Number(m.voice_duration_s),
+        replyToId: m.reply_to_id ?? null, replyToFeedbackId: null, reactions: reactions.get(m.id) ?? [],
       })),
     };
   });

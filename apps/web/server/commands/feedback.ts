@@ -2,7 +2,7 @@ import { activityFingerprint, canGiveFeedback, formatShortDate, markReviewedSche
 import { commandAs, type Tx } from '../db/client';
 import { AppError, conflict, invalid, notVisible } from '../errors';
 import { audit, idempotent, type StoredResponse } from './idempotency';
-import { notify } from './notifications';
+import { notify, readFeedbackNotifications } from './notifications';
 import type { CommandMeta } from './workouts';
 
 type Meta = CommandMeta & { workoutId: string; now?: Date };
@@ -211,6 +211,7 @@ export async function markFeedbackReviewed(meta: Meta, body: unknown): Promise<S
          where workspace_id = $1 and athlete_id = $2 and kind = 'feedback' and source_ref = $3`,
         [wid, aid, fb.id],
       );
+      await readFeedbackNotifications(tx, wid, aid); // D-253
       await audit(tx, wid, meta.actorId, 'feedback.reviewed', fb.id, meta.requestId);
       return { status: 200, body: { reviewedAt: done.rows[0]!.reviewed_at.toISOString() } };
     });

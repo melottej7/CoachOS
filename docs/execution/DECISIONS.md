@@ -3135,6 +3135,23 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - « Importer un programme » et « Programme avec l’IA » quittent la rangée de la fiche : ils sont dans l’écran. Les groupes gardent leur bouton.
 
 
+## D-249 · Messagerie comme Messenger : répondre à un message, réagir, « Vu » · 2026-12-06
+
+- Demande du fondateur : les retours de séance et les réponses s’intègrent mal au fil ; il faut pouvoir répondre à un message, « niveau Messenger ».
+- Le retour de séance devient une bulle de l’élève (à gauche chez le coach, à droite chez l’élève) : séance en tête comme un aperçu de lien, commentaire écrit comme un message, « Traité » ou « Vu par ton coach ».
+- Répondre à un message ou à un retour : survol → « Répondre » (ordinateur), balayer la bulle vers le centre ou appui long (téléphone). La réponse montre au-dessus « Tu as répondu à Camille » et une bulle pâle de l’extrait ; la toucher ramène au message cité. Les anciens messages « À propos de » une séance retrouvent le retour de cette séance.
+- Réactions ❤️ 👍 😂 😮 😢 🔥 : une par personne et par message, la retoucher la retire ; fils privés et groupes. « Vu » ou « Envoyé » sous ton dernier message tant que l’autre n’a pas répondu.
+- Migration additive `20261206100000_message_replies_reactions.sql` : colonnes de réponse, tables `message_reactions` et `team_message_reactions` (lecture sous RLS comme le fil, écriture par commandes). Contrat : `PUT …/messages/{mid}/reaction`.
+- Plus tard : indicateur « en train d’écrire » (temps réel), modifier ou retirer un message, réagir à un retour de séance.
+
+## D-253 · Une conversation lue, ses notifications le sont aussi · 2026-12-06
+
+- Demande du fondateur : « si j’ai ouvert une conversation, les notifs doivent se mettre à jour même si je n’ai pas cliqué dessus ».
+- Lire une conversation (accusé de lecture jusqu’au dernier message reçu) ou y répondre marque lues ses notifications « Nouveau message de … », pour le coach comme pour l’élève ; même règle pour un groupe. Le compteur de la cloche suit.
+- Ouvrir une conversation envoie l’accusé pour le dernier message reçu, même si ton message est le dernier (cas de la capture : notifications restées non lues après une réponse).
+- Une notification regroupe plusieurs messages : elle reste non lue tant qu’un message plus récent n’est pas lu.
+- Retour de séance traité : « Nouveau retour de … » passe en lu chez les coachs dès qu’il ne reste aucun retour de cet élève à traiter. Sans migration.
+
 ## D-248 · « Fait » sur un appel automatique · 2026-12-06
 
 - **Retour du fondateur** : « Planifier l’appel de bienvenue » n’offrait que « Planifier l’appel » et « Plus tard » ; l’appel passé au téléphone ne pouvait pas être dit fait.

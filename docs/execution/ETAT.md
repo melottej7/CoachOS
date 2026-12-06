@@ -122,6 +122,8 @@ La notification d’arrivée par le lien est réglée par D-218.
 
 **Plan en vigueur (D-200, validé par le fondateur le 28 novembre)** : utilisable d’abord, vendre ensuite. (1) l’IA essayée sur de vrais usages ; (2) boucle quotidienne sans friction et bouton « Une idée, un souci ? » ; (3) mesure du temps gagné ; (4) notifications, puis Strava et Garmin quand la société existe ; (5) trois à cinq coachs testeurs gratuits ; (6) seulement ensuite paiement, domaine, textes légaux, prix. L’IA réelle répond en ligne depuis le 28 novembre (`"ai":"claude"`).
 
+**Messagerie comme Messenger (D-249, branche `claude/messagerie`, migration `20261206100000`, appliquée en ligne par le fondateur le 6 décembre)** : retour de séance en bulle de l’élève, répondre à un message ou à un retour (survol, balayage, appui long), citation qui ramène au message, réactions emoji, « Vu ». Puis D-253 (sans migration) : ouvrir ou lire une conversation marque ses notifications lues ; un retour traité aussi. Prochaine action : le fondateur fusionne la Pull Request (point 00 decies), puis contrôle `/api/health`.
+
 **« Fait » sur un appel automatique (D-248, branche `tache-faite`, sans migration)** : l’appel de bienvenue et « En parler avec l’élève » se disent faits d’un toucher. Le parcours `journee-reelle` échoue aussi sur `main` (file des retours) : à reprendre.
 
 **Programmes jusqu’à 52 semaines, guillemets, « Publier » (D-250 à D-252, branche `tache-faite`, sans migration)** : l’IA écrit les programmes longs par tranches de 12 semaines ; les notes acceptent "…" et “…” ; après l’enregistrement, « Publier les N séances ». À essayer en ligne avec la vraie IA sur un programme de 20 semaines ou plus.
@@ -135,6 +137,11 @@ La notification d’arrivée par le lien est réglée par D-218.
 ## Pour le fondateur
 
 Liste unique, dans l’ordre d’utilité. Pour chaque point : ce que c’est, pourquoi, ce que ça débloque, le temps, les clics. Tout le reste avance sans toi.
+
+00 decies. **Messagerie comme Messenger (D-249)** · 5 minutes · **la migration d’abord, la fusion ensuite** (sinon les conversations cassent en ligne).
+   - Migration : **faite le 6 décembre** (`20261206100000_message_replies_reactions.sql`, « Finished supabase db push. » lu dans le Terminal).
+   - Ensuite seulement : fusionne la Pull Request de la branche `claude/messagerie`.
+   - À essayer sur ton téléphone : Échanges › balaie une bulle vers le centre (ou appui long › « Répondre ») ; appui long › ❤️ ; sur ordinateur, survole une bulle. Puis ouvre une conversation depuis Messages (pas depuis la cloche) : ses notifications passent en lu (D-253).
 
 00 nonies. **Objectif de l’élève et « Créer son programme » (D-244 à D-247)** · 5 minutes · **la migration d’abord, la fusion ensuite** (sinon la page de profil casse en ligne).
    - Migration : sur ton ordinateur, dossier du projet à jour (`git pull`), puis dans le Terminal `npx supabase db push --remote` ; attends « Finished supabase db push. » (`20261204100000_goal_guided.sql`).

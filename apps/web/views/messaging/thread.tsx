@@ -1,8 +1,8 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
-import { formatVoiceDuration, VOICE_MAX_SECONDS } from '@coachos/domain';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { formatVoiceDuration, MESSAGE_REACTIONS, VOICE_MAX_SECONDS } from '@coachos/domain';
 import { mutate, newKey } from '@/components/api-client';
 import { useIntent } from '@/components/use-intent';
 import type { UiAppointment, UiMessage } from '@/components/messaging';
@@ -108,7 +108,43 @@ function Linkified({ text }: { text: string }) {
   );
 }
 
-/** Fil façon messagerie instantanée : bulles regroupées, avatar de l’autre, heure entre deux échanges espacés. */
+/** Message ou retour auquel on répond : ce que montre la barre « Réponse à… » et ce que reçoit le serveur. */
+interface ReplyDraft { id: string; feedback: boolean; workoutId: string | null; name: string; mine: boolean; excerpt: string; label: string | null }
+
+const LONG_PRESS_MS = 420;
+const SWIPE_REPLY_PX = 56;
+
+/** « Tu as répondu à Lucas », « Marine t’a répondu », « Lucas a répondu à Marie »… */
+const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
+
+function replyCaption(m: UiMessage, authorFull: string): string {
+  const r = { ...m.replyTo!, name: firstName(m.replyTo!.name) };
+  const author = firstName(authorFull);
+  if (!r.anchor && !r.name) return m.mine ? 'Tu as répondu à un message plus ancien' : `${author} a répondu à un message plus ancien`;
+  const what = r.label ? 'retour' : null;
+  if (m.mine) {
+    if (r.mine) return what ? 'Tu as répondu à ton retour' : 'Tu t’es répondu';
+    return what ? `Tu as répondu au retour de ${r.name}` : `Tu as répondu à ${r.name}`;
+  }
+  if (r.mine) return what ? `${author} a répondu à ton retour` : `${author} t’a répondu`;
+  if (r.name === author) return `${author} a répondu à son message`;
+  return `${author} a répondu à ${r.name}`;
+}
+
+/** Réactions affichées : celles du serveur, avec la mienne déjà changée si l’envoi est en cours. */
+function withMine(list: UiMessage['reactions'], mine: string | null | undefined) {
+  const base = list ?? [];
+  if (mine === undefined) return base;
+  const out = base.map((r) => ({ ...r })).map((r) => (r.mine ? { ...r, count: r.count - 1, mine: false } : r)).filter((r) => r.count > 0);
+  if (mine) {
+    const g = out.find((r) => r.emoji === mine);
+    if (g) { g.count += 1; g.mine = true; } else out.push({ emoji: mine, count: 1, mine: true });
+  }
+  return out;
+}
+
+/** Fil façon messagerie instantanée : bulles regroupées, avatar de l’autre, heure entre deux échanges espacés,
+ * répondre à un message précis, réagir d’un emoji, « Vu » (D-249). */
 export function Thread({ wid, target, messages, showNames, emptyText, otherName, about }: {
   wid: string; target: Target; messages: UiMessage[]; showNames: boolean; emptyText: string; otherName?: string;
   about?: { workoutId: string; label: string } | null;
@@ -116,17 +152,25 @@ export function Thread({ wid, target, messages, showNames, emptyText, otherName,
   const router = useRouter();
   const end = useRef<HTMLDivElement>(null);
   const last = messages.at(-1);
-  const lastMessage = messages.filter((m) => !m.event).at(-1);
+  // D-253 : le dernier message reçu, même si tu as répondu depuis : l’accusé de lecture marque aussi ses notifications lues.
+  const lastReceived = messages.filter((m) => !m.event && !m.mine).at(-1);
+  const [reply, setReply] = useState<ReplyDraft | null>(null);
+  const [sheet, setSheet] = useState<string | null>(null);
+  const [picker, setPicker] = useState<string | null>(null);
+  const [flash, setFlash] = useState<string | null>(null);
+  const [copied, setCopied] = useState<string | null>(null);
+  const [mine, setMine] = useState<Record<string, string | null>>({});
+  const [reactError, setReactError] = useState<string | null>(null);
 
-  // Amène le dernier message en vue et marque comme lu le dernier message reçu.
+  // Amène le dernier message en vue et marque comme lu le dernier message reçu (avec ses notifications, D-253).
   useEffect(() => {
     end.current?.scrollIntoView({ block: 'end' });
-    if (!lastMessage || lastMessage.mine) return;
+    if (!lastReceived) return;
     const cid = target.kind === 'direct' ? target.conversationId : null;
     if (target.kind === 'direct' && !cid) return;
-    void mutate('PUT', sendUrl(wid, target, cid, 'receipt'), { messageId: lastMessage.id }, newKey()).then((r) => { if (r.ok) router.refresh(); });
+    void mutate('PUT', sendUrl(wid, target, cid, 'receipt'), { messageId: lastReceived.id }, newKey()).then((r) => { if (r.ok) router.refresh(); });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [last?.id, lastMessage?.id]);
+  }, [last?.id, lastReceived?.id]);
 
   // Nouveaux messages : relecture discrète toutes les 15 s quand l’onglet est visible.
   useEffect(() => {
@@ -134,7 +178,60 @@ export function Thread({ wid, target, messages, showNames, emptyText, otherName,
     return () => clearInterval(t);
   }, [router]);
 
-  const sameAuthor = (a?: UiMessage, b?: UiMessage) => Boolean(a && b && !a.event && !b.event && !b.workout && a.mine === b.mine && a.senderName === b.senderName && Math.abs(b.at - a.at) < GROUP_GAP && a.day === b.day);
+  // Réactions reçues du serveur : l’affichage provisoire n’a plus lieu d’être.
+  useEffect(() => { setMine({}); }, [messages]);
+
+  // Échap ferme le menu ou le choix d’emoji.
+  useEffect(() => {
+    if (!sheet && !picker) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setSheet(null); setPicker(null); } };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [sheet, picker]);
+
+  const authorOf = (m: UiMessage) => (m.mine ? 'Toi' : showNames ? m.senderName : otherName ?? m.senderName);
+  const sameAuthor = (a?: UiMessage, b?: UiMessage) => Boolean(a && b && !a.event && !b.event && !b.workout && !b.replyTo && a.mine === b.mine && a.senderName === b.senderName && Math.abs(b.at - a.at) < GROUP_GAP && a.day === b.day);
+
+  function startReply(m: UiMessage) {
+    setSheet(null);
+    setPicker(null);
+    if (m.event) {
+      const e = m.event;
+      setReply({ id: e.feedbackId, feedback: true, workoutId: e.workoutId, name: authorOf(m), mine: m.mine, label: e.title, excerpt: e.comment ?? `${e.state}${e.rpe !== null ? ` · effort ${e.rpe}/10` : ''}` });
+    } else {
+      setReply({ id: m.id, feedback: false, workoutId: null, name: authorOf(m), mine: m.mine, label: null, excerpt: m.voiceId ? '🎤 Message vocal' : m.body });
+    }
+  }
+
+  async function react(m: UiMessage, emoji: string) {
+    setSheet(null);
+    setPicker(null);
+    setReactError(null);
+    const current = withMine(m.reactions, mine[m.id]).find((r) => r.mine)?.emoji ?? null;
+    const next = current === emoji ? null : emoji;
+    const cid = target.kind === 'direct' ? target.conversationId : null;
+    const url = target.kind === 'team' ? `${base(wid)}/teams/${target.teamId}/messages/${m.id}/reaction` : `${base(wid)}/conversations/${cid}/messages/${m.id}/reaction`;
+    setMine((x) => ({ ...x, [m.id]: next }));
+    const r = await mutate('PUT', url, { emoji: next }, newKey());
+    if (r.ok) router.refresh();
+    else { setMine((x) => { const y = { ...x }; delete y[m.id]; return y; }); setReactError('Réaction non envoyée. Réessaie.'); }
+  }
+
+  async function copy(m: UiMessage) {
+    setSheet(null);
+    try { await navigator.clipboard.writeText(m.event ? m.event.comment ?? m.event.title : m.body); setCopied(m.id); setTimeout(() => setCopied(null), 1500); } catch { /* presse-papiers refusé */ }
+  }
+
+  function jump(anchor: string | null) {
+    if (!anchor) return;
+    const el = document.getElementById(`msg-${anchor}`);
+    if (!el) return;
+    el.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    setFlash(anchor);
+    setTimeout(() => setFlash((f) => (f === anchor ? null : f)), 1400);
+  }
+
+  const sheetMsg = sheet ? messages.find((m) => m.id === sheet) ?? null : null;
 
   return (
     <div className={s.chat}>
@@ -145,53 +242,177 @@ export function Thread({ wid, target, messages, showNames, emptyText, otherName,
           const stamp = !prev || prev.day !== m.day || m.at - prev.at > STAMP_GAP;
           const first = stamp || !sameAuthor(prev, m);
           const lastOfGroup = !next || !sameAuthor(m, next) || next.day !== m.day || next.at - m.at > STAMP_GAP;
-          if (m.event) {
-            const e = m.event;
-            return (
-              <div key={m.id}>
-                {stamp ? <p className={s.stamp}>{m.day} · {m.time}</p> : null}
-                <div className={s.event}>
-                  <p className={s.eventHead}><Icon name="flag" size={14} /> Retour de séance{e.reviewed ? ' · traité' : ''}</p>
-                  <p className={s.eventTitle}>{e.href ? <a href={e.href}>{e.title}</a> : e.title}</p>
-                  <p className={s.eventMeta}>{e.state}{e.rpe !== null ? ` · effort ${e.rpe}/10` : ''}</p>
-                  {e.comment ? <p className={s.eventQuote}>« {e.comment} »</p> : null}
-                </div>
-              </div>
-            );
-          }
+          const reactions = m.event ? [] : withMine(m.reactions, mine[m.id]);
+          const author = authorOf(m);
           return (
             <div key={m.id}>
               {stamp ? <p className={s.stamp}>{m.day} · {m.time}</p> : null}
-              {m.workout ? (
-                <p className={cx(s.ref, m.mine && s.refMine)}>
-                  <Icon name="arrowRight" size={14} /> À propos de : {m.workout.href ? <a href={m.workout.href}>{m.workout.label}</a> : m.workout.label}
-                </p>
-              ) : null}
               {first && showNames && !m.mine ? <p className={s.name}>{m.senderName}{m.fromCoach ? ' · coach' : ''}</p> : null}
-              <div className={cx(s.row, m.mine && s.mine, first && s.first, lastOfGroup && s.last)}>
-                {!m.mine ? (
-                  <span className={s.avatarSlot} aria-hidden="true">{lastOfGroup ? <Avatar name={showNames ? m.senderName : otherName ?? m.senderName} coach={m.fromCoach} size={28} /> : null}</span>
-                ) : null}
-                <div className={cx(s.bubble, m.voiceId && s.bubbleVoice, m.appointment && s.bubbleCard)} title={`${m.day} · ${m.time}`}>
-                  {m.appointment ? <AppointmentCard a={m.appointment} /> : m.voiceId ? (
-                    <VoicePlayer src={`/media/workspaces/${wid}/voice/${m.voiceId}`} seconds={m.voiceDurationS ?? 0}
-                      label={`message vocal de ${m.mine ? 'toi' : m.senderName}, ${formatVoiceDuration(m.voiceDurationS ?? 0)}`} />
-                  ) : <Linkified text={m.body} />}
-                  <span className="ds-visually-hidden"> · {m.mine ? 'envoyé' : `de ${m.senderName}`} à {m.time}</span>
+              {m.replyTo ? (
+                <div className={cx(s.quoteWrap, m.mine && s.quoteMine)}>
+                  <p className={s.quoteCaption}><Icon name="reply" size={12} /> {replyCaption(m, author)}</p>
+                  <button type="button" className={s.quote} onClick={() => jump(m.replyTo!.anchor)} disabled={!m.replyTo.anchor}
+                    aria-label={m.replyTo.anchor ? `Voir le message cité : ${m.replyTo.label ?? ''} ${m.replyTo.excerpt}` : undefined}>
+                    {m.replyTo.label ? <span className={s.quoteLabel}><Icon name="flag" size={12} /> {m.replyTo.label}</span> : null}
+                    <span className={s.quoteText}>{m.replyTo.excerpt}</span>
+                  </button>
                 </div>
-              </div>
+              ) : m.workout ? (
+                <div className={cx(s.quoteWrap, m.mine && s.quoteMine)}>
+                  <p className={s.quoteCaption}><Icon name="flag" size={12} /> À propos de la séance</p>
+                  {m.workout.href ? <a className={s.quote} href={m.workout.href}><span className={s.quoteLabel}>{m.workout.label}</span></a>
+                    : <span className={s.quote}><span className={s.quoteLabel}>{m.workout.label}</span></span>}
+                </div>
+              ) : null}
+              <MessageRow m={m} first={first || Boolean(m.replyTo || m.workout)} lastOfGroup={lastOfGroup} flash={flash === m.id} pressed={sheet === m.id}
+                avatar={!m.mine ? (lastOfGroup ? <Avatar name={author} coach={m.fromCoach} size={28} /> : null) : undefined}
+                onReply={() => startReply(m)} onMenu={() => { setPicker(null); setSheet(m.id); }}
+                toolbar={(
+                  <div className={s.tools} role="group" aria-label="Actions sur le message">
+                    {!m.event ? (
+                      <span className={s.pickWrap}>
+                        <button type="button" className={s.tool} aria-label="Réagir" aria-expanded={picker === m.id} title="Réagir" onClick={() => setPicker(picker === m.id ? null : m.id)}><Icon name="smile" size={16} /></button>
+                        {picker === m.id ? <EmojiRow current={reactions.find((r) => r.mine)?.emoji ?? null} onPick={(e) => void react(m, e)} className={cx(s.picker, m.mine && s.pickerMine)} /> : null}
+                      </span>
+                    ) : null}
+                    <button type="button" className={s.tool} aria-label="Répondre" title="Répondre" onClick={() => startReply(m)}><Icon name="reply" size={16} /></button>
+                    {!m.voiceId && !m.appointment ? <button type="button" className={s.tool} aria-label="Copier le texte" title={copied === m.id ? 'Copié' : 'Copier'} onClick={() => void copy(m)}><Icon name={copied === m.id ? 'check' : 'copy'} size={16} /></button> : null}
+                  </div>
+                )}>
+                {m.event ? <FeedbackBubble m={m} /> : (
+                  <div className={cx(s.bubble, m.voiceId && s.bubbleVoice, m.appointment && s.bubbleCard)} title={`${m.day} · ${m.time}`}>
+                    {m.appointment ? <AppointmentCard a={m.appointment} /> : m.voiceId ? (
+                      <VoicePlayer src={`/media/workspaces/${wid}/voice/${m.voiceId}`} seconds={m.voiceDurationS ?? 0}
+                        label={`message vocal de ${m.mine ? 'toi' : m.senderName}, ${formatVoiceDuration(m.voiceDurationS ?? 0)}`} />
+                    ) : <Linkified text={m.body} />}
+                    <span className="ds-visually-hidden"> · {m.mine ? 'envoyé' : `de ${m.senderName}`} à {m.time}</span>
+                  </div>
+                )}
+              </MessageRow>
+              {reactions.length ? (
+                <div className={cx(s.reactions, m.mine && s.reactionsMine)}>
+                  {reactions.map((r) => (
+                    <button key={r.emoji} type="button" className={cx(s.reaction, r.mine && s.reactionOn)} onClick={() => void react(m, r.emoji)}
+                      aria-label={`${r.emoji} ${r.count} ${r.mine ? '(dont toi, touche pour retirer)' : '(touche pour réagir pareil)'}`} aria-pressed={r.mine}>
+                      <span aria-hidden="true">{r.emoji}</span>{r.count > 1 ? <span className={s.reactionCount}>{r.count}</span> : null}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+              {m.seen !== undefined && m.seen !== null ? <p className={s.seen}>{m.seen ? <><Icon name="check" size={12} /> Vu</> : 'Envoyé'}</p> : null}
             </div>
           );
         }) : <p className={s.empty}>{emptyText}</p>}
-        <div ref={end} />
+        <div ref={end} className={s.end} />
       </div>
-      <Composer wid={wid} target={target} about={about ?? null} />
+      {reactError ? <Text size="sm" tone="danger" role="alert">{reactError}</Text> : null}
+      {sheetMsg ? (
+        <div className={s.sheetBack} onClick={() => setSheet(null)}>
+          <div className={s.sheet} role="dialog" aria-modal="true" aria-label="Actions sur le message" onClick={(e) => e.stopPropagation()}>
+            {!sheetMsg.event ? <EmojiRow current={withMine(sheetMsg.reactions, mine[sheetMsg.id]).find((r) => r.mine)?.emoji ?? null} onPick={(e) => void react(sheetMsg, e)} className={s.sheetEmojis} autoFocus /> : null}
+            <button type="button" className={s.sheetItem} onClick={() => startReply(sheetMsg)} autoFocus={Boolean(sheetMsg.event)}><Icon name="reply" size={20} /> Répondre</button>
+            {!sheetMsg.voiceId && !sheetMsg.appointment ? <button type="button" className={s.sheetItem} onClick={() => void copy(sheetMsg)}><Icon name="copy" size={20} /> Copier le texte</button> : null}
+            <button type="button" className={cx(s.sheetItem, s.sheetCancel)} onClick={() => setSheet(null)}>Annuler</button>
+          </div>
+        </div>
+      ) : null}
+      <Composer wid={wid} target={target} about={about ?? null} reply={reply} onCancelReply={() => setReply(null)} onSent={() => setReply(null)} />
     </div>
   );
 }
 
-/** Barre d’écriture : micro, champ en pastille, envoi. Entrée envoie, Maj + Entrée passe à la ligne. */
-function Composer({ wid, target, about }: { wid: string; target: Target; about: { workoutId: string; label: string } | null }) {
+/** Rangée de six emojis (D-249) : celui déjà choisi est marqué ; le toucher à nouveau retire la réaction. */
+function EmojiRow({ current, onPick, className, autoFocus }: { current: string | null; onPick: (e: string) => void; className?: string; autoFocus?: boolean }) {
+  return (
+    <div className={cx(s.emojis, className)} role="group" aria-label="Réagir avec un emoji">
+      {MESSAGE_REACTIONS.map((e, i) => (
+        <button key={e} type="button" className={cx(s.emoji, current === e && s.emojiOn)} onClick={() => onPick(e)} aria-pressed={current === e}
+          aria-label={current === e ? `Retirer ${e}` : `Réagir ${e}`} autoFocus={autoFocus && i === 0}>{e}</button>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * Une bulle et ses gestes (D-249) : survol ou focus → barre d’actions ; appui long ou clic droit → menu ;
+ * balayer vers le centre (téléphone) → répondre, comme dans les messageries instantanées.
+ */
+function MessageRow({ m, first, lastOfGroup, flash, pressed, avatar, toolbar, onReply, onMenu, children }: {
+  m: UiMessage; first: boolean; lastOfGroup: boolean; flash: boolean; pressed: boolean; avatar: ReactNode | undefined; toolbar: ReactNode;
+  onReply: () => void; onMenu: () => void; children: ReactNode;
+}) {
+  const [dx, setDx] = useState(0);
+  const g = useRef<{ x: number; y: number; id: number; timer: ReturnType<typeof setTimeout> | null; mode: 'idle' | 'swipe' | 'scroll'; fired: boolean } | null>(null);
+  const dir = m.mine ? -1 : 1;
+
+  function cancelTimer() { if (g.current?.timer) { clearTimeout(g.current.timer); g.current.timer = null; } }
+
+  function down(e: React.PointerEvent) {
+    if (e.pointerType === 'mouse') return;
+    if ((e.target as HTMLElement).closest('a, button, audio, input')) return;
+    const timer = setTimeout(() => { if (g.current && g.current.mode === 'idle') { g.current.fired = true; navigator.vibrate?.(8); onMenu(); } }, LONG_PRESS_MS);
+    g.current = { x: e.clientX, y: e.clientY, id: e.pointerId, timer, mode: 'idle', fired: false };
+  }
+  function move(e: React.PointerEvent) {
+    const c = g.current;
+    if (!c || c.id !== e.pointerId || c.fired) return;
+    const mx = (e.clientX - c.x) * dir;
+    const my = e.clientY - c.y;
+    if (c.mode === 'idle') {
+      if (Math.abs(my) > 10) { c.mode = 'scroll'; cancelTimer(); return; }
+      if (mx > 10 && Math.abs(my) < 10) { c.mode = 'swipe'; cancelTimer(); }
+      else if (Math.abs(mx) > 10) { c.mode = 'scroll'; cancelTimer(); return; }
+    }
+    if (c.mode === 'swipe') {
+      const v = Math.max(0, Math.min(mx, SWIPE_REPLY_PX + 24));
+      if (v >= SWIPE_REPLY_PX && dx < SWIPE_REPLY_PX) navigator.vibrate?.(8);
+      setDx(v);
+    }
+  }
+  function up() {
+    const c = g.current;
+    cancelTimer();
+    if (c?.mode === 'swipe' && dx >= SWIPE_REPLY_PX) onReply();
+    g.current = null;
+    setDx(0);
+  }
+
+  return (
+    <div id={`msg-${m.id}`} className={cx(s.row, m.mine && s.mine, first && s.first, lastOfGroup && s.last, flash && s.flash, pressed && s.pressed)}
+      onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
+      onContextMenu={(e) => { if ((e.target as HTMLElement).closest('a')) return; e.preventDefault(); onMenu(); }}>
+      {avatar !== undefined ? <span className={s.avatarSlot} aria-hidden="true">{avatar}</span> : null}
+      <span className={s.swipeHint} style={{ opacity: Math.min(1, dx / SWIPE_REPLY_PX) }} aria-hidden="true"><Icon name="reply" size={16} /></span>
+      <div className={s.slide} style={dx ? { transform: `translateX(${dx * dir}px)` } : undefined}>{children}</div>
+      {toolbar}
+    </div>
+  );
+}
+
+/** Retour de séance dans le fil (D-249) : une bulle de l’élève, avec la séance en tête et son commentaire comme message. */
+function FeedbackBubble({ m }: { m: UiMessage }) {
+  const e = m.event!;
+  return (
+    <div className={cx(s.bubble, s.feedback)} title={`${m.day} · ${m.time}`}>
+      <span className={s.fbCard}>
+        <span className={s.fbHead}><Icon name="flag" size={12} /> Retour de séance</span>
+        <span className={s.fbTitle}>{e.href ? <a href={e.href}>{e.title}</a> : e.title}</span>
+        <span className={s.fbMeta}>
+          <span>{e.state}{e.rpe !== null ? ` · effort ${e.rpe}/10` : ''}</span>
+          {e.reviewed ? <span className={s.fbDone}><Icon name="check" size={12} /> {m.mine ? 'Vu par ton coach' : 'Traité'}</span> : null}
+        </span>
+      </span>
+      {e.comment ? <span className={s.fbComment}><Linkified text={e.comment} /></span> : null}
+      <span className="ds-visually-hidden"> · {m.mine ? 'ton retour' : `retour de ${m.senderName}`} à {m.time}</span>
+    </div>
+  );
+}
+
+/** Barre d’écriture : réponse citée, micro, champ en pastille, envoi. Entrée envoie, Maj + Entrée passe à la ligne. */
+function Composer({ wid, target, about, reply, onCancelReply, onSent }: {
+  wid: string; target: Target; about: { workoutId: string; label: string } | null;
+  reply: ReplyDraft | null; onCancelReply: () => void; onSent: () => void;
+}) {
   const router = useRouter();
   const { run, pending, error, setError } = useIntent<{ item: { id: string } }>();
   const [text, setText] = useState('');
@@ -199,6 +420,9 @@ function Composer({ wid, target, about }: { wid: string; target: Target; about: 
   const [opening, setOpening] = useState(false);
   const [recording, setRecording] = useState(false);
   const area = useRef<HTMLTextAreaElement>(null);
+
+  // Répondre amène le curseur dans le champ, comme dans une messagerie instantanée.
+  useEffect(() => { if (reply) area.current?.focus(); }, [reply]);
 
   // Brouillon préparé ailleurs (ex. faisabilité de l’objectif, D-057) : repris une fois, jamais envoyé seul.
   useEffect(() => {
@@ -226,25 +450,41 @@ function Composer({ wid, target, about }: { wid: string; target: Target; about: 
     const cid = await ensureConversation(wid, target);
     setOpening(false);
     if (target.kind === 'direct' && !cid) { setError({ ok: false, kind: 'network' }); return; }
-    const ok = await run('POST', sendUrl(wid, target, cid, 'messages'), { body: text, workoutId: context?.workoutId ?? null });
-    if (ok) { setText(''); setContext(null); router.refresh(); area.current?.focus(); }
+    const ok = await run('POST', sendUrl(wid, target, cid, 'messages'), {
+      body: text,
+      workoutId: target.kind === 'direct' ? reply?.workoutId ?? context?.workoutId ?? null : null,
+      replyToId: reply && !reply.feedback ? reply.id : null,
+      replyToFeedbackId: reply?.feedback ? reply.id : null,
+    });
+    if (ok) { setText(''); setContext(null); onSent(); router.refresh(); area.current?.focus(); }
   }
 
   return (
     <div className={s.composer}>
       {error ? <Text size="sm" tone="danger" role="alert">{error.kind === 'error' ? error.fields[0]?.rule ?? error.message : 'Connexion perdue. Ton message est conservé : réessaie.'}</Text> : null}
-      {context ? (
-        <p className={s.context}><Icon name="arrowRight" size={14} /> <span>À propos de : <strong>{context.label}</strong></span>
+      {reply ? (
+        <div className={s.replyBar}>
+          <span className={s.replyBody}>
+            <span className={s.replyTo}><Icon name="reply" size={14} /> {reply.feedback ? (reply.mine ? 'Réponse à ton retour' : `Réponse au retour de ${firstName(reply.name)}`) : reply.mine ? 'Réponse à toi-même' : `Réponse à ${firstName(reply.name)}`}</span>
+            <span className={s.replyExcerpt}>{reply.label ? `${reply.label} · ` : ''}{reply.excerpt}</span>
+          </span>
+          <IconButton icon="close" size="sm" label="Annuler la réponse" onClick={onCancelReply} />
+        </div>
+      ) : context ? (
+        <p className={s.context}><Icon name="flag" size={14} /> <span>À propos de : <strong>{context.label}</strong></span>
           <IconButton icon="close" size="sm" label="Ne plus citer cette séance" onClick={() => setContext(null)} /></p>
       ) : null}
       <div className={s.bar}>
-        <VoiceRecorder wid={wid} target={target} onActive={setRecording} />
+        <VoiceRecorder wid={wid} target={target} onActive={setRecording} reply={reply} onSent={onSent} />
         {!recording ? (
           <>
             <label className="ds-visually-hidden" htmlFor="msg-text">Ton message</label>
-            <textarea id="msg-text" ref={area} className={s.input} rows={1} maxLength={2000} placeholder="Écris ton message" value={text} onChange={(e) => setText(e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(); } }} />
-            <button type="button" className={cx(s.round, s.send)} disabled={pending || opening || !text.trim()} onClick={() => void send()} aria-label="Envoyer le message">
+            <textarea id="msg-text" ref={area} className={s.input} rows={1} maxLength={2000} placeholder={reply ? 'Ta réponse' : 'Écris ton message'} value={text} onChange={(e) => setText(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape' && reply) { e.preventDefault(); onCancelReply(); return; }
+                if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(); }
+              }} />
+            <button type="button" className={cx(s.round, s.send)} disabled={pending || opening || !text.trim()} onClick={() => void send()} aria-label={reply ? 'Envoyer la réponse' : 'Envoyer le message'}>
               <Icon name="send" size={20} />
             </button>
           </>
@@ -255,7 +495,7 @@ function Composer({ wid, target, about }: { wid: string; target: Target; about: 
 }
 
 /** Enregistreur : micro → barre d’enregistrement → réécoute → envoyer ou jeter. Arrêt automatique à 3 minutes. */
-function VoiceRecorder({ wid, target, onActive }: { wid: string; target: Target; onActive: (on: boolean) => void }) {
+function VoiceRecorder({ wid, target, onActive, reply, onSent }: { wid: string; target: Target; onActive: (on: boolean) => void; reply: ReplyDraft | null; onSent: () => void }) {
   const router = useRouter();
   const [state, setState] = useState<'idle' | 'recording' | 'ready' | 'sending'>('idle');
   const [seconds, setSeconds] = useState(0);
@@ -318,7 +558,9 @@ function VoiceRecorder({ wid, target, onActive }: { wid: string; target: Target;
     const cid = await ensureConversation(wid, target);
     if (target.kind === 'direct' && !cid) { setError('Connexion perdue. Réessaie.'); setState('ready'); return; }
     try {
-      const res = await fetch(`${sendUrl(wid, target, cid, 'voice')}?seconds=${clip.s}`, {
+      const q = new URLSearchParams({ seconds: String(clip.s) });
+      if (reply) q.set(reply.feedback && target.kind === 'direct' ? 'replyToFeedbackId' : 'replyToId', reply.id);
+      const res = await fetch(`${sendUrl(wid, target, cid, 'voice')}?${q}`, {
         method: 'POST', body: clip.blob, credentials: 'same-origin', headers: { 'content-type': clip.blob.type.split(';')[0] || 'application/octet-stream' },
       });
       if (!res.ok) {
@@ -335,6 +577,7 @@ function VoiceRecorder({ wid, target, onActive }: { wid: string; target: Target;
     if (clip) URL.revokeObjectURL(clip.url);
     setClip(null);
     setState('idle');
+    onSent();
     router.refresh();
   }
 

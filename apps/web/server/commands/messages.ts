@@ -1,9 +1,9 @@
 import {
-  detectAudioType, formatVoiceDuration, parseWith, receiptSchema, sendMessageSchema, VOICE_MAX_BYTES, VOICE_MAX_SECONDS,
+  detectAudioType, formatVoiceDuration, parseWith, reactionSchema, receiptSchema, replyParamSchema, sendMessageSchema, VOICE_MAX_BYTES, VOICE_MAX_SECONDS,
 } from '@coachos/domain';
 import { commandAs, type Tx } from '../db/client';
 import { invalid, notVisible } from '../errors';
-import { notify, notifyTeam } from './notifications';
+import { notify, notifyTeam, readDirectNotifications, readTeamNotifications } from './notifications';
 import { audit, idempotent, type StoredResponse } from './idempotency';
 
 // Messagerie coach élève (CE-H-07, CE-E-02, CE-H-09, D-033).
@@ -13,6 +13,12 @@ import { audit, idempotent, type StoredResponse } from './idempotency';
 interface Meta { actorId: string; idempotencyKey: string; requestId: string; workspaceId: string }
 
 export interface MessageItem { id: string; createdAt: string; body: string; mine: boolean; voiceId?: string | null; voiceDurationS?: number | null; senderName?: string }
+
+/** D-249 : cible d’une réponse, déjà contrôlée (même fil). */
+interface Reply { replyToId: string | null; replyToFeedbackId: string | null }
+const NO_REPLY: Reply = { replyToId: null, replyToFeedbackId: null };
+
+type SendBody = { body: string; workoutId: string | null; replyToId: string | null; replyToFeedbackId: string | null };
 
 const parse = <T>(schema: Parameters<typeof parseWith>[0], body: unknown): T => {
   const p = parseWith(schema, body);
@@ -71,11 +77,24 @@ export async function openConversation(meta: Meta & { athleteId: string }): Prom
   });
 }
 
-async function insertDirect(tx: Tx, wid: string, aid: string, cid: string, body: string, voice: { id: string; s: number } | null, appointmentId: string | null = null, workoutId: string | null = null): Promise<MessageItem> {
+/** D-249 : le message cité est du même fil ; le retour cité est du même élève. Sinon, refus sans rien révéler. */
+async function directReply(tx: Tx, wid: string, aid: string, cid: string, v: { replyToId: string | null; replyToFeedbackId: string | null }): Promise<Reply> {
+  if (v.replyToId) {
+    const m = await tx.query('select 1 from public.messages where workspace_id = $1 and conversation_id = $2 and id = $3', [wid, cid, v.replyToId]);
+    if (!m.rows[0]) throw invalid([{ path: 'replyToId', rule: 'Message introuvable' }]);
+  }
+  if (v.replyToFeedbackId) {
+    const f = await tx.query('select 1 from public.feedbacks where workspace_id = $1 and athlete_id = $2 and id = $3', [wid, aid, v.replyToFeedbackId]);
+    if (!f.rows[0]) throw invalid([{ path: 'replyToFeedbackId', rule: 'Retour introuvable' }]);
+  }
+  return { replyToId: v.replyToId, replyToFeedbackId: v.replyToFeedbackId };
+}
+
+async function insertDirect(tx: Tx, wid: string, aid: string, cid: string, body: string, voice: { id: string; s: number } | null, appointmentId: string | null = null, workoutId: string | null = null, reply: Reply = NO_REPLY): Promise<MessageItem> {
   const r = await tx.query<{ id: string; created_at: Date }>(
-    `insert into public.messages(workspace_id, athlete_id, conversation_id, sender_id, body, voice_id, voice_duration_s, appointment_id, workout_id)
-     values ($1, $2, $3, auth.uid(), $4, $5, $6, $7, $8) returning id, created_at`,
-    [wid, aid, cid, body, voice?.id ?? null, voice?.s ?? null, appointmentId, workoutId],
+    `insert into public.messages(workspace_id, athlete_id, conversation_id, sender_id, body, voice_id, voice_duration_s, appointment_id, workout_id, reply_to_id, reply_to_feedback_id)
+     values ($1, $2, $3, auth.uid(), $4, $5, $6, $7, $8, $9, $10) returning id, created_at`,
+    [wid, aid, cid, body, voice?.id ?? null, voice?.s ?? null, appointmentId, workoutId, reply.replyToId, reply.replyToFeedbackId],
   );
   const m = r.rows[0]!;
   await tx.query('update public.conversations set last_activity_at = (select created_at from public.messages where workspace_id = $1 and id = $3) where workspace_id = $1 and id = $2', [wid, cid, m.id]);
@@ -86,6 +105,7 @@ async function insertDirect(tx: Tx, wid: string, aid: string, cid: string, body:
      on conflict (workspace_id, conversation_id, user_id) do update set read_through_at = excluded.read_through_at, read_through_id = excluded.read_through_id`,
     [wid, aid, cid, m.id],
   );
+  await readDirectNotifications(tx, wid, aid, cid); // D-253 : répondre, c’est avoir lu
   await notify(tx, { wid, aid, kind: 'message', entityId: m.id, to: 'other' }); // D-067 : sans contenu
   return { id: m.id, createdAt: new Date(m.created_at).toISOString(), body, mine: true, voiceId: voice?.id ?? null, voiceDurationS: voice?.s ?? null };
 }
@@ -102,10 +122,11 @@ export async function announceAppointment(tx: Tx, wid: string, aid: string, body
 
 /** sendMessage · CA : message texte dans le fil privé. */
 export async function sendMessage(meta: Meta & { conversationId: string }, body: unknown): Promise<StoredResponse> {
-  const v = parse<{ body: string; workoutId: string | null }>(sendMessageSchema, body);
+  const v = parse<SendBody>(sendMessageSchema, body);
   const wid = meta.workspaceId;
   return commandAs(meta.actorId, async (tx) => {
     const aid = await conversationAthlete(tx, wid, meta.conversationId);
+    const reply = await directReply(tx, wid, aid, meta.conversationId, v);
     if (v.workoutId) {
       // Séance du même élève ; l’élève (non coach affecté) ne peut citer qu’une séance publiée.
       const w = await tx.query<{ ok: boolean }>(
@@ -115,7 +136,7 @@ export async function sendMessage(meta: Meta & { conversationId: string }, body:
       if (!w.rows[0]?.ok) throw invalid([{ path: 'workoutId', rule: 'Séance introuvable' }]);
     }
     return idempotent(tx, { workspaceId: wid, actorId: meta.actorId, action: 'message.send', key: meta.idempotencyKey, body: { cid: meta.conversationId, ...v } }, async () => {
-      const item = await insertDirect(tx, wid, aid, meta.conversationId, v.body, null, null, v.workoutId);
+      const item = await insertDirect(tx, wid, aid, meta.conversationId, v.body, null, null, v.workoutId, reply);
       await audit(tx, wid, meta.actorId, 'message.send', item.id, meta.requestId);
       return { status: 200, body: { item } };
     });
@@ -138,6 +159,7 @@ export async function saveReceipt(meta: Meta & { conversationId: string }, body:
        where public.read_receipts.read_through_at < excluded.read_through_at`,
       [wid, aid, meta.conversationId, v.messageId],
     );
+    await readDirectNotifications(tx, wid, aid, meta.conversationId); // D-253
     const r = await tx.query<{ read_through_id: string }>(
       'select read_through_id from public.read_receipts where workspace_id = $1 and conversation_id = $2 and user_id = auth.uid()',
       [wid, meta.conversationId],
@@ -148,11 +170,19 @@ export async function saveReceipt(meta: Meta & { conversationId: string }, body:
 
 // ---------- Fil de groupe ----------
 
-async function insertTeam(tx: Tx, wid: string, tid: string, who: { role: 'coach' | 'athlete'; name: string }, body: string, voice: { id: string; s: number } | null): Promise<MessageItem> {
+/** D-249 : le message cité appartient au même groupe. */
+async function teamReply(tx: Tx, wid: string, tid: string, replyToId: string | null): Promise<string | null> {
+  if (!replyToId) return null;
+  const m = await tx.query('select 1 from public.team_messages where workspace_id = $1 and team_id = $2 and id = $3', [wid, tid, replyToId]);
+  if (!m.rows[0]) throw invalid([{ path: 'replyToId', rule: 'Message introuvable' }]);
+  return replyToId;
+}
+
+async function insertTeam(tx: Tx, wid: string, tid: string, who: { role: 'coach' | 'athlete'; name: string }, body: string, voice: { id: string; s: number } | null, replyToId: string | null = null): Promise<MessageItem> {
   const r = await tx.query<{ id: string; created_at: Date }>(
-    `insert into public.team_messages(workspace_id, team_id, sender_id, sender_name, sender_role, body, voice_id, voice_duration_s)
-     values ($1, $2, auth.uid(), $3, $4, $5, $6, $7) returning id, created_at`,
-    [wid, tid, who.name, who.role, body, voice?.id ?? null, voice?.s ?? null],
+    `insert into public.team_messages(workspace_id, team_id, sender_id, sender_name, sender_role, body, voice_id, voice_duration_s, reply_to_id)
+     values ($1, $2, auth.uid(), $3, $4, $5, $6, $7, $8) returning id, created_at`,
+    [wid, tid, who.name, who.role, body, voice?.id ?? null, voice?.s ?? null, replyToId],
   );
   const m = r.rows[0]!;
   await tx.query(
@@ -161,6 +191,7 @@ async function insertTeam(tx: Tx, wid: string, tid: string, who: { role: 'coach'
      on conflict (workspace_id, team_id, user_id) do update set read_through_at = excluded.read_through_at`,
     [wid, tid, m.id],
   );
+  await readTeamNotifications(tx, wid, tid); // D-253
   await notifyTeam(tx, wid, tid, m.id); // D-076 : sans contenu, dans l’application seulement
   return { id: m.id, createdAt: new Date(m.created_at).toISOString(), body, mine: true, voiceId: voice?.id ?? null, voiceDurationS: voice?.s ?? null, senderName: who.name };
 }
@@ -174,12 +205,14 @@ export async function announceToTeam(tx: Tx, wid: string, tid: string, body: str
 
 /** sendTeamMessage · CA : message au groupe, lu par le coach et les élèves membres. */
 export async function sendTeamMessage(meta: Meta & { teamId: string }, body: unknown): Promise<StoredResponse> {
-  const v = parse<{ body: string; workoutId: string | null }>(sendMessageSchema, body);
+  const v = parse<SendBody>(sendMessageSchema, body);
+  if (v.replyToFeedbackId) throw invalid([{ path: 'replyToFeedbackId', rule: 'Retour introuvable' }]);
   const wid = meta.workspaceId;
   return commandAs(meta.actorId, async (tx) => {
     const who = await teamAccess(tx, wid, meta.teamId);
+    const replyToId = await teamReply(tx, wid, meta.teamId, v.replyToId);
     return idempotent(tx, { workspaceId: wid, actorId: meta.actorId, action: 'team.message', key: meta.idempotencyKey, body: { tid: meta.teamId, ...v } }, async () => {
-      const item = await insertTeam(tx, wid, meta.teamId, who, v.body, null);
+      const item = await insertTeam(tx, wid, meta.teamId, who, v.body, null, replyToId);
       await audit(tx, wid, meta.actorId, 'team.message', item.id, meta.requestId);
       return { status: 200, body: { item } };
     });
@@ -201,6 +234,7 @@ export async function saveTeamReceipt(meta: Meta & { teamId: string }, body: unk
        where public.team_reads.read_through_at < excluded.read_through_at`,
       [wid, meta.teamId, v.messageId],
     );
+    await readTeamNotifications(tx, wid, meta.teamId); // D-253
     return { status: 200, body: { readThroughId: v.messageId } };
   });
 }
@@ -225,27 +259,83 @@ async function storeVoice(tx: Tx, wid: string, type: string, bytes: Uint8Array, 
 }
 
 /** sendVoice · CA : vocal dans le fil privé (3 minutes au plus). */
-export async function sendVoice(meta: { actorId: string; requestId: string; workspaceId: string; conversationId: string; seconds: number }, bytes: Uint8Array): Promise<StoredResponse> {
+export async function sendVoice(meta: { actorId: string; requestId: string; workspaceId: string; conversationId: string; seconds: number; replyToId?: string | null; replyToFeedbackId?: string | null }, bytes: Uint8Array): Promise<StoredResponse> {
   const type = checkVoice(bytes, meta.seconds);
+  const replyToId = parseReplyParam(meta.replyToId);
+  const replyToFeedbackId = parseReplyParam(meta.replyToFeedbackId, 'replyToFeedbackId');
+  if (replyToId && replyToFeedbackId) throw invalid([{ path: 'replyToId', rule: 'Une seule réponse à la fois' }]);
   const wid = meta.workspaceId;
   return commandAs(meta.actorId, async (tx) => {
     const aid = await conversationAthlete(tx, wid, meta.conversationId);
+    const reply = await directReply(tx, wid, aid, meta.conversationId, { replyToId, replyToFeedbackId });
     const voice = await storeVoice(tx, wid, type, bytes, meta.seconds);
-    const item = await insertDirect(tx, wid, aid, meta.conversationId, `🎤 Message vocal (${formatVoiceDuration(meta.seconds)})`, voice);
+    const item = await insertDirect(tx, wid, aid, meta.conversationId, `🎤 Message vocal (${formatVoiceDuration(meta.seconds)})`, voice, null, null, reply);
     await audit(tx, wid, meta.actorId, 'message.voice', item.id, meta.requestId);
     return { status: 200, body: { item } };
   });
 }
 
 /** sendTeamVoice · CA : vocal dans le fil d’un groupe. */
-export async function sendTeamVoice(meta: { actorId: string; requestId: string; workspaceId: string; teamId: string; seconds: number }, bytes: Uint8Array): Promise<StoredResponse> {
+export async function sendTeamVoice(meta: { actorId: string; requestId: string; workspaceId: string; teamId: string; seconds: number; replyToId?: string | null }, bytes: Uint8Array): Promise<StoredResponse> {
   const type = checkVoice(bytes, meta.seconds);
+  const replyParam = parseReplyParam(meta.replyToId);
   const wid = meta.workspaceId;
   return commandAs(meta.actorId, async (tx) => {
     const who = await teamAccess(tx, wid, meta.teamId);
+    const replyToId = await teamReply(tx, wid, meta.teamId, replyParam);
     const voice = await storeVoice(tx, wid, type, bytes, meta.seconds);
-    const item = await insertTeam(tx, wid, meta.teamId, who, `🎤 Message vocal (${formatVoiceDuration(meta.seconds)})`, voice);
+    const item = await insertTeam(tx, wid, meta.teamId, who, `🎤 Message vocal (${formatVoiceDuration(meta.seconds)})`, voice, replyToId);
     await audit(tx, wid, meta.actorId, 'team.voice', item.id, meta.requestId);
     return { status: 200, body: { item } };
+  });
+}
+
+function parseReplyParam(v: string | null | undefined, path = 'replyToId'): string | null {
+  const p = replyParamSchema.safeParse(v || null);
+  if (!p.success) throw invalid([{ path, rule: path === 'replyToId' ? 'Message introuvable' : 'Retour introuvable' }]);
+  return p.data;
+}
+
+// ---------- Réactions (D-249) ----------
+
+/** reactMessage · CA : réagir d’un emoji à un message du fil privé, le remplacer ou le retirer (emoji null). */
+export async function reactMessage(meta: Meta & { conversationId: string; messageId: string }, body: unknown): Promise<StoredResponse> {
+  const v = parse<{ emoji: string | null }>(reactionSchema, body);
+  const wid = meta.workspaceId;
+  return commandAs(meta.actorId, async (tx) => {
+    const aid = await conversationAthlete(tx, wid, meta.conversationId);
+    const m = await tx.query('select 1 from public.messages where workspace_id = $1 and conversation_id = $2 and id = $3', [wid, meta.conversationId, meta.messageId]);
+    if (!m.rows[0]) throw notVisible();
+    if (v.emoji) {
+      await tx.query(
+        `insert into public.message_reactions(workspace_id, athlete_id, message_id, user_id, emoji) values ($1, $2, $3, auth.uid(), $4)
+         on conflict (workspace_id, message_id, user_id) do update set emoji = excluded.emoji, created_at = now()`,
+        [wid, aid, meta.messageId, v.emoji],
+      );
+    } else {
+      await tx.query('delete from public.message_reactions where workspace_id = $1 and message_id = $2 and user_id = auth.uid()', [wid, meta.messageId]);
+    }
+    return { status: 200, body: { emoji: v.emoji } };
+  });
+}
+
+/** reactTeamMessage · CA : réagir d’un emoji à un message du groupe, le remplacer ou le retirer (emoji null). */
+export async function reactTeamMessage(meta: Meta & { teamId: string; messageId: string }, body: unknown): Promise<StoredResponse> {
+  const v = parse<{ emoji: string | null }>(reactionSchema, body);
+  const wid = meta.workspaceId;
+  return commandAs(meta.actorId, async (tx) => {
+    await teamAccess(tx, wid, meta.teamId);
+    const m = await tx.query('select 1 from public.team_messages where workspace_id = $1 and team_id = $2 and id = $3', [wid, meta.teamId, meta.messageId]);
+    if (!m.rows[0]) throw notVisible();
+    if (v.emoji) {
+      await tx.query(
+        `insert into public.team_message_reactions(workspace_id, team_id, message_id, user_id, emoji) values ($1, $2, $3, auth.uid(), $4)
+         on conflict (workspace_id, message_id, user_id) do update set emoji = excluded.emoji, created_at = now()`,
+        [wid, meta.teamId, meta.messageId, v.emoji],
+      );
+    } else {
+      await tx.query('delete from public.team_message_reactions where workspace_id = $1 and message_id = $2 and user_id = auth.uid()', [wid, meta.messageId]);
+    }
+    return { status: 200, body: { emoji: v.emoji } };
   });
 }

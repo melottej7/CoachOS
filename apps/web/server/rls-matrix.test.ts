@@ -61,6 +61,9 @@ const RULES: Record<string, (who: Who, r: Row) => boolean> = {
   // D-217 : arrivée par le lien de l’espace (date, version de la politique acceptée) : l’élève et son coach affecté.
   // Le lien lui-même (join_links) n’est lisible par personne : le serveur seul le lit et le redonne au propriétaire.
   athlete_joins: dossier,
+  // D-249 : réactions du fil privé, lues comme le fil lui-même ; celles d’un groupe, comme les messages du groupe.
+  message_reactions: dossier,
+  team_message_reactions: (w, r) => coachOf(w, r) || w.teams.includes(k(s(r.workspace_id), s(r.team_id))),
   // Travail du coach sur un élève : son coach affecté seulement, jamais l’élève.
   appointments: suivi, goal_decisions: suivi, plan_blocks: suivi, plans: suivi, review_items: suivi, team_athletes: suivi, workouts: suivi,
   // Notes et propositions personnelles du coach affecté.
@@ -144,6 +147,8 @@ function plan(): Record<string, Row[]> {
   for (const t of ['invoices', 'subscriptions', 'workspace_profiles']) p[t] = SPACES.map((x) => ({ workspace_id: x.w }));
   p.teams = SPACES.map((x) => ({ workspace_id: x.w, id: x.team, name: `Groupe ${NAMES[x.w]}` }));
   p.team_messages = SPACES.map((x) => ({ workspace_id: x.w, team_id: x.team }));
+  p.message_reactions = ATH.map((f) => ({ workspace_id: f.w, athlete_id: f.a, user_id: f.coach, emoji: '👍' }));
+  p.team_message_reactions = SPACES.map((x) => ({ workspace_id: x.w, team_id: x.team, user_id: x.coach, emoji: '🔥' }));
   p.group_sessions = SPACES.map((x) => ({ workspace_id: x.w, team_id: x.team, created_by: x.coach }));
   p.users = [{ id: ZOE, display_name: 'Zoé' }, { id: YANN, display_name: 'Yann' }];
   p.memberships = [{ workspace_id: A, user_id: ZOE, role: 'coach', active: true }, { workspace_id: A, user_id: YANN, role: 'coach', active: false }];
