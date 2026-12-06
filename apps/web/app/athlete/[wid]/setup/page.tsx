@@ -6,6 +6,9 @@ import { requireActor } from '@/server/auth/session';
 import { profileAnswers, readAthleteProfile, readBilanDraft } from '@/server/commands/athlete-profile';
 import { readMe } from '@/server/commands/profile';
 import { listMyPrivacyRequests } from '@/server/commands/privacy';
+import { stravaStatus } from '@/server/commands/strava';
+import { StravaCard } from '@/views/athlete/strava-card';
+import { isStravaNotice } from '@/views/athlete/strava-messages';
 import { athleteContext } from '@/server/repo/context';
 import { BilanFlow } from '@/views/bilan-flow';
 import {
@@ -23,19 +26,20 @@ const fmt = (iso: string, tz: string) => new Intl.DateTimeFormat('fr-BE', { day:
  * une question par écran (reprise du brouillon, D-138). Sinon le Profil, disponible dès l’arrivée (audit d’usage) :
  * le bilan en première ligne tant qu’il n’est pas envoyé, puis apparence, informations, données, déconnexion.
  */
-export default async function AthleteSetup({ params, searchParams }: { params: Promise<{ wid: string }>; searchParams: Promise<{ first?: string; notice?: string; bilan?: string }> }) {
+export default async function AthleteSetup({ params, searchParams }: { params: Promise<{ wid: string }>; searchParams: Promise<{ first?: string; notice?: string; bilan?: string; strava?: string }> }) {
   const { wid } = await params;
-  const { first, notice, bilan } = await searchParams;
+  const { first, notice, bilan, strava: stravaNotice } = await searchParams;
   const actor = await requireActor();
   const ctx = await athleteContext(actor.userId, wid);
   if (!ctx) notFound();
   const aid = ctx.athlete.id;
-  const [me, profile, draft, requests, jar] = await Promise.all([
+  const [me, profile, draft, requests, jar, strava] = await Promise.all([
     readMe(actor.userId),
     readAthleteProfile(actor.userId, wid, aid),
     readBilanDraft(actor.userId, wid, aid),
     listMyPrivacyRequests(actor.userId, wid),
     cookies(),
+    stravaStatus(actor.userId, wid), // D-260
   ]);
   const account = me ?? { displayName: actor.displayName, locale: 'fr' as const };
   const wizard = Boolean(first);
@@ -117,6 +121,11 @@ export default async function AthleteSetup({ params, searchParams }: { params: P
         <LinkButton href={`${base}/notifications`} icon="bell" size="sm">Notifications</LinkButton>
         <LinkButton href={`${base}/today?tour=start`} icon="info" size="sm" variant="ghost">Revoir la visite guidée</LinkButton>
       </Cluster>
+
+      {strava.available ? (
+        <StravaCard wid={wid} connected={strava.connected} connectedAt={strava.connectedAt} timeZone={ctx.athlete.timeZone}
+          notice={isStravaNotice(stravaNotice) ? stravaNotice : null} />
+      ) : null}
 
       <Stack as="section" gap={3} aria-labelledby="affichage">
         <Heading level={2} size={4} id="affichage">Apparence</Heading>

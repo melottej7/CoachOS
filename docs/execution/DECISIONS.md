@@ -3151,3 +3151,13 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - Ouvrir une conversation envoie l’accusé pour le dernier message reçu, même si ton message est le dernier (cas de la capture : notifications restées non lues après une réponse).
 - Une notification regroupe plusieurs messages : elle reste non lue tant qu’un message plus récent n’est pas lu.
 - Retour de séance traité : « Nouveau retour de … » passe en lu chez les coachs dès qu’il ne reste aucun retour de cet élève à traiter. Sans migration.
+
+## D-260 · Strava relié par l’élève, comme dans Foulée ; la montre passera par Garmin Connect · 2026-12-06
+
+- Demande du fondateur : l’élève centralise ses informations et accepte de les partager ; la montre se règle depuis le téléphone, jamais avec un câble.
+- Élève : Profil › « Relier mon compte Strava » ; dans « Mon retour », « Depuis Strava » liste ses sorties (de 3 jours avant au lendemain), lues en direct chez Strava, et propose la bonne (« Ta séance ? », règles de Foulée) ; « Ajouter » remplit durée, distance et dénivelé. « Délier Strava » retire l’accès ; les retours envoyés restent.
+- Coach : « Choisie dans son compte Strava » et l’activité (dénivelé compris) dans le retour ; il ne lit jamais le compte. Rien de Strava vers l’IA : durée et distance retirées des faits de la réponse proposée.
+- Droits : l’élève actif lui-même ; tables `strava_connections` (jetons chiffrés AES-GCM) et `strava_oauth_states` (empreinte, 10 min, usage unique) fermées aux comptes. Migration additive `20261206520000_strava.sql` (contrôles élargis à « strava »). Contrat : `GET …/strava/activities`, `DELETE …/strava`.
+- Interrupteur : éteint tant que `STRAVA_CLIENT_ID` et `STRAVA_CLIENT_SECRET` manquent ; faux Strava en démonstration ; `/api/health` donne `strava`. Confidentialité v5.
+- Règles de Strava (1er juin 2026 : données montrées au seul utilisateur, 7 jours, pas de service payant qui en dépend) : accord écrit de Strava avant 10 élèves reliés ou la vente ; e-mail prêt pour le fondateur.
+- Montre : la voie retenue est Garmin Connect (Training API : la séance arrive sur la montre par Bluetooth), dès l’accord de Garmin (organisation, site, page de confidentialité) ; plan B, une app Connect IQ. Le fichier FIT par câble reste pour l’ordinateur.

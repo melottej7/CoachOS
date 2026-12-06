@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ACTIVITY_FORMATS } from './activity-file';
 import { SPORTS } from './sports';
 import { strengthLogSchema } from './strength-log';
 
@@ -47,25 +48,40 @@ export const CHANGE_LABELS: Record<Change, string> = {
  * Une chaîne vide devient null. Pour « missed », durée et distance ne sont pas supposées.
  */
 /**
- * Résumé d’une activité lue dans un fichier de montre (D-048), rattachée à une séance (CE-X-03, D-064).
- * Ni fréquence cardiaque, ni puissance, ni positions : sport, début, durée et distance seulement.
+ * Résumé d’une activité lue dans un fichier de montre (D-048), rattachée à une séance (CE-X-03, D-064), ou choisie
+ * par l’élève dans son compte Strava relié (D-260 : identifiant Strava et dénivelé en plus).
+ * Ni fréquence cardiaque, ni puissance, ni positions : sport, début, durée, distance et dénivelé seulement.
  */
 export const feedbackActivitySchema = z
   .object({
-    format: z.enum(['fit', 'tcx', 'gpx']),
+    format: z.enum(ACTIVITY_FORMATS),
     sport: z.enum(SPORTS).nullish().transform((v) => v ?? null),
     startedAt: z.iso.datetime({ message: 'Date invalide' }).nullish().transform((v) => v ?? null),
     seconds: z.number().int().min(1).max(86400).nullish().transform((v) => v ?? null),
     distanceM: z.number().int().min(1).max(1_000_000).nullish().transform((v) => v ?? null),
+    /** D-260 : dénivelé positif en mètres (Strava). */
+    elevationM: z.number().int().min(0).max(20000).nullish().transform((v) => v ?? null),
+    /** D-260 : identifiant de l’activité chez Strava ; présent pour Strava seulement. */
+    externalId: z.string().regex(/^[0-9]{1,30}$/, { message: 'Identifiant invalide' }).nullish().transform((v) => v ?? null),
   })
   .strict()
-  .refine((a) => a.seconds !== null || a.distanceM !== null, { message: 'Activité sans durée ni distance' });
+  .refine((a) => a.seconds !== null || a.distanceM !== null, { message: 'Activité sans durée ni distance' })
+  .refine((a) => (a.format === 'strava') === (a.externalId !== null), { message: 'Une activité Strava porte son identifiant Strava, et elle seule' });
 export type FeedbackActivity = z.output<typeof feedbackActivitySchema>;
 
-/** Empreinte d’une activité : le même fichier importé deux fois est reconnu (aucun double comptage). */
-export function activityFingerprint(a: Pick<FeedbackActivity, 'format' | 'sport' | 'startedAt' | 'seconds' | 'distanceM'>): string {
+/** Empreinte d’une activité : la même activité importée deux fois est reconnue (aucun double comptage). */
+export function activityFingerprint(a: Pick<FeedbackActivity, 'format' | 'sport' | 'startedAt' | 'seconds' | 'distanceM'> & { externalId?: string | null }): string {
+  if (a.externalId) return `${a.format}|id|${a.externalId}`;
   const start = a.startedAt ? new Date(a.startedAt).toISOString() : '-';
   return [a.format, a.sport ?? '-', start, a.seconds ?? '-', a.distanceM ?? '-'].join('|');
+}
+
+/**
+ * D-260 · Durée et distance d’un retour tirées de Strava : elles restent visibles par l’élève et son coach, jamais
+ * envoyées à l’IA (accord d’API de Strava, CLAUDE.md : pas de données Strava ni dérivées vers l’IA).
+ */
+export function measuredFromStrava(fb: { measureFile: string | null; activities: Pick<FeedbackActivity, 'format'>[] }): boolean {
+  return fb.measureFile === 'strava' || fb.activities.some((a) => a.format === 'strava');
 }
 
 /** Durée et distance cumulées de plusieurs activités (null si aucune n’en porte). */
@@ -100,8 +116,8 @@ export const saveFeedbackSchema = z
     actualSport: z.enum(SPORTS).nullish().transform((v) => v ?? null),
     /** Répétitions faites, une valeur par série principale du déroulé, dans l’ordre. */
     repeatsDone: z.array(z.number().int().min(0, { message: '0 au moins' }).max(50, { message: '50 au plus' })).max(30).default([]),
-    /** Durée et distance lues dans un fichier de montre (D-048) ; null = saisies à la main. */
-    measureFile: z.enum(['fit', 'tcx', 'gpx']).nullish().transform((v) => v ?? null),
+    /** Durée et distance lues dans un fichier de montre (D-048) ou une activité Strava (D-260) ; null = saisies à la main. */
+    measureFile: z.enum(ACTIVITY_FORMATS).nullish().transform((v) => v ?? null),
     /** Activités de la montre rattachées à cette séance (CE-X-03, D-064) : résumés seulement, jamais le fichier. */
     activities: z.array(feedbackActivitySchema).max(10, { message: '10 activités au plus' }).default([]),
     /** D-096 (M4) : séries et charges réalisées, exercice par exercice (séance de musculation). */

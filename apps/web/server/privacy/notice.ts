@@ -4,7 +4,7 @@
  * Les tables privacy_notices et privacy_notice_views du contrat restent réservées à un texte propre à chaque espace.
  */
 
-export const PRIVACY_VERSION = '4 · 1er décembre 2026'; // v2 (IA-0) : Anthropic sous-traitant de l’assistant IA ; v3 (D-211) : « Une idée, un souci ? » ; v4 (D-213) : « Mon cycle » sur le téléphone, jours « Pas de grosse séance ». À faire relire par un professionnel
+export const PRIVACY_VERSION = '5 · 6 décembre 2026'; // v5 (D-260) : Strava relié par l’élève ; v2 (IA-0) : Anthropic sous-traitant de l’assistant IA ; v3 (D-211) : « Une idée, un souci ? » ; v4 (D-213) : « Mon cycle » sur le téléphone, jours « Pas de grosse séance ». À faire relire par un professionnel
 
 export interface NoticeSection {
   id: string;
@@ -37,6 +37,7 @@ export const PRIVACY_SECTIONS: NoticeSection[] = [
       'Ton profil sportif et ton bilan : sport, niveau, expérience, disponibilités, matériel, objectifs, contraintes pratiques, et les réponses que tu donnes à ton coach.',
       'Tes séances et tes retours : ce que ton coach prévoit, ce que tu as réalisé, durée, distance, effort perçu, ressenti, commentaires, séries et charges en musculation.',
       'Les fichiers de montre que tu importes toi-même : durée, distance et allure sont lus ; la fréquence cardiaque est ignorée.',
+      'Strava, si tu relies ton compte : CoachOS garde un accès chiffré à ton compte Strava, lit tes sorties seulement quand tu ouvres « Depuis Strava » dans un retour, et ne garde que celle que tu choisis (sport, heure, durée, distance, dénivelé). Ton coach voit ces activités choisies, jamais les autres. Rien de Strava n’est envoyé à l’IA. « Délier Strava » dans ton Profil retire l’accès ; tu peux aussi le retirer depuis Strava.',
       'Tes échanges avec ton coach et ton groupe : messages écrits et vocaux (3 minutes au plus), rendez-vous, notifications.',
       'Les jours « Pas de grosse séance » que tu signales à ton coach : la date seule, sans raison. Ils sont effacés 30 jours après.',
       'Les messages que tu envoies à l’équipe CoachOS par « Une idée, un souci ? » : ton texte, la page d’où il part, le type d’appareil. Lus par l’équipe CoachOS seulement, ni par ton coach ni par les autres élèves.',

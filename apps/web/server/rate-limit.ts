@@ -25,6 +25,7 @@ export const LIMITS = {
   'join.email': { max: 5, windowS: 60 * 60 }, // essais d’inscription avec une même adresse
   'join.link': { max: 40, windowS: 60 * 60 }, // essais d’inscription par un même lien, toutes connexions confondues
   'idea.user': { max: 10, windowS: 60 * 60 }, // D-211 : « Une idée, un souci ? », dix messages par heure et par compte
+  'strava.user': { max: 30, windowS: 10 * 60 }, // D-260 : listes d’activités Strava par élève (Strava limite l’application entière)
 } as const satisfies Record<string, { max: number; windowS: number }>;
 export type Bucket = keyof typeof LIMITS;
 

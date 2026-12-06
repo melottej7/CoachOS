@@ -20,6 +20,13 @@ import { aiEnabled } from '@/server/ai/settings';
 
 export const metadata = { title: 'Retour' };
 
+/** D-260 : d’où viennent les activités jointes (montre, Strava ou les deux). */
+const activitySources = (list: { format: string }[]) => {
+  const strava = list.some((a) => a.format === 'strava');
+  const files = list.some((a) => a.format !== 'strava');
+  return strava && files ? 'de sa montre et de Strava' : strava ? 'de son compte Strava' : 'de sa montre';
+};
+
 /**
  * X11/X17, refonte Chrono (D-145) : prévu (version observée) face au réalisé, puis traitement ; au clavier (T, R, J).
  * Le contexte d’origine (file filtrée ou calendrier) est conservé.
@@ -83,14 +90,15 @@ export default async function ReviewDetail({ params, searchParams }: { params: P
     ...(fb.distanceM ? [{ label: 'Distance', value: formatDistance(fb.distanceM) }] : []),
     ...(fb.durationSeconds || fb.distanceM ? [{
       label: 'Provenance', value: fb.measureFile
-        ? (fb.activities.length > 1 ? `Additionnée de ${fb.activities.length} activités de sa montre` : `Lue dans un fichier ${fb.measureFile.toUpperCase()} de sa montre`)
-        : fb.activities.length ? 'Saisie à la main (activités de la montre jointes)' : 'Saisie à la main',
+        ? (fb.activities.length > 1 ? `Additionnée de ${fb.activities.length} activités ${activitySources(fb.activities)}`
+          : fb.measureFile === 'strava' ? 'Choisie dans son compte Strava' : `Lue dans un fichier ${fb.measureFile.toUpperCase()} de sa montre`)
+        : fb.activities.length ? `Saisie à la main (activités ${activitySources(fb.activities)} jointes)` : 'Saisie à la main',
     }] : []),
     ...(fb.activities.length ? [{
       label: 'Activités', value: (
         <Stack as="ul" gap={1}>{fb.activities.map((a, i) => {
           const t = a.startedAt ? new Intl.DateTimeFormat('fr-BE', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: w.athlete.timeZone }).format(new Date(a.startedAt)) : null;
-          return <li key={i}>{[a.sport ? SPORT_LABELS[a.sport] : null, formatDuration(a.seconds), a.distanceM ? formatDistance(a.distanceM) : null, t].filter(Boolean).join(' · ')}</li>;
+          return <li key={i}>{[a.format === 'strava' ? 'Strava' : null, a.sport ? SPORT_LABELS[a.sport] : null, formatDuration(a.seconds), a.distanceM ? formatDistance(a.distanceM) : null, a.elevationM ? `D+ ${a.elevationM} m` : null, t].filter(Boolean).join(' · ')}</li>;
         })}</Stack>
       ),
     }] : []),

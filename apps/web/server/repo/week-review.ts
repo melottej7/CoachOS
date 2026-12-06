@@ -1,4 +1,4 @@
-import { addDays, utcToLocal, weekReview, type Difficulty, type MeasureFacts, type Readiness, type ReviewSession, type WeekReview } from '@coachos/domain';
+import { addDays, utcToLocal, weekReview, type Difficulty, type ActivityFormat, type MeasureFacts, type Readiness, type ReviewSession, type WeekReview } from '@coachos/domain';
 import { readAs } from '../db/client';
 
 /**
@@ -38,7 +38,7 @@ export async function athleteMeasureFacts(userId: string, wid: string, aid: stri
     const ok = await tx.query<{ ok: boolean }>('select private.assigned($1, $2) as ok', [wid, aid]);
     if (!ok.rows[0]?.ok) return null;
     const from = addDays(today, -windowDays);
-    const a = await tx.query<{ started_at: Date | null; format: 'fit' | 'tcx' | 'gpx'; recent: boolean }>(
+    const a = await tx.query<{ started_at: Date | null; format: ActivityFormat; recent: boolean }>(
       `select started_at, format, (coalesce(started_at, created_at) >= $3::date) as recent from public.workout_activities
        where workspace_id = $1 and athlete_id = $2 order by started_at desc nulls last, created_at desc`,
       [wid, aid, from],

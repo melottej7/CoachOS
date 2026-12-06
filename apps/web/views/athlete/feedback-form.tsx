@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   activityTotals, adjustForChanges, applyFollowLog, asDone, describeFollowChanges, followExercises, followSequence, strengthPlan, type StrengthEntry, CHANGES, formatDuration2, parseDuration, testDistanceOf, CHANGE_LABELS, describeBlock, DIFFICULTIES, DIFFICULTY_LABELS, FEELING_LABELS, READINESS, READINESS_LABELS, READINESS_QUESTION, type Readiness, RESULT_STATES, RESULT_STATE_LABELS, SPORTS, SPORT_LABELS,
-  type Block, type Change, type Difficulty, type FeedbackActivity, type ResultState, type Sport, QUICK_EFFORTS,
+  type ActivityFormat, type Block, type Change, type Difficulty, type FeedbackActivity, type ResultState, type Sport, QUICK_EFFORTS,
 } from '@coachos/domain';
 import { fieldError, useIntent } from '@/components/use-intent';
 import { forgetFollow, readFollowChanges, readFollowElapsed, readFollowLog } from './follow-store';
@@ -13,7 +13,7 @@ import {
   type IconName,
 } from '@/design';
 import { ErrorSummary } from '@/views/error-summary';
-import { ActivityImport } from './activity-import';
+import { ActivityImport, type StravaLink } from './activity-import';
 import { StrengthLogEditor } from './strength-log-editor';
 
 interface Props {
@@ -34,11 +34,13 @@ interface Props {
   existing: {
     revision: number; state: ResultState; durationSeconds: number | null; distanceM: number | null; rpe: number | null; comment: string | null;
     overallFeeling: number | null; readiness?: Readiness | null; difficulties: Difficulty[]; changes: Change[]; actualSport: Sport | null; repeatsDone: number[];
-    measureFile: 'fit' | 'tcx' | 'gpx' | null;
+    measureFile: ActivityFormat | null;
     activities: FeedbackActivity[];
     testSeconds?: number | null;
     strengthLog?: StrengthEntry[];
   } | null;
+  /** D-260 : Strava relié ou non (absent : Strava n’est pas réglé sur ce serveur). */
+  strava?: StravaLink;
 }
 
 const STATE_ICONS: Record<ResultState, IconName> = { completed: 'check', partial: 'half', postponed: 'calendar', missed: 'close' };
@@ -47,7 +49,7 @@ const STATE_ICONS: Record<ResultState, IconName> = { completed: 'check', partial
  * X43 · Retour détaillé (refonte Chrono, D-132) : en quelques gestes, à une main. Seul l’état est requis.
  * La saisie reste en mémoire si le réseau coupe ; « Réessayer » rejoue avec la même clé.
  */
-export function FeedbackForm({ wid, aid, sid, publishedRevision, plannedMinutes, workspaceName, intervals, title, sport, plannedDate, timeZone, existing }: Props) {
+export function FeedbackForm({ wid, aid, sid, publishedRevision, plannedMinutes, workspaceName, intervals, title, sport, plannedDate, timeZone, existing, strava }: Props) {
   const router = useRouter();
   const [state, setState] = useState<ResultState | ''>(existing?.state ?? '');
   const [minutes, setMinutes] = useState(existing?.durationSeconds ? String(Math.round(existing.durationSeconds / 60)) : '');
@@ -88,7 +90,7 @@ export function FeedbackForm({ wid, aid, sid, publishedRevision, plannedMinutes,
   }, [existing?.durationSeconds, sid]);
   // Provenance (D-048) : mesures lues dans un fichier, tant que l’élève ne les modifie pas.
   const kmText = (m: number | null) => (m ? String(Math.round(m / 10) / 100).replace('.', ',') : '');
-  const [imported, setImported] = useState<{ file: 'fit' | 'tcx' | 'gpx'; minutes: string; km: string } | null>(
+  const [imported, setImported] = useState<{ file: ActivityFormat; minutes: string; km: string } | null>(
     existing?.measureFile ? { file: existing.measureFile, minutes: existing.durationSeconds ? String(Math.round(existing.durationSeconds / 60)) : '', km: existing.distanceM ? String(existing.distanceM / 1000).replace('.', ',') : '' } : null,
   );
   // CE-X-03 (D-064) : activités rattachées ; durée et distance additionnées, tant que l’élève ne les modifie pas.
@@ -182,7 +184,8 @@ export function FeedbackForm({ wid, aid, sid, publishedRevision, plannedMinutes,
                   hasHint invalid={Boolean((testText.trim() && !testSeconds) || err('testSeconds'))} />
               </Field>
             ) : null}
-            <ActivityImport plannedDate={plannedDate} plannedSport={sport} timeZone={timeZone} items={activities} onChange={changeActivities} />
+            <ActivityImport wid={wid} plannedDate={plannedDate} plannedSport={sport} plannedSeconds={plannedMinutes ? plannedMinutes * 60 : null} timeZone={timeZone}
+              items={activities} onChange={changeActivities} strava={strava} />
             {err('activities') ? <Text size="sm" role="alert" tone="danger">{err('activities')}</Text> : null}
             {/* La distance n’a pas de sens pour une séance de renforcement. */}
             <Grid cols={sport === 'strength' ? 1 : 2} gap={3}>

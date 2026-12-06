@@ -1,3 +1,4 @@
+import { ACTIVITY_FORMAT_LABELS, type ActivityFormat } from './activity-file';
 import type { LocalDate } from './dates';
 
 /**
@@ -7,7 +8,7 @@ import type { LocalDate } from './dates';
 
 export interface MeasureFacts {
   windowDays: number;
-  lastActivity: { date: LocalDate; format: 'fit' | 'tcx' | 'gpx' } | null;
+  lastActivity: { date: LocalDate; format: ActivityFormat } | null;
   activities: number;
   feedbacks: number;
   /** Retours dont la durée ou la distance vient d’un fichier de montre. */
@@ -22,7 +23,7 @@ const ago = (d: string, today: string) => { const n = days(d, today); return n <
 export function measureFreshness(f: MeasureFacts, today: LocalDate): { lines: string[]; stale: boolean } {
   const lines: string[] = [];
   lines.push(f.lastActivity
-    ? `Montre : dernière activité importée ${ago(f.lastActivity.date, today)} (${f.lastActivity.format.toUpperCase()}) · ${f.activities} activité${f.activities > 1 ? 's' : ''} sur ${f.windowDays} jours.`
+    ? `Montre : dernière activité importée ${ago(f.lastActivity.date, today)} (${ACTIVITY_FORMAT_LABELS[f.lastActivity.format]}) · ${f.activities} activité${f.activities > 1 ? 's' : ''} sur ${f.windowDays} jours.`
     : 'Montre : aucune activité importée ; les mesures viennent de la saisie à la main.');
   lines.push(f.feedbacks
     ? `Retours : ${f.feedbacks} sur ${f.windowDays} jours, dont ${f.fromWatch} mesuré${f.fromWatch > 1 ? 's' : ''} par la montre et ${f.feedbacks - f.fromWatch} saisi${f.feedbacks - f.fromWatch > 1 ? 's' : ''} à la main.`

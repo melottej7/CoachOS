@@ -1,6 +1,6 @@
 # État d’exécution
 
-Dernière mise à jour : 2026-12-06 (D-161 à D-253). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
+Dernière mise à jour : 2026-12-06 (D-161 à D-260). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
 
 ## Où en est CoachOS
 
@@ -124,6 +124,8 @@ La notification d’arrivée par le lien est réglée par D-218.
 
 **Messagerie comme Messenger (D-249, branche `claude/messagerie`, migration `20261206100000`, appliquée en ligne par le fondateur le 6 décembre)** : retour de séance en bulle de l’élève, répondre à un message ou à un retour (survol, balayage, appui long), citation qui ramène au message, réactions emoji, « Vu ». Puis D-253 (sans migration) : ouvrir ou lire une conversation marque ses notifications lues ; un retour traité aussi. Prochaine action : le fondateur fusionne la Pull Request (point 00 decies), puis contrôle `/api/health`.
 
+**Strava relié par l’élève (D-260, branche `claude/strava`, migration `20261206520000_strava.sql` à appliquer en ligne avant la fusion)** : Profil › « Relier mon compte Strava » ; dans « Mon retour », « Depuis Strava » propose la sortie du jour (règles de Foulée) et remplit durée, distance et dénivelé ; le coach lit « Choisie dans son compte Strava » ; « Délier Strava ». Éteint en ligne tant que l’application Strava n’existe pas (variables `STRAVA_CLIENT_ID`, `STRAVA_CLIENT_SECRET`) ; faux Strava en démonstration. Rien de Strava vers l’IA. Vérifié : 789 tests, typecheck, lint, construction, parcours `e2e/strava.spec.ts` (élève 390 et 1440 px, coach 1440 et 390 px, droits), les 66 autres parcours verts. Non vérifié : un vrai compte Strava (application à créer par le fondateur). Montre : voie Garmin Connect retenue, en attente de l’accès Garmin (point 00 undecies). Étude complète : règles Strava du 1er juin 2026 et accès Garmin rouvert le 21 octobre 2026, dans D-260.
+
 **Prochaine tranche** : traiter d’abord les retours du fondateur sur l’IA (point 0 ci-dessous), les premiers messages « Une idée, un souci ? » Sinon, étape 3 du plan D-200 : mesure du temps gagné (sans identité d’élève).
 
 **Bibliothèque et calendrier plus directs (D-221, branche `claude/biblio-calendrier-31b2c8`, sans migration, Pull Request n° 53 ouverte, construction Vercel verte)** : clic sur une séance de la bibliothèque → aperçu lisible, « Renommer » sur place, exercices réordonnés à la poignée (doigt, souris, clavier) ; calendrier : glisser au doigt (appui d’un instant), « Déplacer au… » en un toucher, « Publier » juste après le déplacement d’une séance publiée. Prochaine action : le fondateur fusionne la Pull Request n° 53, puis contrôle `/api/health`.
@@ -131,6 +133,14 @@ La notification d’arrivée par le lien est réglée par D-218.
 ## Pour le fondateur
 
 Liste unique, dans l’ordre d’utilité. Pour chaque point : ce que c’est, pourquoi, ce que ça débloque, le temps, les clics. Tout le reste avance sans toi.
+
+00 undecies. **Strava et montre Garmin (D-260)** · 10 minutes, puis à ton rythme · **la migration d’abord, la fusion ensuite**.
+   - Pousse la branche `claude/strava` (GitHub Desktop ou Terminal), puis ouvre la Pull Request : https://github.com/melottej7/CoachOS/pull/new/claude/strava.
+   - Migration, dans le Terminal : `cd ~/Downloads/CoachOS/.claude/worktrees/strava` puis `npx supabase db push --remote` ; attends « Finished supabase db push. » (`20261206520000_strava.sql`). Si la réponse parle de « inserted before the last migration » (une autre branche est passée avant), relance avec `npx supabase db push --remote --include-all`. Ensuite seulement : fusionne la Pull Request. Strava reste invisible en ligne tant que l’étape suivante n’est pas faite.
+   - Créer l’application Strava (quand tu veux l’essayer avec un vrai compte) : https://www.strava.com/settings/api › Application Name `CoachOS` (le mot « Strava » est interdit dans le nom) › Category `Training` › Website `https://coach-os-xi-kohl.vercel.app` › Authorization Callback Domain `coach-os-xi-kohl.vercel.app` (sans https ni chemin) › une icône › coche l’accord d’API (c’est toi qui l’acceptes) › **« Create »**. Copie **Client ID** et **Client Secret** (« show ») dans Vercel › Environment Variables : `STRAVA_CLIENT_ID`, `STRAVA_CLIENT_SECRET` (**Sensitive**) › **« Redeploy »**. Contrôle : `/api/health` affiche `"strava":"live"`. Si Strava demande un abonnement payant, dis-le-moi avant de payer.
+   - Strava limite l’application à quelques athlètes (10 au plus sans son accord) et interdit de faire payer un service qui en dépend : avant de vendre ou de dépasser 10 élèves reliés, envoie l’e-mail préparé à developers@strava.com (texte dans les notes de cette conversation ; je te le redonne sur demande).
+   - Montre Garmin : décide au nom de qui demander l’accès Garmin (ta société, ou toi comme indépendant avec numéro d’entreprise). Il faut aussi un site public et la page de confidentialité (le nom de domaine du point 4 aide). Dis-moi le nom : je te guide sur le formulaire de Garmin ce jour-là. Ensuite, la séance publiée arrivera seule sur la montre par l’app Garmin Connect.
+   - À essayer en démonstration dès maintenant (localhost:3000/demo, Camille) : Profil › « Relier mon compte Strava » › « Autoriser » (faux Strava) › une séance du jour › « Mon retour » › « Depuis Strava ».
 
 00 decies. **Messagerie comme Messenger (D-249)** · 5 minutes · **la migration d’abord, la fusion ensuite** (sinon les conversations cassent en ligne).
    - Migration : **faite le 6 décembre** (`20261206100000_message_replies_reactions.sql`, « Finished supabase db push. » lu dans le Terminal).

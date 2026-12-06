@@ -1,0 +1,2 @@
+/* D-260 · Ouvert sur #strava au retour de Strava : la carte ne passe pas sous l’en-tête fixe. */
+.card { scroll-margin-top: calc(var(--ds-12) + var(--ds-6)); }
