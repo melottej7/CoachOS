@@ -5,10 +5,10 @@ import { ATHLETES, USERS, WORKSPACE_A } from './db/fixtures';
 import { SEED_WORKOUTS } from './db/seed';
 import { AppError } from './errors';
 import { setMailer, type EmailMessage } from './email/send';
-import { openConversation, sendMessage, sendTeamMessage } from './commands/messages';
+import { openConversation, saveReceipt, saveTeamReceipt, sendMessage, sendTeamMessage } from './commands/messages';
 import { createTeam, setTeamMember } from './commands/portfolio';
 import { publishWorkouts } from './commands/workouts';
-import { saveFeedback } from './commands/feedback';
+import { markFeedbackReviewed, saveFeedback } from './commands/feedback';
 import { addFouleeLibrary } from './commands/library';
 import { fouleeLibrary, fouleeOutdated } from '@coachos/domain';
 import {
@@ -142,5 +142,64 @@ describe('bibliothèque Foulée (D-068)', () => {
     lib = await listLibrary(USERS.marine, WORKSPACE_A);
     expect(fouleeOutdated(mine())).toBe(0);
     expect(JSON.stringify(lib.find((i) => i.workout.title === kept!.workout.title)!.workout.intervals)).toContain('"zone":7'); // modifiée : intacte
+  });
+});
+
+describe('notifications lues avec la conversation et le retour traité (D-253)', () => {
+  const unread = async (user: string, kind: string, where: { aid?: string; tid?: string }) => (await systemTx((tx) => tx.query<{ n: number }>(
+    `select count(*)::int as n from public.notifications where workspace_id = $1 and user_id = $2 and kind = $3 and read_at is null
+       and ($4::uuid is null or athlete_id = $4) and ($5::uuid is null or team_id = $5)`,
+    [WORKSPACE_A, user, kind, where.aid ?? null, where.tid ?? null],
+  ))).rows[0]!.n;
+  const id = (r: { body: unknown }) => (r.body as { item: { id: string } }).item.id;
+
+  it('fil privé : lire jusqu’au dernier message reçu les marque lues, coach comme élève ; le badge suit', async () => {
+    const cid = (await openConversation(meta(USERS.noah, { athleteId: ATHLETES.noah }))).body as { id: string };
+    const m1 = id(await sendMessage(meta(USERS.noah, { conversationId: cid.id }), { body: 'Question 1' }));
+    const m2 = id(await sendMessage(meta(USERS.noah, { conversationId: cid.id }), { body: 'Question 2' }));
+    expect(await unread(USERS.marine, 'message', { aid: ATHLETES.noah })).toBe(1);
+    const before = await unreadNotificationCount(USERS.marine, WORKSPACE_A);
+    // Lu jusqu’au premier seulement : le second reste à lire, la notification aussi.
+    await saveReceipt(meta(USERS.marine, { conversationId: cid.id }), { messageId: m1 });
+    expect(await unread(USERS.marine, 'message', { aid: ATHLETES.noah })).toBe(1);
+    await saveReceipt(meta(USERS.marine, { conversationId: cid.id }), { messageId: m2 });
+    expect(await unread(USERS.marine, 'message', { aid: ATHLETES.noah })).toBe(0);
+    expect(await unreadNotificationCount(USERS.marine, WORKSPACE_A)).toBe(before - 1);
+    // L’élève : répondre, c’est avoir lu.
+    await sendMessage(meta(USERS.marine, { conversationId: cid.id }), { body: 'Réponse' });
+    expect(await unread(USERS.noah, 'message', { aid: ATHLETES.noah })).toBe(1);
+    await sendMessage(meta(USERS.noah, { conversationId: cid.id }), { body: 'Merci !' });
+    expect(await unread(USERS.noah, 'message', { aid: ATHLETES.noah })).toBe(0);
+    // La lecture de l’un ne touche pas les notifications de l’autre.
+    expect(await unread(USERS.marine, 'message', { aid: ATHLETES.noah })).toBe(1);
+  });
+
+  it('groupe : lire le fil marque « Nouveau message dans le groupe » lu pour ce lecteur seulement', async () => {
+    const tid = ((await createTeam(meta(USERS.marine), { name: 'Notifs D-253' })).body as { id: string }).id;
+    await setTeamMember(meta(USERS.marine, { teamId: tid, athleteId: ATHLETES.camille }), true);
+    await setTeamMember(meta(USERS.marine, { teamId: tid, athleteId: ATHLETES.noah }), true);
+    const m = id(await sendTeamMessage(meta(USERS.marine, { teamId: tid }), { body: 'Samedi 9 h' }));
+    expect(await unread(USERS.camille, 'group_message', { tid })).toBe(1);
+    await saveTeamReceipt(meta(USERS.camille, { teamId: tid }), { messageId: m });
+    expect(await unread(USERS.camille, 'group_message', { tid })).toBe(0);
+    expect(await unread(USERS.noah, 'group_message', { tid })).toBe(1);
+  });
+
+  it('retour traité : « Nouveau retour » lu chez les coachs dès qu’il ne reste rien à traiter pour cet élève', async () => {
+    const open = async () => (await systemTx((tx) => tx.query<{ workout_id: string; revision: number }>(
+      `select res.workout_id, f.revision from public.feedbacks f join public.workout_results res on res.workspace_id = f.workspace_id and res.id = f.result_id
+       where f.workspace_id = $1 and f.athlete_id = $2 and f.reviewed_at is null order by f.created_at`, [WORKSPACE_A, ATHLETES.camille]))).rows;
+    // Une notification « Nouveau retour » non lue pour Marine, quel que soit l’état laissé par les tests précédents.
+    await systemTx((tx) => tx.query(
+      `insert into public.notifications(workspace_id, user_id, kind, entity_id, athlete_id, item_count, email_state, push_state)
+       values ($1, $2, 'feedback', $3, $4, 2, 'none', 'none')`, [WORKSPACE_A, USERS.marine, SEED_WORKOUTS.camilleYesterday, ATHLETES.camille]));
+    const list = await open();
+    expect(list.length).toBeGreaterThan(0);
+    for (const [i, f] of list.entries()) {
+      await markFeedbackReviewed(meta(USERS.marine, { athleteId: ATHLETES.camille, workoutId: f.workout_id }), { expectedRevision: f.revision });
+      // Tant qu’un retour de Camille attend, la notification (qui les regroupe) reste.
+      const left = await unread(USERS.marine, 'feedback', { aid: ATHLETES.camille });
+      if (i === list.length - 1) expect(left).toBe(0); else expect(left).toBeGreaterThan(0);
+    }
   });
 });
