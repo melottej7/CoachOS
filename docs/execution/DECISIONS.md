@@ -3219,4 +3219,4 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 
 - **Retour du fondateur** : « il faut pouvoir créer une nouvelle séance ou un nouveau programme sur cette page » (Semaine de l’élève).
 - **Règle** : à côté de « Nouvelle séance » et « Ajouter une course », « Nouveau programme » ouvre le point d’entrée unique de D-247 (`creer-programme` : à la main, bibliothèque ou IA, à partir de l’objectif). Au téléphone, les trois boutons tiennent sur deux lignes.
-- **Vérifié** : parcours `course-calendrier` (lien), vu à 390 px.
+- **Vérifié** : parcours `course-calendrier` (lien), vu à 390 px. Ensemble D-255 à D-259 : 790 tests, typecheck, lint, construction, 74 parcours verts (dont `journee-reelle`, une fois les champs de la course nommés « Date de la course » et « Sport de la course »).

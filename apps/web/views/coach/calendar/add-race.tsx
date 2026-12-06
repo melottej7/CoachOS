@@ -48,14 +48,14 @@ export function AddRace({ wid, aid, sport, date, weekParam = 'week', after, comp
         {(close) => (
           <form key={key} className={s.raceForm} onSubmit={(e) => void submit(e, close)} aria-label="Ajouter une course">
             <Stack gap={3}>
-              <ErrorSummary error={intent.error} labels={{ title: 'Nom de la course', targetDate: 'Date' }} ids={{ title: `race-title-${aid}`, targetDate: `race-date-${aid}` }} />
+              <ErrorSummary error={intent.error} labels={{ title: 'Nom de la course', targetDate: 'Date de la course' }} ids={{ title: `race-title-${aid}`, targetDate: `race-date-${aid}` }} />
               <Field id={`race-title-${aid}`} label="Nom de la course" hint="La distance et le chrono visé s’y lisent">
                 <Input id={`race-title-${aid}`} name="title" maxLength={200} required placeholder="Ex. 10 km de Namur en moins de 50 min" hasHint />
               </Field>
-              <Field id={`race-date-${aid}`} label="Date">
+              <Field id={`race-date-${aid}`} label="Date de la course">
                 <Input id={`race-date-${aid}`} name="targetDate" type="date" required defaultValue={date} />
               </Field>
-              <Field id={`race-sport-${aid}`} label="Sport">
+              <Field id={`race-sport-${aid}`} label="Sport de la course">
                 <Select id={`race-sport-${aid}`} name="sport" defaultValue={sport && sport !== 'strength' ? sport : 'running'}>{RACE_SPORTS.map((x) => <option key={x} value={x}>{SPORT_LABELS[x]}</option>)}</Select>
               </Field>
               <Text size="sm" muted>Elle devient un objectif daté, visible par l’élève.</Text>
