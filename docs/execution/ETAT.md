@@ -1,6 +1,6 @@
 # État d’exécution
 
-Dernière mise à jour : 2026-12-06 (D-161 à D-252 ; D-249 = messagerie, branche `claude/messagerie`). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
+Dernière mise à jour : 2026-12-06 (D-161 à D-254 ; D-249 et D-253 = messagerie, en ligne). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
 
 ## Où en est CoachOS
 
@@ -125,6 +125,8 @@ La notification d’arrivée par le lien est réglée par D-218.
 **« Fait » sur un appel automatique (D-248, branche `tache-faite`, sans migration)** : l’appel de bienvenue et « En parler avec l’élève » se disent faits d’un toucher. Le parcours `journee-reelle` échoue aussi sur `main` (file des retours) : à reprendre.
 
 **Programmes jusqu’à 52 semaines, guillemets, « Publier » (D-250 à D-252, branche `tache-faite`, sans migration)** : l’IA écrit les programmes longs par tranches de 12 semaines ; les notes acceptent "…" et “…” ; après l’enregistrement, « Publier les N séances ». À essayer en ligne avec la vraie IA sur un programme de 20 semaines ou plus.
+
+**Cartes de tâches (D-254, branche `cartes-taches`, sans migration)** : toucher ouvre la tâche ; « Fait », « Plus tard », « Annuler » à droite. Restent, demandés par le fondateur : séance ajoutée par l’élève, course au calendrier, glisser une séance côté élève, créer un programme depuis la semaine de l’élève.
 
 **Prochaine tranche** : traiter d’abord les retours du fondateur sur l’IA (point 0 ci-dessous), les premiers messages « Une idée, un souci ? » Sinon, étape 3 du plan D-200 : mesure du temps gagné (sans identité d’élève).
 

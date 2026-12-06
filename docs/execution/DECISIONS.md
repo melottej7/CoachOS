@@ -3158,3 +3158,11 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - **Retour du fondateur** : après « Enregistrer en brouillon », le programme disparaissait et rien ne permettait de publier.
 - **Règle** : le programme reste affiché (lecture seule) avec « Publier les N séances » et « Voir le calendrier ». La publication reste un geste explicite ; elle prend la version de travail de chaque séance enregistrée (une séance retirée depuis est passée), une publication par élève, qui est prévenu. Groupe : chaque membre. Nouvelle route `ai-program/publish`.
 - **Vérifié (D-250 à D-252)** : 776 tests, typecheck, construction, 65 parcours sur 66 (`ia-programme` couvre 14 semaines en deux tranches et la publication ; `journee-reelle` échoue déjà sur `main`). Démo : 30 semaines, 120 séances enregistrées puis publiées, vu à 1440 et 390 px. Non vérifié : un vrai appel Claude sur 30 semaines (seulement l’IA simulée).
+
+## D-254 · Cartes de tâches : toucher pour ouvrir, actions à droite · 2026-12-06
+
+- **Retour du fondateur** : « pas besoin du détail quand je clique dessus, juste je l’ouvre ou pas, et les boutons à droite pour mettre à plus tard ou annuler ».
+- **Règle** (accueil et « À faire pour … » du dossier) : toucher la tâche ouvre ce qu’elle vise (retour, conversation, calendrier, section du dossier), sans dépliage. À droite : « Fait » (tâche manuelle, appel, discussion), « Plus tard » (demain, 3 jours, une semaine, un mois) et « Annuler ». « Planifier » (appel de bienvenue) et « Relancer » (questionnaire) restent. Sur téléphone, les boutons ne gardent que leur icône, et le titre tient sur deux lignes.
+- **Annuler un suivi automatique** seulement quand il vise une seule chose (un retour, une discussion, l’appel, l’invitation) ; les suivis qui reviennent d’eux-mêmes (message, prochaines séances, bilan, niveau, VMA) n’ont que « Plus tard ».
+- Retirés de la carte : la raison, les badges et le créneau de travail (D-065) ; les notes d’une tâche manuelle restent sur une ligne.
+- **Vérifié** : 776 tests, typecheck, construction, parcours ; accueil et dossier vus à 1440 et 390 px, « Plus tard › Demain » range la tâche.

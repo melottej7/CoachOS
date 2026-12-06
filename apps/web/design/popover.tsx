@@ -31,7 +31,7 @@ export function Popover({ label, icon, iconOnly, text, align = 'end', children }
   }, []);
   return (
     <details ref={ref} className={s.popover}>
-      <summary className={cx(s.trigger, iconOnly && s.iconOnly)} aria-label={iconOnly ? label : undefined} title={iconOnly ? label : undefined}>
+      <summary className={cx(s.trigger, iconOnly && s.iconOnly)} aria-label={iconOnly || (text !== undefined && typeof text !== 'string') ? label : undefined} title={iconOnly ? label : undefined}>
         {icon ? <Icon name={icon} size={16} /> : null}{iconOnly ? null : (text ?? label)}
       </summary>
       <div className={cx(s.panel, align === 'start' ? s.start : s.end)}>{children(close)}</div>

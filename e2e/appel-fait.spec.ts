@@ -30,7 +30,11 @@ test('appel de bienvenue fait hors de l’app : « Fait » range la tâche', asy
   await coach.goto(`/coach/${WS_A}/planning`);
   const done = coach.getByRole('button', { name: 'Fait : Planifier l’appel de bienvenue · Noah Dubois' });
   await expect(done).toBeVisible();
-  await expect(coach.getByRole('button', { name: 'Planifier l’appel' }).first()).toBeVisible();
+  await expect(coach.getByRole('button', { name: 'Planifier l’appel : Planifier l’appel de bienvenue · Noah Dubois' })).toBeVisible();
+  // D-254 : pas de dépliage ; « Plus tard » et « Annuler » à droite, toucher le titre ouvre le dossier.
+  await expect(coach.getByLabel('Plus tard : Planifier l’appel de bienvenue · Noah Dubois')).toBeVisible();
+  await expect(coach.getByRole('button', { name: 'Annuler : Planifier l’appel de bienvenue · Noah Dubois' })).toBeVisible();
+  await expect(coach.getByRole('link', { name: /Planifier l’appel de bienvenue · Noah Dubois/ })).toHaveAttribute('href', /athletes\//);
   await shot(coach, 'appel-fait-390');
   await done.click();
   await expect(coach.getByText('Planifier l’appel de bienvenue · Noah Dubois')).toHaveCount(0);
