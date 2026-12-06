@@ -124,7 +124,7 @@ La notification d’arrivée par le lien est réglée par D-218.
 
 **Messagerie comme Messenger (D-249, branche `claude/messagerie`, migration `20261206100000`, appliquée en ligne par le fondateur le 6 décembre)** : retour de séance en bulle de l’élève, répondre à un message ou à un retour (survol, balayage, appui long), citation qui ramène au message, réactions emoji, « Vu ». Puis D-253 (sans migration) : ouvrir ou lire une conversation marque ses notifications lues ; un retour traité aussi. Prochaine action : le fondateur fusionne la Pull Request (point 00 decies), puis contrôle `/api/health`.
 
-**« Fait » sur un appel automatique (D-248, branche `tache-faite`, sans migration)** : l’appel de bienvenue et « En parler avec l’élève » se disent faits d’un toucher. Le parcours `journee-reelle` échoue aussi sur `main` (file des retours) : à reprendre.
+**« Fait » sur un appel automatique (D-248, branche `tache-faite`, sans migration)** : l’appel de bienvenue et « En parler avec l’élève » se disent faits d’un toucher. Le parcours `journee-reelle` repasse au vert sur `dossier-semaine` (6 décembre).
 
 **Programmes jusqu’à 52 semaines, guillemets, « Publier » (D-250 à D-252, branche `tache-faite`, sans migration)** : l’IA écrit les programmes longs par tranches de 12 semaines ; les notes acceptent "…" et “…” ; après l’enregistrement, « Publier les N séances ». À essayer en ligne avec la vraie IA sur un programme de 20 semaines ou plus.
 
