@@ -9,5 +9,5 @@ type Params = { params: Promise<{ wid: string; tid: string }> };
 export async function POST(req: NextRequest, { params }: Params) {
   const p = await params;
   const seconds = Math.round(Number(req.nextUrl.searchParams.get('seconds')));
-  return handleBinaryMutation(req, p, 'messages', VOICE_MAX_BYTES, (ctx) => sendTeamVoice({ ...ctx, workspaceId: p.wid, teamId: p.tid, seconds }, ctx.bytes));
+  return handleBinaryMutation(req, p, 'messages', VOICE_MAX_BYTES, (ctx) => sendTeamVoice({ ...ctx, workspaceId: p.wid, teamId: p.tid, seconds, replyToId: req.nextUrl.searchParams.get('replyToId') }, ctx.bytes));
 }

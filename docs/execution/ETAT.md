@@ -1,6 +1,6 @@
 # État d’exécution
 
-Dernière mise à jour : 2026-12-04 (D-161 à D-247). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
+Dernière mise à jour : 2026-12-06 (D-161 à D-249). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
 
 ## Où en est CoachOS
 
@@ -122,6 +122,8 @@ La notification d’arrivée par le lien est réglée par D-218.
 
 **Plan en vigueur (D-200, validé par le fondateur le 28 novembre)** : utilisable d’abord, vendre ensuite. (1) l’IA essayée sur de vrais usages ; (2) boucle quotidienne sans friction et bouton « Une idée, un souci ? » ; (3) mesure du temps gagné ; (4) notifications, puis Strava et Garmin quand la société existe ; (5) trois à cinq coachs testeurs gratuits ; (6) seulement ensuite paiement, domaine, textes légaux, prix. L’IA réelle répond en ligne depuis le 28 novembre (`"ai":"claude"`).
 
+**Messagerie comme Messenger (D-249, branche `claude/messagerie`, migration `20261206100000`, appliquée en local seulement)** : retour de séance en bulle de l’élève, répondre à un message ou à un retour (survol, balayage, appui long), citation qui ramène au message, réactions emoji, « Vu ». Prochaine action : le fondateur applique la migration en ligne, puis fusionne (point 00 decies).
+
 **Prochaine tranche** : traiter d’abord les retours du fondateur sur l’IA (point 0 ci-dessous), les premiers messages « Une idée, un souci ? » Sinon, étape 3 du plan D-200 : mesure du temps gagné (sans identité d’élève).
 
 **Bibliothèque et calendrier plus directs (D-221, branche `claude/biblio-calendrier-31b2c8`, sans migration, Pull Request n° 53 ouverte, construction Vercel verte)** : clic sur une séance de la bibliothèque → aperçu lisible, « Renommer » sur place, exercices réordonnés à la poignée (doigt, souris, clavier) ; calendrier : glisser au doigt (appui d’un instant), « Déplacer au… » en un toucher, « Publier » juste après le déplacement d’une séance publiée. Prochaine action : le fondateur fusionne la Pull Request n° 53, puis contrôle `/api/health`.
@@ -129,6 +131,11 @@ La notification d’arrivée par le lien est réglée par D-218.
 ## Pour le fondateur
 
 Liste unique, dans l’ordre d’utilité. Pour chaque point : ce que c’est, pourquoi, ce que ça débloque, le temps, les clics. Tout le reste avance sans toi.
+
+00 decies. **Messagerie comme Messenger (D-249)** · 5 minutes · **la migration d’abord, la fusion ensuite** (sinon les conversations cassent en ligne).
+   - Migration : dossier du projet à jour sur la branche `claude/messagerie`, puis dans le Terminal `npx supabase db push --remote` ; attends « Finished supabase db push. » (`20261206100000_message_replies_reactions.sql`).
+   - Ensuite seulement : fusionne la Pull Request de la branche `claude/messagerie`.
+   - À essayer sur ton téléphone : Échanges › balaie une bulle vers le centre (ou appui long › « Répondre ») ; appui long › ❤️ ; sur ordinateur, survole une bulle.
 
 00 nonies. **Objectif de l’élève et « Créer son programme » (D-244 à D-247)** · 5 minutes · **la migration d’abord, la fusion ensuite** (sinon la page de profil casse en ligne).
    - Migration : sur ton ordinateur, dossier du projet à jour (`git pull`), puis dans le Terminal `npx supabase db push --remote` ; attends « Finished supabase db push. » (`20261204100000_goal_guided.sql`).

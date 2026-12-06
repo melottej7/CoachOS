@@ -24,7 +24,23 @@ export interface UiMessage {
   /** Séance dont parle le message (D-036). */
   workout?: { label: string; href: string | null } | null;
   /** Retour de séance intercalé dans la conversation. */
-  event?: { title: string; href: string | null; state: string; rpe: number | null; comment: string | null; reviewed: boolean } | null;
+  event?: { feedbackId: string; workoutId: string; title: string; href: string | null; state: string; rpe: number | null; comment: string | null; reviewed: boolean } | null;
+  /** D-249 : message ou retour cité, résolu côté serveur (anchor = id de l’élément cité dans le fil, null s’il est trop ancien). */
+  replyTo?: UiReplyRef | null;
+  /** D-249 : réactions regroupées par emoji. */
+  reactions?: { emoji: string; count: number; mine: boolean }[];
+  /** D-249 : dernier message envoyé, lu (« Vu ») ou non (« Envoyé ») par l’autre personne. Absent ailleurs. */
+  seen?: boolean | null;
+}
+
+export interface UiReplyRef {
+  anchor: string | null;
+  /** Auteur de l’élément cité : son nom, et si c’est le lecteur. */
+  name: string;
+  mine: boolean;
+  /** Séance d’un retour cité (« Sortie longue 50' · 6 déc »). */
+  label: string | null;
+  excerpt: string;
 }
 
 export interface UiAppointment {

@@ -178,17 +178,19 @@ const ATHLETE_TABLES = [
   'plans', 'plan_blocks', 'publications', 'publication_items', 'conversations', 'messages', 'read_receipts', 'appointments', 'team_athletes', 'imports',
   'athlete_day_flags', // D-213 : jours « Pas de grosse séance » (dates seules)
   'athlete_joins', // D-217 : arrivée par le lien de l’espace (date, version de la politique acceptée)
+  'message_reactions', // D-249 : réactions dans son fil privé
 ] as const;
 
 const COACH_TABLES: readonly [table: string, column: string][] = [
   ['memberships', 'user_id'], ['templates', 'owner_id'], ['coach_dna', 'coach_id'], ['coach_notes', 'author_id'], ['relance_templates', 'coach_id'],
   ['exercises', 'owner_id'], ['exercise_clips', 'owner_id'], ['coach_tasks', 'assignee_id'], ['appointments', 'coach_id'], ['auto_rule_settings', 'coach_id'],
-  ['auto_task_states', 'coach_id'], ['ai_suggestions', 'coach_id'], ['dna_candidates', 'coach_id'], ['messages', 'sender_id'],
+  ['auto_task_states', 'coach_id'], ['ai_suggestions', 'coach_id'], ['dna_candidates', 'coach_id'], ['messages', 'sender_id'], ['message_reactions', 'user_id'],
 ];
 
 const PERSON_TABLES: readonly [table: string, column: string][] = [
   ['notifications', 'user_id'], ['notification_settings', 'user_id'], ['team_messages', 'sender_id'], ['team_reads', 'user_id'], ['voice_clips', 'sender_id'],
   ['product_feedback', 'user_id'], // D-211 : ses messages « Une idée, un souci ? »
+  ['team_message_reactions', 'user_id'], // D-249 : ses réactions dans les groupes
 ];
 
 /**
@@ -264,6 +266,7 @@ const ATHLETE_ERASE_ORDER = [
 
 /** Lignes propres à la personne dans l’espace (hors dossier d’élève). */
 const PERSON_ERASE: readonly [table: string, column: string][] = [
+  ['message_reactions', 'user_id'], ['team_message_reactions', 'user_id'], // D-249
   ['team_messages', 'sender_id'], ['voice_clips', 'sender_id'], ['team_reads', 'user_id'], ['read_receipts', 'user_id'],
   ['notifications', 'user_id'], ['notification_settings', 'user_id'], ['push_subscriptions', 'user_id'], ['product_feedback', 'user_id'],
 ];
