@@ -41,6 +41,8 @@ export interface CoachWorkoutCard {
   feedback: { state: ResultState; reviewed: boolean } | null;
   /** D-255 : activité ajoutée par l’élève lui-même. */
   addedByAthlete: boolean;
+  /** D-258 : déplacée par l’élève, pas encore republiée par le coach. */
+  movedByAthlete: boolean;
 }
 
 /** D-257 : une course = un objectif daté de l’élève, montré sur son jour dans la semaine du coach. */
@@ -93,10 +95,10 @@ export async function coachWeek(userId: string, wid: string, aid: string, from: 
   return readAs(userId, async (tx) => {
     const r = await tx.query<{
       id: string; local_date: string; sort_order: number; sport_code: Sport; title: string; duration_seconds: number | null;
-      working_revision: number; published_revision: number | null; result_state: ResultState | null; reviewed_at: Date | null; canceled: boolean; added_by_athlete: boolean;
+      working_revision: number; published_revision: number | null; result_state: ResultState | null; reviewed_at: Date | null; canceled: boolean; added_by_athlete: boolean; moved_by_athlete: boolean;
     }>(
       `select w.id, to_char(r.local_date, 'YYYY-MM-DD') as local_date, r.sort_order, r.sport_code, r.title, r.duration_seconds, r.canceled,
-              w.working_revision, w.published_revision, res.state as result_state, f.reviewed_at, w.added_by_athlete
+              w.working_revision, w.published_revision, res.state as result_state, f.reviewed_at, w.added_by_athlete, w.moved_by_athlete
        from public.workouts w
        join public.workout_revisions r
          on r.workspace_id = w.workspace_id and r.athlete_id = w.athlete_id and r.workout_id = w.id and r.number = w.working_revision
@@ -121,6 +123,7 @@ export async function coachWeek(userId: string, wid: string, aid: string, from: 
       canceled: x.canceled,
       feedback: x.result_state ? { state: x.result_state, reviewed: x.reviewed_at !== null } : null,
       addedByAthlete: x.added_by_athlete,
+      movedByAthlete: x.moved_by_athlete && x.working_revision === x.published_revision,
     }));
   });
 }

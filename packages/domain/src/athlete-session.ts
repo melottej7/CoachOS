@@ -17,3 +17,16 @@ export const athleteSessionSchema = z.object({
   comment: z.string().trim().max(1000, { message: '1000 caractères au plus' }).nullish().transform((v) => (v ? v : null)),
 }).strict();
 export type AthleteSessionInput = z.output<typeof athleteSessionSchema>;
+
+/**
+ * D-258 · L’élève déplace lui-même une séance publiée (glisser d’un jour à l’autre, ou « Changer de jour »). Elle reste
+ * publiée, à la nouvelle date ; son coach la voit « Déplacée par l’élève ». Pas plus de 7 jours en arrière (une séance
+ * faite un autre jour) ni plus de 60 jours devant.
+ */
+export const ATHLETE_MOVE_PAST_DAYS = 7;
+export const ATHLETE_MOVE_AHEAD_DAYS = 60;
+
+export const athleteMoveSchema = z.object({
+  publishedRevision: z.number().int().positive(),
+  localDate: z.string().refine(isLocalDate, { message: 'Date invalide' }),
+}).strict();

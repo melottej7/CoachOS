@@ -162,7 +162,8 @@ export async function publishInTx(
       'insert into public.publication_items(workspace_id, athlete_id, publication_id, workout_id, number) values ($1, $2, $3, $4, $5)',
       [ctx.workspaceId, ctx.athleteId, publicationId, c.id, c.revision],
     );
-    await tx.query('update public.workouts set published_revision = $4 where workspace_id = $1 and athlete_id = $2 and id = $3', [
+    // D-258 : republiée par le coach, la séance n’est plus « Déplacée par l’élève ».
+    await tx.query('update public.workouts set published_revision = $4, moved_by_athlete = false where workspace_id = $1 and athlete_id = $2 and id = $3', [
       ctx.workspaceId, ctx.athleteId, c.id, c.revision,
     ]);
   }

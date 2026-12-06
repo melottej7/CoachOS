@@ -3205,3 +3205,12 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - **Popover** : le panneau se décale pour rester dans l’écran (tous les menus, téléphone compris).
 - **Droits** : ceux des objectifs (coach affecté) ; lecture `weekRaces` au nom du coach.
 - **Vérifié** : test `races` (affichage, états, droits), parcours `course-calendrier`, `dossier-semaine`, `appel-fait`, `accueil-compact` ; vu à 1440 et 390 px.
+
+## D-258 · L’élève déplace lui-même ses séances · 2026-12-06
+
+- **Retour du fondateur** : « côté élève, il doit pouvoir déplacer ses séances lui-même en les glissant d’un jour à l’autre ».
+- **Règle** : sur Programme (semaine), une séance publiée sans retour se glisse sur un autre jour (souris ; au doigt, après un appui d’un instant) ou passe par le petit calendrier « Changer de jour ». Elle reste publiée au nouveau jour (nouvelle version publiée à son nom) ; « Annuler » 10 secondes. De 7 jours en arrière à 60 jours devant.
+- **Refusé** : retour déjà envoyé, séance annulée, changements du coach en attente (« demande-lui de la déplacer »), version dépassée.
+- **Coach** : badge « Déplacée par l’élève » jusqu’à sa prochaine publication. Migration additive `20261206210000_athlete_moved_sessions.sql` (colonne `moved_by_athlete`).
+- **Commun** : mécanique de glisser partagée avec le calendrier du coach (`design/use-day-drag`) ; message « Annuler » à la largeur de son texte au téléphone.
+- **Vérifié** : tests `athlete-move` (droits, refus, reprise), contrat, parcours `eleve-glisser` et `calendrier-gestes` ; élève vu à 390 px, coach à 1440 px.

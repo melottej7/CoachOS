@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPoi
 import { DAY_FLAG_LABEL, dayOfMonth, dropAction, otherDays, formatDuration, formatShortDate, formatWeekday, RESULT_STATE_LABELS, SPORT_LABELS, WORKOUT_STATUS_LABELS } from '@coachos/domain';
 import type { CoachWorkoutCard, RaceCard } from '@/server/repo/coach';
 import { mutate, newKey } from '@/components/api-client';
+import { useDayDrag } from '@/design/use-day-drag';
 import { Badge, Banner, Button, Icon, Input, MenuItem, Popover, Text, Toast, type Tone } from '@/design';
 import { cx } from '@/design/cx';
 import s from './calendar.module.css';
@@ -17,9 +18,6 @@ const UNDO_MS = 10_000;
 /** Séance copiée, gardée dans l’onglet : on peut la coller un autre jour, une autre semaine ou chez un autre élève. */
 interface Clip { wid: string; aid: string; id: string; title: string }
 interface Undo { text: string; run?: () => Promise<boolean>; publish?: () => Promise<void> }
-/** D-221 : séance tenue (souris ou doigt). Au doigt, elle ne part qu’après un appui d’un instant : un balayage fait défiler la page. */
-interface Drag { id: string; label: string; sx: number; sy: number; x: number; y: number; touch: boolean; active: boolean; over: string | null }
-const HOLD_MS = 300;
 
 const day = (d: string) => `${formatWeekday(d).toLowerCase()} ${formatShortDate(d)}`;
 const readClip = (wid: string): Clip | null => {
@@ -49,10 +47,6 @@ export function WeekGrid({ wid, aid, first, days, workouts, today, tourDay, flag
   const [undo, setUndo] = useState<Undo | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [drag, setDrag] = useState<Drag | null>(null);
-  const dragRef = useRef<Drag | null>(null);
-  const hold = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const swallowClick = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const flags = new Set(flagged);
   const flagNote = (d: string) => (flags.has(d) ? ` · jour signalé par ${first} : ${DAY_FLAG_LABEL.toLowerCase()}` : '');
@@ -156,96 +150,13 @@ export function WeekGrid({ wid, aid, first, days, workouts, today, tourDay, flag
     else if (what === 'copy') void cp({ wid, aid, id: w.id, title: w.title }, d);
   }, [wid, aid]);
 
-  const endDrag = useCallback(() => {
-    if (hold.current) { clearTimeout(hold.current); hold.current = null; }
-    dragRef.current = null;
-    setDrag(null);
-  }, []);
+  // D-221 : glisser à la souris ou au doigt, mécanique commune avec la semaine de l’élève (D-258).
+  const { drag, start: startDrag, onClickCapture, onContextMenu } = useDayDrag(drop);
 
   function onCardPointerDown(e: ReactPointerEvent<HTMLLIElement>, w: CoachWorkoutCard) {
-    if (w.canceled || latest.current.busy || dragRef.current) return;
-    if (e.pointerType === 'mouse' && e.button !== 0) return;
-    if ((e.target as HTMLElement).closest('[data-no-drag]')) return;
-    const touch = e.pointerType !== 'mouse';
-    dragRef.current = { id: w.id, label: w.title, sx: e.clientX, sy: e.clientY, x: e.clientX, y: e.clientY, touch, active: false, over: null };
-    if (touch) {
-      hold.current = setTimeout(() => {
-        const d = dragRef.current;
-        if (!d) return;
-        d.active = true;
-        d.over = w.localDate;
-        try { navigator.vibrate?.(12); } catch { /* sans vibreur */ }
-        setDrag({ ...d });
-      }, HOLD_MS);
-    }
+    if (w.canceled || latest.current.busy) return;
+    startDrag(e, w.id, w.title, w.localDate);
   }
-
-  // Écoutes posées une fois : elles ne font rien tant qu’aucune séance n’est tenue.
-  useEffect(() => {
-    const dayAt = (x: number, y: number) => document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-day]')?.dataset.day ?? null;
-    const onMove = (e: PointerEvent) => {
-      const d = dragRef.current;
-      if (!d) return;
-      d.x = e.clientX; d.y = e.clientY;
-      if (!d.active) {
-        const far = Math.hypot(e.clientX - d.sx, e.clientY - d.sy);
-        // Au doigt, bouger avant la fin de l’appui, c’est faire défiler : on lâche la séance.
-        if (d.touch) { if (far > 10) endDrag(); return; }
-        if (far < 5) return;
-        d.active = true;
-      }
-      d.over = dayAt(e.clientX, e.clientY);
-      setDrag({ ...d });
-    };
-    const onUp = (e: PointerEvent) => {
-      const d = dragRef.current;
-      if (!d) return;
-      const done = d.active;
-      endDrag();
-      if (!done) return;
-      swallowClick.current = true;
-      setTimeout(() => { swallowClick.current = false; }, 0);
-      drop(d.id, dayAt(e.clientX, e.clientY) ?? d.over, e.altKey || e.ctrlKey);
-    };
-    const onCancel = () => { if (dragRef.current) endDrag(); };
-    // Pendant le glisser au doigt, la page ne défile pas d’elle-même (c’est nous qui la faisons défiler près des bords).
-    const onTouchMove = (e: TouchEvent) => { if (dragRef.current?.active) e.preventDefault(); };
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && dragRef.current) endDrag(); };
-    window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', onUp);
-    window.addEventListener('pointercancel', onCancel);
-    window.addEventListener('touchmove', onTouchMove, { passive: false });
-    window.addEventListener('keydown', onKey);
-    return () => {
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onUp);
-      window.removeEventListener('pointercancel', onCancel);
-      window.removeEventListener('touchmove', onTouchMove);
-      window.removeEventListener('keydown', onKey);
-      if (hold.current) clearTimeout(hold.current);
-    };
-  }, [drop, endDrag]);
-
-  // Près du haut ou du bas de l’écran, la page défile pour atteindre les autres jours (téléphone : jours empilés).
-  const active = Boolean(drag?.active);
-  useEffect(() => {
-    if (!active) return;
-    let raf = 0;
-    const tick = () => {
-      const d = dragRef.current;
-      if (!d?.active) return;
-      const edge = 72, h = window.innerHeight;
-      const v = d.y < edge ? -Math.ceil((edge - d.y) / 6) : d.y > h - edge ? Math.ceil((d.y - (h - edge)) / 6) : 0;
-      if (v) {
-        window.scrollBy(0, v);
-        const over = document.elementFromPoint(d.x, d.y)?.closest<HTMLElement>('[data-day]')?.dataset.day ?? null;
-        if (over !== d.over) { d.over = over; setDrag({ ...d }); }
-      }
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [active]);
 
   return (
     <>
@@ -276,8 +187,7 @@ export function WeekGrid({ wid, aid, first, days, workouts, today, tourDay, flag
                   {items.map((w) => (
                     <li key={w.id} data-workout={w.id} data-grab={w.canceled ? undefined : ''} className={cx(s.cardWrap, drag?.active && drag.id === w.id && s.dragging)}
                       onPointerDown={(e) => onCardPointerDown(e, w)}
-                      onContextMenu={(e) => { if (dragRef.current?.touch) e.preventDefault(); }}
-                      onClickCapture={(e) => { if (swallowClick.current) { e.preventDefault(); e.stopPropagation(); } }}>
+                      onContextMenu={onContextMenu} onClickCapture={onClickCapture}>
                       <Link className={cx(s.card, s[w.status], w.canceled && s.canceled)} href={`${base}/${w.id}`} draggable={false}>
                         <span className={s.cardTitle}>{w.title}</span>
                         <span className={s.cardMeta}>{[SPORT_LABELS[w.sport], formatDuration(w.durationSeconds)].filter(Boolean).join(' · ')}</span>
@@ -285,6 +195,7 @@ export function WeekGrid({ wid, aid, first, days, workouts, today, tourDay, flag
                           {w.canceled
                             ? <Badge tone="danger">{w.status === 'published' ? 'Annulée' : 'Annulée · à republier'}</Badge>
                             : w.addedByAthlete ? <Badge tone="info">Ajoutée par l’élève</Badge>
+                              : w.movedByAthlete ? <Badge tone="info">Déplacée par l’élève</Badge>
                               : <Badge tone={STATUS_TONE[w.status]}>{WORKOUT_STATUS_LABELS[w.status]}</Badge>}
                           {flags.has(d) && !w.canceled ? <Badge tone="signal">Jour signalé</Badge> : null}
                           {w.feedback ? <Badge tone={w.feedback.reviewed ? 'neutral' : 'signal'} dot={!w.feedback.reviewed}>{RESULT_STATE_LABELS[w.feedback.state]}{w.feedback.reviewed ? ' · traité' : ' · à traiter'}</Badge> : null}
