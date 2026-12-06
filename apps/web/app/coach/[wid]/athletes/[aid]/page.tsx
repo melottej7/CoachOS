@@ -22,8 +22,9 @@ import { athleteMeasureFacts, athleteWeekReview } from '@/server/repo/week-revie
 import { readPerformances } from '@/server/commands/performances';
 import { readGoalDecisions } from '@/server/commands/goal-decisions';
 import { dayFlags } from '@/server/commands/day-flags';
-import { coachWeek } from '@/server/repo/coach';
+import { coachWeek, weekRaces } from '@/server/repo/coach';
 import { WeekGrid } from '@/views/coach/calendar/week-grid';
+import { AddRace } from '@/views/coach/calendar/add-race';
 import {
   Avatar, Badge, Banner, Card, Cluster, Disclosure, EmptyState, Eyebrow, Facts, Heading, IconLinkButton, LinkButton, SectionTabs, Stack, Text, type Tone,
 } from '@/design';
@@ -105,7 +106,7 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
   const monday = weekStart(semaine && isLocalDate(semaine) ? semaine : goalToday);
   const days = weekDates(monday);
   const overview = tab === 'apercu';
-  const [inv, erasure, profile, bilanDraft, lastReview, measures, history, performances, goalDecisions, refs, awaiting, stats, week, flags] = await Promise.all([
+  const [inv, erasure, profile, bilanDraft, lastReview, measures, history, performances, goalDecisions, refs, awaiting, stats, week, flags, races] = await Promise.all([
     a.state === 'invited' ? latestInvitation(actor.userId, wid, aid) : Promise.resolve(null),
     // D-115 : demande d’effacement en cours, visible du propriétaire seulement.
     owner ? pendingErasure(actor.userId, wid, aid) : Promise.resolve(null),
@@ -123,6 +124,7 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
     active ? athleteStats(actor.userId, wid, aid, addDays(weekStart(goalToday), -7 * (weeks - 1)), addDays(weekStart(goalToday), 6), goalToday) : Promise.resolve(null),
     overview ? coachWeek(actor.userId, wid, aid, days[0]!, days[6]!) : Promise.resolve([]),
     overview ? dayFlags(actor.userId, wid, aid, days[0]!, days[6]!) : Promise.resolve([]),
+    overview ? weekRaces(actor.userId, wid, aid, days[0]!, days[6]!) : Promise.resolve([]),
   ]);
   // Comme au calendrier : une séance annulée jamais publiée n’a rien à montrer (D-063).
   const workouts = week.filter((w) => !(w.canceled && w.publishedRevision === null));
@@ -253,9 +255,10 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
                 {thisWeek ? null : <LinkButton href={weekHref(weekStart(goalToday))} size="sm" variant="secondary">Cette semaine</LinkButton>}
                 <IconLinkButton href={weekHref(addDays(monday, 7))} icon="chevronRight" label="Semaine suivante" />
                 <Link href={`${base}/calendar?athlete=${aid}&week=${monday}`}>Calendrier</Link>
+                <AddRace wid={wid} aid={aid} sport={a.sport} weekParam="semaine" compact />
               </Cluster>
             </Cluster>
-            <WeekGrid wid={wid} aid={aid} first={first} days={days} workouts={workouts} today={goalToday} tourDay="" flagged={flags} />
+            <WeekGrid wid={wid} aid={aid} first={first} days={days} workouts={workouts} today={goalToday} tourDay="" flagged={flags} races={races} />
           </Stack>
 
           {/* D-230 : sans assez de séances publiées, la semaine dernière n’a rien à dire ; elle ne prend pas le haut du dossier. */}

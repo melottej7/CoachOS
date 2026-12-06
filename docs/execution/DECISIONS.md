@@ -3197,3 +3197,11 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - **Règle** : la vue d’ensemble du dossier s’ouvre sur « Semaine de {prénom} », la grille du calendrier (glisser, déplacer, copier, « Ajouter » par jour), dans le fuseau de l’élève ; semaine précédente, suivante, « Cette semaine » et « Calendrier » (même semaine). La liste « Prochaines séances » disparaît (doublon) ; « Derniers retours » reste.
 - **Lecture** : la semaine n’est lue que sur l’onglet Vue d’ensemble ; mêmes droits que le calendrier (lecture au nom du coach).
 - **Vérifié** : typecheck, parcours `dossier-semaine` et `aa-fluidite` ; coach vu à 1440 et 375/390 px, sans débordement.
+
+## D-257 · Une course s’ajoute au calendrier en trois champs · 2026-12-06
+
+- **Retour du fondateur** : « ajouter une course dans le calendrier doit pouvoir être faisable facilement » (il avait bâti une séance « Course 10KM »).
+- **Règle** : une course est un objectif daté de l’élève (table `goals`, sans migration). « Ajouter une course » (calendrier, semaine du dossier) ou « Une course ce jour-là ? » (depuis « Ajouter » d’un jour, date déjà remplie) : nom (distance et chrono visé s’y lisent), date, sport (sans Musculation). Elle s’affiche sur son jour, étiquette « Course » (drapeau), lien vers les objectifs ; atteinte : « Course · atteinte » ; abandonnée : retirée.
+- **Popover** : le panneau se décale pour rester dans l’écran (tous les menus, téléphone compris).
+- **Droits** : ceux des objectifs (coach affecté) ; lecture `weekRaces` au nom du coach.
+- **Vérifié** : test `races` (affichage, états, droits), parcours `course-calendrier`, `dossier-semaine`, `appel-fait`, `accueil-compact` ; vu à 1440 et 390 px.

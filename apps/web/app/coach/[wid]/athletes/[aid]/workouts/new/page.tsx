@@ -12,6 +12,7 @@ import { strengthHistory } from '@/server/repo/stats';
 import { Cluster, Eyebrow, Heading, LinkButton, Stack, Text } from '@/design';
 import { WorkoutForm } from '@/views/coach/workout/workout-form';
 import { AthleteLink } from '@/views/coach/athlete-link';
+import { AddRace } from '@/views/coach/calendar/add-race';
 import { aiEnabled } from '@/server/ai/settings';
 import { toExerciseOption } from '@/views/coach/workout/exercise-option';
 
@@ -67,6 +68,10 @@ export default async function NewWorkout({ params, searchParams }: { params: Pro
         {w ? <Text muted>À partir de « {w.title} » ({cos ? 'séance CoachOS' : 'bibliothèque'}). Ajuste-la pour {first} : la séance {cos ? 'CoachOS' : 'de la bibliothèque'} ne change pas.</Text> : null}
         {fromAi ? <Text muted>Brouillon préparé par l’IA : relis-le et corrige-le ; rien n’est enregistré ni publié tant que tu ne le fais pas.</Text> : null}
       </Stack>
+      {/* D-257 : « Ajouter » sur un jour mène ici ; une course se note en trois champs, sans bâtir une séance. */}
+      {w || fromAi ? null : (
+        <Cluster gap={2}><Text muted>Une course ce jour-là ?</Text><AddRace wid={wid} aid={aid} sport={defaultSport} date={localDate} after={back} /></Cluster>
+      )}
       {/* D-201 : choisir une séance type recharge la page ; la clé repart d’un formulaire neuf, prérempli. */}
       <WorkoutForm flagged={flagged} key={fromId ?? 'vide'} templates={library.map(templateOption)} levels={levels} ai={await aiEnabled(actor.userId, wid)} modules={modules} exercises={exercises.map(toExerciseOption)} gear={gear} lastDone={lastDoneByExercise(loadProgress(history))}
         savedBlocks={savedBlocks} refs={refs} wid={wid} aid={aid} athleteName={athlete.displayName} timeZone={athlete.timeZone} cancelHref={back}

@@ -43,6 +43,23 @@ export interface CoachWorkoutCard {
   addedByAthlete: boolean;
 }
 
+/** D-257 : une course = un objectif daté de l’élève, montré sur son jour dans la semaine du coach. */
+export interface RaceCard { id: string; title: string; sport: Sport; localDate: string; achieved: boolean }
+
+/** Courses (objectifs datés, non abandonnés) entre deux dates ; droits en base (objectifs des élèves suivis). */
+export async function weekRaces(userId: string, wid: string, aid: string, from: string, to: string): Promise<RaceCard[]> {
+  return readAs(userId, async (tx) => {
+    const r = await tx.query<{ id: string; title: string; sport_code: Sport; local_date: string; state: string }>(
+      `select id, title, sport_code, to_char(target_date, 'YYYY-MM-DD') as local_date, state
+       from public.goals
+       where workspace_id = $1 and athlete_id = $2 and target_date between $3::date and $4::date and state <> 'canceled'
+       order by target_date, created_at`,
+      [wid, aid, from, to],
+    );
+    return r.rows.map((g) => ({ id: g.id, title: g.title, sport: g.sport_code, localDate: g.local_date, achieved: g.state === 'achieved' }));
+  });
+}
+
 /**
  * D-212 (journée réelle) : sport le plus fréquent des 10 dernières séances non annulées de l’élève, le plus récent en cas d’égalité.
  * Sert de sport proposé pour une nouvelle séance quand le bilan ne le dit pas (un cycliste sans bilan n’ouvre plus sur « Course à pied »).

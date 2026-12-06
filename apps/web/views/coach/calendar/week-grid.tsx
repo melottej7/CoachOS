@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { DAY_FLAG_LABEL, dayOfMonth, dropAction, otherDays, formatDuration, formatShortDate, formatWeekday, RESULT_STATE_LABELS, SPORT_LABELS, WORKOUT_STATUS_LABELS } from '@coachos/domain';
-import type { CoachWorkoutCard } from '@/server/repo/coach';
+import type { CoachWorkoutCard, RaceCard } from '@/server/repo/coach';
 import { mutate, newKey } from '@/components/api-client';
 import { Badge, Banner, Button, Icon, Input, MenuItem, Popover, Text, Toast, type Tone } from '@/design';
 import { cx } from '@/design/cx';
@@ -35,10 +35,12 @@ const readClip = (wid: string): Clip | null => {
  * D-221 : le glisser marche au doigt (appuyer un instant, puis glisser ; la page défile près des bords) et « Déplacer au… »
  * propose les autres jours de la semaine en un toucher.
  */
-export function WeekGrid({ wid, aid, first, days, workouts, today, tourDay, flagged = [] }: {
+export function WeekGrid({ wid, aid, first, days, workouts, today, tourDay, flagged = [], races = [] }: {
   wid: string; aid: string; first: string; days: string[]; workouts: CoachWorkoutCard[]; today: string; tourDay: string;
   /** D-213 : jours « Pas de grosse séance » signalés par l’élève, sans raison. */
   flagged?: string[];
+  /** D-257 : courses de l’élève (objectifs datés), montrées sur leur jour. */
+  races?: RaceCard[];
 }) {
   const router = useRouter();
   const base = `/coach/${wid}/athletes/${aid}/workouts`;
@@ -257,10 +259,18 @@ export function WeekGrid({ wid, aid, first, days, workouts, today, tourDay, flag
       <ol className={cx(s.week, drag?.active && s.sorting)} onKeyDown={onKeyDown} aria-busy={busy || undefined}>
         {days.map((d) => {
           const items = workouts.filter((w) => w.localDate === d);
+          const dayRaces = races.filter((r) => r.localDate === d);
           return (
             <li key={d} data-day={d} data-flagged={flags.has(d) || undefined} className={cx(s.day, d === today && s.today, d < today && s.past, flags.has(d) && s.flagged, drag?.active && drag.over === d && s.dropTarget)} aria-current={d === today ? 'date' : undefined}>
               <h3 className={s.dayHead}><span>{formatWeekday(d)}</span> <strong>{dayOfMonth(d)}</strong>{d === today ? <span className="ds-visually-hidden"> (aujourd’hui)</span> : null}</h3>
               {flags.has(d) ? <span className={s.flag} title={`${first} a signalé ce jour, sans dire pourquoi`}><Icon name="flag" size={14} />{DAY_FLAG_LABEL}</span> : null}
+              {dayRaces.map((r) => (
+                <Link key={r.id} className={s.race} href={`/coach/${wid}/athletes/${aid}?onglet=progression#goals`} draggable={false}
+                  aria-label={`Course : ${r.title}, ${SPORT_LABELS[r.sport]}${r.achieved ? ', atteinte' : ''}`}>
+                  <span className={s.raceTag}><Icon name="flag" size={14} />{r.achieved ? 'Course · atteinte' : 'Course'}</span>
+                  <span className={s.cardTitle}>{r.title}</span>
+                </Link>
+              ))}
               {items.length ? (
                 <ul className={s.cards}>
                   {items.map((w) => (
@@ -291,7 +301,7 @@ export function WeekGrid({ wid, aid, first, days, workouts, today, tourDay, flag
                     </li>
                   ))}
                 </ul>
-              ) : <p className={s.rest}>Rien de prévu</p>}
+              ) : dayRaces.length ? null : <p className={s.rest}>Rien de prévu</p>}
               {clip ? (
                 <button type="button" className={s.paste} disabled={busy} onClick={() => void copyTo(clip, d)}
                   aria-label={`Coller « ${clip.title} » le ${day(d)}`}><Icon name="copy" size={16} />Coller ici</button>
