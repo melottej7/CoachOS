@@ -1,6 +1,6 @@
 # État d’exécution
 
-Dernière mise à jour : 2026-12-06 (D-161 à D-258 ; D-249 et D-253 = messagerie, en ligne). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
+Dernière mise à jour : 2026-12-06 (D-161 à D-259 ; D-249 et D-253 = messagerie, en ligne). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
 
 ## Où en est CoachOS
 
@@ -132,7 +132,7 @@ La notification d’arrivée par le lien est réglée par D-218.
 
 **Séance ajoutée par l’élève (D-255, branche `seance-eleve`, migration `20261206200000` à appliquer en ligne AVANT la fusion)** : l’élève dit le sport fait hors programme ; le coach la voit marquée.
 
-**Semaine dans le dossier, courses, élève qui déplace (D-256 à D-258, branche `dossier-semaine`, contient D-255 ; migrations `20261206200000` et `20261206210000` à appliquer en ligne AVANT la fusion)** : la vue d’ensemble s’ouvre sur la grille de la semaine ; « Ajouter une course » en trois champs (objectif daté), affichée sur son jour ; l’élève glisse ses séances d’un jour à l’autre, le coach voit « Déplacée par l’élève ». Reste : programme depuis la semaine de l’élève.
+**Semaine dans le dossier, courses, élève qui déplace, nouveau programme (D-256 à D-259, branche `dossier-semaine`, contient D-255 ; migrations `20261206200000` et `20261206210000` à appliquer en ligne AVANT la fusion)** : la vue d’ensemble s’ouvre sur la grille de la semaine ; « Ajouter une course » en trois champs (objectif daté), affichée sur son jour ; l’élève glisse ses séances d’un jour à l’autre, le coach voit « Déplacée par l’élève » ; « Nouveau programme » depuis la semaine de l’élève (D-259). Toutes les demandes du fondateur de cette conversation sont faites.
 
 **Prochaine tranche** : traiter d’abord les retours du fondateur sur l’IA (point 0 ci-dessous), les premiers messages « Une idée, un souci ? » Sinon, étape 3 du plan D-200 : mesure du temps gagné (sans identité d’élève).
 
@@ -142,10 +142,10 @@ La notification d’arrivée par le lien est réglée par D-218.
 
 Liste unique, dans l’ordre d’utilité. Pour chaque point : ce que c’est, pourquoi, ce que ça débloque, le temps, les clics. Tout le reste avance sans toi.
 
-00 undecies. **Séance ajoutée par l’élève, semaine dans le dossier, courses, glisser côté élève (D-255 à D-258)** · 5 minutes · **la migration d’abord, la fusion ensuite** (sinon le calendrier du coach casse en ligne).
+00 undecies. **Séance ajoutée par l’élève, semaine dans le dossier, courses, glisser côté élève, nouveau programme (D-255 à D-259)** · 5 minutes · **la migration d’abord, la fusion ensuite** (sinon le calendrier du coach casse en ligne).
    - D’abord fusionner `cartes-taches` (sans migration).
    - Migration : branche `dossier-semaine` publiée, dossier du projet sur cette branche, puis dans le Terminal `npx supabase db push --remote` ; attends « Finished supabase db push. » (deux migrations d’une colonne chacune : `20261206200000_athlete_added_sessions.sql` et `20261206210000_athlete_moved_sessions.sql`).
-   - Ensuite seulement : fusionne la Pull Request de la branche `dossier-semaine` (elle contient D-255 à D-258 : séance ajoutée par l’élève, semaine dans le dossier, courses, élève qui déplace ses séances) ; `seance-eleve` n’est plus utile.
+   - Ensuite seulement : fusionne la Pull Request de la branche `dossier-semaine` (elle contient D-255 à D-259 : séance ajoutée par l’élève, semaine dans le dossier, courses, élève qui déplace ses séances, « Nouveau programme ») ; `seance-eleve` n’est plus utile.
 
 00 decies. **Messagerie comme Messenger (D-249)** · 5 minutes · **la migration d’abord, la fusion ensuite** (sinon les conversations cassent en ligne).
    - Migration : **faite le 6 décembre** (`20261206100000_message_replies_reactions.sql`, « Finished supabase db push. » lu dans le Terminal).

@@ -26,6 +26,8 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
     const date = dayIn(viewport.width === 1440 ? 16 : 23);
     const name = `10 km de Namur en moins de 50 min (${viewport.width})`;
     await p.goto(`/coach/${WS_A}/calendar?athlete=${NOAH}`);
+    // D-259 : un programme se crée aussi depuis la semaine de l’élève.
+    await expect(p.getByRole('link', { name: 'Nouveau programme' })).toHaveAttribute('href', `/coach/${WS_A}/athletes/${NOAH}/creer-programme`);
 
     await p.getByText('Ajouter une course', { exact: true }).click();
     const form = p.getByRole('form', { name: 'Ajouter une course' });

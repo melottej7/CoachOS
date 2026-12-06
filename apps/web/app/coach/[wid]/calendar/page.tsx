@@ -75,6 +75,8 @@ export default async function Calendar({ params, searchParams }: { params: Promi
           </Stack>
           <Cluster gap={2}>
             <AddRace wid={wid} aid={athlete.id} sport={sport} />
+            {/* D-259 : un programme se crée aussi d’ici (à la main, bibliothèque ou IA : le point d’entrée unique de D-247). */}
+            <LinkButton href={`${base}/athletes/${athlete.id}/creer-programme`} size="sm" icon="calendar">Nouveau programme</LinkButton>
             <LinkButton href={newHref(tourDay)} variant="primary" icon="plus">Nouvelle séance</LinkButton>
           </Cluster>
         </Cluster>

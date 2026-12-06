@@ -3214,3 +3214,9 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - **Coach** : badge « Déplacée par l’élève » jusqu’à sa prochaine publication. Migration additive `20261206210000_athlete_moved_sessions.sql` (colonne `moved_by_athlete`).
 - **Commun** : mécanique de glisser partagée avec le calendrier du coach (`design/use-day-drag`) ; message « Annuler » à la largeur de son texte au téléphone.
 - **Vérifié** : tests `athlete-move` (droits, refus, reprise), contrat, parcours `eleve-glisser` et `calendrier-gestes` ; élève vu à 390 px, coach à 1440 px.
+
+## D-259 · « Nouveau programme » depuis la semaine de l’élève · 2026-12-06
+
+- **Retour du fondateur** : « il faut pouvoir créer une nouvelle séance ou un nouveau programme sur cette page » (Semaine de l’élève).
+- **Règle** : à côté de « Nouvelle séance » et « Ajouter une course », « Nouveau programme » ouvre le point d’entrée unique de D-247 (`creer-programme` : à la main, bibliothèque ou IA, à partir de l’objectif). Au téléphone, les trois boutons tiennent sur deux lignes.
+- **Vérifié** : parcours `course-calendrier` (lien), vu à 390 px.
