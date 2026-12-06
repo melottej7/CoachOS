@@ -20,7 +20,7 @@ import { confirmLevel, createGoal, createNote, createTeam, deleteNote, setTeamMe
 import { createAppointment, createTask, saveAutoRuleSettings, snoozeAutoTask, updateAppointment, updateTask } from './commands/tasks';
 import { addStarterLibrary, applyWeekTemplate, copyCoachosSession, importLibrary, importProgram, importProgramToAthlete, createTemplate, setTemplateFavorite, templateFromWorkout, updateTemplate, updateWeekTemplate, weekFromAthlete } from './commands/library';
 import { createGroupSession, publishGroupSession, updateGroupBase } from './commands/group-sessions';
-import { openConversation, saveReceipt, saveTeamReceipt, sendMessage, sendTeamMessage, sendTeamVoice, sendVoice } from './commands/messages';
+import { openConversation, reactMessage, reactTeamMessage, saveReceipt, saveTeamReceipt, sendMessage, sendTeamMessage, sendTeamVoice, sendVoice } from './commands/messages';
 import { deleteWorkspaceLogo, previewInvitation, saveWorkspaceProfile, setWorkspaceLogo } from './commands/workspace-profile';
 import { addDays, todayIn, weekStart } from '@coachos/domain';
 import { coachWorkout, openReviews } from './repo/coach';
@@ -305,6 +305,17 @@ describe('réponses conformes au contrat OpenAPI', () => {
     check('/workspaces/{wid}/teams/{tid}/receipt', 'put', tr.status, tr.body);
     const tv = await sendTeamVoice({ ...m(USERS.marine), teamId: team.id, seconds: 3 }, audio);
     check('/workspaces/{wid}/teams/{tid}/voice', 'post', tv.status, tv.body);
+    // D-249 : réponse citée et réactions.
+    const mid = (sent.body as { item: { id: string } }).item.id;
+    const re = await sendMessage({ ...m(USERS.marine), conversationId: cid }, { body: 'Bonjour Noah', replyToId: mid });
+    check('/workspaces/{wid}/conversations/{cid}/messages', 'post', re.status, re.body);
+    const rx = await reactMessage({ ...m(USERS.marine), conversationId: cid, messageId: mid }, { emoji: '👍' });
+    check('/workspaces/{wid}/conversations/{cid}/messages/{mid}/reaction', 'put', rx.status, rx.body);
+    const rx0 = await reactMessage({ ...m(USERS.marine), conversationId: cid, messageId: mid }, { emoji: null });
+    check('/workspaces/{wid}/conversations/{cid}/messages/{mid}/reaction', 'put', rx0.status, rx0.body);
+    const tmid = (tm.body as { item: { id: string } }).item.id;
+    const trx = await reactTeamMessage({ ...m(USERS.marine), teamId: team.id, messageId: tmid }, { emoji: '🔥' });
+    check('/workspaces/{wid}/teams/{tid}/messages/{mid}/reaction', 'put', trx.status, trx.body);
   });
 
   it('réponse proposée à un retour (IA-6, D-206) : proposition et issue', async () => {

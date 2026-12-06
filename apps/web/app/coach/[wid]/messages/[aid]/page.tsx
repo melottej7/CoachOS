@@ -35,7 +35,7 @@ export default async function CoachThread({ params, searchParams }: { params: Pr
     <MessagesLayout rows={rows} active>
       <CoachThreadHeader wid={wid} back={base} athlete={{ id: aid, name: t.athleteName, timeZone: t.athleteTimeZone }}
         subtitle={`Conversation privée · ${ctx.workspace.name}`} timeZone={tz} today={todayIn(t.athleteTimeZone)} />
-      <Thread wid={wid} target={{ kind: 'direct', athleteId: aid, conversationId: t.conversationId }} messages={toUi(t.messages, tz, { workoutHref: href, feedbacks: t.feedbacks })} showNames={false} otherName={t.athleteName} about={about}
+      <Thread wid={wid} target={{ kind: 'direct', athleteId: aid, conversationId: t.conversationId }} messages={toUi(t.messages, tz, { workoutHref: href, feedbacks: t.feedbacks, feedbackAuthor: { name: t.athleteName, mine: false }, seenThroughAt: t.seenThroughAt ?? null })} showNames={false} otherName={t.athleteName} about={about}
         emptyText={`Démarre la discussion avec ${first} : écris-lui ou envoie un vocal.`} />
     </MessagesLayout>
   );

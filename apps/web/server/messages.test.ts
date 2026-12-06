@@ -5,7 +5,8 @@ import { getDb, openDatabase, setDb } from './db/client';
 import { ATHLETES, TIME_ZONE, USERS, WORKSPACE_A } from './db/fixtures';
 import { SEED_WORKOUTS } from './db/seed';
 import { AppError } from './errors';
-import { openConversation, saveReceipt, saveTeamReceipt, sendMessage, sendTeamMessage, sendTeamVoice, sendVoice } from './commands/messages';
+import { openConversation, reactMessage, reactTeamMessage, saveReceipt, saveTeamReceipt, sendMessage, sendTeamMessage, sendTeamVoice, sendVoice } from './commands/messages';
+import { toUi } from './repo/message-format';
 import { createTeam, setTeamMember } from './commands/portfolio';
 import { createAppointment, updateAppointment } from './commands/tasks';
 import { athleteInbox, coachInbox, directThread, readVoice, teamThread } from './repo/messages';
@@ -167,5 +168,83 @@ describe('message à propos d’une séance et retours dans la conversation (D-0
     expect(Array.isArray(t?.feedbacks)).toBe(true);
     expect(await codeOf(sendMessage({ ...meta(USERS.camille), conversationId: cid }, { body: 'Et celle-ci ?', workoutId: SEED_WORKOUTS.camilleDraft }))).toBe('INVALID_FIELDS');
     expect(await codeOf(sendMessage({ ...meta(USERS.camille), conversationId: cid }, { body: 'Et celle de Noah ?', workoutId: SEED_WORKOUTS.noahToday }))).toBe('INVALID_FIELDS');
+  });
+});
+
+describe('répondre à un message, réagir, « Vu » (D-249)', () => {
+  it('fil privé : réponse au message ou au retour du même élève ; un autre fil ou un autre élève est refusé', async () => {
+    const cid = body(await openConversation({ ...meta(USERS.camille), athleteId: ATHLETES.camille })).id!;
+    const q = body(await sendMessage({ ...meta(USERS.camille), conversationId: cid }, { body: 'Je fais la corrida de Gerpinnes le 19/12.' })).item;
+    const r = body(await sendMessage({ ...meta(USERS.marine), conversationId: cid }, { body: 'C’est noté !', replyToId: q.id })).item;
+    let t = await directThread(USERS.camille, WORKSPACE_A, ATHLETES.camille);
+    const fb = t!.feedbacks[0]!;
+    await sendMessage({ ...meta(USERS.marine), conversationId: cid }, { body: 'Bravo pour ce retour', replyToFeedbackId: fb.id });
+    t = await directThread(USERS.camille, WORKSPACE_A, ATHLETES.camille);
+    expect(t!.messages.find((m) => m.id === r.id)?.replyToId).toBe(q.id);
+    // Citations résolues pour l’affichage : nom, extrait, séance du retour cité.
+    const ui = toUi(t!.messages, TIME_ZONE, { feedbacks: t!.feedbacks, feedbackAuthor: { name: 'Camille', mine: true }, coachName: 'Marine', seenThroughAt: t!.seenThroughAt ?? null });
+    expect(ui.find((m) => m.id === r.id)?.replyTo).toMatchObject({ anchor: q.id, name: 'Toi', mine: true, excerpt: 'Je fais la corrida de Gerpinnes le 19/12.' });
+    const toFb = ui.find((m) => m.body === 'Bravo pour ce retour');
+    expect(toFb?.replyTo).toMatchObject({ anchor: `fb-${fb.id}`, mine: true, label: expect.stringContaining('Endurance fondamentale'), excerpt: 'Jambes un peu lourdes au départ.' });
+    expect(ui.find((m) => m.event)?.mine).toBe(true);
+    // Deux cibles à la fois, ou une cible d’un autre fil : refus.
+    expect(await codeOf(sendMessage({ ...meta(USERS.marine), conversationId: cid }, { body: 'x', replyToId: q.id, replyToFeedbackId: fb.id }))).toBe('INVALID_FIELDS');
+    const other = body(await openConversation({ ...meta(USERS.noah), athleteId: ATHLETES.noah })).id!;
+    const n = body(await sendMessage({ ...meta(USERS.noah), conversationId: other }, { body: 'Salut' })).item;
+    expect(await codeOf(sendMessage({ ...meta(USERS.camille), conversationId: cid }, { body: 'x', replyToId: n.id }))).toBe('INVALID_FIELDS');
+    expect(await codeOf(sendMessage({ ...meta(USERS.noah), conversationId: other }, { body: 'x', replyToFeedbackId: fb.id }))).toBe('INVALID_FIELDS');
+    // Vocal en réponse.
+    const v = body(await sendVoice({ ...meta(USERS.camille), conversationId: cid, seconds: 4, replyToId: r.id }, webm())).item;
+    expect((await directThread(USERS.marine, WORKSPACE_A, ATHLETES.camille))!.messages.find((m) => m.id === v.id)?.replyToId).toBe(r.id);
+    expect(await codeOf(sendVoice({ ...meta(USERS.camille), conversationId: cid, seconds: 4, replyToId: 'pas-un-id' }, webm()))).toBe('INVALID_FIELDS');
+  });
+
+  it('réactions : une par personne, remplacée ou retirée ; réservée au fil ; emoji inconnu refusé', async () => {
+    const cid = body(await openConversation({ ...meta(USERS.camille), athleteId: ATHLETES.camille })).id!;
+    const q = body(await sendMessage({ ...meta(USERS.camille), conversationId: cid }, { body: 'Premier 10 km !' })).item;
+    await reactMessage({ ...meta(USERS.marine), conversationId: cid, messageId: q.id }, { emoji: '❤️' });
+    await reactMessage({ ...meta(USERS.camille), conversationId: cid, messageId: q.id }, { emoji: '❤️' });
+    let m = (await directThread(USERS.marine, WORKSPACE_A, ATHLETES.camille))!.messages.find((x) => x.id === q.id)!;
+    expect(m.reactions).toEqual([{ emoji: '❤️', count: 2, mine: true }]);
+    await reactMessage({ ...meta(USERS.marine), conversationId: cid, messageId: q.id }, { emoji: '🔥' });
+    m = (await directThread(USERS.camille, WORKSPACE_A, ATHLETES.camille))!.messages.find((x) => x.id === q.id)!;
+    expect(m.reactions).toEqual([{ emoji: '❤️', count: 1, mine: true }, { emoji: '🔥', count: 1, mine: false }]);
+    await reactMessage({ ...meta(USERS.camille), conversationId: cid, messageId: q.id }, { emoji: null });
+    m = (await directThread(USERS.camille, WORKSPACE_A, ATHLETES.camille))!.messages.find((x) => x.id === q.id)!;
+    expect(m.reactions).toEqual([{ emoji: '🔥', count: 1, mine: false }]);
+    expect(await codeOf(reactMessage({ ...meta(USERS.noah), conversationId: cid, messageId: q.id }, { emoji: '👍' }))).toBe('RESOURCE_NOT_VISIBLE');
+    expect(await codeOf(reactMessage({ ...meta(USERS.hugo), conversationId: cid, messageId: q.id }, { emoji: '👍' }))).toBe('RESOURCE_NOT_VISIBLE');
+    expect(await codeOf(reactMessage({ ...meta(USERS.marine), conversationId: cid, messageId: q.id }, { emoji: '💩' }))).toBe('INVALID_FIELDS');
+    const other = body(await openConversation({ ...meta(USERS.noah), athleteId: ATHLETES.noah })).id!;
+    expect(await codeOf(reactMessage({ ...meta(USERS.noah), conversationId: other, messageId: q.id }, { emoji: '👍' }))).toBe('RESOURCE_NOT_VISIBLE');
+  });
+
+  it('« Vu » : le dernier message envoyé passe de « Envoyé » à « Vu » quand l’autre l’a lu', async () => {
+    // Fil de Noah : celui de Camille porte un message daté dans le futur (test d’horodatage plus haut).
+    const cid = body(await openConversation({ ...meta(USERS.noah), athleteId: ATHLETES.noah })).id!;
+    const q = body(await sendMessage({ ...meta(USERS.marine), conversationId: cid }, { body: 'Bien reçu ?' })).item;
+    const seen = async () => {
+      const t = (await directThread(USERS.marine, WORKSPACE_A, ATHLETES.noah))!;
+      return toUi(t.messages, TIME_ZONE, { feedbacks: t.feedbacks, seenThroughAt: t.seenThroughAt ?? null }).find((m) => m.id === q.id)?.seen;
+    };
+    expect(await seen()).toBe(false);
+    await saveReceipt({ ...meta(USERS.noah), conversationId: cid }, { messageId: q.id });
+    expect(await seen()).toBe(true);
+  });
+
+  it('groupe : réponse et réaction entre membres ; un non-membre ne réagit pas', async () => {
+    const tid = body(await createTeam(meta(USERS.marine), { name: 'Corrida de Noël' })).id!;
+    await setTeamMember({ ...meta(USERS.marine), teamId: tid, athleteId: ATHLETES.camille }, true);
+    const a = body(await sendTeamMessage({ ...meta(USERS.marine), teamId: tid }, { body: 'Qui vient samedi ?' })).item;
+    const b = body(await sendTeamMessage({ ...meta(USERS.camille), teamId: tid }, { body: 'Moi !', replyToId: a.id })).item;
+    await reactTeamMessage({ ...meta(USERS.marine), teamId: tid, messageId: b.id }, { emoji: '👍' });
+    const t = (await teamThread(USERS.camille, WORKSPACE_A, tid))!;
+    expect(t.messages.find((m) => m.id === b.id)).toMatchObject({ replyToId: a.id, reactions: [{ emoji: '👍', count: 1, mine: false }] });
+    const ui = toUi(t.messages, TIME_ZONE);
+    expect(ui.find((m) => m.id === b.id)?.replyTo).toMatchObject({ anchor: a.id, name: 'Marine Roy', excerpt: 'Qui vient samedi ?' });
+    expect(await codeOf(reactTeamMessage({ ...meta(USERS.noah), teamId: tid, messageId: b.id }, { emoji: '👍' }))).toBe('RESOURCE_NOT_VISIBLE');
+    expect(await codeOf(sendTeamMessage({ ...meta(USERS.camille), teamId: tid }, { body: 'x', replyToFeedbackId: randomUUID() }))).toBe('INVALID_FIELDS');
+    const other = body(await createTeam(meta(USERS.marine), { name: 'Autre groupe' })).id!;
+    expect(await codeOf(sendTeamMessage({ ...meta(USERS.marine), teamId: other }, { body: 'x', replyToId: a.id }))).toBe('INVALID_FIELDS');
   });
 });

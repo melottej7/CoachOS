@@ -11,10 +11,27 @@ export const sendMessageSchema = z
       .pipe(z.string().min(1, { message: 'Écris un message avant d’envoyer' }).max(2000, { message: 'Message : 2000 caractères au plus' })),
     /** Séance dont parle le message (D-036). */
     workoutId: z.uuid().nullish().transform((v) => v ?? null),
+    /** D-249 : message auquel on répond (même fil). */
+    replyToId: z.uuid().nullish().transform((v) => v ?? null),
+    /** D-249 : retour de séance auquel on répond (fil privé seulement). */
+    replyToFeedbackId: z.uuid().nullish().transform((v) => v ?? null),
   })
-  .strict();
+  .strict()
+  .refine((v) => !(v.replyToId && v.replyToFeedbackId), { message: 'Une seule réponse à la fois', path: ['replyToId'] });
 
 export const receiptSchema = z.object({ messageId: z.uuid() }).strict();
+
+/** D-249 : réactions proposées sous un message, comme dans une messagerie instantanée. Une par personne et par message. */
+export const MESSAGE_REACTIONS = ['❤️', '👍', '😂', '😮', '😢', '🔥'] as const;
+export type MessageReaction = (typeof MESSAGE_REACTIONS)[number];
+
+/** Réagir (emoji) ou retirer sa réaction (null). */
+export const reactionSchema = z
+  .object({ emoji: z.enum(MESSAGE_REACTIONS, { message: 'Réaction inconnue' }).nullable() })
+  .strict();
+
+/** Identifiant de réponse dans la barre d’URL d’un vocal (?replyToId=). */
+export const replyParamSchema = z.uuid().nullish().transform((v) => v ?? null);
 
 /** Réponses rapides sous un retour (CE-H-08) : proposées au coach, envoyées seulement sur son geste. */
 export const QUICK_REPLIES = [
