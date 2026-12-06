@@ -3184,7 +3184,7 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - Retirés de la carte : la raison, les badges et le créneau de travail (D-065) ; les notes d’une tâche manuelle restent sur une ligne.
 - **Vérifié** : 776 tests, typecheck, construction, parcours ; accueil et dossier vus à 1440 et 390 px, « Plus tard › Demain » range la tâche.
 
-## D-257 · Méthode CoachOS pour l’IA de programme, tirée de Foulée · 2026-12-06
+## D-261 · Méthode CoachOS pour l’IA de programme, tirée de Foulée · 2026-12-06
 
 - **Demande du fondateur** : donner à l’IA la méthode de Foulée. Plan validé (« Oui, lance ») avec une précision sur la hausse de volume : +10 % pour les débutants et les profils à risque seulement, beaucoup plus vite pour un ancien pratiquant.
 - **Règle** :
@@ -3194,3 +3194,14 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
   - **L’IA** reçoit la méthode et le squelette (`program-v9`) et lit les résultats de l’élève, sans leur nom. La demande du coach et « Ma méthode » passent avant ; la musculation et les groupes gardent les règles générales.
   - **Contrôles regroupés, jamais bloquants** : hausse au-delà du profil, moins de 75 % en endurance (65 % en spécifique semi et marathon), semaine allégée qui ne l’est pas, affûtage chargé, deux séances dures de suite, test oublié. L’écran du coach montre la phase et le volume visé de chaque semaine.
 - **Vérifié** : 795 tests (3 ignorés sans Docker), typecheck, lint, construction ; parcours `methode-programme` (élève à 390 et 1440 px, coach à 390 et 1440 px, photos vues) et `ia-programme` ; droits (autre coach, élève). **Non vérifié** : un vrai appel à Claude (IA simulée seulement), vélo et natation au navigateur.
+
+## D-262 · Bilan plus complet, inspiré de Foulée et adapté à chaque sport · 2026-12-06
+
+- **Demande du fondateur** : reprendre le questionnaire de Foulée, plus complet sur les objectifs et le passé, et l’adapter à tous les sports de CoachOS (Foulée ne faisait que la course).
+- **Règle** :
+  - **Questions ajoutées** : temps par semaine des 4 dernières semaines (pratiquants) ; repère récent du sport principal, avec son ancienneté (course : chrono sur 5 km à marathon ou test de 6 minutes ; vélo : FTP ; natation : 400 m ; triathlon et duathlon : chaque discipline ; ni débutant ni musculation) ; temps du week-end pour la séance longue ; goût pour le fractionné ; investissement (tranquille, sérieux, à fond). Objectifs datés propres à chaque sport (cyclosportive, contre-la-montre, 1 500 m, eau libre, triathlon S à XL, duathlon S et M). Tout est facultatif, aucune donnée de santé.
+  - **Repères estimés** : VMA d’après le chrono ou le test, FTP déclarée, CSS d’après le 400 m. Le coach les voit dans « Repères d’entraînement » et les garde d’un geste ; rien n’est fixé sans lui.
+  - **Méthode (D-261)** : départ d’après le temps déclaré (si aucune séance faite), repère de moins d’un an = pas de test de départ, tranquille = −15 % et une qualité par semaine, à fond = +10 %, fractionné pas aimé = une qualité (sauf chrono visé), séance longue plafonnée par le week-end, affûtage selon la durée de l’épreuve. L’IA lit ces réponses (`lireEleve`).
+  - Migration additive `20261206400000_bilan_complet.sql` (colonnes facultatives, liste des épreuves élargie).
+- **Vérifié** : 803 tests (3 ignorés sans Docker), typecheck, lint, construction ; parcours `bilan-complet` (élève à 390 et 1440 px, coach à 1440 et 390 px, photos vues) et `methode-programme` ; droits (un autre coach ne lit pas le profil, ne prépare rien). Suite complète : 66 parcours sur 69 ; `bilan-complet` et `methode-programme` corrigés puis verts, `journee-reelle` vert seul mais dépendant de l’ordre (déjà en échec avant cette tranche). **Non vérifié** : un vrai appel à Claude, la migration en ligne (geste du fondateur).
+

@@ -146,7 +146,7 @@ describe('socle IA (IA-0)', () => {
     const group = JSON.parse(await invokeTool(scope, byName.lireGroupe!, { nom: 'mardi soir' }, trace));
     expect(group.membres).toHaveLength(2);
     const camille = refs.ref(ATHLETES.camille);
-    // D-257 : résultats de référence lus (sans leur nom, texte libre), ceux de plus d’un an écartés.
+    // D-261 : résultats de référence lus (sans leur nom, texte libre), ceux de plus d’un an écartés.
     await commandAs(USERS.marine, (tx) => tx.query(`insert into public.athlete_performances(workspace_id, athlete_id, sport_code, kind, name, distance_m, duration_s, done_on, created_by)
       values ($1, $2, 'running', 'race', '10 km de Noah Dubois', 10000, 2700, current_date - 30, $3), ($1, $2, 'running', 'test', null, 1500, 360, current_date - 400, $3)`, [WORKSPACE_A, ATHLETES.noah, USERS.marine]));
     const eleve = JSON.parse(await invokeTool(scope, byName.lireEleve!, { eleve: refs.ref(ATHLETES.noah) }, trace));

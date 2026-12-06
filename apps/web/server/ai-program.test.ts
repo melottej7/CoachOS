@@ -7,6 +7,7 @@ import { ATHLETES, TIME_ZONE, USERS, WORKSPACE_A, WORKSPACE_B } from './db/fixtu
 import { AppError } from './errors';
 import { setAnthropicClient } from './ai/client';
 import { continueProgramDraft, proposeProgramDraft, publishAiProgram, reviseProgramDraft, saveAiProgram, type ProgramProposalResponse } from './commands/ai-program';
+import { readAthleteProfile, saveAthleteProfile } from './commands/athlete-profile';
 
 // IA-3 (D-191) : programme rédigé par l’agent pour un élève ou un groupe, relu, enregistré en brouillon.
 
@@ -244,7 +245,7 @@ describe('programme par l’agent (IA-3)', () => {
     expect(sent).not.toMatch(/Noah|Dubois/);
   });
 
-  it('D-257 · méthode CoachOS : squelette calculé pour un élève en course, suivi par la simulation, envoyé à Claude, écarts signalés ; droits', async () => {
+  it('D-261 · méthode CoachOS : squelette calculé pour un élève en course, suivi par la simulation, envoyé à Claude, écarts signalés ; droits', async () => {
     const start = addDays(weekStart(todayIn(TIME_ZONE)), 7);
     const race = addDays(start, 7 * 11 + 6); // dimanche de la 12e semaine
     await commandAs(USERS.hugo, (tx) => tx.query(`insert into public.athlete_profiles(workspace_id, athlete_id, sport_code, level, experience, weekly_sessions, weekly_hours, practice_status, longest_recent, available_days, goal_kind, goal_distance, next_event_date)
@@ -290,5 +291,30 @@ describe('programme par l’agent (IA-3)', () => {
     expect(texts).toMatch(/Méthode · moins de 75 % du temps en endurance/);
     expect(texts).not.toMatch(/plus de 30 %/); // la méthode remplace le contrôle général
     expect(c.program.ok).toBe(true); // signalé, jamais bloqué
+  });
+
+  it('D-262 · bilan plus complet : temps récent, repère déclaré, investissement et week-end passent dans la méthode ; triathlon nommé', async () => {
+    const start = addDays(weekStart(todayIn(TIME_ZONE)), 7);
+    const race = addDays(start, 7 * 15 + 6);
+    // Léa, triathlète : bilan enrichi enregistré par elle-même (API), 400 m, FTP et 10 km déclarés il y a moins de 3 mois.
+    const saved = await saveAthleteProfile(meta(USERS.lea, WORKSPACE_B), {
+      sport: 'triathlon', level: 'intermediate', experience: '3to5', weeklySessions: '4to5', weeklyHours: '6to10', practiceStatus: 'regular',
+      longestRecent: '60to90', availableDays: [1, 2, 4, 6, 7], recentHours: '4to6', refSwim400S: 450, refFtpW: 210, refRunDistance: '10k', refRunSeconds: 2820,
+      refAge: 'lt3m', commitment: 'relaxed', weekendMinutes: '120to180', intervalsTaste: 'ok', goalKind: 'dated', goalDistance: 'tri_m', nextEventDate: race,
+    });
+    expect(saved.body).toMatchObject({ item: { recentHours: '4to6', refSwim400S: 450, refFtpW: 210, refRunSeconds: 2820, refAge: 'lt3m', commitment: 'relaxed', goalDistance: 'tri_m' } });
+    // Lu par son coach, pas par un autre.
+    expect((await readAthleteProfile(USERS.hugo, WORKSPACE_B, ATHLETES.lea))?.weekendMinutes).toBe('120to180');
+    expect(await readAthleteProfile(USERS.marine, WORKSPACE_B, ATHLETES.lea)).toBeNull();
+
+    const r = (await proposeProgramDraft(meta(USERS.hugo, WORKSPACE_B), { text: 'Prépare son triathlon M', weeks: 16, startMonday: start, target: athlete(ATHLETES.lea) })).body as ProgramProposalResponse;
+    const notes = r.method!.notes.join(' ');
+    expect(notes).toMatch(/Départ : 5 h 00 par semaine \(temps déclaré au bilan/);
+    expect(notes).toMatch(/pour l’objectif Triathlon M \(olympique\)/);
+    expect(notes).toMatch(/Investissement tranquille/);
+    expect(notes).not.toMatch(/Repère inconnu/); // repère du bilan de moins d’un an : pas de test de départ
+    expect(r.method!.weeks.every((w) => w.quality <= 1)).toBe(true);
+    expect(r.method!.weeks.filter((w) => w.phase === 'Affûtage')).toHaveLength(2);
+    expect(Math.max(...r.method!.weeks.map((w) => w.long))).toBeLessThanOrEqual(180);
   });
 });

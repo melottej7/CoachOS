@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { formatPace, parseSwimPace, ZONE_GUIDE, ZONE_NAMES, zonePace, zonePower, zoneSwimPace, ZONES } from '@coachos/domain';
+import { formatPace, parseSwimPace, ZONE_GUIDE, ZONE_NAMES, zonePace, zonePower, zoneSwimPace, ZONES, type BilanEstimates } from '@coachos/domain';
 import { useIntent } from '@/components/use-intent';
 import { Button, Cluster, DataTable, Field, Input, Stack, Text } from '@/design';
 import s from './fiche.module.css';
@@ -13,8 +13,10 @@ const mmss = (x: number) => `${Math.floor(x / 60)}:${String(x % 60).padStart(2, 
  * Repères d’entraînement fixés par le coach (CE-B-03, D-029, D-055), refonte Chrono (D-151) : VMA (course), FTP (vélo),
  * CSS (natation). Chacun traduit les 7 zones pour cet élève ; il sert aussi aux estimations et au fichier FIT.
  */
-export function ReferencesForm({ wid, aid, first, vmaKmh, ftpW, cssSecPer100 }: {
+export function ReferencesForm({ wid, aid, first, vmaKmh, ftpW, cssSecPer100, estimate = null, estimateFrom = null }: {
   wid: string; aid: string; first: string; vmaKmh: number | null; ftpW?: number | null; cssSecPer100?: number | null;
+  /** D-262 : repères estimés d’après le bilan (chrono, FTP, 400 m déclarés) et leur source en une ligne. */
+  estimate?: BilanEstimates | null; estimateFrom?: string | null;
 }) {
   const router = useRouter();
   const { run, pending, error } = useIntent<unknown>();
@@ -35,6 +37,25 @@ export function ReferencesForm({ wid, aid, first, vmaKmh, ftpW, cssSecPer100 }: 
   const serverError = error?.kind === 'error' ? error.fields[0]?.rule ?? error.message : error ? 'Connexion perdue. Réessaie.' : null;
   const touch = () => setSaved(false);
   const showVma = vma !== null && !errs.vma, showFtp = ftp !== null && !errs.ftp, showCss = css !== null && !errs.css;
+  // D-262 : estimations du bilan pour les repères encore vides ; le coach les garde d’un geste.
+  const fill = {
+    vmaKmh: vmaKmh === null && estimate?.vmaKmh ? estimate.vmaKmh : null,
+    ftpW: !ftpW && estimate?.ftpW ? estimate.ftpW : null,
+    cssSecPer100: !cssSecPer100 && estimate?.cssSecPer100 ? estimate.cssSecPer100 : null,
+  };
+  const proposal = [
+    fill.vmaKmh ? `VMA ${String(fill.vmaKmh).replace('.', ',')} km/h` : null, fill.ftpW ? `FTP ${fill.ftpW} W` : null, fill.cssSecPer100 ? `CSS ${mmss(fill.cssSecPer100)} /100 m` : null,
+  ].filter(Boolean).join(' · ');
+  async function keepEstimate() {
+    const body = { vmaKmh: vmaKmh ?? fill.vmaKmh, ftpW: ftpW ?? fill.ftpW, cssSecPer100: cssSecPer100 ?? fill.cssSecPer100 };
+    const r = await run('PUT', `/api/v1/workspaces/${wid}/athletes/${aid}/references`, body);
+    if (r) {
+      setVma(body.vmaKmh === null ? '' : String(body.vmaKmh).replace('.', ','));
+      setFtp(body.ftpW ? String(body.ftpW) : '');
+      setCss(body.cssSecPer100 ? mmss(body.cssSecPer100) : '');
+      setSaved(true); router.refresh();
+    }
+  }
   const head = ['Zone', 'Usage', 'Sensation', ...(showVma ? ['Course'] : []), ...(showFtp ? ['Vélo'] : []), ...(showCss ? ['Natation'] : [])];
 
   return (
@@ -47,6 +68,13 @@ export function ReferencesForm({ wid, aid, first, vmaKmh, ftpW, cssSecPer100 }: 
     }}>
       <Stack gap={4}>
         <Text size="sm" muted>Les repères de {first} traduisent les zones en allures ou en watts, dans ses séances et dans le fichier pour sa montre. Remplis ceux de ses sports.</Text>
+        {proposal ? (
+          <div className={s.estimate} role="group" aria-label="Repères estimés d’après le bilan">
+            <Text size="sm"><strong>Estimé d’après le bilan</strong>{estimateFrom ? ` (${estimateFrom})` : ''} : {proposal}.</Text>
+            {estimate && !estimate.fresh ? <Text size="sm" muted>Repère de plus d’un an : un test le précisera.</Text> : null}
+            <Cluster gap={2}><Button type="button" size="sm" icon="check" loading={pending} onClick={() => void keepEstimate()}>Garder ces repères estimés</Button></Cluster>
+          </div>
+        ) : null}
         <div className={s.refs}>
           <Field id="vma" label="VMA · course" hint="En km/h" error={errs.vma}>
             <span className={s.unit}><Input id="vma" inputMode="decimal" placeholder="15,5" value={vmaText} invalid={!!errs.vma} hasHint onChange={(e) => { setVma(e.target.value); touch(); }} /> km/h</span>

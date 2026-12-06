@@ -15,7 +15,7 @@ import { SPORTS } from './workout';
  * suit le niveau, zones ou mots). Rien n’est publié : « Enregistrer en brouillon » crée des séances non publiées.
  */
 
-export const AI_PROGRAM_PROMPT_VERSION = 'program-v9'; // v9 (D-257) : méthode CoachOS tirée de Foulée et squelette calculé ; v8 (D-250) : programme long écrit par tranches ; v2 (D-196) : échauffement sur machine cardio en salle ; v3 (D-210) : nom d’exercice sans dose ; v4 (D-233) : zones ou mots, jamais RPE ; v5 (D-239) : demande longue lue en entier, titre de 60 caractères ; v6 (D-240) : modification d’un programme proposé ; v7 (D-242) : étape d’endurance qui commence par sa durée
+export const AI_PROGRAM_PROMPT_VERSION = 'program-v9'; // v9 (D-261) : méthode CoachOS tirée de Foulée et squelette calculé ; v8 (D-250) : programme long écrit par tranches ; v2 (D-196) : échauffement sur machine cardio en salle ; v3 (D-210) : nom d’exercice sans dose ; v4 (D-233) : zones ou mots, jamais RPE ; v5 (D-239) : demande longue lue en entier, titre de 60 caractères ; v6 (D-240) : modification d’un programme proposé ; v7 (D-242) : étape d’endurance qui commence par sa durée
 /** D-250 : jusqu’à un an. Au-delà de AI_PROGRAM_CHUNK_WEEKS, l’IA écrit le programme par tranches enchaînées. */
 export const AI_PROGRAM_MAX_WEEKS = 52;
 /** D-250 : semaines écrites par appel (un appel tient en deux minutes). */
@@ -174,7 +174,7 @@ function compactForChunk(d: ProgramDraft, chunk: ProgramChunk): unknown {
 /** Texte libre placé entre balises : aucune balise du message ne peut y être ouverte ou fermée. */
 const untag = (t: string) => t.replace(/<\/?\s*(demande|contexte|programme_actuel|modification|squelette)\b[^>]*>/gi, ' ');
 
-/** D-257 : le squelette de la méthode, tel que l’IA le lit (semaines en français, hausse permise, repères). */
+/** D-261 : le squelette de la méthode, tel que l’IA le lit (semaines en français, hausse permise, repères). */
 export function skeletonForAi(sk: MethodSkeleton): unknown {
   return { departMinutes: sk.depart, viseMinutes: sk.vise, hausse: sk.ramp.label, reperes: sk.notes, semaines: sk.semaines };
 }
@@ -230,7 +230,7 @@ function shortTitle(raw: string): string {
   return `${cut.slice(0, cut.lastIndexOf(' ') > 60 ? cut.lastIndexOf(' ') : cut.length).trimEnd()}…`;
 }
 
-export function checkProgramDraft(draft: ProgramDraft, startMonday: LocalDate, weeks: number, opts: { words?: boolean; expected?: number; /** D-257 : la méthode contrôle la hausse de volume. */ method?: boolean } = {}): CheckedProgram {
+export function checkProgramDraft(draft: ProgramDraft, startMonday: LocalDate, weeks: number, opts: { words?: boolean; expected?: number; /** D-261 : la méthode contrôle la hausse de volume. */ method?: boolean } = {}): CheckedProgram {
   const risks: ProgramRisk[] = [];
   const out: CheckedWeek[] = [];
   // D-250 : programme long en cours d’écriture, on attend les semaines écrites jusqu’ici.
@@ -271,13 +271,13 @@ export interface ProgramSimInput {
   chunk?: ProgramChunk | null;
   exercises: { nom: string; muscle: string; machine: boolean }[];
   loads: Record<string, number>;
-  /** D-257 : squelette de la méthode (endurance) ; la simulation le suit. */
+  /** D-261 : squelette de la méthode (endurance) ; la simulation le suit. */
   skeleton?: MethodSkeleton | null;
 }
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const SIM_DAYS: Record<number, number[]> = { 1: [3], 2: [2, 6], 3: [2, 4, 7], 4: [2, 4, 6, 7], 5: [1, 2, 4, 6, 7], 6: [1, 2, 3, 4, 6, 7] };
-/** D-257 : simulation qui suit le squelette semaine par semaine (volume, séance longue, qualité, test). */
+/** D-261 : simulation qui suit le squelette semaine par semaine (volume, séance longue, qualité, test). */
 function simulateFromSkeleton(sk: MethodSkeleton, sport: Sport, chunk: ProgramChunk | null | undefined, weeks: number): ProgramDraft {
   const from = chunk?.de ?? 1, to = chunk?.a ?? weeks;
   const semaines = sk.semaines.filter((w) => w.numero >= from && w.numero <= to).map((w) => {

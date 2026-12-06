@@ -10,6 +10,6 @@
 .duration { color: var(--ds-ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .fix { color: var(--ds-danger); font-size: var(--ds-text-sm); white-space: nowrap; }
 
-/* D-257 · Méthode CoachOS : phase de la semaine et repères du squelette. */
+/* D-261 · Méthode CoachOS : phase de la semaine et repères du squelette. */
 .phase { color: var(--ds-ink); font-weight: 600; }
 .methodNotes { margin: 0; padding-left: 1.1em; display: grid; gap: var(--ds-1); }

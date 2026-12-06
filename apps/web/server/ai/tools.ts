@@ -101,7 +101,7 @@ const lireGroupe: AiReadTool<{ nom: string }> = {
 
 const lireEleve: AiReadTool<{ eleve: string }> = {
   name: 'lireEleve',
-  description: 'Profil sportif d’un élève (par sa référence courte) : sport, niveau déclaré et confirmé, expérience, disponibilités, repères VMA, FTP, CSS, objectif (général, ou daté avec distance et chrono visé), résultats de référence des 12 derniers mois (courses et tests saisis par le coach). Ni nom, ni santé, ni note.',
+  description: 'Profil sportif d’un élève (par sa référence courte) : sport, niveau déclaré et confirmé, expérience, disponibilités, repères VMA, FTP, CSS, objectif (général, ou daté avec distance et chrono visé), bilan (temps récent, repère déclaré, investissement, temps du week-end, goût pour le fractionné), résultats de référence des 12 derniers mois (courses et tests saisis par le coach). Ni nom, ni santé, ni note.',
   input: z.object({ eleve: refSchema }).strict(),
   wire: z.object({ eleve: refWire }).strict(),
   run: async (scope, { eleve }) => {
@@ -111,8 +111,11 @@ const lireEleve: AiReadTool<{ eleve: string }> = {
       const a = await tx.query('select 1 from public.athletes where workspace_id = $1 and id = $2 and state <> \'archived\'', [scope.workspaceId, aid]);
       if (!a.rows.length) return notFound;
       const p = (await tx.query<{ sport_code: string; level: string; experience: string; weekly_sessions: string; weekly_hours: string | null; available_days: number[]; next_event_date: string | Date | null;
-        goal_kind: string | null; goal_general: string | null; goal_distance: string | null; goal_target_seconds: number | null }>(
-        `select sport_code, level, experience, weekly_sessions, weekly_hours, available_days, next_event_date, goal_kind, goal_general, goal_distance, goal_target_seconds
+        goal_kind: string | null; goal_general: string | null; goal_distance: string | null; goal_target_seconds: number | null;
+        recent_hours: string | null; ref_run_distance: string | null; ref_run_seconds: number | null; ref_run_test_m: number | null; ref_ftp_w: number | null;
+        ref_swim400_s: number | null; ref_age: string | null; commitment: string | null; weekend_minutes: string | null; intervals_taste: string | null }>(
+        `select sport_code, level, experience, weekly_sessions, weekly_hours, available_days, next_event_date, goal_kind, goal_general, goal_distance, goal_target_seconds,
+                recent_hours, ref_run_distance, ref_run_seconds, ref_run_test_m, ref_ftp_w, ref_swim400_s, ref_age, commitment, weekend_minutes, intervals_taste
            from public.athlete_profiles where workspace_id = $1 and athlete_id = $2`, [scope.workspaceId, aid],
       )).rows[0];
       const levels = (await tx.query<{ sport_code: string; level: string }>(
@@ -121,7 +124,7 @@ const lireEleve: AiReadTool<{ eleve: string }> = {
       const r = (await tx.query<{ vma_kmh: string | null; ftp_w: number | null; css_sec_per_100: number | null }>(
         'select vma_kmh, ftp_w, css_sec_per_100 from public.athlete_references where workspace_id = $1 and athlete_id = $2', [scope.workspaceId, aid],
       )).rows[0];
-      // D-257 : résultats de référence saisis dans CoachOS (coach, ou test validé par lui) ; jamais d’activité importée.
+      // D-261 : résultats de référence saisis dans CoachOS (coach, ou test validé par lui) ; jamais d’activité importée.
       const perfs = (await tx.query<{ sport_code: string; kind: string; distance_m: number; duration_s: number; done_on: string | Date }>(
         `select sport_code, kind, distance_m, duration_s, done_on from public.athlete_performances
           where workspace_id = $1 and athlete_id = $2 and done_on > current_date - 365 order by done_on desc limit 10`, [scope.workspaceId, aid],
@@ -135,6 +138,12 @@ const lireEleve: AiReadTool<{ eleve: string }> = {
           objectif: p.goal_kind ? {
             type: p.goal_kind === 'general' ? 'général' : 'daté', general: p.goal_general, distance: p.goal_distance,
             date: p.next_event_date ? isoDate(p.next_event_date) : null, chronoViseSecondes: p.goal_target_seconds === null ? null : Number(p.goal_target_seconds),
+          } : null,
+          // D-262 : bilan plus complet (déclaré par l’élève, aucune donnée de santé ni activité importée).
+          heuresRecentesParSemaine: p.recent_hours, investissement: p.commitment, tempsWeekEnd: p.weekend_minutes, fractionne: p.intervals_taste,
+          repereDeclare: p.ref_run_distance || p.ref_ftp_w || p.ref_swim400_s ? {
+            course: p.ref_run_distance ? { distance: p.ref_run_distance, tempsSecondes: p.ref_run_seconds === null ? null : Number(p.ref_run_seconds), metresEn6Minutes: p.ref_run_test_m === null ? null : Number(p.ref_run_test_m) } : null,
+            ftpW: p.ref_ftp_w === null ? null : Number(p.ref_ftp_w), nage400mSecondes: p.ref_swim400_s === null ? null : Number(p.ref_swim400_s), anciennete: p.ref_age,
           } : null,
         } : null,
         niveauxConfirmes: levels.map((l) => ({ sport: l.sport_code, niveau: l.level })),

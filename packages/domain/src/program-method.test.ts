@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { checkProgramDraft, programUserMessage, simulateProgram, type ProgramDraft, type ProgramFacts } from './ai-program';
 import { checkMethod, maxNext, methodSkeleton, RAMPS, rampOf, type MethodInput, type MethodSkeleton } from './program-method';
 
-// D-257 : méthode CoachOS (Foulée et programmes du fondateur) pour l’IA de programme.
+// D-261 : méthode CoachOS (Foulée et programmes du fondateur) pour l’IA de programme.
 
 const START = '2027-01-04';
 const regular: MethodInput = {
@@ -89,6 +89,37 @@ describe('squelette', () => {
     expect(bike.semaines[0]!.test).toMatch(/FTP/);
     expect(bike.semaines[5]!.accent).toMatch(/sweet spot/);
     expect(methodSkeleton({ ...regular, sport: 'swimming', goal: null })!.semaines[0]!.test).toMatch(/CSS/);
+  });
+});
+
+describe('bilan plus complet (D-262)', () => {
+  it('le temps déclaré des 4 dernières semaines fixe le départ ; tranquille : moins de volume et une qualité ; fractionné pas aimé : une qualité', () => {
+    const sk = methodSkeleton({ ...regular, recentHours: '4to6', weeklyHours: '6to10' })!;
+    expect(sk.depart).toBe(300);
+    expect(sk.notes.join(' ')).toMatch(/temps déclaré au bilan/);
+    const relaxed = methodSkeleton({ ...regular, commitment: 'relaxed', availableDays: [1, 2, 4, 6, 7] })!;
+    const serious = methodSkeleton({ ...regular, commitment: 'serious', availableDays: [1, 2, 4, 6, 7] })!;
+    expect(relaxed.vise).toBeLessThan(serious.vise);
+    expect(relaxed.semaines.every((w) => w.qualite <= 1)).toBe(true);
+    expect(serious.semaines.some((w) => w.qualite === 2)).toBe(true);
+    const dislike = methodSkeleton({ ...regular, intervalsTaste: 'dislike', availableDays: [1, 2, 4, 6, 7] })!;
+    expect(dislike.semaines.every((w) => w.qualite <= 1)).toBe(true);
+    expect(dislike.notes.join(' ')).toMatch(/N’aime pas le fractionné/);
+    const chrono = methodSkeleton({ ...regular, intervalsTaste: 'dislike', availableDays: [1, 2, 4, 6, 7], goal: { ...regular.goal!, targetSeconds: 6300 } })!;
+    expect(chrono.semaines.some((w) => w.qualite === 2)).toBe(true);
+  });
+  it('séance longue plafonnée par le temps du week-end, dite au coach', () => {
+    const sk = methodSkeleton({ ...regular, goal: { distanceKm: 42.195, eventDate: '2027-03-28', targetSeconds: null }, weekendMinutes: '60to90' })!;
+    expect(Math.max(...sk.semaines.map((w) => w.longue))).toBeLessThanOrEqual(90);
+    expect(sk.notes.join(' ')).toMatch(/Séance longue limitée à 1 h 30 par le temps du week-end/);
+  });
+  it('triathlon M : affûtage de 2 semaines, objectif nommé ; cyclosportive : affûtage de 2 semaines au plus', () => {
+    const tri = methodSkeleton({ ...regular, sport: 'triathlon', weeks: 16, goal: { distanceKm: 51.5, eventDate: '2027-04-25', targetSeconds: null, label: 'Triathlon M (olympique)' } })!;
+    expect(tri.semaines.filter((w) => w.phase === 'affutage')).toHaveLength(2);
+    expect(tri.notes.join(' ')).toMatch(/pour l’objectif Triathlon M \(olympique\)/);
+    const cyclo = methodSkeleton({ ...regular, sport: 'cycling', weeks: 16, goal: { distanceKm: 120, eventDate: '2027-04-25', targetSeconds: null, label: 'Cyclosportive' } })!;
+    expect(cyclo.semaines.filter((w) => w.phase === 'affutage').length).toBeLessThanOrEqual(2);
+    expect(growthOk(tri) && growthOk(cyclo)).toBe(true);
   });
 });
 

@@ -1,14 +1,18 @@
-import type { BreakLength, Experience, GoalDistance, Level, LongestRecent, PracticeStatus, ResumedSince, WeeklyHours, WeeklySessions } from './athlete-profile';
+import {
+  RECENT_HOURS_MIN, WEEKEND_MINUTES_CAP,
+  type BreakLength, type Commitment, type Experience, type GoalDistance, type IntervalsTaste, type Level, type LongestRecent, type PracticeStatus,
+  type RecentHours, type ResumedSince, type WeekendMinutes, type WeeklyHours, type WeeklySessions,
+} from './athlete-profile';
 import type { CheckedProgram } from './ai-program';
 import { addDays, formatShortDate, type LocalDate } from './dates';
-import { currentEndurance, longNeeded } from './feasibility';
+import { currentEndurance, eventMinutes, longNeeded } from './feasibility';
 import type { ProgramRisk } from './program';
 import { intensityMix } from './session-profile';
 import type { Sport } from './sports';
 import { formatClock } from './structure';
 
 /**
- * D-257 · Méthode CoachOS pour l’IA de programme. Elle reprend la méthodologie écrite de Foulée (dossier de transmission,
+ * D-261 · Méthode CoachOS pour l’IA de programme. Elle reprend la méthodologie écrite de Foulée (dossier de transmission,
  * annexe H, validée par le fondateur) et ses vrais programmes (METHODE_FONDATEUR.md, D-085 à D-107), étendue aux autres
  * sports d’endurance de CoachOS. Le code calcule un squelette (phases, volume, séance longue, séances de qualité, test),
  * l’IA écrit les séances dans ce cadre, le serveur contrôle le résultat. La demande du coach et « Ma méthode » passent
@@ -69,7 +73,11 @@ export const METHOD_PHASE_LABELS: Record<MethodPhase, string> = {
   tremplin: 'Tremplin', developpement: 'Développement', specifique: 'Spécifique', recuperation: 'Semaine allégée', affutage: 'Affûtage', apres: 'Après l’objectif',
 };
 
-export const GOAL_DISTANCE_KM: Record<GoalDistance, number | null> = { '5k': 5, '10k': 10, half: 21.1, marathon: 42.195, trail: null, other: null };
+/** Distance de l’épreuve (km, toutes disciplines) ; D-262 : épreuves du vélo, de la natation, du triathlon et du duathlon. */
+export const GOAL_DISTANCE_KM: Record<GoalDistance, number | null> = {
+  '5k': 5, '10k': 10, half: 21.1, marathon: 42.195, trail: null, cyclo: 120, tt: 20, swim_short: 1.5, swim_open: 3,
+  tri_s: 25.75, tri_m: 51.5, tri_l: 113, tri_xl: 226, du_s: 27.5, du_m: 55, other: null,
+};
 
 export interface MethodInput {
   sport: Sport; weeks: number; startMonday: LocalDate;
@@ -79,9 +87,11 @@ export interface MethodInput {
   availableDays: number[];
   /** Minutes prévues des séances faites ces 4 dernières semaines, par semaine (prescriptions CoachOS, jamais Strava). */
   recentWeeklyMin: number | null;
-  goal: { distanceKm: number | null; eventDate: LocalDate | null; targetSeconds: number | null } | null;
-  /** Repère d’intensité connu pour ce sport (VMA, FTP, CSS) ou résultat récent. */
+  goal: { distanceKm: number | null; eventDate: LocalDate | null; targetSeconds: number | null; label?: string | null } | null;
+  /** Repère d’intensité connu pour ce sport (VMA, FTP, CSS), résultat récent ou repère du bilan de moins d’un an. */
   referenceKnown: boolean;
+  /** D-262 : temps des 4 dernières semaines, investissement, temps du week-end, goût pour le fractionné (bilan). */
+  recentHours?: RecentHours | null; commitment?: Commitment | null; weekendMinutes?: WeekendMinutes | null; intervalsTaste?: IntervalsTaste | null;
 }
 
 /** Une semaine du squelette, en français : c’est aussi ce que lit l’IA. */
@@ -108,10 +118,17 @@ const TESTS: Partial<Record<Sport, string>> = {
 };
 
 type DistanceBand = 'court' | 'semi' | 'long';
-const band = (km: number | null): DistanceBand => (km === null || km <= 12 ? 'court' : km <= 25 ? 'semi' : 'long');
+/** D-262 : bande d’épreuve selon sa durée (10 km ≈ 1 h, semi ≈ 2 h, marathon ≈ 4 h), valable pour tous les sports. */
+const bandOf = (sport: Sport, km: number | null, level: Level | null): DistanceBand => {
+  if (km === null) return 'court';
+  const min = eventMinutes({ sport, distanceKm: km, targetSeconds: null, level: level ?? 'intermediate' });
+  // Triathlon et duathlon : S court, M moyen, long à partir du 70.3 (durées typiques plus longues qu’en course).
+  const multi = sport === 'triathlon' || sport === 'duathlon';
+  return min <= (multi ? 110 : 75) ? 'court' : min <= (multi ? 240 : 165) ? 'semi' : 'long';
+};
 
 /** Qualités dominantes par phase (méthodologie Foulée §3, programmes du fondateur), puis les autres sports. */
-function accentOf(sport: Sport, phase: MethodPhase, km: number | null): string {
+function accentOf(sport: Sport, phase: MethodPhase, b: DistanceBand): string {
   if (phase === 'recuperation') return 'Moins de volume pour assimiler : une seule séance de qualité, raccourcie.';
   if (phase === 'apres') return 'Récupération : séances courtes et faciles, pas d’intensité la première semaine.';
   if (sport === 'cycling') return ({
@@ -130,7 +147,6 @@ function accentOf(sport: Sport, phase: MethodPhase, km: number | null): string {
     tremplin: 'Endurance facile, côtes en marchant puis en courant.', developpement: 'Côtes, seuil en montée, sortie longue avec dénivelé.',
     specifique: 'Sorties longues sur un terrain proche de la course, descentes.', affutage: 'Rappels courts, sortie longue réduite.',
   } as Record<MethodPhase, string>)[phase]!;
-  const b = band(km);
   return ({
     tremplin: 'Endurance facile, lignes droites en fin de footing ; course/marche tant que l’élève ne tient pas 20 min d’une traite.',
     developpement: b === 'court' ? 'Fractionné du court au long : 200 m, côtes courtes, 400 m, 1 km ; seuil.' : b === 'semi' ? 'Seuil, VMA longue (800 m à 1 km), côtes.' : 'Seuil long, VMA longue, sortie longue progressive.',
@@ -144,6 +160,7 @@ export function methodSkeleton(i: MethodInput): MethodSkeleton | null {
   if (!usesMethod(i.sport) || i.weeks < 1) return null;
   const W = i.weeks;
   const km = i.goal?.distanceKm ?? null;
+  const evBand = bandOf(i.sport, km, i.level);
   const notes: string[] = [];
   const ramp = rampOf(i);
   const prudentReprise = ramp.kind === 'prudent' && (i.practiceStatus === 'stopped' || i.practiceStatus === 'resumed' || i.practiceStatus === 'beginner');
@@ -162,11 +179,14 @@ export function methodSkeleton(i: MethodInput): MethodSkeleton | null {
 
   // Volume de départ : ce que l’élève fait aujourd’hui, jamais son ancien niveau.
   const endurance = currentEndurance({ practiceStatus: i.practiceStatus, longestRecent: i.longestRecent });
+  // D-262 : le temps déclaré des 4 dernières semaines vaut mieux que séances × plus longue sortie.
+  const recent = !fromZero && i.recentHours ? RECENT_HOURS_MIN[i.recentHours] : null;
   const declared = fromZero
     ? startSessions * Math.min(endurance, 25)
-    : Math.min(i.weeklyHours ? HOURS_NOW[i.weeklyHours] : Infinity, Math.max(endurance, Math.max(1, now) * endurance * 0.8));
-  const start = r5(Math.max(40, i.recentWeeklyMin && i.recentWeeklyMin >= 20 ? i.recentWeeklyMin : declared));
-  notes.push(`Départ : ${hmText(start)} par semaine (${i.recentWeeklyMin && i.recentWeeklyMin >= 20 ? 'séances faites ces 4 dernières semaines' : 'd’après le bilan'}).`);
+    : Math.min(i.weeklyHours ? HOURS_NOW[i.weeklyHours] : Infinity, recent ?? Math.max(endurance, Math.max(1, now) * endurance * 0.8));
+  const done = Boolean(i.recentWeeklyMin && i.recentWeeklyMin >= 20);
+  const start = r5(Math.max(40, done ? i.recentWeeklyMin! : declared));
+  notes.push(`Départ : ${hmText(start)} par semaine (${done ? 'séances faites ces 4 dernières semaines' : recent ? 'temps déclaré au bilan pour les 4 dernières semaines' : 'd’après le bilan'}).`);
 
   // Volume visé : séance longue nécessaire + qualité + séances faciles ; objectif général : +30 % au plus.
   let target: number;
@@ -181,13 +201,27 @@ export function methodSkeleton(i: MethodInput): MethodSkeleton | null {
     target = Math.max(wanted * 35, Math.min(start * 1.3, start + 90));
     longCap = i.sport === 'cycling' ? 240 : i.sport === 'swimming' ? 75 : 120;
   }
-  target = r5(Math.max(start, target));
-  notes.push(`Visé : ${hmText(target)} par semaine${km ? ` pour ${String(km).replace('.', ',')} km` : ''}. ${ramp.label}.`);
+  // D-262 : investissement tranquille (−15 %) ou à fond (+10 %) ; séance longue plafonnée par le temps du week-end.
+  const factor = i.commitment === 'relaxed' ? 0.85 : i.commitment === 'all_in' ? 1.1 : 1;
+  target = r5(Math.max(start, target * factor));
+  const weekendCap = i.weekendMinutes ? WEEKEND_MINUTES_CAP[i.weekendMinutes] : null;
+  if (weekendCap !== null && longCap > weekendCap) {
+    if (km) notes.push(`Séance longue limitée à ${hmText(weekendCap)} par le temps du week-end (l’objectif en demanderait ${hmText(longCap)}).`);
+    longCap = weekendCap;
+  }
+  const running = i.sport === 'running' || i.sport === 'trail';
+  const goalText = km ? (running || !i.goal?.label ? ` pour ${String(km).replace('.', ',')} km` : ` pour l’objectif ${i.goal.label}`) : '';
+  notes.push(`Visé : ${hmText(target)} par semaine${goalText}. ${ramp.label}.`);
+  if (factor !== 1) notes.push(i.commitment === 'relaxed' ? 'Investissement tranquille : volume visé réduit, une séance de qualité par semaine au plus.' : 'Investissement à fond : volume visé un peu plus haut, dans la hausse permise.');
+  const easyQuality = i.intervalsTaste === 'dislike' && !i.goal?.targetSeconds;
+  if (easyQuality) notes.push('N’aime pas le fractionné : une séance de qualité par semaine au plus, plutôt en continu (seuil, tempo, côtes).');
+  const qMax = i.commitment === 'relaxed' || easyQuality ? 1 : 2;
 
   // Phases : tremplin (3 semaines + décharge, D-107), développement en cycles 3 + 1 (2 + 1 prudent en reprise),
   // spécifique avant l’affûtage, affûtage selon la distance (méthodologie Foulée §3, R20).
-  const T = race === null ? 0 : H <= 2 ? 0 : H <= 5 ? 1 : km !== null && km > 25 && H >= 16 ? 3 : km !== null && km > 12 ? 2 : 1;
-  const S = race === null || km === null ? 0 : Math.min(band(km) === 'court' ? 3 : band(km) === 'semi' ? 4 : 6, Math.max(0, H - T - 4));
+  // Affûtage de 3 semaines seulement pour une longue épreuve en course ou en triathlon ; 2 au plus en vélo et en natation.
+  const T = race === null ? 0 : H <= 2 ? 0 : H <= 5 ? 1 : evBand === 'long' && H >= 16 && i.sport !== 'cycling' && i.sport !== 'swimming' ? 3 : evBand !== 'court' ? 2 : 1;
+  const S = race === null || km === null ? 0 : Math.min(evBand === 'court' ? 3 : evBand === 'semi' ? 4 : 6, Math.max(0, H - T - 4));
   const buildEnd = H - T; // première semaine d’affûtage
   const tremplin = Math.min(3, buildEnd);
   const deload = buildEnd > 4 ? 3 : -1;
@@ -262,7 +296,7 @@ export function methodSkeleton(i: MethodInput): MethodSkeleton | null {
           : phase === 'affutage' ? 1 : 0;
     const test = testAt.has(w) ? testName : null;
     if (test) q = Math.max(1, Math.min(q, 1));
-    return { numero: w + 1, phase, minutes: min, longue, seances: n, qualite: Math.min(q, Math.max(0, n - 1)), test, course: isRace, accent: accentOf(i.sport, phase, km) };
+    return { numero: w + 1, phase, minutes: min, longue, seances: n, qualite: Math.min(q, qMax, Math.max(0, n - 1)), test, course: isRace, accent: accentOf(i.sport, phase, evBand) };
   });
   return { version: METHOD_VERSION, ramp, depart: start, vise: target, semaines, notes };
 }
@@ -329,7 +363,7 @@ export function checkMethod(c: CheckedProgram, sk: MethodSkeleton, km: number | 
 
 // ---------- Consignes pour l’IA ----------
 
-/** Méthode CoachOS en consignes, ajoutées aux consignes du programme (D-257). */
+/** Méthode CoachOS en consignes, ajoutées aux consignes du programme (D-261). */
 export const METHOD_PROMPT = [
   'Méthode CoachOS (endurance), tirée de Foulée et des programmes du fondateur. La demande du coach et sa méthode (« Ma méthode ») passent avant.',
   'Quand <squelette> est fourni, CoachOS l’a calculé pour cet élève : pour chaque semaine, suis sa phase, son volume en minutes (à 10 % près), sa séance longue, son nombre de séances, de séances de qualité, et le test prévu. Si la demande du coach le contredit, suis le coach et dis-le dans remarque. Le squelette vaut pour l’endurance : pour une demande de musculation seule, ignore-le. Écris l’intention de chaque semaine à partir de sa phase et de son accent.',

@@ -1206,7 +1206,17 @@
           "goalKind",
           "goalGeneral",
           "goalDistance",
-          "goalTargetSeconds"
+          "goalTargetSeconds",
+          "recentHours",
+          "refRunDistance",
+          "refRunSeconds",
+          "refRunTestM",
+          "refFtpW",
+          "refSwim400S",
+          "refAge",
+          "commitment",
+          "weekendMinutes",
+          "intervalsTaste"
         ],
         "properties": {
           "sport": {
@@ -1607,6 +1617,76 @@
                   "athlete",
                   "interview"
                 ]
+              },
+              "recentHours": {
+                "type": "string",
+                "enum": [
+                  "athlete",
+                  "interview"
+                ]
+              },
+              "refRunDistance": {
+                "type": "string",
+                "enum": [
+                  "athlete",
+                  "interview"
+                ]
+              },
+              "refRunSeconds": {
+                "type": "string",
+                "enum": [
+                  "athlete",
+                  "interview"
+                ]
+              },
+              "refRunTestM": {
+                "type": "string",
+                "enum": [
+                  "athlete",
+                  "interview"
+                ]
+              },
+              "refFtpW": {
+                "type": "string",
+                "enum": [
+                  "athlete",
+                  "interview"
+                ]
+              },
+              "refSwim400S": {
+                "type": "string",
+                "enum": [
+                  "athlete",
+                  "interview"
+                ]
+              },
+              "refAge": {
+                "type": "string",
+                "enum": [
+                  "athlete",
+                  "interview"
+                ]
+              },
+              "commitment": {
+                "type": "string",
+                "enum": [
+                  "athlete",
+                  "interview"
+                ]
+              },
+              "weekendMinutes": {
+                "type": "string",
+                "enum": [
+                  "athlete",
+                  "interview"
+                ]
+              },
+              "intervalsTaste": {
+                "type": "string",
+                "enum": [
+                  "athlete",
+                  "interview"
+                ]
               }
             }
           },
@@ -1781,6 +1861,16 @@
                   "half",
                   "marathon",
                   "trail",
+                  "cyclo",
+                  "tt",
+                  "swim_short",
+                  "swim_open",
+                  "tri_s",
+                  "tri_m",
+                  "tri_l",
+                  "tri_xl",
+                  "du_s",
+                  "du_m",
                   "other"
                 ]
               },
@@ -1795,6 +1885,151 @@
                 "type": "integer",
                 "minimum": 600,
                 "maximum": 172800
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recentHours": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "lt1",
+                  "1to2",
+                  "2to4",
+                  "4to6",
+                  "6to10",
+                  "gt10"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "refRunDistance": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "5k",
+                  "10k",
+                  "half",
+                  "marathon",
+                  "test6"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "refRunSeconds": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 600,
+                "maximum": 36000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "refRunTestM": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 800,
+                "maximum": 2600
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "refFtpW": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 50,
+                "maximum": 600
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "refSwim400S": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 180,
+                "maximum": 1200
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "refAge": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "lt3m",
+                  "3to12m",
+                  "gt1y"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "commitment": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "relaxed",
+                  "serious",
+                  "all_in"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "weekendMinutes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "lt60",
+                  "60to90",
+                  "90to120",
+                  "120to180",
+                  "gt180"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "intervalsTaste": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "like",
+                  "ok",
+                  "dislike"
+                ]
               },
               {
                 "type": "null"
@@ -17022,6 +17257,16 @@
                           "half",
                           "marathon",
                           "trail",
+                          "cyclo",
+                          "tt",
+                          "swim_short",
+                          "swim_open",
+                          "tri_s",
+                          "tri_m",
+                          "tri_l",
+                          "tri_xl",
+                          "du_s",
+                          "du_m",
                           "other"
                         ]
                       },
@@ -17036,6 +17281,151 @@
                         "type": "integer",
                         "minimum": 600,
                         "maximum": 172800
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "recentHours": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "lt1",
+                          "1to2",
+                          "2to4",
+                          "4to6",
+                          "6to10",
+                          "gt10"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "refRunDistance": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "5k",
+                          "10k",
+                          "half",
+                          "marathon",
+                          "test6"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "refRunSeconds": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 600,
+                        "maximum": 36000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "refRunTestM": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 800,
+                        "maximum": 2600
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "refFtpW": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 50,
+                        "maximum": 600
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "refSwim400S": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 180,
+                        "maximum": 1200
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "refAge": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "lt3m",
+                          "3to12m",
+                          "gt1y"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "commitment": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "relaxed",
+                          "serious",
+                          "all_in"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "weekendMinutes": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "lt60",
+                          "60to90",
+                          "90to120",
+                          "120to180",
+                          "gt180"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "intervalsTaste": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "like",
+                          "ok",
+                          "dislike"
+                        ]
                       },
                       {
                         "type": "null"
@@ -23158,7 +23548,7 @@
                       "maximum": 52
                     },
                     "method": {
-                      "description": "D-257 · Squelette de la méthode CoachOS (élève en endurance) ; null pour un groupe ou en musculation.",
+                      "description": "D-261 · Squelette de la méthode CoachOS (élève en endurance) ; null pour un groupe ou en musculation.",
                       "oneOf": [
                         {
                           "type": "null"
@@ -23644,7 +24034,7 @@
                       "maximum": 52
                     },
                     "method": {
-                      "description": "D-257 · Squelette de la méthode CoachOS (élève en endurance) ; null pour un groupe ou en musculation.",
+                      "description": "D-261 · Squelette de la méthode CoachOS (élève en endurance) ; null pour un groupe ou en musculation.",
                       "oneOf": [
                         {
                           "type": "null"
@@ -24095,7 +24485,7 @@
                       "maximum": 52
                     },
                     "method": {
-                      "description": "D-257 · Squelette de la méthode CoachOS (élève en endurance) ; null pour un groupe ou en musculation.",
+                      "description": "D-261 · Squelette de la méthode CoachOS (élève en endurance) ; null pour un groupe ou en musculation.",
                       "oneOf": [
                         {
                           "type": "null"
@@ -26630,8 +27020,10 @@
                       "break",
                       "resumed",
                       "sessions",
+                      "volume",
                       "longest",
                       "level",
+                      "reference",
                       "focus",
                       "hours",
                       "days",
@@ -26639,6 +27031,7 @@
                       "place",
                       "equipment",
                       "goal",
+                      "commitment",
                       "recap"
                     ]
                   },
@@ -27021,6 +27414,16 @@
                               "half",
                               "marathon",
                               "trail",
+                              "cyclo",
+                              "tt",
+                              "swim_short",
+                              "swim_open",
+                              "tri_s",
+                              "tri_m",
+                              "tri_l",
+                              "tri_xl",
+                              "du_s",
+                              "du_m",
                               "other"
                             ]
                           },
@@ -27035,6 +27438,151 @@
                             "type": "integer",
                             "minimum": 600,
                             "maximum": 172800
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "recentHours": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "lt1",
+                              "1to2",
+                              "2to4",
+                              "4to6",
+                              "6to10",
+                              "gt10"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "refRunDistance": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "5k",
+                              "10k",
+                              "half",
+                              "marathon",
+                              "test6"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "refRunSeconds": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": 600,
+                            "maximum": 36000
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "refRunTestM": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": 800,
+                            "maximum": 2600
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "refFtpW": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": 50,
+                            "maximum": 600
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "refSwim400S": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": 180,
+                            "maximum": 1200
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "refAge": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "lt3m",
+                              "3to12m",
+                              "gt1y"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "commitment": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "relaxed",
+                              "serious",
+                              "all_in"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "weekendMinutes": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "lt60",
+                              "60to90",
+                              "90to120",
+                              "120to180",
+                              "gt180"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "intervalsTaste": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "like",
+                              "ok",
+                              "dislike"
+                            ]
                           },
                           {
                             "type": "null"
@@ -27568,6 +28116,16 @@
                               "half",
                               "marathon",
                               "trail",
+                              "cyclo",
+                              "tt",
+                              "swim_short",
+                              "swim_open",
+                              "tri_s",
+                              "tri_m",
+                              "tri_l",
+                              "tri_xl",
+                              "du_s",
+                              "du_m",
                               "other"
                             ]
                           },
@@ -27582,6 +28140,151 @@
                             "type": "integer",
                             "minimum": 600,
                             "maximum": 172800
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "recentHours": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "lt1",
+                              "1to2",
+                              "2to4",
+                              "4to6",
+                              "6to10",
+                              "gt10"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "refRunDistance": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "5k",
+                              "10k",
+                              "half",
+                              "marathon",
+                              "test6"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "refRunSeconds": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": 600,
+                            "maximum": 36000
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "refRunTestM": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": 800,
+                            "maximum": 2600
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "refFtpW": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": 50,
+                            "maximum": 600
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "refSwim400S": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": 180,
+                            "maximum": 1200
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "refAge": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "lt3m",
+                              "3to12m",
+                              "gt1y"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "commitment": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "relaxed",
+                              "serious",
+                              "all_in"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "weekendMinutes": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "lt60",
+                              "60to90",
+                              "90to120",
+                              "120to180",
+                              "gt180"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "intervalsTaste": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "like",
+                              "ok",
+                              "dislike"
+                            ]
                           },
                           {
                             "type": "null"

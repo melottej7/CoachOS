@@ -3,7 +3,7 @@ import {
   addDays, AI_PROGRAM_HISTORY_MAX, AI_PROGRAM_JSON_SCHEMA, AI_PROGRAM_MAX_REVISIONS, AI_PROGRAM_MAX_SESSIONS, mergeProgramChunk, programChunk, programContinueSchema, writtenWeeks, AI_PROGRAM_PROMPT_VERSION, AI_PROGRAM_SYSTEM_PROMPT, applyProgramEdits,
   checkProgramDraft, isLocalDate, parseNotation, parseWith, programDraftSchema, programRequestSchema, programRevisionMessage, programRevisionSchema,
   programUserMessage, redactNames, simulateProgram, SPORTS, writesInWords,
-  checkMethod, GOAL_DISTANCE_KM, METHOD_PHASE_LABELS, methodSkeleton, todayIn, usesMethod, type MethodSkeleton,
+  bilanEstimates, checkMethod, GOAL_DISTANCE_KM, GOAL_DISTANCE_LABELS, METHOD_PHASE_LABELS, methodSkeleton, todayIn, usesMethod, type MethodSkeleton,
   type CheckedProgram, type ProgramChunk, type ProgramDraft, type ProgramFacts, type ProgramRequest, type ProgramRevision, type Sport,
 } from '@coachos/domain';
 import { z } from 'zod';
@@ -30,7 +30,7 @@ import { createWorkout, publishInTx, requireAssignedCoach } from './workouts';
 const MANUAL = 'Tu peux préparer le programme à la main (calendrier, bibliothèque, générateur)';
 type Meta = { actorId: string; idempotencyKey: string; requestId: string; workspaceId: string };
 type Target = { kind: 'athlete' | 'team'; id: string; name: string; members: { id: string; name: string; tz: string }[]; sport: Sport | null; timeZone: string; /** D-233 : élève débutant, ou tous les membres du groupe. */ words: boolean;
-  /** D-257 : niveau confirmé, sinon déclaré (élève seul). */ level?: string | null };
+  /** D-261 : niveau confirmé, sinon déclaré (élève seul). */ level?: string | null };
 
 /** Niveau confirmé pour le sport du bilan, sinon niveau déclaré, sinon le seul niveau confirmé (élève sans bilan). */
 const LEVEL = `coalesce(
@@ -68,7 +68,7 @@ async function resolveTarget(actorId: string, wid: string, target: ProgramReques
 }
 
 /**
- * D-257 · Squelette de la méthode CoachOS pour un élève en endurance : bilan, niveau, repères et résultats, objectif, et
+ * D-261 · Squelette de la méthode CoachOS pour un élève en endurance : bilan, niveau, repères et résultats, objectif, et
  * minutes PRÉVUES des séances faites ces 4 dernières semaines (prescriptions CoachOS : aucune durée importée ni Strava).
  * Groupe ou musculation : pas de squelette, les consignes de la méthode restent.
  */
@@ -89,7 +89,10 @@ async function methodFor(actorId: string, wid: string, target: Target, weeks: nu
   const sport = target.sport!;
   const run = sport === 'running' || sport === 'trail' || sport === 'triathlon' || sport === 'duathlon';
   const recentResult = perfs.some((x) => x.doneOn >= addDays(today, -183) && (run ? x.sport === 'running' || x.sport === 'trail' : x.sport === sport));
-  const referenceKnown = sport === 'cycling' ? refs.ftpW !== null : sport === 'swimming' ? refs.cssSecPer100 !== null : refs.vmaKmh !== null || recentResult;
+  // D-262 : un repère déclaré au bilan depuis moins d’un an vaut aussi (chrono, FTP, 400 m).
+  const est = bilanEstimates(profile);
+  const fromBilan = est.fresh && (sport === 'cycling' ? est.ftpW !== null : sport === 'swimming' ? est.cssSecPer100 !== null : est.vmaKmh !== null);
+  const referenceKnown = fromBilan || (sport === 'cycling' ? refs.ftpW !== null : sport === 'swimming' ? refs.cssSecPer100 !== null : refs.vmaKmh !== null || recentResult);
   const dated = profile.goalKind !== 'general' && profile.nextEventDate;
   const km = dated && profile.goalDistance ? GOAL_DISTANCE_KM[profile.goalDistance] : null;
   const level = (['beginner', 'intermediate', 'advanced', 'competitive'] as const).find((l) => l === target.level) ?? profile.level;
@@ -97,8 +100,9 @@ async function methodFor(actorId: string, wid: string, target: Target, weeks: nu
     sport, weeks, startMonday, level, practiceStatus: profile.practiceStatus, experience: profile.experience, breakLength: profile.breakLength, resumedSince: profile.resumedSince,
     longestRecent: profile.longestRecent, weeklySessions: profile.weeklySessions, weeklyHours: profile.weeklyHours, availableDays: profile.availableDays,
     recentWeeklyMin: recent ? Math.round(recent / 60 / 4) : null,
-    goal: dated ? { distanceKm: km, eventDate: profile.nextEventDate, targetSeconds: profile.goalTargetSeconds } : null,
+    goal: dated ? { distanceKm: km, eventDate: profile.nextEventDate, targetSeconds: profile.goalTargetSeconds, label: profile.goalDistance ? GOAL_DISTANCE_LABELS[profile.goalDistance] : null } : null,
     referenceKnown,
+    recentHours: profile.recentHours, commitment: profile.commitment, weekendMinutes: profile.weekendMinutes, intervalsTaste: profile.intervalsTaste,
   });
   return skeleton ? { skeleton, km } : null;
 }
@@ -118,7 +122,7 @@ export interface ProgramProposalResponse {
   weeks: number; written: number;
   program: { weeks: { number: number; monday: string; intention: string; minutes: number; sessions: { date: string; day: number; sport: Sport; title: string; notation: string; lines: { text: string; error: string | null }[]; minutes: number; ok: boolean }[] }[]; risks: { level: string; text: string }[]; ok: boolean };
   read: { name: string; ok: boolean }[];
-  /** D-257 : squelette de la méthode CoachOS (élève en endurance), null sinon. */
+  /** D-261 : squelette de la méthode CoachOS (élève en endurance), null sinon. */
   method: MethodView | null;
 }
 
@@ -184,7 +188,7 @@ async function draftProgram(meta: Meta, round: Round, idem: { action: string; bo
   const done = round.chunk ? writtenWeeks(draft) : round.weeks;
   const checkOpts = { words: target.words, expected: round.chunk && done < round.weeks ? round.chunk.a : round.weeks };
   let checked = checkProgramDraft(draft, round.startMonday, round.weeks, checkOpts);
-  // D-257 : écarts à la méthode, lus par le coach (jamais bloquants). Le squelette vaut pour l’endurance : un programme
+  // D-261 : écarts à la méthode, lus par le coach (jamais bloquants). Le squelette vaut pour l’endurance : un programme
   // surtout de musculation (demande de force pour un coureur) ne l’affiche pas.
   const all = checked.weeks.flatMap((w) => w.sessions);
   const enduranceMin = all.filter((x) => x.sport !== 'strength').reduce((n, x) => n + x.minutes, 0);

@@ -28,6 +28,10 @@ export interface OnboardingInitial {
       practiceStatus: string | null; breakLength: string | null; resumedSince: string | null; longestRecent: string | null;
       /** D-066 : renvoyés aussi pour ne pas les effacer. */
       weekdayMinutes?: string | null; preferredTime?: string | null; longDay?: number | null; equipment?: string[]; practicalConstraints?: string | null;
+      /** D-108, D-110, D-262 : renvoyés aussi pour ne pas les effacer. */
+      otherSports?: string[]; strengthFocus?: string[]; trainingPlaces?: string[];
+      recentHours?: string | null; refRunDistance?: string | null; refRunSeconds?: number | null; refRunTestM?: number | null; refFtpW?: number | null;
+      refSwim400S?: number | null; refAge?: string | null; commitment?: string | null; weekendMinutes?: string | null; intervalsTaste?: string | null;
     };
   } | null;
 }

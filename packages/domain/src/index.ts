@@ -25,6 +25,7 @@ export * from './endurance-score';
 export * from './fit';
 export * from './activity-file';
 export * from './bilan';
+export * from './bilan-references';
 export * from './week-proposals';
 export * from './feasibility';
 export * from './performances';

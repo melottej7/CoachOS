@@ -7,7 +7,7 @@ import { athleteFileTab,
   APPOINTMENT_KIND_LABELS, APPOINTMENT_STATUS_LABELS, DAY_LABELS, EXPERIENCE_LABELS, formatLongDate, formatShortDate, formatWeekday, GOAL_STATE_LABELS,
   addDays, LEVEL_LABELS, RESULT_STATE_LABELS, SPORT_LABELS, todayIn, weekStart, urgencyLabel, utcToLocal, WEEKLY_HOURS_LABELS, WEEKLY_SESSIONS_LABELS,
   EQUIPMENT_LABELS, PREFERRED_TIME_LABELS, WEEKDAY_MINUTES_LABELS, STRENGTH_FOCUS_LABELS, TRAINING_PLACE_LABELS,
-  measureFreshness, assessGoal, BILAN_FIELD_LABELS, BILAN_STATUS_LABELS, chronoFromTitle, BREAK_LENGTH_LABELS, DEFAULT_GOAL_KM, distanceFromTitle, FEASIBILITY_LABELS, bilanCompletion, deriveBilan, LONGEST_RECENT_LABELS, PRACTICE_STATUS_LABELS, RESUMED_SINCE_LABELS,
+  measureFreshness, assessGoal, bilanEstimates, describeReference, COMMITMENT_HINTS, COMMITMENT_LABELS, INTERVALS_TASTE_LABELS, RECENT_HOURS_LABELS, WEEKEND_MINUTES_LABELS, BILAN_FIELD_LABELS, BILAN_STATUS_LABELS, chronoFromTitle, BREAK_LENGTH_LABELS, DEFAULT_GOAL_KM, distanceFromTitle, FEASIBILITY_LABELS, bilanCompletion, deriveBilan, LONGEST_RECENT_LABELS, PRACTICE_STATUS_LABELS, RESUMED_SINCE_LABELS,
   type ResultState, type Sport, loadProgress, describeGoal, GOAL_KIND_LABELS,
 } from '@coachos/domain';
 import { readAthleteProfile, readBilanDraft, readBilanVersions } from '@/server/commands/athlete-profile';
@@ -382,7 +382,8 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
           ) : null}
 
           <Section id="refs" title="Repères d’entraînement" aside={<Badge>Fixés par toi</Badge>}>
-            <ReferencesForm wid={wid} aid={aid} first={first} vmaKmh={refs.vmaKmh} ftpW={refs.ftpW} cssSecPer100={refs.cssSecPer100} />
+            <ReferencesForm wid={wid} aid={aid} first={first} vmaKmh={refs.vmaKmh} ftpW={refs.ftpW} cssSecPer100={refs.cssSecPer100}
+              estimate={profile ? bilanEstimates(profile) : null} estimateFrom={profile ? describeReference(profile) : null} />
           </Section>
           <Section id="resultats" title="Résultats de référence" aside={<Badge>Saisis par toi</Badge>}>
             <PerformancesPanel wid={wid} aid={aid} first={first} sport={a.sport} items={performances} today={goalToday} vmaKmh={refs.vmaKmh} />
@@ -409,7 +410,9 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
                 ['breakLength', 'Durée de l’arrêt', profile.breakLength ? BREAK_LENGTH_LABELS[profile.breakLength] : null],
                 ['resumedSince', 'Reprise', profile.resumedSince ? RESUMED_SINCE_LABELS[profile.resumedSince] : null],
                 ['weeklySessions', 'Séances par semaine (4 dernières sem.)', WEEKLY_SESSIONS_LABELS[profile.weeklySessions]],
+                ['recentHours', 'Temps par semaine (4 dernières sem.)', profile.recentHours ? RECENT_HOURS_LABELS[profile.recentHours] : null],
                 ['longestRecent', 'Plus longue sortie récente', profile.longestRecent ? LONGEST_RECENT_LABELS[profile.longestRecent] : null],
+                ['refRunDistance', 'Repère récent', describeReference(profile)],
                 ['level', 'Niveau', LEVEL_LABELS[profile.level].label],
                 ['weeklyHours', 'Volume possible par semaine', profile.weeklyHours ? WEEKLY_HOURS_LABELS[profile.weeklyHours] : 'Non précisé'],
                 ['availableDays', 'Jours disponibles', profile.availableDays.length ? profile.availableDays.map((d) => DAY_LABELS[d - 1]).join(' ') : 'Non précisés'],
@@ -418,6 +421,9 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
                 ['longDay', 'Jour de la séance longue', profile.longDay ? DAY_LABELS[profile.longDay - 1] ?? null : null],
                 ['equipment', 'Matériel', profile.equipment.length ? profile.equipment.map((e) => EQUIPMENT_LABELS[e]).join(', ') : null],
                 ['practicalConstraints', 'Contraintes', profile.practicalConstraints],
+                ['weekendMinutes', 'Temps le week-end (séance longue)', profile.weekendMinutes ? WEEKEND_MINUTES_LABELS[profile.weekendMinutes] : null],
+                ['intervalsTaste', 'Fractionné', profile.intervalsTaste ? INTERVALS_TASTE_LABELS[profile.intervalsTaste] : null],
+                ['commitment', 'Investissement', profile.commitment ? `${COMMITMENT_LABELS[profile.commitment]} · ${COMMITMENT_HINTS[profile.commitment].toLowerCase()}` : null],
               ] as const).filter(([, , v]) => v !== null).map(([f, label, v]) => ({
                 label, value: <>{v}{profile.sources[f] === 'interview' ? <> <Badge>Entretien</Badge></> : null}</>,
               }))} />

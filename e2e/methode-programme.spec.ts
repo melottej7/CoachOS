@@ -1,7 +1,7 @@
 import { expect, test, type Browser, type Page } from './contextes';
 
 /**
- * D-257 · Méthode CoachOS pour l’IA de programme (simulée). L’élève donne son bilan et un semi daté (téléphone, 390 px) ;
+ * D-261 · Méthode CoachOS pour l’IA de programme (simulée). L’élève donne son bilan et un semi daté (téléphone, 390 px) ;
  * le coach prépare 12 semaines avec l’IA, au téléphone puis sur ordinateur : chaque semaine porte sa phase et le volume
  * visé par la méthode, un test est placé en semaine 1 (VMA inconnue), la dernière semaine est celle de l’objectif.
  * Le programme est enregistré puis publié ; l’élève retrouve son test dans son calendrier (téléphone et ordinateur).
@@ -62,7 +62,8 @@ test('méthode CoachOS : phases, volume visé et test, puis publié et vu par l�
     await expect(p.getByLabel('Séances de la semaine 1').getByText('Test 6 minutes')).toBeVisible();
     await p.getByText('Méthode CoachOS : les repères de ce programme').click();
     await expect(p.getByText(/^Repère inconnu : test en semaine 1/)).toBeVisible();
-    await expect(p.getByText(/^Visé : .+ pour 21,1 km\. \+15 % par semaine au plus/)).toBeVisible();
+    // La hausse dépend du niveau confirmé par le coach (un autre parcours peut l’avoir confirmé « avancé »).
+    await expect(p.getByText(/^Visé : .+ pour 21,1 km\. (\+15 % par semaine au plus|Passif solide)/)).toBeVisible();
     await expect(p.getByText(/^Méthode · hausse de volume trop forte/)).toHaveCount(0);
     expect(await overflow(p)).toBe(0);
   };

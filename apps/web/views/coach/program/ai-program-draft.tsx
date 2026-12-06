@@ -27,7 +27,7 @@ interface Answer {
   weeks: number; written: number;
   program: { weeks: { number: number; monday: string; intention: string; minutes: number; sessions: Session[] }[]; risks: { level: string; text: string }[]; ok: boolean };
   read: { name: string; ok: boolean }[];
-  /** D-257 : squelette de la méthode CoachOS (élève en endurance). */
+  /** D-261 : squelette de la méthode CoachOS (élève en endurance). */
   method?: { notes: string[]; weeks: { number: number; phase: string; minutes: number; long: number; sessions: number; quality: number; test: string | null; race: boolean }[] } | null;
 }
 
@@ -244,7 +244,7 @@ export function AiProgramDraft({ wid, target, targetLabel, defaultMonday, calend
                   </div>
                   {(() => { const mix = weekMix(w); return mix.easy + mix.specific + mix.intense > 0 ? <Text size="sm" muted>{pctText(mix)}</Text> : null; })()}
                   {(() => {
-                    // D-257 : ce que la méthode prévoit pour cette semaine, à comparer au volume proposé.
+                    // D-261 : ce que la méthode prévoit pour cette semaine, à comparer au volume proposé.
                     const m = answer.method?.weeks.find((x) => x.number === w.number);
                     return m ? (
                       <Text size="sm" muted>
