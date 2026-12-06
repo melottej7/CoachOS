@@ -352,7 +352,7 @@ function parseStep(raw: string, errors: NotationError[], lenient = false, inRepe
     if (n) exercise = { id: null, name: n };
     left = '';
   }
-  if (left) errors.push({ item: raw, message: `« ${left} » non compris dans « ${raw} » (une note s’écrit entre « »)` });
+  if (left) errors.push({ item: raw, message: `« ${left} » non compris dans « ${raw} » (une note s’écrit entre guillemets : « … » ou "…")` });
   if (meas.measure.kind === 'time' && (meas.measure.seconds < 1 || meas.measure.seconds > 86400)) errors.push({ item: raw, message: `« ${raw} » : durée hors limites` });
   if (meas.measure.kind === 'distance' && (meas.measure.meters < 1 || meas.measure.meters > 1_000_000)) errors.push({ item: raw, message: `« ${raw} » : distance hors limites` });
   return { type: 'step', phase: phase ?? 'work', implicit: phase === null, ...(walk ? { walk } : {}), ...(recup ? { recup } : {}), ...(lists ? { lists } : {}), sport, measure: meas.measure, intensity, cadence: null, ...(exercise ? { exercise } : {}), note };
@@ -482,10 +482,25 @@ export function detectShiftedZones(text: string): boolean {
 }
 
 /** Texte → blocs, avec les erreurs à corriger (aucune perte silencieuse). */
+/**
+ * D-251 · Les guillemets du clavier valent ceux de l’IA : une note "…", “…”, „…“ ou mêlée (« …", "… ») devient « … ».
+ * Le guillemet collé à un nombre reste celui des secondes (30" Z6 "30/30" : seul le second est une note). Un guillemet
+ * seul laissé après une note fermée (« retour au calme » ") est retiré.
+ */
+export function normalizeQuotes(text: string): string {
+  return text
+    .replace(/[“„‟]\s*([^“„‟”«»"+()]*?)\s*[”“"»]/g, (_m, note: string) => `« ${note} »`)
+    .replace(/[“„‟]/g, '"')
+    .replace(/(^|[^\d\s])\s*”/g, (m) => m.replace('”', '"'))
+    .replace(/(^|[\s(+])"\s*([^"«»+()]*?)\s*["»]/g, (_m, pre: string, note: string) => `${pre}« ${note} »`)
+    .replace(/«\s*([^"«»+()]*?)\s*"/g, (_m, note: string) => `« ${note} »`)
+    .replace(/»\s*["«»](?=\s*(?:$|[+)]))/g, '»');
+}
+
 export function parseNotation(text: string, sport: Sport, opts: NotationOptions = {}): NotationResult {
   const errors: NotationError[] = [];
   const lenient = Boolean(opts.lenient);
-  const clean = (lenient ? normalizeCoachWriting(text, { shiftedZones: opts.shiftedZones }) : text).replace(/\s+/g, ' ').trim();
+  const clean = normalizeQuotes(lenient ? normalizeCoachWriting(text, { shiftedZones: opts.shiftedZones }) : text).replace(/\s+/g, ' ').trim();
   if (!clean) return { blocks: [], errors };
   const parsed = parseSeq(clean, 0, errors, lenient, sport === 'strength');
   return { blocks: settle(parsed, sport, false), errors };

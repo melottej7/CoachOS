@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseNotation, toNotation } from './notation';
+import { normalizeQuotes, parseNotation, toNotation } from './notation';
 import { structureSchema } from './structure';
 
 describe('notation texte (D-041)', () => {
@@ -77,3 +77,22 @@ describe('notation texte (D-041)', () => {
   });
 });
 
+describe('D-251 · guillemets du clavier et de l’IA', () => {
+  const ia = `20' Z2 « échauffement » + 12×(30" Z6 « 30/30 » + R30" Z2) + 15' Z2 « retour au calme »`;
+  it.each([
+    ['droits', `20' Z2 "échauffement" + 12×(30" Z6 "30/30" + R30" Z2) + 15' Z2 "retour au calme"`],
+    ['courbes du Mac', `20' Z2 “échauffement” + 12×(30” Z6 “30/30” + R30” Z2) + 15' Z2 “retour au calme”`],
+    ['mêlés', `20' Z2 « échauffement" + 12×(30" Z6 "30/30 » + R30" Z2) + 15' Z2 « retour au calme »`],
+    ['guillemet en trop', `${ia} "`],
+  ])('%s : même séance que l’IA', (_n, text) => {
+    const r = parseNotation(text, 'running');
+    expect(r.errors).toEqual([]);
+    expect(toNotation(r.blocks, 'running')).toBe(toNotation(parseNotation(ia, 'running').blocks, 'running'));
+  });
+  it('le guillemet des secondes reste des secondes', () => {
+    expect(normalizeQuotes(`10×(30" Z6 + R30")`)).toBe(`10×(30" Z6 + R30")`);
+    expect(normalizeQuotes(`1'30" Z4`)).toBe(`1'30" Z4`);
+    expect(normalizeQuotes(`3×45" gainage "par côté"`)).toBe(`3×45" gainage « par côté »`);
+    expect(parseNotation(`10×(30” Z6 + R30”)`, 'running').errors).toEqual([]);
+  });
+});

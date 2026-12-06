@@ -1,6 +1,6 @@
 # État d’exécution
 
-Dernière mise à jour : 2026-12-04 (D-161 à D-248). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
+Dernière mise à jour : 2026-12-06 (D-161 à D-252 ; D-249 = messagerie, branche `claude/messagerie`). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
 
 ## Où en est CoachOS
 
@@ -123,6 +123,8 @@ La notification d’arrivée par le lien est réglée par D-218.
 **Plan en vigueur (D-200, validé par le fondateur le 28 novembre)** : utilisable d’abord, vendre ensuite. (1) l’IA essayée sur de vrais usages ; (2) boucle quotidienne sans friction et bouton « Une idée, un souci ? » ; (3) mesure du temps gagné ; (4) notifications, puis Strava et Garmin quand la société existe ; (5) trois à cinq coachs testeurs gratuits ; (6) seulement ensuite paiement, domaine, textes légaux, prix. L’IA réelle répond en ligne depuis le 28 novembre (`"ai":"claude"`).
 
 **« Fait » sur un appel automatique (D-248, branche `tache-faite`, sans migration)** : l’appel de bienvenue et « En parler avec l’élève » se disent faits d’un toucher. Le parcours `journee-reelle` échoue aussi sur `main` (file des retours) : à reprendre.
+
+**Programmes jusqu’à 52 semaines, guillemets, « Publier » (D-250 à D-252, branche `tache-faite`, sans migration)** : l’IA écrit les programmes longs par tranches de 12 semaines ; les notes acceptent "…" et “…” ; après l’enregistrement, « Publier les N séances ». À essayer en ligne avec la vraie IA sur un programme de 20 semaines ou plus.
 
 **Prochaine tranche** : traiter d’abord les retours du fondateur sur l’IA (point 0 ci-dessous), les premiers messages « Une idée, un souci ? » Sinon, étape 3 du plan D-200 : mesure du temps gagné (sans identité d’élève).
 

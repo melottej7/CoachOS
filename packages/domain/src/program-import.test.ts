@@ -135,9 +135,9 @@ describe('import d’un ancien programme (D-085)', () => {
     expect(p.programs.map((x) => [x.title, x.weeks.length])).toEqual([['Préparation semi', 2], ['Objectif marathon', 2]]);
   });
 
-  it('plus de 12 semaines signalé ; texte sans semaine refusé', () => {
-    const long = Array.from({ length: 14 }, (_, i) => `S${i + 1}\nFooting 30'`).join('\n');
-    expect(previewProgramImport(long, { defaultSport: 'running' }).programs[0]!.errors[0]).toMatch(/12 au plus/);
+  it('plus de 52 semaines signalé (D-250) ; texte sans semaine refusé', () => {
+    const long = Array.from({ length: 54 }, (_, i) => `S${i + 1}\nFooting 30'`).join('\n');
+    expect(previewProgramImport(long, { defaultSport: 'running' }).programs[0]!.errors[0]).toMatch(/52 au plus/);
     expect(previewProgramImport("Footing 30'", { defaultSport: 'running' }).errors[0]).toMatch(/Aucune semaine/);
     expect(previewProgramImport('', { defaultSport: 'running' }).errors[0]).toMatch(/Rien à importer/);
   });

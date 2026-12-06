@@ -187,6 +187,6 @@ describe('bibliothèque de séances', () => {
     const a = await applyWeekTemplate({ ...meta(USERS.marine), templateId: tpl.id }, { athleteId: ATHLETES.noah, monday: target });
     const created = (a.body as { created: { localDate: string }[] }).created;
     expect(created.map((c) => c.localDate).sort()).toEqual(tpl.days.map((d) => addDays(target, d.offset)).sort());
-    expect(await codeOf(weekFromAthlete(meta(USERS.marine), { athleteId: ATHLETES.camille, monday, title: 'x', weeks: 13 }))).toBe('INVALID_FIELDS');
+    expect(await codeOf(weekFromAthlete(meta(USERS.marine), { athleteId: ATHLETES.camille, monday, title: 'x', weeks: 53 }))).toBe('INVALID_FIELDS');
   });
 });

@@ -305,7 +305,7 @@ export function programTemplateDays(p: ImportedProgram, skip: ReadonlySet<number
 const importProgramFields = z.object({
   title: z.string().trim().min(1, { message: 'Donne un nom au programme' }).max(120, { message: '120 caractères au plus' }),
   weeks: z.number().int().min(1).max(WEEK_TEMPLATE_MAX_WEEKS, { message: `${WEEK_TEMPLATE_MAX_WEEKS} semaines au plus` }),
-  days: z.array(weekDaySchema).min(1, { message: 'Choisis au moins une séance' }).max(200),
+  days: z.array(weekDaySchema).min(1, { message: 'Choisis au moins une séance' }).max(WEEK_TEMPLATE_MAX_WEEKS * 7),
   /** D-091 : consignes générales du programme, ajoutées à la première séance quand il est appliqué. */
   notes: z.string().trim().max(4000, { message: '4000 caractères au plus' }).nullish().transform((v) => (v ? v : null)),
 }).strict();

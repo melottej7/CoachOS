@@ -6,7 +6,7 @@ import { commandAs, openDatabase, setDb } from './db/client';
 import { ATHLETES, TIME_ZONE, USERS, WORKSPACE_A, WORKSPACE_B } from './db/fixtures';
 import { AppError } from './errors';
 import { setAnthropicClient } from './ai/client';
-import { proposeProgramDraft, reviseProgramDraft, saveAiProgram, type ProgramProposalResponse } from './commands/ai-program';
+import { continueProgramDraft, proposeProgramDraft, publishAiProgram, reviseProgramDraft, saveAiProgram, type ProgramProposalResponse } from './commands/ai-program';
 
 // IA-3 (D-191) : programme rédigé par l’agent pour un élève ou un groupe, relu, enregistré en brouillon.
 
@@ -60,6 +60,12 @@ describe('programme par l’agent (IA-3)', () => {
     await saveAiProgram(meta(USERS.marine, WORKSPACE_A, key), { suggestionId: r.suggestionId, sessions });
     expect(await workoutsOf(ATHLETES.camille)).toBe(before + 12); // reprise : pas de doublon
     expect((await commandAs(USERS.marine, (tx) => tx.query<{ state: string }>('select state from public.ai_suggestions where id = $1', [r.suggestionId]))).rows[0]!.state).toBe('accepted');
+    // D-252 : « Publier » juste après : les 12 séances, une seule fois ; ni un autre coach, ni l’élève.
+    expect(await codeOf(publishAiProgram(meta(USERS.hugo, WORKSPACE_B), { suggestionId: r.suggestionId }))).toBe('RESOURCE_NOT_VISIBLE');
+    expect(await codeOf(publishAiProgram(meta(USERS.camille), { suggestionId: r.suggestionId }))).toBe('RESOURCE_NOT_VISIBLE');
+    expect((await publishAiProgram(meta(USERS.marine), { suggestionId: r.suggestionId })).body).toEqual({ published: 12 });
+    expect(await publishedOf(ATHLETES.camille)).toBe(publishedBefore + 12);
+    expect((await publishAiProgram(meta(USERS.marine), { suggestionId: r.suggestionId })).body).toEqual({ published: 0 });
   });
 
   it('élève sans historique : « charge à choisir » ; enregistrement refusé si une séance ne se lit pas ou sort des dates', async () => {
@@ -78,12 +84,17 @@ describe('programme par l’agent (IA-3)', () => {
     const sessions = r.program.weeks.flatMap((w) => w.sessions.map((s) => ({ date: s.date, sport: s.sport, title: s.title, notation: s.notation })));
     expect((await saveAiProgram(meta(USERS.marine), { suggestionId: r.suggestionId, sessions })).body).toEqual({ created: 2, kind: 'team' });
     expect(await count('select count(*) as n from public.group_sessions where workspace_id = $1', [WORKSPACE_A])).toBe(groupsBefore + 2);
+    // D-252 : publier le programme du groupe publie la séance de chaque membre (2 séances × 2 élèves).
+    expect((await publishAiProgram(meta(USERS.marine), { suggestionId: r.suggestionId })).body).toEqual({ published: 4 });
     expect(await codeOf(proposeProgramDraft(meta(USERS.marine), { text: 'Force', weeks: 1, startMonday: monday, target: { kind: 'team', id: teamB } }))).toBe('RESOURCE_NOT_VISIBLE');
     expect(await codeOf(proposeProgramDraft(meta(USERS.marine), { text: 'Force', weeks: 1, startMonday: monday, target: athlete(ATHLETES.lea) }))).toBe('RESOURCE_NOT_VISIBLE');
     expect(await codeOf(proposeProgramDraft(meta(USERS.hugo, WORKSPACE_B), { text: 'Force', weeks: 1, startMonday: monday, target: athlete(ATHLETES.camille) }))).toBe('RESOURCE_NOT_VISIBLE');
     expect(await codeOf(proposeProgramDraft(meta(USERS.camille), { text: 'Force', weeks: 1, startMonday: monday, target: athlete(ATHLETES.camille) }))).toBe('RESOURCE_NOT_VISIBLE');
     // La proposition d’un coach ne s’enregistre pas par un autre.
     expect(await codeOf(saveAiProgram(meta(USERS.hugo, WORKSPACE_B), { suggestionId: r.suggestionId, sessions }))).toBe('RESOURCE_NOT_VISIBLE');
+    // Pas encore enregistré : rien à publier.
+    const unsaved = (await proposeProgramDraft(meta(USERS.marine), { text: 'Force, 1 séance par semaine', weeks: 1, startMonday: monday, target: athlete(ATHLETES.noah) })).body as ProgramProposalResponse;
+    expect(await codeOf(publishAiProgram(meta(USERS.marine), { suggestionId: unsaved.suggestionId }))).toBe('INVALID_FIELDS');
     const no = (await proposeProgramDraft(meta(USERS.marine), { text: '10 séances par semaine', weeks: 2, startMonday: monday, target: athlete(ATHLETES.noah) })).body as ProgramProposalResponse;
     expect(no).toMatchObject({ status: 'abstain' });
     expect(no.note).toMatch(/entre 1 et 6/);
@@ -109,6 +120,41 @@ describe('programme par l’agent (IA-3)', () => {
     expect(await codeOf(reviseProgramDraft(meta(USERS.marine), { suggestionId: randomUUID(), text: 'Plus de volume' }))).toBe('RESOURCE_NOT_VISIBLE');
     expect(await codeOf(reviseProgramDraft(meta(USERS.marine), { suggestionId: r.suggestionId, text: 'Plus de volume', edits: [{ semaine: 2, index: 9, notation: '3×10 squats' }] }))).toBe('INVALID_FIELDS');
     expect(await codeOf(reviseProgramDraft(meta(USERS.marine), { suggestionId: r.suggestionId, text: ' ' }))).toBe('INVALID_FIELDS');
+  });
+
+  it('D-250 · programme de 30 semaines : écrit par tranches de 12, modifié, puis enregistré d’un coup ; droits', async () => {
+    const body = { text: 'Prépare un marathon pour Noah, 5 séances par semaine', weeks: 30, startMonday: monday, target: athlete(ATHLETES.noah) };
+    const r = (await proposeProgramDraft(meta(USERS.marine), body)).body as ProgramProposalResponse;
+    expect(r).toMatchObject({ status: 'ready', weeks: 30, written: 12 });
+    expect(r.program.weeks.map((w) => w.number)).toEqual(Array.from({ length: 12 }, (_, i) => i + 1));
+    expect(r.program.risks.some((x) => /proposée/.test(x.text))).toBe(false); // tranche complète : pas de « 12 pour 30 »
+    // Droits : un autre coach, un élève, un identifiant inconnu.
+    expect(await codeOf(continueProgramDraft(meta(USERS.hugo, WORKSPACE_B), { suggestionId: r.suggestionId }))).toBe('RESOURCE_NOT_VISIBLE');
+    expect(await codeOf(continueProgramDraft(meta(USERS.noah), { suggestionId: r.suggestionId }))).toBe('RESOURCE_NOT_VISIBLE');
+    expect(await codeOf(continueProgramDraft(meta(USERS.marine), { suggestionId: randomUUID() }))).toBe('RESOURCE_NOT_VISIBLE');
+    const t2 = (await continueProgramDraft(meta(USERS.marine), { suggestionId: r.suggestionId })).body as ProgramProposalResponse;
+    expect(t2).toMatchObject({ status: 'ready', weeks: 30, written: 24, version: 1 });
+    expect(t2.program.weeks[12]!.monday).toBe(addDays(monday, 12 * 7));
+    // L’ancienne tranche est remplacée : la reprendre est refusé.
+    expect(await codeOf(continueProgramDraft(meta(USERS.marine), { suggestionId: r.suggestionId }))).toBe('INVALID_FIELDS');
+    const t3 = (await continueProgramDraft(meta(USERS.marine), { suggestionId: t2.suggestionId })).body as ProgramProposalResponse;
+    expect(t3).toMatchObject({ written: 30 });
+    expect(t3.program.weeks).toHaveLength(30);
+    expect(await codeOf(continueProgramDraft(meta(USERS.marine), { suggestionId: t3.suggestionId }))).toBe('INVALID_FIELDS'); // complet
+
+    // Modifier un programme long : la première tranche est réécrite, la suite repart du programme relu.
+    const v2 = (await reviseProgramDraft(meta(USERS.marine), { suggestionId: t3.suggestionId, text: 'Moins de volume', edits: [{ semaine: 20, index: 0, notation: "45' Z2" }] })).body as ProgramProposalResponse;
+    expect(v2).toMatchObject({ version: 2, written: 12, weeks: 30 });
+    let cur = v2;
+    while (cur.written < cur.weeks) cur = (await continueProgramDraft(meta(USERS.marine), { suggestionId: cur.suggestionId })).body as ProgramProposalResponse;
+    expect(cur).toMatchObject({ version: 2, written: 30 });
+
+    const sessions = cur.program.weeks.flatMap((w) => w.sessions.map((x) => ({ date: x.date, sport: x.sport, title: x.title, notation: x.notation })));
+    expect(sessions.length).toBe(150);
+    const before = await workoutsOf(ATHLETES.noah);
+    expect((await saveAiProgram(meta(USERS.marine), { suggestionId: cur.suggestionId, sessions })).body).toEqual({ created: 150, kind: 'athlete' });
+    expect(await workoutsOf(ATHLETES.noah)).toBe(before + 150);
+    expect(await codeOf(proposeProgramDraft(meta(USERS.marine), { ...body, weeks: 53 }))).toBe('INVALID_FIELDS');
   });
 
   it('D-240 · modifier : 10 modifications au plus', async () => {

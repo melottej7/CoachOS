@@ -3141,3 +3141,20 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - **Règle** : les suivis automatiques qui se règlent hors de l’app (appel de bienvenue, « En parler avec l’élève ») ont un bouton « Fait » à côté de l’action principale. Il range la tâche pour de bon, par le même report que « Pas besoin d’appel » (3 650 jours, par élève ou par réponse). Les autres suivis disparaissent d’eux-mêmes quand l’action est faite dans l’app.
 - **Téléphone** : « Fait » devient une coche et « Planifier l’appel » devient « Planifier », pour garder le titre lisible ; les noms complets restent lus par les lecteurs d’écran.
 - **Vérifié** : 766 tests, typecheck, construction, 65 parcours sur 66 (nouveau : `appel-fait`). `journee-reelle` échoue aussi sur `main` sans ce changement (file des retours), à reprendre à part. Vu à 1440 et 390 px.
+
+## D-250 · Programmes jusqu’à 52 semaines · 2026-12-06
+
+- **Demande urgente du fondateur** : des programmes bien plus longs que 12 semaines.
+- **Règle** : programme avec l’IA, programmes types, imports et analyse de l’objectif vont jusqu’à 52 semaines. Au-delà de 12, l’IA écrit par tranches de 12 (un appel tient en deux minutes), enchaînées sans geste du coach : la page montre « Semaines 1 à 12 prêtes sur 30 » et le coach relit déjà les semaines prêtes. Chaque tranche relit les semaines écrites (en entier autour de la tranche, résumées ailleurs) ; une tranche qui n’avance pas propose « Écrire la suite ».
+- **Modifier** un programme long réécrit la première tranche, puis la suite repart du programme relu, retouches comprises.
+- Enregistrer et importer acceptent jusqu’à 312 séances : ces routes prennent jusqu’à 512 Kio. Nouvelle route `ai-program/continue`, contrat à jour, prompt `program-v8`, `goal-v2`.
+
+## D-251 · Guillemets du clavier dans les notes · 2026-12-06
+
+- **Retour du fondateur** : ses guillemets ne sont pas ceux de l’IA. Une note s’écrit désormais aussi "…", “…” (Mac), „…“, ou mêlée (« …") ; tout devient « … ». Le guillemet collé à un nombre reste les secondes (30" Z6 "30/30"). Un guillemet seul oublié après une note est retiré.
+
+## D-252 · Publier juste après l’enregistrement · 2026-12-06
+
+- **Retour du fondateur** : après « Enregistrer en brouillon », le programme disparaissait et rien ne permettait de publier.
+- **Règle** : le programme reste affiché (lecture seule) avec « Publier les N séances » et « Voir le calendrier ». La publication reste un geste explicite ; elle prend la version de travail de chaque séance enregistrée (une séance retirée depuis est passée), une publication par élève, qui est prévenu. Groupe : chaque membre. Nouvelle route `ai-program/publish`.
+- **Vérifié (D-250 à D-252)** : 776 tests, typecheck, construction, 65 parcours sur 66 (`ia-programme` couvre 14 semaines en deux tranches et la publication ; `journee-reelle` échoue déjà sur `main`). Démo : 30 semaines, 120 séances enregistrées puis publiées, vu à 1440 et 390 px. Non vérifié : un vrai appel Claude sur 30 semaines (seulement l’IA simulée).
