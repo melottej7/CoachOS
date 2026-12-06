@@ -3190,3 +3190,10 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - **Règle** : « Ajouter une séance faite » (Programme, et Aujourd’hui sans séance) : sport, jour (aujourd’hui ou 60 jours en arrière, jamais le futur), durée, distance facultative, nom facultatif, un mot pour le coach. Le serveur crée une séance publiée au nom de l’élève, marquée `added_by_athlete`, puis son retour « Faite » par la voie habituelle : le coach la voit dans son calendrier (« Ajoutée par l’élève ») et dans ses retours à traiter.
 - **Droits** : seulement pour soi (élève actif de l’espace) ; ni le coach, ni un autre espace. Migration additive `20261206200000_athlete_added_sessions.sql` (une colonne).
 - **Vérifié** : 785 tests, typecheck, construction, parcours `seance-eleve` ; formulaire vu à 390 px, calendrier du coach à 1440 px.
+
+## D-256 · La semaine de l’élève en tête de son dossier · 2026-12-06
+
+- **Retour du fondateur** : « on est sur la page principale et on ne voit pas la semaine de l’élève ».
+- **Règle** : la vue d’ensemble du dossier s’ouvre sur « Semaine de {prénom} », la grille du calendrier (glisser, déplacer, copier, « Ajouter » par jour), dans le fuseau de l’élève ; semaine précédente, suivante, « Cette semaine » et « Calendrier » (même semaine). La liste « Prochaines séances » disparaît (doublon) ; « Derniers retours » reste.
+- **Lecture** : la semaine n’est lue que sur l’onglet Vue d’ensemble ; mêmes droits que le calendrier (lecture au nom du coach).
+- **Vérifié** : typecheck, parcours `dossier-semaine` et `aa-fluidite` ; coach vu à 1440 et 375/390 px, sans débordement.
