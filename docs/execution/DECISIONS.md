@@ -3183,3 +3183,10 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - **Annuler un suivi automatique** seulement quand il vise une seule chose (un retour, une discussion, l’appel, l’invitation) ; les suivis qui reviennent d’eux-mêmes (message, prochaines séances, bilan, niveau, VMA) n’ont que « Plus tard ».
 - Retirés de la carte : la raison, les badges et le créneau de travail (D-065) ; les notes d’une tâche manuelle restent sur une ligne.
 - **Vérifié** : 776 tests, typecheck, construction, parcours ; accueil et dossier vus à 1440 et 390 px, « Plus tard › Demain » range la tâche.
+
+## D-255 · L’élève ajoute lui-même une séance faite · 2026-12-06
+
+- **Retour du fondateur** : côté élève, sans séance publiée, impossible de dire le sport pratiqué.
+- **Règle** : « Ajouter une séance faite » (Programme, et Aujourd’hui sans séance) : sport, jour (aujourd’hui ou 60 jours en arrière, jamais le futur), durée, distance facultative, nom facultatif, un mot pour le coach. Le serveur crée une séance publiée au nom de l’élève, marquée `added_by_athlete`, puis son retour « Faite » par la voie habituelle : le coach la voit dans son calendrier (« Ajoutée par l’élève ») et dans ses retours à traiter.
+- **Droits** : seulement pour soi (élève actif de l’espace) ; ni le coach, ni un autre espace. Migration additive `20261206200000_athlete_added_sessions.sql` (une colonne).
+- **Vérifié** : 785 tests, typecheck, construction, parcours `seance-eleve` ; formulaire vu à 390 px, calendrier du coach à 1440 px.

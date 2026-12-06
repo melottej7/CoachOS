@@ -163,10 +163,13 @@ export default async function Schedule({ params, searchParams }: { params: Promi
             { label: 'Retours', value: t.count ? `${t.sent}/${t.count}` : '—' },
           ]} />
           <WeekDays days={days} label={`Semaine du ${formatWeekRange(monday)}`} />
+          {/* D-255 : une activité faite en plus du programme. */}
+          <div><LinkButton href={`${base}/workouts/new`} variant="secondary" icon="plus">Ajouter une séance faite</LinkButton></div>
         </>
       ) : (
-        <EmptyState icon="calendar" title="Aucune séance publiée cette semaine.">
-          Ton coach n’a encore rien publié pour ces dates. Les séances apparaîtront ici dès qu’il les publie.
+        <EmptyState icon="calendar" title="Aucune séance publiée cette semaine."
+          action={<LinkButton href={`${base}/workouts/new`} variant="secondary" icon="plus">Ajouter une séance faite</LinkButton>}>
+          Ton coach n’a encore rien publié pour ces dates. Tu as fait du sport quand même ? Ajoute-le : ton coach le verra.
         </EmptyState>
       )}
       <DayFlagsCard base={base} wid={wid} userId={actor.userId} today={today} days={flags} />

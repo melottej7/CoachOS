@@ -90,7 +90,11 @@ export default async function Today({ params, searchParams }: { params: Promise<
         <Stack gap={4}>
           <Stack gap={1}><Eyebrow tone="coach">{formatLongDate(today)}</Eyebrow><Heading level={2} size={1}>Repos</Heading></Stack>
           <div data-tour="today-empty">
-            <EmptyState icon="calendar" title="Pas de séance aujourd’hui" action={next ? <LinkButton href={`${base}/workouts/${next.id}`} variant="coach">Voir la prochaine</LinkButton> : null}>
+            <EmptyState icon="calendar" title="Pas de séance aujourd’hui" action={<Cluster gap={2}>
+              {next ? <LinkButton href={`${base}/workouts/${next.id}`} variant="coach">Voir la prochaine</LinkButton> : null}
+              {/* D-255 : du sport fait quand même, son coach le voit. */}
+              <LinkButton href={`${base}/workouts/new`} variant="secondary" icon="plus">Ajouter une séance faite</LinkButton>
+            </Cluster>}>
               {next ? `Prochaine séance : ${next.title}, ${dayLabel(next.localDate)}.` : 'Ton coach n’a pas encore publié la suite. Tu seras prévenu·e.'}
             </EmptyState>
           </div>

@@ -1,6 +1,7 @@
 export * from './dates';
 export * from './workout';
 export * from './feedback';
+export * from './athlete-session';
 export * from './quick-feedback';
 export * from './validation';
 export * from './navigation';

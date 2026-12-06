@@ -1,6 +1,6 @@
 # État d’exécution
 
-Dernière mise à jour : 2026-12-06 (D-161 à D-254 ; D-249 et D-253 = messagerie, en ligne). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
+Dernière mise à jour : 2026-12-06 (D-161 à D-255 ; D-249 et D-253 = messagerie, en ligne). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
 
 ## Où en est CoachOS
 
@@ -130,6 +130,8 @@ La notification d’arrivée par le lien est réglée par D-218.
 
 **Cartes de tâches (D-254, branche `cartes-taches`, sans migration)** : toucher ouvre la tâche ; « Fait », « Plus tard », « Annuler » à droite. Restent, demandés par le fondateur : séance ajoutée par l’élève, course au calendrier, glisser une séance côté élève, créer un programme depuis la semaine de l’élève.
 
+**Séance ajoutée par l’élève (D-255, branche `seance-eleve`, migration `20261206200000` à appliquer en ligne AVANT la fusion)** : l’élève dit le sport fait hors programme ; le coach la voit marquée.
+
 **Prochaine tranche** : traiter d’abord les retours du fondateur sur l’IA (point 0 ci-dessous), les premiers messages « Une idée, un souci ? » Sinon, étape 3 du plan D-200 : mesure du temps gagné (sans identité d’élève).
 
 **Bibliothèque et calendrier plus directs (D-221, branche `claude/biblio-calendrier-31b2c8`, sans migration, Pull Request n° 53 ouverte, construction Vercel verte)** : clic sur une séance de la bibliothèque → aperçu lisible, « Renommer » sur place, exercices réordonnés à la poignée (doigt, souris, clavier) ; calendrier : glisser au doigt (appui d’un instant), « Déplacer au… » en un toucher, « Publier » juste après le déplacement d’une séance publiée. Prochaine action : le fondateur fusionne la Pull Request n° 53, puis contrôle `/api/health`.
@@ -137,6 +139,11 @@ La notification d’arrivée par le lien est réglée par D-218.
 ## Pour le fondateur
 
 Liste unique, dans l’ordre d’utilité. Pour chaque point : ce que c’est, pourquoi, ce que ça débloque, le temps, les clics. Tout le reste avance sans toi.
+
+00 undecies. **Séance ajoutée par l’élève (D-255)** · 5 minutes · **la migration d’abord, la fusion ensuite** (sinon le calendrier du coach casse en ligne).
+   - D’abord fusionner `cartes-taches` (sans migration).
+   - Migration : branche `seance-eleve` publiée, dossier du projet sur cette branche, puis dans le Terminal `npx supabase db push --remote` ; attends « Finished supabase db push. » (`20261206200000_athlete_added_sessions.sql`, une colonne).
+   - Ensuite seulement : fusionne la Pull Request de la branche `seance-eleve`.
 
 00 decies. **Messagerie comme Messenger (D-249)** · 5 minutes · **la migration d’abord, la fusion ensuite** (sinon les conversations cassent en ligne).
    - Migration : **faite le 6 décembre** (`20261206100000_message_replies_reactions.sql`, « Finished supabase db push. » lu dans le Terminal).

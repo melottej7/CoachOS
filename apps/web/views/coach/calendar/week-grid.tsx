@@ -274,7 +274,8 @@ export function WeekGrid({ wid, aid, first, days, workouts, today, tourDay, flag
                         <span className={s.badges}>
                           {w.canceled
                             ? <Badge tone="danger">{w.status === 'published' ? 'Annulée' : 'Annulée · à republier'}</Badge>
-                            : <Badge tone={STATUS_TONE[w.status]}>{WORKOUT_STATUS_LABELS[w.status]}</Badge>}
+                            : w.addedByAthlete ? <Badge tone="info">Ajoutée par l’élève</Badge>
+                              : <Badge tone={STATUS_TONE[w.status]}>{WORKOUT_STATUS_LABELS[w.status]}</Badge>}
                           {flags.has(d) && !w.canceled ? <Badge tone="signal">Jour signalé</Badge> : null}
                           {w.feedback ? <Badge tone={w.feedback.reviewed ? 'neutral' : 'signal'} dot={!w.feedback.reviewed}>{RESULT_STATE_LABELS[w.feedback.state]}{w.feedback.reviewed ? ' · traité' : ' · à traiter'}</Badge> : null}
                         </span>
