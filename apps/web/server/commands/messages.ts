@@ -3,7 +3,7 @@ import {
 } from '@coachos/domain';
 import { commandAs, type Tx } from '../db/client';
 import { invalid, notVisible } from '../errors';
-import { notify, notifyTeam } from './notifications';
+import { notify, notifyTeam, readDirectNotifications, readTeamNotifications } from './notifications';
 import { audit, idempotent, type StoredResponse } from './idempotency';
 
 // Messagerie coach élève (CE-H-07, CE-E-02, CE-H-09, D-033).
@@ -105,6 +105,7 @@ async function insertDirect(tx: Tx, wid: string, aid: string, cid: string, body:
      on conflict (workspace_id, conversation_id, user_id) do update set read_through_at = excluded.read_through_at, read_through_id = excluded.read_through_id`,
     [wid, aid, cid, m.id],
   );
+  await readDirectNotifications(tx, wid, aid, cid); // D-253 : répondre, c’est avoir lu
   await notify(tx, { wid, aid, kind: 'message', entityId: m.id, to: 'other' }); // D-067 : sans contenu
   return { id: m.id, createdAt: new Date(m.created_at).toISOString(), body, mine: true, voiceId: voice?.id ?? null, voiceDurationS: voice?.s ?? null };
 }
@@ -158,6 +159,7 @@ export async function saveReceipt(meta: Meta & { conversationId: string }, body:
        where public.read_receipts.read_through_at < excluded.read_through_at`,
       [wid, aid, meta.conversationId, v.messageId],
     );
+    await readDirectNotifications(tx, wid, aid, meta.conversationId); // D-253
     const r = await tx.query<{ read_through_id: string }>(
       'select read_through_id from public.read_receipts where workspace_id = $1 and conversation_id = $2 and user_id = auth.uid()',
       [wid, meta.conversationId],
@@ -189,6 +191,7 @@ async function insertTeam(tx: Tx, wid: string, tid: string, who: { role: 'coach'
      on conflict (workspace_id, team_id, user_id) do update set read_through_at = excluded.read_through_at`,
     [wid, tid, m.id],
   );
+  await readTeamNotifications(tx, wid, tid); // D-253
   await notifyTeam(tx, wid, tid, m.id); // D-076 : sans contenu, dans l’application seulement
   return { id: m.id, createdAt: new Date(m.created_at).toISOString(), body, mine: true, voiceId: voice?.id ?? null, voiceDurationS: voice?.s ?? null, senderName: who.name };
 }
@@ -231,6 +234,7 @@ export async function saveTeamReceipt(meta: Meta & { teamId: string }, body: unk
        where public.team_reads.read_through_at < excluded.read_through_at`,
       [wid, meta.teamId, v.messageId],
     );
+    await readTeamNotifications(tx, wid, meta.teamId); // D-253
     return { status: 200, body: { readThroughId: v.messageId } };
   });
 }

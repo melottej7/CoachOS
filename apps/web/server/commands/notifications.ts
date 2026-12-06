@@ -78,6 +78,48 @@ export async function notify(tx: Tx, n: { wid: string; aid: string; kind: Notifi
 }
 
 /**
+ * D-253 : une conversation lue, ses notifications « Nouveau message » le sont aussi (coach comme élève), et le badge suit.
+ * Seulement si le lecteur a lu jusqu’au dernier message reçu : une notification regroupe plusieurs messages.
+ */
+export async function readDirectNotifications(tx: Tx, wid: string, aid: string, cid: string) {
+  await tx.query(
+    `update public.notifications n set read_at = now()
+     where n.workspace_id = $1 and n.user_id = auth.uid() and n.kind = 'message' and n.athlete_id = $2 and n.read_at is null
+       and not exists (
+         select 1 from public.messages m where m.workspace_id = $1 and m.conversation_id = $3 and m.sender_id is distinct from auth.uid()
+           and m.created_at > coalesce((select rr.read_through_at from public.read_receipts rr
+             where rr.workspace_id = $1 and rr.conversation_id = $3 and rr.user_id = auth.uid()), '-infinity'::timestamptz))`,
+    [wid, aid, cid],
+  );
+}
+
+/** D-253 : même règle pour le fil d’un groupe (notifications « Nouveau message dans le groupe »). */
+export async function readTeamNotifications(tx: Tx, wid: string, tid: string) {
+  await tx.query(
+    `update public.notifications n set read_at = now()
+     where n.workspace_id = $1 and n.user_id = auth.uid() and n.kind = 'group_message' and n.team_id = $2 and n.read_at is null
+       and not exists (
+         select 1 from public.team_messages m where m.workspace_id = $1 and m.team_id = $2 and m.sender_id is distinct from auth.uid()
+           and m.created_at > coalesce((select r.read_through_at from public.team_reads r
+             where r.workspace_id = $1 and r.team_id = $2 and r.user_id = auth.uid()), '-infinity'::timestamptz))`,
+    [wid, tid],
+  );
+}
+
+/**
+ * D-253 : un retour traité, la notification « Nouveau retour » de cet élève est lue chez tous ses coachs,
+ * dès qu’il ne reste aucun retour de lui à traiter (une notification regroupe plusieurs retours).
+ */
+export async function readFeedbackNotifications(tx: Tx, wid: string, aid: string) {
+  await tx.query(
+    `update public.notifications n set read_at = now()
+     where n.workspace_id = $1 and n.kind = 'feedback' and n.athlete_id = $2 and n.read_at is null
+       and not exists (select 1 from public.feedbacks f where f.workspace_id = $1 and f.athlete_id = $2 and f.reviewed_at is null)`,
+    [wid, aid],
+  );
+}
+
+/**
  * D-076 : message dans un fil de groupe → les élèves membres (avec un compte) et les coachs de l’espace, sauf l’auteur.
  * Regroupé tant que non lu (« 3 nouveaux messages »), sans e-mail.
  */

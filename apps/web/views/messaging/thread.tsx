@@ -152,7 +152,8 @@ export function Thread({ wid, target, messages, showNames, emptyText, otherName,
   const router = useRouter();
   const end = useRef<HTMLDivElement>(null);
   const last = messages.at(-1);
-  const lastMessage = messages.filter((m) => !m.event).at(-1);
+  // D-253 : le dernier message reçu, même si tu as répondu depuis : l’accusé de lecture marque aussi ses notifications lues.
+  const lastReceived = messages.filter((m) => !m.event && !m.mine).at(-1);
   const [reply, setReply] = useState<ReplyDraft | null>(null);
   const [sheet, setSheet] = useState<string | null>(null);
   const [picker, setPicker] = useState<string | null>(null);
@@ -161,15 +162,15 @@ export function Thread({ wid, target, messages, showNames, emptyText, otherName,
   const [mine, setMine] = useState<Record<string, string | null>>({});
   const [reactError, setReactError] = useState<string | null>(null);
 
-  // Amène le dernier message en vue et marque comme lu le dernier message reçu.
+  // Amène le dernier message en vue et marque comme lu le dernier message reçu (avec ses notifications, D-253).
   useEffect(() => {
     end.current?.scrollIntoView({ block: 'end' });
-    if (!lastMessage || lastMessage.mine) return;
+    if (!lastReceived) return;
     const cid = target.kind === 'direct' ? target.conversationId : null;
     if (target.kind === 'direct' && !cid) return;
-    void mutate('PUT', sendUrl(wid, target, cid, 'receipt'), { messageId: lastMessage.id }, newKey()).then((r) => { if (r.ok) router.refresh(); });
+    void mutate('PUT', sendUrl(wid, target, cid, 'receipt'), { messageId: lastReceived.id }, newKey()).then((r) => { if (r.ok) router.refresh(); });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [last?.id, lastMessage?.id]);
+  }, [last?.id, lastReceived?.id]);
 
   // Nouveaux messages : relecture discrète toutes les 15 s quand l’onglet est visible.
   useEffect(() => {

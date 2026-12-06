@@ -2,7 +2,8 @@ import { expect, test, type Browser, type Page } from './contextes';
 
 /**
  * D-249 · Messagerie « comme Messenger » : l’élève écrit, le coach répond à ce message précis et réagit d’un emoji ;
- * l’élève voit la citation et la réaction, et répond au téléphone d’un balayage. Coach à 1440 px, élève à 390 px.
+ * l’élève voit la citation et la réaction, et répond au téléphone d’un balayage. D-253 : ouvrir la conversation
+ * marque ses notifications lues. Coach à 1440 px, élève à 390 px.
  */
 
 const WS_A = '10000000-0000-4000-8000-00000000000a';
@@ -27,6 +28,15 @@ test('répondre à un message précis, réagir, et répondre d’un balayage au 
 
   // Coach : survol de la bulle → « Répondre » ; la barre « Réponse à Camille » cite le message.
   const coach = await as(browser, 'Marine Roy', { width: 1440, height: 900 });
+  const unreadFromCamille = coach.locator('main').getByText('Nouveau message de Camille Laurent (non lue)');
+  await coach.goto(`/coach/${WS_A}/notifications`);
+  await expect(unreadFromCamille).toHaveCount(1);
+  // D-253 : ouvrir la conversation (sans passer par la notification) la marque lue.
+  const receipt = coach.waitForResponse((r) => r.url().endsWith('/receipt') && r.request().method() === 'PUT');
+  await coach.goto(`/coach/${WS_A}/messages/${CAMILLE}`);
+  expect((await receipt).ok()).toBe(true);
+  await coach.goto(`/coach/${WS_A}/notifications`);
+  await expect(unreadFromCamille).toHaveCount(0);
   await coach.goto(`/coach/${WS_A}/messages/${CAMILLE}`);
   const bubble = coach.locator('[id^="msg-"]').filter({ hasText: question });
   await bubble.hover();
