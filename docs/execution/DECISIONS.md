@@ -3134,3 +3134,10 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - Choix du fondateur : un écran dédié. Depuis la fiche de l’élève, « Créer son programme » (bouton principal) montre l’objectif, l’analyse de l’IA, puis trois cartes d’une phrase chacune : « À la main » (calendrier), « Depuis ta bibliothèque » (semaines types, élève déjà choisi ; ou importer un fichier), « Avec l’IA » (demande et durée reprises de l’analyse, ou de l’objectif). Toujours en brouillons.
 - « Importer un programme » et « Programme avec l’IA » quittent la rangée de la fiche : ils sont dans l’écran. Les groupes gardent leur bouton.
 
+
+## D-248 · « Fait » sur un appel automatique · 2026-12-06
+
+- **Retour du fondateur** : « Planifier l’appel de bienvenue » n’offrait que « Planifier l’appel » et « Plus tard » ; l’appel passé au téléphone ne pouvait pas être dit fait.
+- **Règle** : les suivis automatiques qui se règlent hors de l’app (appel de bienvenue, « En parler avec l’élève ») ont un bouton « Fait » à côté de l’action principale. Il range la tâche pour de bon, par le même report que « Pas besoin d’appel » (3 650 jours, par élève ou par réponse). Les autres suivis disparaissent d’eux-mêmes quand l’action est faite dans l’app.
+- **Téléphone** : « Fait » devient une coche et « Planifier l’appel » devient « Planifier », pour garder le titre lisible ; les noms complets restent lus par les lecteurs d’écran.
+- **Vérifié** : 766 tests, typecheck, construction, 65 parcours sur 66 (nouveau : `appel-fait`). `journee-reelle` échoue aussi sur `main` sans ce changement (file des retours), à reprendre à part. Vu à 1440 et 390 px.

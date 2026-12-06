@@ -26,6 +26,9 @@ const PRIORITY_TONE: Record<number, Tone | null> = { 0: null, 1: null, 2: 'warni
  * Une ligne « À faire » (CE-H-01, D-065, refonte D-144), courte comme une notification (D-218) : quoi, pour qui, pour
  * quand, et l’action qui la fait avancer. Un toucher sur la ligne déplie la raison, les notes et les autres actions.
  */
+/** Tâches automatiques qui se règlent hors de l’app (un appel, une discussion) : le coach dit lui-même que c’est fait. */
+const DONE_OUTSIDE = new Set<AutoRule>(['onboarding_call', 'readiness_talk']);
+
 export function TaskItem({ wid, task: t, today, timeZone }: { wid: string; task: TaskView; today: string; timeZone: string }) {
   const { act, pending, error } = useAction();
   const [expanded, setExpanded] = useState(false);
@@ -36,10 +39,14 @@ export function TaskItem({ wid, task: t, today, timeZone }: { wid: string; task:
   const tone = PRIORITY_TONE[t.priority] ?? null;
   const detailsId = `task-${t.key}-details`;
   const manual = t.source === 'manual' && t.id;
-  const done = manual ? <Button size="sm" icon="check" loading={pending} onClick={() => void patch({ status: 'done' })}>Terminé</Button> : null;
+  // D-248 : un appel ou une discussion se font hors de l’app ; « Fait » les range pour de bon (même report que « Pas besoin d’appel »).
+  const doneOutside = t.source === 'auto' && t.rule !== null && DONE_OUTSIDE.has(t.rule);
+  const done = manual
+    ? <Button size="sm" icon="check" loading={pending} onClick={() => void patch({ status: 'done' })}>Terminé</Button>
+    : doneOutside ? <Button size="sm" icon="check" loading={pending} onClick={() => void snooze(3650)} aria-label={`Fait : ${t.title}${t.athlete ? ` · ${t.athlete.name}` : ''}`}><span className={s.doneLabel}>Fait</span></Button> : null;
   // L’action principale, toujours visible : appeler, ouvrir la page concernée, sinon « Terminé ».
   const primary = call && t.athlete
-    ? <Button size="sm" variant="primary" icon="calendar" aria-expanded={callOpen} onClick={() => setCallOpen((v) => !v)}>Planifier l’appel</Button>
+    ? <Button size="sm" variant="primary" icon="calendar" aria-expanded={callOpen} onClick={() => setCallOpen((v) => !v)} aria-label="Planifier l’appel">Planifier<span className={s.doneLabel}> l’appel</span></Button>
     : t.link
       ? (t.link.startsWith('#') ? <AnchorButton href={t.link} size="sm" variant="primary">Y aller</AnchorButton> : <LinkButton href={t.link} size="sm" variant={t.rule === 'profile_missing' ? 'secondary' : 'primary'}>Ouvrir</LinkButton>)
       : done;
@@ -52,7 +59,7 @@ export function TaskItem({ wid, task: t, today, timeZone }: { wid: string; task:
         <span className={s.taskDue} data-late={due?.startsWith('En retard') || undefined}>{due}{tone ? ` · ${t.priorityLabel.toLowerCase()}` : ''}</span>
         <Icon name="chevronDown" size={16} className={s.taskChevron} />
       </button>
-      <Cluster gap={2} className={s.taskActions}>{primary}</Cluster>
+      <Cluster gap={2} className={s.taskActions}>{doneOutside && primary !== done ? done : null}{primary}</Cluster>
       {expanded ? (
         <div id={detailsId} className={s.taskDetails}>
           <p className={s.taskWhy}>{t.reason}</p>

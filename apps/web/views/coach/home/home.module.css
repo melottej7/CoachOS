@@ -64,3 +64,6 @@
 .step[data-done] .stepMark { background: var(--ds-coach); border-color: var(--ds-coach); color: var(--ds-on-coach, #fff); }
 .step[data-done] .stepBody { color: var(--ds-ink-2); text-decoration: line-through; text-decoration-color: var(--ds-rule); }
 .stepBody { flex: 1; min-width: 0; padding-top: 2px; }
+
+/* D-248 · Sur téléphone, « Fait » d’un appel devient une coche et « Planifier l’appel » devient « Planifier » : le titre reste lisible. */
+@media (max-width: 759px) { .taskActions .doneLabel { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
