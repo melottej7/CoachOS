@@ -3271,6 +3271,39 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - **Pas mesuré** : séance modifiée, retour traité depuis la file, temps hors CoachOS.
 - **Vérifié** : 809 tests, typecheck, lint, construction, droits, parcours `mon-temps` (coach à 1440 et 390 px), suite complète 74 sur 75 (`journee-reelle` vert seul, hors tranche).
 
+## D-265 · « Retour » à tout moment, sur chaque écran · 2026-12-07
+
+- **Demande du fondateur** : « Il faut pouvoir revenir en arrière à n’importe quel moment » (précisé : un bouton « Retour » partout). La flèche existait sur les pages intérieures du téléphone, mais ni sur les pages principales, ni sur ordinateur côté coach (l’en-tête du téléphone y disparaît), ni sur Mon compte et les textes légaux.
+- **Règle** :
+  - CoachOS retient le chemin parcouru depuis l’entrée (`design/nav-history.ts`, dans la mise en page racine) ; « Retour » y revient pas à pas, sans jamais ramener à la connexion ou à la démonstration.
+  - Sans chemin (lien d’une notification, page rechargée, première page de l’application installée) : la page d’où l’on vient (`from`), sinon la page principale dont elle dépend, sinon l’accueil ; cette montée remplace la page quittée (pas d’aller-retour fiche ↔ liste).
+  - Partout : flèche de l’en-tête sur toutes les pages des deux espaces, pages principales comprises ; coach sur ordinateur, « Retour » en tête de la barre latérale, grisé seulement sur l’accueil ouvert directement ; Mon compte, Mes espaces et textes légaux : la flèche dès qu’on vient d’une page de CoachOS. Exception gardée : le suivi de séance, qui a « Quitter ».
+- **Vérifié** : 837 tests (3 ignorés sans Docker ; dont le chemin parcouru), typecheck, lint, construction ; parcours `retour-partout` (coach à 390 et 1440 px, élève à 390 et 1440 px, Mon compte, page ouverte directement), `invitation-lien` adapté (la liste des élèves a désormais sa flèche) et `cardio-paliers` verts ; suite complète 81 sur 82 (`journee-reelle`, dépendant de l’ordre des parcours comme pour D-264, passe seul). Sans migration.
+
+## D-266 · VMA déduite de ce que l’élève a transmis : la vraie distance d’une séance en minutes · 2026-12-07
+
+- **Retour du fondateur** (photo de la séance de Laura, 20 min + 8 × (3 min + 200 m) + 10 min) : « 1,6 km environ », « La distance n’est pas bien calculée du tout ». Sans VMA, seules les parties en mètres comptaient, et ces 200 m manquaient à la durée. Puis : « Il faut prendre la VMA par rapport aux données qu’elle a transmises, la déduire si elle n’est pas donnée clairement. »
+- **Règle** (`deduceVma`, `readEstimateReferences`) :
+  - VMA des estimations, dans l’ordre : celle fixée par le coach ; le meilleur résultat de l’année (course de 3 à 21,1 km, test de 6 minutes) ; le repère du bilan ; l’allure médiane de ses sorties réalisées depuis 4 mois (durée et distance du retour), lue comme 70 % de la VMA. Rien de transmis : pas de VMA inventée.
+  - Elle sert à la durée, à la distance et à la bande de la séance (fiche coach, retour, éditeur, fiche et Aujourd’hui de l’élève) ; les allures cibles restent celles de la VMA fixée. La fiche du coach dit d’où vient le chiffre (« Estimé avec une VMA de 15,2 km/h, déduite de son résultat : 10 km de Namur… »).
+  - Une partie sans durée ou sans distance connue : « au moins », jamais « environ ». Jamais envoyée à l’IA (les sorties peuvent venir de Strava).
+- **Vérifié** : 845 tests (3 ignorés sans Docker ; dont la séance de Laura, l’ordre des sources, droits : un autre élève ou un coach d’un autre espace n’obtient rien), typecheck, construction ; parcours `vma-deduite` (coach à 390 px) ; vu au navigateur, coach à 390 et 1440 px, élève à 390 px (« 65 min environ · 12,4 km environ », sans allure inventée). Suite complète : 81 sur 83 ; `journee-reelle` (ordre des parcours) et `une-idee` (connexion de démonstration sous charge, dépassement de 2 min) passent seuls. Sans migration.
+
+## D-267 · Bloc cardio : le nom proposé est rempli pour de vrai · 2026-12-07
+
+- **Retour du fondateur** (photo du champ « Nom (facultatif) » d’un bloc cardio) : « il y a un nom proposé mais pas possible de le choisir ». « Vélo elliptique » n’était qu’un texte grisé.
+- **Règle** : un nouveau bloc cardio porte d’office le nom de sa machine, comme valeur que le coach garde ou change ; changer de machine change le nom tant que le coach ne l’a pas modifié. Champ vidé : le texte grisé dit « Vélo elliptique (par défaut) » et la liste du champ le propose. Plus d’invitation « Ranger dans ma bibliothèque » sous un bloc cardio (ce n’est pas un exercice).
+- **Vérifié** : 845 tests, typecheck ; parcours `cardio-paliers` (nom rempli, suit la machine, rien sur la bibliothèque) et `boutons-plus-moins` ; vu au navigateur à 1440 et 390 px. Affichage élève inchangé (le nom par défaut était déjà celui de la machine). Sans migration.
+
+## D-268 · IA : une réponse un peu longue est coupée, plus rejetée ; la dictée choisit quand le coach le lui demande · 2026-12-07
+
+- **Retour du fondateur** (photo) : « J’ai déjà mis l’échauffement, là tu peux ajouter 4 machines pour les jambes et 2 exos abdos en gainage pour finir » → « La réponse de l’IA n’a pas le format attendu ». « Quel est le souci ? »
+- **Cause, reproduite avec sa phrase** : l’IA avait rendu 6 lignes, mais sa remarque faisait 312 caractères pour 300 permis ; le format imposé à l’IA ne borne pas les longueurs, et CoachOS rejetait tout. Et la consigne « n’invente ni exercice, ni dose » lui faisait écrire des noms sans séries et « gainage » deux fois.
+- **Règle** :
+  - `aiText` / `aiList` (domaine) : texte libre trop long coupé au dernier mot avec « … », liste gardée en tête. Appliqué à la dictée, l’assistant, l’import, la fiche d’exercice et la réponse aux retours. Les vraies erreurs de format restent refusées.
+  - Dictée (`dictation-v5`) : quand le coach laisse choisir, l’IA prend des exercices différents (sa bibliothèque, puis les machines, sinon planche…), dose simple (sa méthode, sinon 3×12 et 3×30", récupération 1'30), jamais de kilos non dits, et dit ce qu’elle a choisi. Pas d’échauffement s’il dit l’avoir mis. Le coach relit et insère, comme avant.
+- **Vérifié** : la même phrase, nouvelle consigne : 6 lignes toutes lisibles (presse à cuisses, leg extension, leg curl assis, mollets, Pallof press, planche), remarque de 209 caractères. 846 tests, typecheck, construction ; parcours `ia-dictee`, `ia-reponse`. Pas de changement d’écran. Sans migration.
+
 ## D-269 · Publier les brouillons d’un élève : une séance, la semaine ou tout le programme ; la semaine affichée écrite entre les flèches · 2026-12-07
 
 - **Retours du fondateur** (captures de la fiche d’Eva et du calendrier) : « Je ne vois pas comment publier les séances qui sont en brouillon, il faut pouvoir les publier une à une, semaine par semaine ou toutes celles du programme en même temps », « ça doit être aussi sur le menu de base » ; et « Cette semaine » entre les flèches faisait croire à la semaine en cours.

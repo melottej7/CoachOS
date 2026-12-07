@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { gymMachine, MACHINE_EXERCISES } from './gym-machines';
 import type { Muscle } from './exercises';
+import { aiList, aiText } from './ai-text';
 
 /**
  * IA-5 (D-193) · Deux aides de la bibliothèque.
@@ -34,7 +35,7 @@ export function sniffImportType(b: Uint8Array): ImportMediaType | null {
 export const importOutputSchema = z.object({
   status: z.enum(['ready', 'abstain']),
   texte: z.string().max(20_000),
-  remarque: z.string().max(300),
+  remarque: aiText(300),
 }).strict();
 export type ImportOutput = z.output<typeof importOutputSchema>;
 
@@ -74,10 +75,10 @@ export const exerciseCuesRequestSchema = z.object({
 
 export const exerciseCuesSchema = z.object({
   status: z.enum(['ready', 'abstain']),
-  consignes: z.array(z.string().max(200)).max(4),
-  erreur: z.string().max(200),
-  plusFacile: z.string().max(200),
-  remarque: z.string().max(300),
+  consignes: aiList(aiText(200), 4),
+  erreur: aiText(200),
+  plusFacile: aiText(200),
+  remarque: aiText(300),
 }).strict();
 export type ExerciseCues = z.output<typeof exerciseCuesSchema>;
 

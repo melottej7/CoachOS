@@ -8,7 +8,7 @@ import {
 import { requireActor } from '@/server/auth/session';
 import { coachWorkout, openReviews, reviewItem, revisionByNumber } from '@/server/repo/coach';
 import { coachContext } from '@/server/repo/context';
-import { readAthleteReferences } from '@/server/commands/athlete-references';
+import { readEstimateReferences } from '@/server/commands/athlete-references';
 import {
   Badge, Banner, Card, Cluster, EmptyState, Eyebrow, Facts, Heading, LinkButton, SessionRows, SessionStats, SessionStrip, Stack, Text, type Fact,
 } from '@/design';
@@ -60,8 +60,8 @@ export default async function ReviewDetail({ params, searchParams }: { params: P
     );
   }
   const fb = w.feedback;
-  const [refs, observed, queue] = await Promise.all([
-    readAthleteReferences(actor.userId, wid, item.athleteId),
+  const [est, observed, queue] = await Promise.all([
+    readEstimateReferences(actor.userId, wid, item.athleteId), // D-266
     revisionByNumber(actor.userId, wid, item.athleteId, w.id, fb.observedRevision),
     openReviews(actor.userId, wid),
   ]);
@@ -78,7 +78,8 @@ export default async function ReviewDetail({ params, searchParams }: { params: P
     : `${base}/review/${rid}${keep(`notice=repondu${from ? `&from=${from}` : ''}`)}`;
   const snoozeAfter = from === 'calendar' ? calendarHref : `${base}/review${keep('notice=snoozed')}`;
   const done = fb.reviewedAt !== null;
-  const view = observed ? sessionView(observed.intervals, observed.sport, refs, observed.durationSeconds) : null;
+  const refs = est.refs;
+  const view = observed ? sessionView(observed.intervals, observed.sport, refs, observed.durationSeconds, est.estimate) : null;
   // D-090, D-263 : résultat d’un test (« Test 5 km », 6 minutes, 20 minutes à vélo, 400 m puis 200 m).
   const zt = observed && (fb.state === 'completed' || fb.state === 'partial') ? zoneTestOf(observed.title, observed.sport, observed.intervals) : null;
   const measured = zt?.kind === 'vma6' ? fb.testMeters : zt?.kind === 'ftp20' ? fb.testWatts : zt ? fb.testSeconds : null;

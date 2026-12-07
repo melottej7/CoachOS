@@ -24,8 +24,10 @@ export function SessionStats({ view }: { view: SessionView }) {
   return (
     <Stats items={[
       // Sans durée calculable (distance sans allure connue), on dit pourquoi au lieu d’un « environ » sans valeur.
-      { label: 'Durée', value: view.minutes ?? '—', unit: view.minutes ? ' min' : undefined, sub: view.minutes ? (view.minutesApprox ? 'environ' : undefined) : 'selon l’allure' },
-      ...(view.km ? [{ label: 'Distance', value: view.km.replace(/\s?(km|m)$/, ''), unit: ` ${view.km.endsWith('km') ? 'km' : 'm'}`, sub: view.kmApprox ? 'environ' : undefined }] : []),
+      // D-266 : une partie sans durée ou sans distance connue (pas de VMA) : « au moins », jamais un « environ » trompeur.
+      { label: 'Durée', value: view.minutes ?? '—', unit: view.minutes ? ' min' : undefined, sub: view.minutes ? (view.minutesAtLeast ? 'au moins' : view.minutesApprox ? 'environ' : undefined) : 'selon l’allure' },
+      // Insécable : « 12,4 km » ne se coupe pas avant l’unité sur téléphone.
+      ...(view.km ? [{ label: 'Distance', value: view.km.replace(/\s?(km|m)$/, ''), unit: `\u00a0${view.km.endsWith('km') ? 'km' : 'm'}`, sub: view.kmAtLeast ? 'au moins' : view.kmApprox ? 'environ' : undefined }] : []),
       // D-202 : de même, sans zone, pas de case « Intensité — libre » ; les consignes du coach disent l’allure.
       ...(view.keyZone ? [{ label: 'Intensité', value: `Z${view.keyZone}`, sub: ZONE_NAMES[view.keyZone as Zone] }] : []),
     ]} />

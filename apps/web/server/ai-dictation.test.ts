@@ -53,7 +53,7 @@ describe('dicter une séance (IA-1)', () => {
     expect(b.lines.every((l) => !l.error)).toBe(true);
     expect(b.exercises).toEqual([{ name: 'Presse à cuisses', where: 'machine' }, { name: 'Tirage poitrine', where: 'unknown' }, { name: 'Gainage', where: 'library' }]);
     const row = (await commandAs(USERS.marine, (tx) => tx.query<{ module: string; athlete_id: string | null; prompt_version: string }>('select module, athlete_id, prompt_version from public.ai_suggestions where id = $1', [b.suggestionId]))).rows[0]!;
-    expect(row).toEqual({ module: 'dictation', athlete_id: null, prompt_version: 'dictation-v4' });
+    expect(row).toEqual({ module: 'dictation', athlete_id: null, prompt_version: 'dictation-v5' });
     const e = await dictateWorkout(meta(USERS.marine), { text: '3 fois 8 minutes à 90 % de VMA, récup 2 minutes', sport: 'running', athleteId: ATHLETES.noah });
     expect((e.body as DictationResponse).notation).toBe("3×(8' Z4 + R2')");
     const er = (await commandAs(USERS.marine, (tx) => tx.query<{ athlete_id: string }>('select athlete_id from public.ai_suggestions where id = $1', [(e.body as DictationResponse).suggestionId]))).rows[0]!;

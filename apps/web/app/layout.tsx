@@ -4,6 +4,7 @@ import { cookies } from 'next/headers';
 import './globals.css';
 import '@/design/tokens.css';
 import { DevStyleRefresh } from '@/components/dev-style-refresh';
+import { NavHistory } from '@/design/nav-history';
 import { OfflineSupport } from '@/components/offline';
 import { PullToRefresh } from '@/components/pull-to-refresh';
 
@@ -39,6 +40,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <a className="skip" href="#contenu">Aller au contenu</a>
         {children}
         {process.env.NODE_ENV === 'development' ? <DevStyleRefresh /> : null}
+        <NavHistory />{/* D-265 : le chemin parcouru, pour « Retour » */}
         <OfflineSupport />
         <PullToRefresh />
       </body>

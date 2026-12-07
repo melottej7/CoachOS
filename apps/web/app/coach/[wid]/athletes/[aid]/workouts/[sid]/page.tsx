@@ -1,8 +1,8 @@
 import { notFound } from 'next/navigation';
-import { formatDistance, formatDuration, formatLongDate, RESULT_STATE_LABELS, sessionView, SPORT_LABELS, weekStart, WORKOUT_STATUS_LABELS, type References } from '@coachos/domain';
+import { formatDistance, formatDuration, formatLongDate, RESULT_STATE_LABELS, sessionView, SPORT_LABELS, usesVma, VMA_ORIGIN_LABELS, weekStart, WORKOUT_STATUS_LABELS, type References, type VmaDeduction } from '@coachos/domain';
 import { requireActor } from '@/server/auth/session';
 import { coachWorkout, type RevisionView } from '@/server/repo/coach';
-import { readAthleteReferences } from '@/server/commands/athlete-references';
+import { readEstimateReferences } from '@/server/commands/athlete-references';
 import { exerciseMap } from '@/server/repo/exercises';
 import { athleteLevels } from '@/server/repo/library';
 import {
@@ -28,15 +28,34 @@ const STATUS_TONE: Record<string, Tone> = { draft: 'neutral', published: 'succes
 
 type Exercises = Awaited<ReturnType<typeof exerciseMap>>;
 
+type Estimate = Awaited<ReturnType<typeof readEstimateReferences>>;
+
+/**
+ * D-266 · D’où vient la distance : la VMA déduite de ce que l’élève a transmis (résultat, bilan, sorties), ou, sans rien,
+ * pourquoi les parties en minutes ne comptent pas.
+ */
+function VmaNote({ view, sport, est }: { view: ReturnType<typeof sessionView>; sport: RevisionView['sport']; est: Estimate }) {
+  if (!usesVma(sport) || view.kind !== 'endurance') return null;
+  const vma: VmaDeduction | null = est.vma;
+  if (vma && vma.origin !== 'fixed' && (view.kmApprox || view.minutesApprox)) {
+    return <Text size="sm" muted>Estimé avec une VMA de {String(vma.vmaKmh).replace('.', ',')} km/h, {VMA_ORIGIN_LABELS[vma.origin]}{vma.from ? ` : ${vma.from}` : ''}.</Text>;
+  }
+  if (!vma && (view.kmAtLeast || view.minutesAtLeast)) {
+    return <Text size="sm" muted>Sans VMA ni résultat de l’élève, les parties en minutes n’ont pas de distance (et celles en mètres pas de durée).</Text>;
+  }
+  return null;
+}
+
 /** Une version de la séance, avec les pièces que lit l’élève : chiffres, bande des zones, blocs, comment faire. */
-function Prescription({ r, refs, wid, exercises }: { r: RevisionView; refs: References; wid: string; exercises: Exercises }) {
-  const view = sessionView(r.intervals, r.sport, refs, r.durationSeconds);
+function Prescription({ r, refs, est, wid, exercises }: { r: RevisionView; refs: References; est: Estimate; wid: string; exercises: Exercises }) {
+  const view = sessionView(r.intervals, r.sport, refs, r.durationSeconds, est.estimate);
   return (
     <Stack gap={4}>
       <Text size="sm" muted>{formatLongDate(r.localDate)} · {SPORT_LABELS[r.sport]}{!r.intervals.length && r.durationSeconds ? ` · ${formatDuration(r.durationSeconds)}` : ''}{r.distanceM && !r.intervals.length ? ` · ${formatDistance(r.distanceM)}` : ''}</Text>
       {r.intervals.length ? (
         <Stack gap={4} data-tour="structure">
           <SessionStats view={view} />
+          <VmaNote view={view} sport={r.sport} est={est} />
           <SessionStrip view={view} />
           <SessionRows view={view} extra={(row) => row.exerciseIds.length ? (
             <Stack gap={1}>{row.exerciseIds.map((id) => exercises[id] ? <ExerciseHowTo key={id} wid={wid} exercise={exercises[id]} /> : null)}</Stack>
@@ -58,7 +77,7 @@ export default async function CoachWorkout({ params, searchParams }: { params: P
   const { wid, aid, sid } = await params;
   const { notice } = await searchParams;
   const actor = await requireActor();
-  const [refs, w, lv] = await Promise.all([readAthleteReferences(actor.userId, wid, aid), coachWorkout(actor.userId, wid, aid, sid), athleteLevels(actor.userId, wid, aid)]);
+  const [est, w, lv] = await Promise.all([readEstimateReferences(actor.userId, wid, aid), coachWorkout(actor.userId, wid, aid, sid), athleteLevels(actor.userId, wid, aid)]);
   if (!w) notFound();
   const exercises = await exerciseMap(actor.userId, wid, w.working.intervals, w.published?.intervals ?? []);
   const first = w.athlete.displayName.split(' ')[0] ?? w.athlete.displayName;
@@ -106,14 +125,14 @@ export default async function CoachWorkout({ params, searchParams }: { params: P
         <Card as="section" pad={5} aria-labelledby="working-title">
           <Stack gap={4}>
             <Heading level={2} size={4} id="working-title">{w.status === 'changed' ? `Brouillon · version ${w.working.number}` : `Version ${w.working.number}`}</Heading>
-            <Prescription r={w.working} refs={refs} wid={wid} exercises={exercises} />
+            <Prescription r={w.working} refs={est.refs} est={est} wid={wid} exercises={exercises} />
           </Stack>
         </Card>
         {w.status === 'changed' && w.published ? (
           <Card as="section" pad={5} aria-labelledby="published-title">
             <Stack gap={4}>
               <Cluster between gap={2}><Heading level={2} size={4} id="published-title">Publiée · version {w.published.number}</Heading><Badge>Lue par {first}</Badge></Cluster>
-              <Prescription r={w.published} refs={refs} wid={wid} exercises={exercises} />
+              <Prescription r={w.published} refs={est.refs} est={est} wid={wid} exercises={exercises} />
             </Stack>
           </Card>
         ) : null}

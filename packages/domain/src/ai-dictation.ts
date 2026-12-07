@@ -3,6 +3,7 @@ import { effortToZones, machineOf, parseNotation, toNotation, type NotationError
 import type { Sport } from './sports';
 import { ZONE_FTP_PCT, ZONE_TARGET_PCT, type Block, type Zone } from './structure';
 import { SPORTS } from './workout';
+import { aiList, aiText } from './ai-text';
 
 /**
  * IA-1 (D-189) · Dicter ou écrire une séance. Le coach écrit (ou dicte avec le micro de son téléphone) en langage
@@ -12,7 +13,7 @@ import { SPORTS } from './workout';
  * Aucun audio n’est envoyé : seulement le texte, le sport et les repères de l’élève sans nom.
  */
 
-export const AI_DICTATION_PROMPT_VERSION = 'dictation-v4'; // v2 (D-196) : cardio sur machine ; v3 (D-210) : nom d’exercice sans dose ; v4 (D-233) : zones ou mots, effort sur 10
+export const AI_DICTATION_PROMPT_VERSION = 'dictation-v5'; // v2 (D-196) : cardio sur machine ; v3 (D-210) : nom d’exercice sans dose ; v4 (D-233) : zones ou mots, effort sur 10 ; v5 (D-268) : choisir quand le coach laisse choisir
 export const DICTATION_MAX_CHARS = 1000;
 const MAX_LINES = 30;
 
@@ -23,11 +24,11 @@ export const dictationRequestSchema = z.object({
 }).strict();
 export type DictationRequest = z.output<typeof dictationRequestSchema>;
 
-/** Sortie du modèle, validée avant tout usage. */
+/** Sortie du modèle, validée avant tout usage ; trop long : coupé, pas rejeté (D-268, `aiText`). */
 export const dictationOutputSchema = z.object({
   status: z.enum(['ready', 'abstain']),
-  lignes: z.array(z.string().max(300)).max(MAX_LINES),
-  remarque: z.string().max(300),
+  lignes: aiList(aiText(300), MAX_LINES),
+  remarque: aiText(400),
 }).strict();
 export type DictationOutput = z.output<typeof dictationOutputSchema>;
 
@@ -37,8 +38,8 @@ export const AI_DICTATION_JSON_SCHEMA = {
   required: ['status', 'lignes', 'remarque'],
   properties: {
     status: { type: 'string', enum: ['ready', 'abstain'] },
-    lignes: { type: 'array', items: { type: 'string' } },
-    remarque: { type: 'string' },
+    lignes: { type: 'array', items: { type: 'string', description: 'Un bloc de la séance, en notation CoachOS' } },
+    remarque: { type: 'string', description: 'Une ou deux phrases courtes, 300 caractères au plus' },
   },
 } as const;
 
@@ -56,9 +57,10 @@ export const AI_DICTATION_SYSTEM_PROMPT = [
   '- échauffement : « échauffement 10\' Z1 » ; retour au calme : « calme 5\' Z1 » ; une consigne entre guillemets « Dos droit » après l’étape ;',
   '- cardio sur machine en salle : la durée, puis la machine (tapis, vélo, elliptique, rameur, stepper, SkiErg) et ses réglages : « échauffement 10\' vélo effort 3/10 », « 12\' rameur 2\'10/500m », « 10\' tapis 6km/h 5% » ; la marche en salle s’écrit sur le tapis.',
   `Pourcentages de VMA en course : convertis en zone (${pctTable(ZONE_TARGET_PCT)}). Pourcentages de FTP à vélo : écris 95%FTP ou la zone (${pctTable(ZONE_FTP_PCT)}).`,
-  'Exercices : appelle listerExercices pour trouver le nom exact dans la bibliothèque du coach ou parmi les machines ; écris ce nom exact. S’il n’existe pas, garde le mot du coach tel quel : n’invente ni exercice, ni charge, ni durée.',
+  'Exercices : appelle listerExercices pour trouver le nom exact dans la bibliothèque du coach ou parmi les machines ; écris ce nom exact. S’il n’existe pas, garde le mot du coach tel quel.',
+  'Quand le coach te laisse choisir (« ajoute 4 machines pour les jambes et 2 exercices de gainage »), choisis ce nombre d’exercices tous différents : dans sa bibliothèque d’abord, puis parmi les machines (filtre muscle), sinon un exercice courant au poids du corps (planche, planche latérale, gainage dynamique). Donne à chacun une dose simple, celle de sa méthode si elle en donne une, sinon 3×12 sur machine et 3×30" en gainage, récupération 1\'30 ; jamais de charge en kilos qu’il n’a pas dite. Dis en quelques mots lesquels tu as choisis dans remarque.',
   'Le nom de l’exercice ne porte ni séries, ni répétitions, ni kilos : ils s’écrivent devant et derrière lui (4×10 presse à cuisses 60kg), jamais « presse à cuisses 4×10 », « 3 séries de 10 » ni « presse 60kg puis 3×8 ». Deux charges différentes : deux lignes.',
-  'N’ajoute rien que le coach n’a pas dit. Si une partie est ambiguë, écris-la au plus près et signale-la dans remarque (une phrase, tutoiement).',
+  'Hors de ce choix qu’il te laisse, n’ajoute rien que le coach n’a pas dit (pas d’échauffement s’il dit l’avoir déjà mis). Si une partie est ambiguë, écris-la au plus près et signale-la dans remarque (une ou deux phrases courtes, 300 caractères au plus, tutoiement).',
   'Si la demande ne décrit pas une séance, réponds status « abstain », lignes vides, et dis dans remarque ce qu’il faut préciser. Ne donne aucun avis médical.',
 ].join('\n');
 

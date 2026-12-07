@@ -10,7 +10,7 @@ import { requireActor } from '@/server/auth/session';
 import { athleteSchedule, nextWorkout, type AthleteWorkout } from '@/server/repo/athlete';
 import { athleteContext } from '@/server/repo/context';
 import { readAthleteProfile, readBilanDraft } from '@/server/commands/athlete-profile';
-import { readAthleteReferences } from '@/server/commands/athlete-references';
+import { readEstimateReferences } from '@/server/commands/athlete-references';
 import {
   Badge, Banner, Card, Cluster, EmptyState, Eyebrow, Heading, LinkButton, LinkList, LinkListItem, SessionRows, SessionStats, SessionStrip, Stack, Text, VisuallyHidden, ZoneChip, type ZoneLevel,
 } from '@/design';
@@ -36,14 +36,15 @@ export default async function Today({ params, searchParams }: { params: Promise<
   const aid = ctx.athlete.id;
   const today = todayIn(ctx.athlete.timeZone);
   const yesterday = addDays(today, -1);
-  const [todays, pastDay, week, next, profile, refs] = await Promise.all([
+  const [todays, pastDay, week, next, profile, est] = await Promise.all([
     athleteSchedule(actor.userId, wid, aid, today, today),
     athleteSchedule(actor.userId, wid, aid, yesterday, yesterday),
     athleteSchedule(actor.userId, wid, aid, addDays(today, 1), addDays(today, 6)),
     nextWorkout(actor.userId, wid, aid, today),
     readAthleteProfile(actor.userId, wid, aid),
-    readAthleteReferences(actor.userId, wid, aid).catch((): References => ({ vmaKmh: null, ftpW: null, cssSecPer100: null })),
+    readEstimateReferences(actor.userId, wid, aid), // D-266 : VMA déduite pour la durée et la distance
   ]);
+  const refs: References = est.refs;
   const draft = profile ? null : await readBilanDraft(actor.userId, wid, aid);
   const progress = draft ? bilanCompletion(deriveBilan(draft.answers)) : null;
   const pending = pastDay.filter((w) => !w.canceled && !w.feedbackState);
@@ -64,7 +65,7 @@ export default async function Today({ params, searchParams }: { params: Promise<
       <VisuallyHidden><h1>Aujourd’hui</h1></VisuallyHidden>
       {notice === 'joined' ? <Banner tone="success" title={`Bienvenue dans ${ctx.workspace.name}`}>Tes séances publiées apparaissent ici et dans Programme.</Banner> : null}
       {todays.length ? todays.map((w, k) => {
-        const view = sessionView(w.intervals, w.sport, refs, w.durationSeconds);
+        const view = sessionView(w.intervals, w.sport, refs, w.durationSeconds, est.estimate);
         const fb = feedback(w, 'd’aujourd’hui');
         return (
           <Stack as="article" key={w.id} gap={4} aria-labelledby={`t-${w.id}`} data-tour={k === 0 ? 'today-card' : undefined}>
@@ -122,7 +123,7 @@ export default async function Today({ params, searchParams }: { params: Promise<
           <Cluster between align="baseline"><Heading level={2} size={4} id="suite">La suite de ta semaine</Heading><Link href={`${base}/schedule`}>Tout le programme</Link></Cluster>
           <LinkList label="Séances à venir">
             {upcoming.map((w) => {
-              const v = sessionView(w.intervals, w.sport, refs, w.durationSeconds);
+              const v = sessionView(w.intervals, w.sport, refs, w.durationSeconds, est.estimate);
               return <LinkListItem key={w.id} href={`${base}/workouts/${w.id}`} leading={v.keyZone ? <ZoneChip zone={Math.min(7, v.keyZone) as ZoneLevel} /> : undefined} title={w.title} meta={`${dayLabel(w.localDate)}${v.minutes ? ` · ${v.minutes} min` : ''}`} />;
             })}
           </LinkList>

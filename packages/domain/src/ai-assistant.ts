@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { aiList, aiText } from './ai-text';
 
 /**
  * IA-4 (D-192) · L’assistant du coach (« Demander »), modules summary et feedback de docs/08_AI_ASSISTANT.md.
@@ -19,8 +20,8 @@ export const SOURCE_REF = /^(E|S|R)\d{1,3}$/;
 
 export const assistantOutputSchema = z.object({
   status: z.enum(['ready', 'insufficient']),
-  reponse: z.string().max(800),
-  faits: z.array(z.object({ texte: z.string().max(200), source: z.string().max(8) }).strict()).max(12),
+  reponse: aiText(800),
+  faits: aiList(z.object({ texte: aiText(200), source: z.string().max(8) }).strict(), 12),
 }).strict();
 export type AssistantOutput = z.output<typeof assistantOutputSchema>;
 

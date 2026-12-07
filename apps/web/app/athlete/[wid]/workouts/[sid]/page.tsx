@@ -5,7 +5,7 @@ import {
 import { requireActor } from '@/server/auth/session';
 import { athleteWorkout } from '@/server/repo/athlete';
 import { athleteContext, isUuid } from '@/server/repo/context';
-import { readAthleteReferences } from '@/server/commands/athlete-references';
+import { readEstimateReferences } from '@/server/commands/athlete-references';
 import { exerciseMap } from '@/server/repo/exercises';
 import {
   AnchorButton, Badge, Banner, Card, Cluster, Disclosure, Eyebrow, Heading, LinkButton, SessionRows, SessionStats, SessionStrip, Stack, Text,
@@ -27,17 +27,18 @@ export default async function AthleteWorkoutPage({ params, searchParams }: { par
   const ctx = await athleteContext(actor.userId, wid);
   if (!ctx || !isUuid(sid)) notFound();
   const aid = ctx.athlete.id;
-  const [found, refs] = await Promise.all([
+  const [found, est] = await Promise.all([
     athleteWorkout(actor.userId, wid, aid, sid),
-    readAthleteReferences(actor.userId, wid, aid).catch((): References => ({ vmaKmh: null, ftpW: null, cssSecPer100: null })),
+    readEstimateReferences(actor.userId, wid, aid), // D-266 : VMA déduite pour la durée et la distance
   ]);
+  const refs: References = est.refs;
   if (!found) notFound();
   const { workout: w, feedback } = found;
   const exercises = await exerciseMap(actor.userId, wid, w.intervals);
   const today = todayIn(ctx.athlete.timeZone);
   const open = canGiveFeedback(w.localDate, today, w.canceled);
   const base = `/athlete/${wid}`;
-  const view = sessionView(w.intervals, w.sport, refs, w.durationSeconds);
+  const view = sessionView(w.intervals, w.sport, refs, w.durationSeconds, est.estimate);
   const plan = strengthPlan(w.intervals);
   const followable = !w.canceled && w.intervals.length > 0 && (w.sport === 'strength' || plan.length > 0);
   const back = w.localDate === today ? { href: `${base}/today`, label: 'Aujourd’hui' } : { href: `${base}/schedule?week=${w.localDate}`, label: 'Programme' };
