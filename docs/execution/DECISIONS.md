@@ -3409,3 +3409,9 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - **Règles** : dans le code, par `starter_key`, sans migration ; les consignes réécrites par le coach remplacent les étapes, le reste de la fiche demeure ; les étapes ne répètent pas les conseils de position (test). Consignes générales, sans avis médical.
 - **Écrans** : fiche de l’élève (séance, « Suivre »), aperçu du sélecteur et du catalogue, « Voir la fiche de l’élève » dans la bibliothèque du coach. Ni route, ni droit, ni contrat changés.
 - **Vérifié** : tests (domaine, dont 6 nouveaux), typecheck, build ; parcours `fiche-exercice` (deux rôles, 1440 et 390 px), `conseils-position`, `selecteur-exercices`, `vignettes`. **Non vérifié** : la suite complète (GitHub la joue) ; pas encore de dessin ni de vidéo pour les 28 nouveaux exercices.
+
+## D-281 · Parcours « Mes zones » indépendant de l’ordre (suite de D-280) · 2026-12-07
+
+- **Constat** : « Parcours de bout en bout » rouge sur `main` après D-280. `mes-zones` attendait « Pas encore de VMA » pour Léa ; dans la suite complète, `bilan-complet` lui a déjà donné un chrono, et « Mes zones » affiche donc sa VMA estimée. Le produit fait ce qu’il doit.
+- **Fait** : le parcours accepte les deux départs (sans chrono : le test qui donne la VMA ; avec : « VMA estimée » et « Refaire le test »). Tests seulement.
+- **Vérifié** : `mes-zones` seul, puis `bilan-complet` suivi de `mes-zones`. **Non vérifié** : la suite complète, que GitHub joue sur la Pull Request.
