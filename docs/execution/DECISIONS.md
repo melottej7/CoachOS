@@ -3424,3 +3424,12 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - **Fait, « Ta progression »** : le graphique (titré « Ton volume ») passe en premier ; objectif et « Mes zones » deviennent deux lignes à toucher au lieu de deux cartes avec phrase et bouton ; plus de surtitre. Dossier élève du coach › Progression : le graphique avant le score.
 - **Non fait** : les boutons d’en-tête du dossier élève (cinq, empilés sur téléphone) ; écrans VMA et bibliothèque, en cours ailleurs.
 - **Vérifié** : 895 tests, typecheck, lint, construction ; parcours `progression-graphique`, `mes-zones`, `kilos-reels`, `retour-partout`, `accueil-compact` ; élève et coach vus à 390 px, élève à 1440 px, sans débordement. **Non vérifié** : la suite complète des parcours (jouée par GitHub sur la Pull Request), un vrai iPhone.
+
+## D-283 · Téléphone : en-tête du dossier élève sur deux lignes ; parcours « mes-zones » indépendant de l’ordre · 2026-12-07
+
+- **Demande du fondateur** (7 décembre au soir) : « enchaîne tout ce qui est prévu et merge toi-même ».
+- **Fait** : sur téléphone, les trois liens du dossier élève (« Programme », « Séances », « Écrire ») tiennent sur une ligne, libellés courts ; le nom complet reste lu par les lecteurs d’écran et s’affiche dès 560 px. Avec « Tâche » et « Planifier un appel », l’en-tête passe de quatre lignes à deux.
+- **Revue à 390 px**, sans changement nécessaire depuis D-282 : séance, retour, zones, profil du coach (un écran environ), Aujourd’hui, Programme. Paramètres reste long : c’est un formulaire.
+- **Parcours `mes-zones`** : rouge sur `main` depuis D-280, car `bilan-complet`, joué avant, donne à Léa un chrono et donc une « VMA estimée ». Le parcours accepte les deux états de départ.
+- **Fusion par Claude**, à la demande du fondateur, une fois les contrôles GitHub verts.
+- **Vérifié** : typecheck ; parcours `bilan-complet` puis `mes-zones` (dans cet ordre), `import-chez-eleve` (390 px), `objectif-programme`, `ia-programme` ; dossier élève vu à 390 px. Suite complète : jouée par GitHub avant la fusion. **Non vérifié** : un vrai iPhone.

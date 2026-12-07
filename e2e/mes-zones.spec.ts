@@ -39,8 +39,9 @@ test('mes zones : sans repère le test, puis un test de 20 minutes validé d’u
   await lea.waitForURL(/\/zones$/);
   await expect(lea.getByRole('heading', { level: 1, name: 'Mes zones' })).toBeVisible();
   await expect(lea.getByText(/^5 zones, /)).toBeVisible();
-  await expect(lea.getByRole('heading', { name: 'Pas encore de VMA' })).toBeVisible();
-  await expect(lea.getByRole('heading', { name: 'Test de 6 minutes (VMA)' })).toBeVisible();
+  // Aucune VMA fixée : « Pas encore de VMA », ou « VMA estimée » si un autre parcours a déjà rempli le bilan de Léa (D-280).
+  await expect(lea.getByRole('heading', { name: /^(Pas encore de VMA|VMA estimée )/ })).toBeVisible();
+  await expect(lea.getByText(/[Tt]est de 6 minutes \(VMA\)/).first()).toBeVisible();
   expect(await overflow(lea)).toBe(0);
   await shot(lea, 'mes-zones-sans-repere-390');
 

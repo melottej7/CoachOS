@@ -224,11 +224,12 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
             </Cluster>
           </Stack>
         </Cluster>
-        <Cluster gap={2}>
+        {/* D-283 : sur téléphone, trois boutons courts sur une ligne (le nom complet reste lu par les lecteurs d’écran). */}
+        <Cluster gap={2} className={s.headActions}>
           {/* D-247 : un seul point d’entrée pour créer le programme (à la main, bibliothèque ou IA), à partir de l’objectif. */}
-          <LinkButton href={`${base}/athletes/${aid}/creer-programme`} variant="primary" icon="plus">Créer son programme</LinkButton>
-          <LinkButton href={`${base}/calendar?athlete=${aid}`} icon="calendar">Préparer ses séances</LinkButton>
-          <LinkButton href={`${base}/messages/${aid}`} icon="chat">Écrire à {first}</LinkButton>
+          <LinkButton href={`${base}/athletes/${aid}/creer-programme`} variant="primary" icon="plus"><span className="ds-hide-narrow">Créer son programme</span><span className="ds-only-narrow" aria-hidden="true">Programme</span></LinkButton>
+          <LinkButton href={`${base}/calendar?athlete=${aid}`} icon="calendar"><span className="ds-hide-narrow">Préparer ses séances</span><span className="ds-only-narrow" aria-hidden="true">Séances</span></LinkButton>
+          <LinkButton href={`${base}/messages/${aid}`} icon="chat"><span className="ds-hide-narrow">Écrire à {first}</span><span className="ds-only-narrow" aria-hidden="true">Écrire</span></LinkButton>
         </Cluster>
         <HomeActions wid={wid} athletes={[self]} teams={[]} today={today} timeZone={a.timeZone} athleteId={a.id} labels={{ task: 'Tâche', appointment: 'Planifier un appel' }} />
       </Stack>

@@ -1,6 +1,6 @@
 # État d’exécution
 
-Dernière mise à jour : 2026-12-07 (D-277 : ce fichier a été raccourci ; décisions jusqu’à D-282). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
+Dernière mise à jour : 2026-12-07 (D-277 : ce fichier a été raccourci ; décisions jusqu’à D-283). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
 
 **Tenue de ce fichier (D-277).** Il ne garde que l’état courant : ce qui est ouvert, ce qui attend le fondateur, la prochaine action. Une tranche en ligne se résume en une ligne dans « Fait et en ligne » ; son détail vit dans DECISIONS.md. Un point du fondateur fait ou essayé se retire. Viser moins de 25 Ko jusqu’à « Pour le fondateur » inclus ; au-delà, déplacer mot pour mot l’ancien texte dans HISTORIQUE.md.
 
@@ -23,7 +23,7 @@ Dernière mise à jour : 2026-12-07 (D-277 : ce fichier a été raccourci ; déc
 Une ligne par sujet. Le détail de chaque décision est dans DECISIONS.md, à chercher par son numéro ; l’ancien texte de ce fichier est dans HISTORIQUE.md, « 7 décembre 2026 · déplacé d’ETAT.md ».
 
 - **Socle et confiance** : sécurité, droits vérifiés table par table, limitation des abus, sauvegarde et restauration, données personnelles, contrôles GitHub (D-115, D-116, D-125, D-127, D-161 à D-163, D-168, D-173, D-236).
-- **Refonte Chrono**, espaces élève et coach, clair et sombre, palette ⌘K (D-123, D-128 à D-160, D-198).
+- **Refonte Chrono**, espaces élève et coach, clair et sombre, palette ⌘K (D-123, D-128 à D-160, D-198) ; téléphone resserré, volume en tête de la progression (D-282, D-283).
 - **Arrivée d’un coach et de ses élèves** : premiers pas, mode simple, plusieurs élèves d’un coup, installation guidée sur le téléphone (D-169 à D-171) ; lien d’invitation unique et alerte d’arrivée (D-217, D-218) ; visite guidée (D-222).
 - **Vendre, éteint en production** : page publique, offres, essai de 30 jours, textes légaux en brouillon (D-174, D-175) ; abonnement Stripe en mode test (D-188).
 - **Aide et écoute** : centre d’aide (D-194) ; « Une idée, un souci ? » et page `/fondateur` (D-211) ; « Mon temps », le temps gagné mesuré (D-264).
@@ -43,7 +43,7 @@ Une ligne par sujet. Le détail de chaque décision est dans DECISIONS.md, à ch
 
 ## En cours et à suivre
 
-**Prochaine action** : (1) le fondateur fusionne la Pull Request du point A1 (D-274) ; (2) contrôler que « Parcours de bout en bout » est vert sur `main` ; (3) Google Agenda dans les deux sens (D-274, en cours) ; (4) bibliothèque, tranche 2 : séances toutes prêtes vélo, natation, trail et triathlon ([BIBLIOTHEQUE.md](BIBLIOTHEQUE.md), D-281). Les demandes du fondateur passent avant.
+**Prochaine action** : (1) contrôler que « Parcours de bout en bout » est vert sur `main` ; (2) Google Agenda dans les deux sens (D-274, en cours) ; (3) bibliothèque, tranche 2 : séances toutes prêtes vélo, natation, trail et triathlon ([BIBLIOTHEQUE.md](BIBLIOTHEQUE.md), D-281). Les demandes du fondateur passent avant.
 
 **Calendrier (D-274)** :
 1. **Choix d’entrée** : fait, en attente de fusion (point A1).
@@ -61,7 +61,7 @@ Liste unique. Chaque point tient en une ligne ; la marche à suivre clic par cli
 
 **A. À fusionner**
 
-- A1. **Téléphone : pages resserrées, volume en tête de « Ta progression » (D-282)** · 1 minute · sans migration. https://github.com/melottej7/CoachOS/pull/99 › **« Merge pull request »** › **« Confirm merge »**. À essayer sur ton iPhone : Progression côté élève, puis n’importe quelle page. Suite possible : les cinq boutons d’en-tête du dossier élève, empilés sur téléphone.
+- Rien à fusionner : les Pull Requests jusqu’à la n° 99 (D-282) sont en ligne ; D-283 est fusionnée par Claude à la demande du fondateur. À essayer sur ton iPhone : Progression côté élève, le dossier d’un élève côté coach.
 
 **B. Réglages, une fois chacun**
 
