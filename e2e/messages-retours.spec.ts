@@ -76,15 +76,17 @@ test('le retour arrive dans Messages ; répondre le traite, « Marquer comme tra
   await expect(actions.last()).toBeVisible();
   expect(await overflow(coach)).toBe(0);
   await shot(coach, 'fusion-conversation-390');
-  // Le bouton écrit sous le retour (l’outil « Répondre » au survol n’a pas de texte).
+  // D-273 : « Répondre » ouvre sur place les réponses toutes faites, la réponse de l’IA et le texte libre.
   await coach.getByRole('button', { name: 'Répondre', exact: true }).filter({ hasText: 'Répondre' }).last().click();
-  await expect(coach.getByText('Ta réponse marquera ce retour comme traité.')).toBeVisible();
+  await expect(coach.getByText(/Répondre à Camille en un geste : le message part quand tu cliques, et le retour est marqué traité/)).toBeVisible();
+  await expect(coach.getByRole('button', { name: 'Proposer une réponse (IA)' })).toBeVisible();
+  expect(await overflow(coach)).toBe(0);
+  await shot(coach, 'fusion-repondre-390');
   const reply = `Bien joué, on garde ce rythme (${tag}).`;
-  await coach.getByRole('textbox').last().fill(reply);
   const before = await coach.getByRole('button', { name: 'Marquer comme traité' }).count();
-  await coach.getByRole('button', { name: 'Envoyer la réponse' }).click();
-  await expect(coach.getByRole('textbox').last()).toHaveValue('');
-  await expect(coach.getByText(reply)).toBeVisible();
+  await coach.getByPlaceholder('Ou écris ta réponse…').fill(reply);
+  await coach.getByRole('button', { name: 'Envoyer', exact: true }).click();
+  await expect(coach.getByText(reply).last()).toBeVisible();
   // Répondre, c’est traiter : ce retour n’a plus ses gestes.
   await expect(coach.getByRole('button', { name: 'Marquer comme traité' })).toHaveCount(before - 1);
 

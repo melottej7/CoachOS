@@ -13,7 +13,9 @@ export interface WorkoutRef { id: string; title: string; localDate: string }
 
 /** Retour de séance affiché dans la conversation : il y retrouve sa place dans l’histoire de l’échange. */
 /** D-272 : `revision` et `reviewId` servent au coach pour traiter le retour depuis la conversation (null pour l’élève). */
-export interface FeedbackEvent { id: string; createdAt: string; workout: WorkoutRef; state: string; rpe: number | null; comment: string | null; reviewed: boolean; revision?: number | null; reviewId?: string | null }
+export interface FeedbackEvent { id: string; createdAt: string; workout: WorkoutRef; state: string; rpe: number | null; comment: string | null; reviewed: boolean; revision?: number | null; reviewId?: string | null;
+  /** D-273 : l’élève a dit pourquoi (raison touchée ou commentaire), pour les réponses toutes faites du coach. */
+  reasonGiven?: boolean }
 
 export interface ThreadMessage {
   appointment?: AppointmentCard | null;
@@ -172,8 +174,8 @@ export async function directThread(userId: string, wid: string, aid: string): Pr
         };
       }),
       // Retours de séance de l’élève (version observée), lisibles par l’élève et son coach affecté.
-      feedbacks: (await tx.query<{ id: string; created_at: Date; workout_id: string; title: string; local_date: string; state: string; rpe: number | null; comment: string | null; reviewed: boolean; revision: number | null; review_id: string | null }>(
-        `select f.id, f.created_at, res.workout_id, rev.title, to_char(rev.local_date, 'YYYY-MM-DD') as local_date, res.state, f.rpe, f.comment, (f.reviewed_at is not null) as reviewed, f.revision,
+      feedbacks: (await tx.query<{ id: string; created_at: Date; workout_id: string; title: string; local_date: string; state: string; rpe: number | null; comment: string | null; reviewed: boolean; revision: number | null; review_id: string | null; n_difficulties: number }>(
+        `select f.id, f.created_at, res.workout_id, rev.title, to_char(rev.local_date, 'YYYY-MM-DD') as local_date, res.state, f.rpe, f.comment, (f.reviewed_at is not null) as reviewed, f.revision, coalesce(array_length(f.difficulties, 1), 0) as n_difficulties,
                 (select ri.id from public.review_items ri where ri.workspace_id = f.workspace_id and ri.athlete_id = f.athlete_id and ri.kind = 'feedback' and ri.source_ref = f.id limit 1) as review_id
          from public.feedbacks f
          join public.workout_results res on res.workspace_id = f.workspace_id and res.athlete_id = f.athlete_id and res.id = f.result_id
@@ -182,7 +184,7 @@ export async function directThread(userId: string, wid: string, aid: string): Pr
         [wid, aid],
       )).rows.map((f) => ({
         id: f.id, createdAt: new Date(f.created_at).toISOString(), workout: { id: f.workout_id, title: f.title, localDate: f.local_date },
-        state: f.state, rpe: f.rpe, comment: f.comment, reviewed: Boolean(f.reviewed), revision: f.revision, reviewId: f.review_id,
+        state: f.state, rpe: f.rpe, comment: f.comment, reviewed: Boolean(f.reviewed), revision: f.revision, reviewId: f.review_id, reasonGiven: Boolean(f.comment) || Number(f.n_difficulties) > 0,
       })),
     };
   }).then(async (t) => (t ? withCards(userId, wid, aid, t) : t));
