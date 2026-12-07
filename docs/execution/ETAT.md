@@ -61,7 +61,7 @@ Liste unique. Chaque point tient en une ligne ; la marche à suivre clic par cli
 
 **A. À fusionner**
 
-- A1. **Calendrier : « Le mien », un élève ou un groupe (D-274)** · 1 minute · sans migration. Pull Request « D-274 » › **« Merge pull request »** › **« Confirm merge »**. À essayer : Calendrier › « Calendrier de » en haut, puis l’onglet « Le mien ».
+- A1. **Calendrier : « Le mien », un élève ou un groupe (D-274)** · 1 minute · sans migration. https://github.com/melottej7/CoachOS/pull/98 › **« Merge pull request »** › **« Confirm merge »**. À essayer : Calendrier › « Calendrier de » en haut, puis l’onglet « Le mien ».
 
 **B. Réglages, une fois chacun**
 
