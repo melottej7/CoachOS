@@ -1,6 +1,6 @@
 # État d’exécution
 
-Dernière mise à jour : 2026-12-07 (D-277 : ce fichier a été raccourci ; décisions jusqu’à D-280). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
+Dernière mise à jour : 2026-12-07 (D-277 : ce fichier a été raccourci ; décisions jusqu’à D-281). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
 
 **Tenue de ce fichier (D-277).** Il ne garde que l’état courant : ce qui est ouvert, ce qui attend le fondateur, la prochaine action. Une tranche en ligne se résume en une ligne dans « Fait et en ligne » ; son détail vit dans DECISIONS.md. Un point du fondateur fait ou essayé se retire. Viser moins de 25 Ko jusqu’à « Pour le fondateur » inclus ; au-delà, déplacer mot pour mot l’ancien texte dans HISTORIQUE.md.
 
@@ -43,7 +43,7 @@ Une ligne par sujet. Le détail de chaque décision est dans DECISIONS.md, à ch
 
 ## En cours et à suivre
 
-**Prochaine action** : (1) contrôler que « Parcours de bout en bout » est vert sur `main` ; (2) le fondateur fusionne la Pull Request du point A1 (D-274) ; (3) Google Agenda dans les deux sens. Les demandes du fondateur passent avant.
+**Prochaine action** : (1) le fondateur fusionne la Pull Request du point A1 (D-274) ; (2) contrôler que « Parcours de bout en bout » est vert sur `main` ; (3) Google Agenda dans les deux sens (D-274, en cours) ; (4) bibliothèque, tranche 2 : séances toutes prêtes vélo, natation, trail et triathlon ([BIBLIOTHEQUE.md](BIBLIOTHEQUE.md), D-281). Les demandes du fondateur passent avant.
 
 **Calendrier (D-274)** :
 1. **Choix d’entrée** : fait, en attente de fusion (point A1).

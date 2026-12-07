@@ -3,12 +3,12 @@
 import { useRouter } from 'next/navigation';
 import { useMemo, useRef, useState } from 'react';
 import {
-  BASE_VIDEO_SOURCE_LABELS, BASE_VIDEOS, defaultTips, MACHINE_MOTIONS, shownTips, splitTips, TIPS_MAX_CHARS, MOTION_STATUS_LABELS, motionStatus, EXERCISE_CLIP_MAX_BYTES, EXERCISE_CLIP_STORAGE_MAX_BYTES, EXERCISE_CLIP_TYPES, EXERCISE_EQUIPMENT, EXERCISE_EQUIPMENT_LABELS, exerciseHasVideo, MUSCLE_LABELS, MUSCLE_SHORT, MUSCLES,
+  BASE_VIDEO_SOURCE_LABELS, BASE_VIDEOS, defaultTips, exerciseGuide, MACHINE_MOTIONS, shownTips, splitTips, TIPS_MAX_CHARS, MOTION_STATUS_LABELS, motionStatus, EXERCISE_CLIP_MAX_BYTES, EXERCISE_CLIP_STORAGE_MAX_BYTES, EXERCISE_CLIP_TYPES, EXERCISE_EQUIPMENT, EXERCISE_EQUIPMENT_LABELS, exerciseHasVideo, MUSCLE_LABELS, MUSCLE_SHORT, MUSCLES,
   type Exercise, type ExerciseEquipment, type Muscle,
 } from '@coachos/domain';
 import { mutate, newKey } from '@/components/api-client';
-import { Badge, Banner, Button, Checkbox, ChipChecks, ChipChoice, Cluster, EmptyState, Field, Grid, Heading, Input, Select, Stack, Text, Textarea } from '@/design';
-import { ExerciseMedia } from '@/views/athlete/exercise-howto';
+import { Badge, Banner, Button, Checkbox, ChipChecks, ChipChoice, Cluster, Disclosure, EmptyState, Field, Grid, Heading, Input, Select, Stack, Text, Textarea } from '@/design';
+import { ExerciseMedia, MachineSteps } from '@/views/athlete/exercise-howto';
 import { FavoriteButton } from '@/views/coach/favorite-button';
 import { ExerciseThumb } from '@/views/shared/exercise-thumb';
 import { BodyCatalog } from './body-catalog';
@@ -283,6 +283,12 @@ function ExerciseForm({ wid, ai = false, initial, exercise, onDone }: { wid: str
             ) : <Text size="sm" muted>{exercise?.starterKey ? 'Pas encore de vidéo CoachOS pour cet exercice : ajoute la tienne, ou elle arrivera bientôt.' : 'Ajoute ta vidéo (lien ou fichier) : c’est toi que tes élèves verront.'}</Text>}
         </Stack>
         {own || ((base || motion) && d.useBaseVideo) ? <div className={s.media}><ExerciseMedia wid={wid} exercise={preview} coach /></div> : null}
+        {/* D-281 : la fiche que l’élève lit, avec ce que le coach vient d’écrire. */}
+        {exercise?.starterKey && exerciseGuide(exercise.starterKey) ? (
+          <Disclosure summary="Voir la fiche de l’élève">
+            <MachineSteps coach exercise={{ starterKey: exercise.starterKey, instructions: d.instructions.trim() || null, tips: d.tips }} />
+          </Disclosure>
+        ) : null}
         {error ? <Text size="sm" tone="danger" role="alert">{error}</Text> : null}
         {saved ? <Text size="sm" tone="success" role="status">{saved}</Text> : null}
         <Cluster gap={2}>
