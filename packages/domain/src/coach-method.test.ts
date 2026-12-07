@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  coachMethodSchema, EMPTY_METHOD, generateProgram, learnCandidates, mergeTweaks, methodTweaksFor, NO_TWEAKS, observeEdit, observeKept, observeTweaks,
+  coachMethodSchema, EMPTY_LEVELS, EMPTY_METHOD, EMPTY_SPORTS, generateProgram, methodFrameworkLines, learnCandidates, mergeTweaks, methodTweaksFor, NO_TWEAKS, observeEdit, observeKept, observeTweaks,
   parseNotation, ruleLabel, type Block, type MethodEvidence, type MethodRule, type ProgramInput,
 } from './index';
 
@@ -9,6 +9,26 @@ import {
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const rule = (r: Partial<MethodRule> & Pick<MethodRule, 'kind'>, n = 1) => ({ id: id(n), source: 'manual', support: null, scope: { level: null, sport: null }, ...r }) as MethodRule;
 const blocks = (t: string) => parseNotation(t, 'running').blocks as Block[];
+
+describe('méthode générale, niveaux et sports (D-275)', () => {
+  it('une méthode d’avant se lit telle quelle ; les nouveaux champs sont vides par défaut', () => {
+    const old = coachMethodSchema.parse({ schemaVersion: 1, philosophy: 'Régularité', style: null, rules: [], dismissed: [] });
+    expect(old).toMatchObject({ philosophy: 'Régularité', principles: [], levels: EMPTY_LEVELS, sports: EMPTY_SPORTS });
+    expect(methodFrameworkLines(old)).toEqual([]);
+  });
+  it('quatre niveaux, sept sports, huit principes courts au plus ; rien d’autre', () => {
+    const m = coachMethodSchema.parse({ ...EMPTY_METHOD, principles: [' Progressif '], levels: { ...EMPTY_LEVELS, competitive: ' 5 séances ' }, sports: { ...EMPTY_SPORTS, strength: '' } });
+    expect(m.principles).toEqual(['Progressif']);
+    expect(m.levels.competitive).toBe('5 séances');
+    expect(m.sports.strength).toBeNull();
+    expect(methodFrameworkLines(m)).toEqual(['Grands principes : Progressif', 'Selon le niveau · Compétiteur : 5 séances']);
+    expect(coachMethodSchema.safeParse({ ...EMPTY_METHOD, principles: Array.from({ length: 9 }, () => 'x') }).success).toBe(false);
+    expect(coachMethodSchema.safeParse({ ...EMPTY_METHOD, principles: ['x'.repeat(161)] }).success).toBe(false);
+    expect(coachMethodSchema.safeParse({ ...EMPTY_METHOD, levels: { ...EMPTY_LEVELS, beginner: 'x'.repeat(401) } }).success).toBe(false);
+    expect(coachMethodSchema.safeParse({ ...EMPTY_METHOD, levels: { ...EMPTY_LEVELS, expert: 'x' } }).success).toBe(false);
+    expect(coachMethodSchema.safeParse({ ...EMPTY_METHOD, sports: { ...EMPTY_SPORTS, golf: 'x' } }).success).toBe(false);
+  });
+});
 
 describe('méthode du coach (D-072)', () => {
   it('règles appliquées par défaut ; la plus précise l’emporte ; le programme prime', () => {

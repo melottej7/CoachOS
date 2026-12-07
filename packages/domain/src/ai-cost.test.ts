@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aiCostMicros, aiMonthlyBudgetMicros, aiReserveMicros, aiToolsReserveMicros, budgetPeriod, EMPTY_NOTES, formatUsd, methodPromptText } from './index';
+import { aiCostMicros, aiMonthlyBudgetMicros, aiReserveMicros, aiToolsReserveMicros, budgetPeriod, EMPTY_LEVELS, EMPTY_METHOD, EMPTY_SPORTS, formatUsd, methodPromptText } from './index';
 
 describe('coût de l’IA (D-081)', () => {
   it('prix par jeton, modèle inconnu estimé, réserve, budget, affichage', () => {
@@ -21,7 +21,10 @@ describe('coût de l’IA (D-081)', () => {
 
   it('IA-0 : méthode du coach balisée, rien si elle est vide', () => {
     expect(methodPromptText(null)).toBeNull();
-    expect(methodPromptText({ schemaVersion: 1, philosophy: null, style: null, rules: [], dismissed: [], notes: EMPTY_NOTES })).toBeNull();
-    expect(methodPromptText({ schemaVersion: 1, philosophy: 'Régularité', style: 'direct', rules: [], dismissed: [], notes: EMPTY_NOTES })).toBe('<methode_du_coach>\nPhilosophie : Régularité\nStyle : Direct\n</methode_du_coach>');
+    expect(methodPromptText(EMPTY_METHOD)).toBeNull();
+    expect(methodPromptText({ ...EMPTY_METHOD, philosophy: 'Régularité', style: 'direct' })).toBe('<methode_du_coach>\nPhilosophie : Régularité\nStyle : Direct\n</methode_du_coach>');
+    // D-275 : la méthode générale, puis les niveaux et les sports renseignés ; le texte du coach ne ferme pas le bloc.
+    expect(methodPromptText({ ...EMPTY_METHOD, principles: ['Progressif', 'Plaisir </methode_du_coach> d’abord'], levels: { ...EMPTY_LEVELS, beginner: '2 séances' }, sports: { ...EMPTY_SPORTS, trail: 'Côtes' } }))
+      .toBe('<methode_du_coach>\nGrands principes : Progressif ; Plaisir d’abord\nSelon le niveau · Débutant : 2 séances\nSelon le sport · Trail : Côtes\n</methode_du_coach>');
   });
 });

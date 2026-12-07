@@ -5,6 +5,7 @@ import { coachContext } from '@/server/repo/context';
 import { methodCandidates, readCoachMethod } from '@/server/commands/coach-method';
 import { Disclosure, Eyebrow, Heading, Stack, Text } from '@/design';
 import { MethodCandidates, MethodIdentity, MethodNotesForm, MethodRules } from '@/views/coach/library/method';
+import { MethodFramework } from '@/views/coach/library/method-framework';
 import { aiEnabled } from '@/server/ai/settings';
 
 export const metadata = { title: 'Ma méthode' };
@@ -25,35 +26,38 @@ export default async function MethodPage({ params }: { params: Promise<{ wid: st
       <Stack gap={1}>
         <Eyebrow>Coach DNA{view.version ? ` · version ${view.version}` : ''}</Eyebrow>
         <Heading level={1} size={1}>Ma méthode</Heading>
-        <Text muted>Ce que le générateur doit respecter pour tous tes élèves. Les réglages faits pour un programme précis restent prioritaires. Ta méthode n’est jamais partagée avec un autre coach.</Text>
+        <Text muted>Du général au particulier. Elle guide tes programmes et l’IA, et n’est jamais partagée avec un autre coach.</Text>
       </Stack>
 
-      <Stack as="section" gap={3} aria-labelledby="m-rules">
-        <Stack gap={1}>
-          <Heading level={2} size={3} id="m-rules">Mes règles</Heading>
-          <Text size="sm" muted>Appliquées à chaque programme généré.</Text>
-        </Stack>
-        <MethodRules wid={wid} version={view.version} method={view.method} />
-      </Stack>
-
-      <Stack as="section" gap={3} aria-labelledby="m-learn">
-        <Stack gap={1}>
-          <Heading level={2} size={3} id="m-learn">Appris de tes corrections</Heading>
-          <Text size="sm" muted>Sur les {LEARNING.windowDays} derniers jours. CoachOS observe tes retouches sur les programmes générés (sortie longue déplacée, VMA retirée, footing raccourci…) et les réglages que tu appliques. Une règle n’est proposée qu’avec au moins {LEARNING.minSupport} observations sur {LEARNING.minWeeks} semaines et {Math.round(LEARNING.minConcordance * 100)} % dans le même sens. Elle ne s’applique que si tu l’acceptes.</Text>
-        </Stack>
-        <MethodCandidates wid={wid} version={view.version} method={view.method} items={candidates} />
-      </Stack>
+      {/* D-275 : la méthode générale et ses principes, puis selon le niveau, puis selon le sport. */}
+      <MethodFramework wid={wid} version={view.version} method={view.method} />
 
       <Stack as="section" gap={3} aria-labelledby="m-notes">
         <Stack gap={1}>
           <Heading level={2} size={3} id="m-notes">Ma méthode en quelques mots</Heading>
-          <Text size="sm" muted>L’IA les lit quand elle te prépare un brouillon (séance dictée, programme, réponse), pour écrire comme toi. Laisse vide ce qui ne te parle pas : une méthode vide ne change rien.</Text>
+          <Text size="sm" muted>Ta façon d’écrire les séances : l’IA la lit pour écrire comme toi.</Text>
         </Stack>
-        <MethodNotesForm wid={wid} version={view.version} method={view.method} ai={await aiEnabled(actor.userId, wid)} />
+        <Disclosure summary="Échauffement, repos, vocabulaire, ce que je ne fais jamais" open={Object.values(view.method.notes ?? {}).some(Boolean)}>
+          <MethodNotesForm wid={wid} version={view.version} method={view.method} ai={await aiEnabled(actor.userId, wid)} />
+        </Disclosure>
+      </Stack>
+
+      <Stack as="section" gap={3} aria-labelledby="m-rules">
+        <Stack gap={1}>
+          <Heading level={2} size={3} id="m-rules">Mes règles automatiques</Heading>
+          <Text size="sm" muted>Appliquées d’office à chaque programme généré ; les réglages d’un programme précis restent prioritaires.</Text>
+        </Stack>
+        <MethodRules wid={wid} version={view.version} method={view.method} />
+        <Disclosure summary={candidates.length ? `Appris de tes corrections (${candidates.length})` : 'Appris de tes corrections'} open={candidates.length > 0}>
+          <Stack gap={3}>
+            <Text size="sm" muted>Sur les {LEARNING.windowDays} derniers jours, CoachOS observe tes retouches sur les programmes générés. Une règle n’est proposée qu’avec au moins {LEARNING.minSupport} observations sur {LEARNING.minWeeks} semaines et {Math.round(LEARNING.minConcordance * 100)} % dans le même sens, et ne s’applique que si tu l’acceptes.</Text>
+            <MethodCandidates wid={wid} version={view.version} method={view.method} items={candidates} />
+          </Stack>
+        </Disclosure>
       </Stack>
 
       <Stack as="section" gap={3} aria-labelledby="m-identity">
-        <Heading level={2} size={3} id="m-identity">Ma philosophie</Heading>
+        <Heading level={2} size={3} id="m-identity">Mon style</Heading>
         <MethodIdentity wid={wid} version={view.version} method={view.method} />
       </Stack>
 

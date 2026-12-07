@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
-import { addDays, EMPTY_METHOD, todayIn, weekStart, type Block } from '@coachos/domain';
+import { addDays, EMPTY_LEVELS, EMPTY_METHOD, EMPTY_SPORTS, todayIn, weekStart, type Block } from '@coachos/domain';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { openDatabase, readAs, setDb } from './db/client';
-import { ATHLETES, TIME_ZONE, USERS, WORKSPACE_A } from './db/fixtures';
+import { ATHLETES, TIME_ZONE, USERS, WORKSPACE_A, WORKSPACE_B } from './db/fixtures';
 import { AppError } from './errors';
 import { createGoal } from './commands/portfolio';
 import { decideGoal } from './commands/goal-decisions';
@@ -33,6 +33,21 @@ beforeAll(async () => {
     await decideGoal(meta(USERS.marine, { athleteId: aid, goalId: goals[aid] }), { statusAtDecision: 'ambitious', params: { distanceKm: 21.1, eventDate: event, targetSeconds: null, weeklySessions: '4to5', weeklyHours: '4to6' } });
     await createProgram(meta(USERS.marine, { athleteId: aid, goalId: goals[aid] }), { startMonday: nextMonday(today), days: [2, 4, 6, 7], acceptRisks: true });
   }
+});
+
+describe('méthode générale, niveaux et sports (D-275)', () => {
+  it('enregistrée et relue par son coach seulement ; une valeur hors bornes est refusée', async () => {
+    const cur = await readCoachMethod(USERS.hugo, WORKSPACE_B);
+    const method = { ...cur.method, principles: ['Progressif', 'Le plaisir d’abord'], levels: { ...EMPTY_LEVELS, beginner: '2 à 3 séances en aisance' }, sports: { ...EMPTY_SPORTS, trail: 'Dénivelé progressif' } };
+    await saveCoachMethod(meta(USERS.hugo, { workspaceId: WORKSPACE_B }), { expectedVersion: cur.version, method, reason: 'Méthode générale, niveaux et sports' });
+    const v = await readCoachMethod(USERS.hugo, WORKSPACE_B);
+    expect(v.version).toBe(cur.version + 1);
+    expect(v.method).toMatchObject({ principles: ['Progressif', 'Le plaisir d’abord'], levels: { beginner: '2 à 3 séances en aisance', advanced: null }, sports: { trail: 'Dénivelé progressif', running: null } });
+    expect(await codeOf(saveCoachMethod(meta(USERS.hugo, { workspaceId: WORKSPACE_B }), { expectedVersion: v.version, method: { ...method, principles: Array.from({ length: 9 }, () => 'x') } }))).toBe('INVALID_FIELDS');
+    // La méthode d’un coach n’est lue ni par un coach d’un autre espace, ni par un élève.
+    expect((await readCoachMethod(USERS.marine, WORKSPACE_B)).method.principles).toEqual([]);
+    expect(await codeOf(saveCoachMethod(meta(USERS.camille, { workspaceId: WORKSPACE_B }), { expectedVersion: 0, method }))).not.toBe('OK');
+  });
 });
 
 describe('méthode du coach (D-072)', () => {

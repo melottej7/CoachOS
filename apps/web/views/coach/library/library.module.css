@@ -113,3 +113,10 @@
 .dropX { display: inline-flex; align-items: center; justify-content: center; flex: none; inline-size: 44px; block-size: 44px; border: 0; border-radius: var(--ds-radius-sm); background: none; color: var(--ds-ink-2); cursor: pointer; }
 .dropX:hover { background: var(--ds-surface-2); color: var(--ds-ink); }
 .dropLine { display: block; }
+
+/* D-275 · Ma méthode : principes numérotés, niveaux et sports en deux colonnes sur ordinateur. */
+.principles { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--ds-2); }
+.principle { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: var(--ds-2); }
+.principleN { font-family: var(--ds-font-display); font-weight: 700; font-size: var(--ds-text-xl); color: var(--ds-coach-text); text-align: center; }
+.levels { display: grid; gap: var(--ds-4); }
+@media (min-width: 900px) { .levels { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

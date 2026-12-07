@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { LEVELS, type Level } from './athlete-profile';
 import { NO_TWEAKS, programTweaksSchema, QUALITY_KINDS, QUALITY_KIND_LABELS, type ProgramTweaks, type QualityKind } from './program';
-import type { Sport } from './sports';
+import { SPORT_LABELS, type Sport } from './sports';
 import { structureTotals, type Block, type Step } from './structure';
 import { SPORTS } from './workout';
 
@@ -53,6 +53,44 @@ export const methodNotesSchema = z.object(Object.fromEntries(METHOD_NOTE_KEYS.ma
 export type MethodNotes = z.output<typeof methodNotesSchema>;
 export const EMPTY_NOTES: MethodNotes = { principes: null, progression: null, echauffement: null, repos: null, vocabulaire: null, jamais: null };
 
+/**
+ * D-275 · La méthode générale d’abord, puis son développement. Les grands principes valent pour tous les élèves ; chaque
+ * niveau (les quatre de la fiche élève) et chaque sport a son paragraphe : fréquence, volume, intensité, progression.
+ * Texte libre et court, lu par le coach et par l’IA ; les règles typées restent ce que le générateur applique seul.
+ */
+export const METHOD_PRINCIPLES_MAX = 8;
+const principleText = z.string().trim().min(1, { message: 'Principe vide' }).max(160, { message: '160 caractères au plus' });
+const scopeText = z.string().trim().max(400, { message: '400 caractères au plus' }).nullish().transform((v) => (v ? v : null));
+export const methodLevelsSchema = z.object(Object.fromEntries(LEVELS.map((l) => [l, scopeText])) as Record<Level, typeof scopeText>).strict();
+export type MethodLevels = z.output<typeof methodLevelsSchema>;
+export const EMPTY_LEVELS: MethodLevels = { beginner: null, intermediate: null, advanced: null, competitive: null };
+export const methodSportsSchema = z.object(Object.fromEntries(SPORTS.map((x) => [x, scopeText])) as Record<Sport, typeof scopeText>).strict();
+export type MethodSports = z.output<typeof methodSportsSchema>;
+export const EMPTY_SPORTS: MethodSports = Object.fromEntries(SPORTS.map((x) => [x, null])) as MethodSports;
+/** Les quatre niveaux, dits par le coach (la fiche élève les dit à la première personne). */
+export const METHOD_LEVEL_LABELS: Record<Level, { label: string; who: string }> = {
+  beginner: { label: 'Débutant', who: 'Commence ou reprend après une longue pause.' },
+  intermediate: { label: 'Intermédiaire', who: 'S’entraîne régulièrement, sans viser de chrono.' },
+  advanced: { label: 'Confirmé', who: 'Suit un plan, connaît ses allures ou ses zones.' },
+  competitive: { label: 'Compétiteur', who: 'Prépare des compétitions avec un objectif de résultat.' },
+};
+export const METHOD_PRINCIPLE_EXAMPLES = ['La régularité avant l’intensité.', 'Progressif : jamais plus de 10 % de volume en plus d’une semaine à l’autre.', 'La plupart du temps en aisance, peu de séances dures mais bien faites.', 'Le plaisir d’abord : une séance ratée se remplace, elle ne se rattrape pas.'];
+export const METHOD_LEVEL_EXAMPLES: Record<Level, string> = {
+  beginner: '2 à 3 séances par semaine, tout en aisance respiratoire ; marche et course alternées si besoin ; on allonge avant d’accélérer.',
+  intermediate: '3 à 4 séances ; une séance de qualité par semaine ; sortie longue progressive ; 3 semaines de montée, 1 allégée.',
+  advanced: '4 à 5 séances ; deux séances de qualité (seuil, VMA) ; 80 % du volume en endurance ; allures de course à l’approche de l’objectif.',
+  competitive: '5 séances et plus ; deux à trois séances de qualité ; blocs spécifiques, puis 1 à 2 semaines d’affûtage avant l’objectif.',
+};
+export const METHOD_SPORT_EXAMPLES: Record<Sport, string> = {
+  running: 'Sortie longue le week-end ; lignes droites après les footings ; un renforcement par semaine.',
+  trail: 'Dénivelé augmenté peu à peu ; côtes en force ; descentes travaillées ; sorties longues au temps, pas à la distance.',
+  cycling: 'Sorties longues en endurance ; travail autour de la FTP ; cadence souple.',
+  swimming: 'De la technique à chaque séance ; séries courtes et nombreuses ; allure repère (CSS).',
+  triathlon: 'Charge répartie sur les trois sports ; enchaînements vélo puis course ; natation technique.',
+  duathlon: 'Enchaînements course, vélo, course ; transitions répétées.',
+  strength: 'La technique avant la charge ; deux séances par semaine ; on monte quand toutes les séries sont propres.',
+};
+
 export const coachMethodSchema = z.object({
   schemaVersion: z.literal(1).default(1),
   philosophy: z.string().trim().max(500, { message: '500 caractères au plus' }).nullish().transform((v) => (v ? v : null)),
@@ -62,9 +100,22 @@ export const coachMethodSchema = z.object({
   dismissed: z.array(z.string().max(60)).max(200).default([]),
   /** IA-2 (D-190) : la méthode en quelques champs courts, lue par l’IA pour écrire comme ce coach. Absent = vide. */
   notes: methodNotesSchema.nullish().transform((v) => v ?? EMPTY_NOTES),
+  /** D-275 : grands principes, puis la méthode selon le niveau et selon le sport. Absents = vides. */
+  principles: z.array(principleText).max(METHOD_PRINCIPLES_MAX, { message: `${METHOD_PRINCIPLES_MAX} principes au plus` }).nullish().transform((v) => v ?? []),
+  levels: methodLevelsSchema.nullish().transform((v) => v ?? EMPTY_LEVELS),
+  sports: methodSportsSchema.nullish().transform((v) => v ?? EMPTY_SPORTS),
 }).strict();
 export type CoachMethod = z.output<typeof coachMethodSchema>;
-export const EMPTY_METHOD: CoachMethod = { schemaVersion: 1, philosophy: null, style: null, rules: [], dismissed: [], notes: EMPTY_NOTES };
+export const EMPTY_METHOD: CoachMethod = { schemaVersion: 1, philosophy: null, style: null, rules: [], dismissed: [], notes: EMPTY_NOTES, principles: [], levels: EMPTY_LEVELS, sports: EMPTY_SPORTS };
+
+/** D-275 · La méthode développée, ligne par ligne (principes, puis niveaux et sports renseignés), pour la consigne de l’IA. */
+export function methodFrameworkLines(m: CoachMethod, clean: (t: string) => string = (t) => t): string[] {
+  return [
+    m.principles?.length ? `Grands principes : ${m.principles.map((x) => clean(x)).join(' ; ')}` : null,
+    ...LEVELS.map((l) => (m.levels?.[l] ? `Selon le niveau · ${METHOD_LEVEL_LABELS[l].label} : ${clean(m.levels[l]!)}` : null)),
+    ...SPORTS.map((x) => (m.sports?.[x] ? `Selon le sport · ${SPORT_LABELS[x]} : ${clean(m.sports[x]!)}` : null)),
+  ].filter((x): x is string => Boolean(x));
+}
 
 export const saveMethodSchema = z.object({ expectedVersion: z.number().int().min(0), method: coachMethodSchema, reason: z.string().max(120).nullish().transform((v) => v ?? null) }).strict();
 

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { METHOD_NOTE_INFO, METHOD_NOTE_KEYS, METHOD_STYLE_LABELS, ruleLabel, type CoachMethod } from './coach-method';
+import { METHOD_NOTE_INFO, METHOD_NOTE_KEYS, METHOD_STYLE_LABELS, methodFrameworkLines, ruleLabel, type CoachMethod } from './coach-method';
 import { NO_TWEAKS, programTweaksSchema, QUALITY_KINDS, type ProgramTweaks } from './program';
 
 /**
@@ -40,6 +40,8 @@ export function methodPromptText(method: CoachMethod | null): string | null {
   const lines = [
     method.philosophy ? `Philosophie : ${clean(method.philosophy)}` : null,
     method.style ? `Style : ${METHOD_STYLE_LABELS[method.style]}` : null,
+    // D-275 : la méthode générale, puis son développement par niveau et par sport (l’IA retient ceux de l’élève).
+    ...methodFrameworkLines(method, clean),
     ...METHOD_NOTE_KEYS.map((k) => (method.notes?.[k] ? `${METHOD_NOTE_INFO[k].label} : ${clean(method.notes[k]!)}` : null)),
     ...method.rules.map((r) => `Règle : ${ruleLabel(r)}`),
   ].filter((x): x is string => Boolean(x));
