@@ -7,7 +7,8 @@ import { dayFlags } from '@/server/commands/day-flags';
 import { weekProposals } from '@/server/commands/week-proposals';
 import { listWeekTemplates } from '@/server/repo/library';
 import { Avatar, Banner, Card, Cluster, EmptyState, Eyebrow, Heading, LinkButton, Stack, Text } from '@/design';
-import { AthletePicker } from '@/views/coach/calendar/athlete-picker';
+import { CalendarChooser } from '@/views/coach/calendar/calendar-chooser';
+import { listTeamRefs } from '@/server/repo/portfolio';
 import { WeekAdapt } from '@/views/coach/calendar/week-adapt';
 import { WeekGrid } from '@/views/coach/calendar/week-grid';
 import { AddRace } from '@/views/coach/calendar/add-race';
@@ -45,7 +46,8 @@ export default async function Calendar({ params, searchParams }: { params: Promi
   const monday = weekStart(sp.week && isLocalDate(sp.week) ? sp.week : today);
   const days = weekDates(monday);
   const ahead = addDays(today, 41);
-  const [week, reviews, weekTemplates, adapt, awaiting, flags, races, sport, pending] = await Promise.all([
+  const [teams, week, reviews, weekTemplates, adapt, awaiting, flags, races, sport, pending] = await Promise.all([
+    listTeamRefs(actor.userId, wid),
     coachWeek(actor.userId, wid, athlete.id, days[0]!, days[6]!),
     openReviews(actor.userId, wid, athlete.id),
     listWeekTemplates(actor.userId, wid),
@@ -85,7 +87,8 @@ export default async function Calendar({ params, searchParams }: { params: Promi
           </Cluster>
         </Cluster>
         <Cluster gap={2}>
-          <AthletePicker wid={wid} week={monday} selected={athlete.id} athletes={roster.map((a) => ({ id: a.id, name: a.displayName + (a.state === 'invited' ? ' (invité·e)' : '') }))} />
+          {/* D-274 : le calendrier de qui ? Moi (coach), un élève ou un groupe. */}
+          <CalendarChooser wid={wid} week={monday} selected={`a:${athlete.id}`} teams={teams} athletes={roster.map((a) => ({ id: a.id, name: a.displayName + (a.state === 'invited' ? ' (invité·e)' : '') }))} />
           {/* D-269 : la semaine affichée entre les flèches ; « Revenir à cette semaine » à part, depuis une autre semaine. */}
           <WeekNav monday={monday} today={today} href={weekHref} />
         </Cluster>
