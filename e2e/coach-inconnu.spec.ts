@@ -117,12 +117,14 @@ test('club à trois groupes : de la création de l’espace au premier retour tr
   await leaPage.getByRole('button', { name: 'Facile', exact: true }).click();
   await expect(leaPage.getByText('Retour envoyé')).toBeVisible();
 
-  // 8. Le brief le dit en une tuile (D-271), sur téléphone ; le coach traite le retour.
+  // 8. Le brief le dit en une tuile « Messages » (D-271, D-272), sur téléphone ; le coach traite le retour.
   await coach.setViewportSize(PHONE);
   await coach.goto(`/coach/${wid}/planning`);
-  await expect(coach.getByRole('list', { name: 'Aujourd’hui' }).getByRole('link', { name: '1 retour à traiter' })).toBeVisible();
+  await expect(coach.getByRole('list', { name: 'Aujourd’hui' }).getByRole('link', { name: '1 message à traiter : 1 retour de séance' })).toBeVisible();
   await expect(coach.getByRole('region', { name: 'Premiers pas' })).toContainText('3 sur 4');
-  await coach.getByRole('list', { name: 'Aujourd’hui' }).getByRole('link', { name: '1 retour à traiter' }).click();
+  // D-272 : la tuile mène à « Messages » ; de là, la file des retours.
+  await coach.getByRole('list', { name: 'Aujourd’hui' }).getByRole('link', { name: '1 message à traiter : 1 retour de séance' }).click();
+  await coach.getByRole('link', { name: 'Traiter le retour en attente' }).click();
   await coach.getByRole('list', { name: 'Retours à traiter' }).getByRole('link').filter({ hasText: title }).click();
   await coach.getByRole('button', { name: 'Marquer comme traité' }).click();
   // Bilan produit : s’il reste un retour dans la file, le traitement enchaîne sur lui.

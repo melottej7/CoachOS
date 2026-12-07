@@ -37,6 +37,8 @@ export default async function ReviewQueue({ params, searchParams }: { params: Pr
   return (
     <Stack gap={6}>
       {sp.notice === 'reviewed' ? <Banner tone="success" title="Retour marqué comme traité" /> : sp.notice === 'snoozed' ? <Banner tone="success" title="Retour reporté">Il reviendra dans la file à la date choisie.</Banner> : null}
+      {/* D-272 : la file est une vue de « Messages » : traiter les retours à la suite. */}
+      <Cluster><LinkButton href={`${base}/messages`} variant="ghost" size="sm" icon="chevronLeft">Messages</LinkButton></Cluster>
       <Stack gap={1}>
         <Heading level={1} size={1}>Retours à traiter</Heading>
         <Text muted>

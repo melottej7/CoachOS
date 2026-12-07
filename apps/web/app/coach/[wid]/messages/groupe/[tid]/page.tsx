@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation';
 import { requireActor } from '@/server/auth/session';
 import { coachContext, isUuid } from '@/server/repo/context';
 import { coachInbox, teamThread } from '@/server/repo/messages';
+import { pendingReviewsByAthlete } from '@/server/repo/coach';
 import { toUi } from '@/server/repo/message-format';
 import { toRows } from '@/components/messages-shell';
 import { LinkButton, Text } from '@/design';
@@ -17,14 +18,14 @@ export default async function CoachTeamThread({ params }: { params: Promise<{ wi
   const actor = await requireActor();
   const ctx = await coachContext(actor.userId, wid);
   if (!ctx || !isUuid(tid)) notFound();
-  const [t, inbox] = await Promise.all([teamThread(actor.userId, wid, tid), coachInbox(actor.userId, wid)]);
+  const [t, inbox, pending] = await Promise.all([teamThread(actor.userId, wid, tid), coachInbox(actor.userId, wid), pendingReviewsByAthlete(actor.userId, wid)]);
   if (!t) notFound();
   const base = `/coach/${wid}/messages`;
   const tz = ctx.workspace.timeZone;
-  const rows = toRows(inbox, tz, (e) => (e.kind === 'team' ? `${base}/groupe/${e.id}` : `${base}/${e.id}`), `team:${tid}`);
+  const rows = toRows(inbox, tz, (e) => (e.kind === 'team' ? `${base}/groupe/${e.id}` : `${base}/${e.id}`), `team:${tid}`, pending.byAthlete);
   const members = t.members ?? [];
   return (
-    <MessagesLayout rows={rows} active>
+    <MessagesLayout rows={rows} active queue={{ href: `/coach/${wid}/review`, count: pending.total }}>
       <ChatHeader back={base} backLabel="Toutes les discussions" name={t.name} team
         href={`/coach/${wid}/athletes?team=${tid}&by=none`} hrefLabel={`Voir les élèves du groupe ${t.name}`}
         subtitle={members.length ? `${members.length} membre${members.length > 1 ? 's' : ''} · ${members.join(', ')}` : 'Aucun membre : ajoute des élèves depuis leur fiche'}

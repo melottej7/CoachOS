@@ -10,6 +10,7 @@ import { toUi } from './repo/message-format';
 import { createTeam, setTeamMember } from './commands/portfolio';
 import { createAppointment, updateAppointment } from './commands/tasks';
 import { athleteInbox, coachInbox, directThread, readVoice, teamThread } from './repo/messages';
+import { openReviews, pendingReviewsByAthlete } from './repo/coach';
 import { home } from './repo/portfolio';
 
 // Messagerie (D-033) : droits, non-lus, suivi « répondre », fils de groupe et vocaux.
@@ -168,6 +169,26 @@ describe('message à propos d’une séance et retours dans la conversation (D-0
     expect(Array.isArray(t?.feedbacks)).toBe(true);
     expect(await codeOf(sendMessage({ ...meta(USERS.camille), conversationId: cid }, { body: 'Et celle-ci ?', workoutId: SEED_WORKOUTS.camilleDraft }))).toBe('INVALID_FIELDS');
     expect(await codeOf(sendMessage({ ...meta(USERS.camille), conversationId: cid }, { body: 'Et celle de Noah ?', workoutId: SEED_WORKOUTS.noahToday }))).toBe('INVALID_FIELDS');
+  });
+});
+
+describe('messages et retours dans la même boîte (D-272)', () => {
+  it('le coach lit dans le fil de quoi traiter le retour ; l’élève n’a ni le cas de revue ni ceux des autres ; un coach d’ailleurs ne voit rien', async () => {
+    const coach = await directThread(USERS.marine, WORKSPACE_A, ATHLETES.camille);
+    const fb = coach!.feedbacks.find((f) => f.workout.id === SEED_WORKOUTS.camilleYesterday)!;
+    expect(typeof fb.revision).toBe('number');
+    // La boîte : les retours à traiter par élève, les mêmes que la file.
+    const pending = await pendingReviewsByAthlete(USERS.marine, WORKSPACE_A);
+    const queue = await openReviews(USERS.marine, WORKSPACE_A);
+    expect(pending.total).toBe(queue.length);
+    expect([...pending.byAthlete.values()].reduce((n, x) => n + x.count, 0)).toBe(queue.length);
+    for (const r of queue.filter((x) => x.athleteId === ATHLETES.camille)) expect(coach!.feedbacks.some((f) => f.reviewId === r.id && !f.reviewed)).toBe(true);
+    // L’élève lit son fil sans le cas de revue de son coach.
+    const mine = await directThread(USERS.camille, WORKSPACE_A, ATHLETES.camille);
+    expect(mine!.feedbacks.every((f) => f.reviewId == null)).toBe(true);
+    // Un coach d’un autre espace : ni fil, ni file.
+    expect(await directThread(USERS.hugo, WORKSPACE_A, ATHLETES.camille)).toBeNull();
+    expect((await pendingReviewsByAthlete(USERS.hugo, WORKSPACE_A)).total).toBe(0);
   });
 });
 

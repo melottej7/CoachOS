@@ -149,3 +149,6 @@
 .recStop { inline-size: 36px; block-size: 36px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; border: 0; background: var(--ds-danger); cursor: pointer; }
 .recStop > span { inline-size: 12px; block-size: 12px; border-radius: 2px; background: #FFFFFF; }
 .recError { flex-basis: 100%; }
+/* D-272 · Gestes du coach sous un retour non traité. */
+.fbWrap { display: flex; flex-direction: column; align-items: flex-start; min-inline-size: 0; max-inline-size: 100%; }
+.fbActions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-2); margin-top: var(--ds-2); }

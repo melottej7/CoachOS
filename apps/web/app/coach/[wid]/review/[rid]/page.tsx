@@ -48,7 +48,7 @@ export default async function ReviewDetail({ params, searchParams }: { params: P
   const first = item.athleteName.split(' ')[0] ?? item.athleteName;
   const queueHref = `${base}/review${fq}`;
   const calendarHref = w ? `${base}/calendar?athlete=${item.athleteId}&week=${weekStart(w.working.localDate)}` : queueHref;
-  const back = from === 'calendar' ? { href: calendarHref, label: `Séances de ${item.athleteName}` } : { href: queueHref, label: 'Retours' };
+  const back = from === 'calendar' ? { href: calendarHref, label: `Séances de ${item.athleteName}` } : { href: queueHref, label: 'Retours à traiter' };
 
   if (!w || !w.feedback) {
     // C09-04 : expliquer l’indisponibilité plutôt qu’un écran vide.
@@ -232,6 +232,8 @@ export default async function ReviewDetail({ params, searchParams }: { params: P
           <Cluster gap={2}>
             {next ? <LinkButton id="next-review" href={`${base}/review/${next.id}${keep(from ? `from=${from}` : '')}`} iconRight="arrowRight">Retour suivant · {next.athleteName.split(' ')[0]}</LinkButton> : null}
             <LinkButton href={`${base}/athletes/${item.athleteId}/workouts/${w.id}`} variant="ghost">Voir la séance</LinkButton>
+            {/* D-272 : le retour vit aussi dans la conversation de l’élève. */}
+            <LinkButton href={`${base}/messages/${item.athleteId}`} variant="ghost" icon="chat">Sa conversation</LinkButton>
           </Cluster>
           <ReviewKeys mode="detail" />
         </Stack>

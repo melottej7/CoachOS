@@ -7,7 +7,7 @@ const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : 
 
 /**
  * Sous-onglets des sections du coach (D-143, carte de docs/18_REFONTE.md) : la page courante dit dans quelle section on est.
- * Retours et messages : Retours, Messages, Notifications. Calendrier : Élèves, Groupes, À préparer.
+ * Messages (D-272 : messages et retours de séance dans la même boîte) : Messages, Notifications. Calendrier : Élèves, Groupes, À préparer.
  * Bibliothèque : Séances types, Exercices (si la musculation est encadrée), Ma méthode. Aucune page ne perd son accès.
  * Mode simple (D-169) : Ma méthode et Notifications (sauf non lues) sont masqués.
  */
@@ -17,10 +17,10 @@ export function CoachSectionTabs({ base, strength, simple = false, counts }: { b
   let label: string;
   let items: (SectionTab | null)[];
   if (under('review') || under('messages') || under('notifications')) {
-    label = 'Retours et messages';
+    label = 'Messages';
+    const waiting = counts.review + counts.messages;
     items = [
-      { href: `${base}/review`, label: 'Retours', count: counts.review, countLabel: plural(counts.review, 'à traiter', 'à traiter'), current: under('review') },
-      { href: `${base}/messages`, label: 'Messages', count: counts.messages, countLabel: plural(counts.messages, 'non lu', 'non lus'), current: under('messages'), tour: 'nav-messages' },
+      { href: `${base}/messages`, label: 'Messages', count: waiting, countLabel: `${waiting} à traiter`, current: under('messages') || under('review'), tour: 'nav-messages' },
       simple && !counts.notifications && !under('notifications') ? null : { href: `${base}/notifications`, label: 'Notifications', count: counts.notifications, countLabel: plural(counts.notifications, 'non lue', 'non lues'), current: under('notifications') },
     ];
   } else if (under('calendar') || under('group-sessions') || under('groups') || under('to-plan')) {

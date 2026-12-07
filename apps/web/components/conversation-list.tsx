@@ -11,5 +11,7 @@ export interface ConversationRow {
   preview: string;
   when: string | null;
   unread: number;
+  /** D-272 : retours de séance à traiter de cet élève (côté coach). */
+  pending?: number;
   active: boolean;
 }
