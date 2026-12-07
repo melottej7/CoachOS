@@ -64,9 +64,14 @@ test('relier Strava, choisir sa sortie dans son retour, le coach la lit, puis d�
   expect(await overflow(camille)).toBe(0);
 
   // Le retour : « Depuis Strava », la sortie du jour proposée, durée et distance remplies.
-  await camille.goto(`/athlete/${WS_A}/workouts/${sid}/feedback`);
-  await camille.locator('#state-completed').check();
-  await camille.getByRole('button', { name: /depuis Strava/i }).click();
+  // D-276 : depuis la séance, « Séance faite ? » › « Depuis Strava » : « Faite » est choisi et la liste s’ouvre seule.
+  await camille.goto(`/athlete/${WS_A}/workouts/${sid}`);
+  await expect(camille.getByText('Séance faite ?')).toBeVisible();
+  await expect(camille.getByRole('link', { name: 'J’ai fait ma séance' })).toBeVisible();
+  await shot(camille, 'strava-seance-390');
+  await camille.getByRole('link', { name: 'Depuis Strava' }).click();
+  await camille.waitForURL(/\/feedback\?strava=1$/);
+  await expect(camille.locator('#state-completed')).toBeChecked();
   const list = camille.locator('#strava-list');
   await expect(list.getByText('Tes activités Strava')).toBeVisible();
   const morning = list.getByRole('listitem').filter({ hasText: 'Footing du matin' });

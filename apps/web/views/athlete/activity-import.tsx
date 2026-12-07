@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ACTIVITY_FORMAT_LABELS, activityFingerprint, formatLongDate, rankStrava, readActivityFile, SPORT_LABELS, stravaWindow, utcToLocal,
   type FeedbackActivity, type RankedStrava, type Sport,
@@ -26,6 +26,8 @@ const describe = (a: FeedbackActivity, timeZone: string) => {
 };
 
 export interface StravaLink {
+  /** D-276 : arrivé par « Depuis Strava » sur la séance : la liste des sorties s’ouvre d’elle-même. */
+  autoOpen?: boolean;
   /** Strava réglé sur ce serveur (sinon : aucune mention). */
   available: boolean;
   connected: boolean;
@@ -96,6 +98,15 @@ export function ActivityImport({ wid, plannedDate, plannedSport, plannedSeconds 
     setPicker(null);
     onChange(next);
   }
+
+  // D-276 : venu de la séance par « Depuis Strava », on lit Strava tout de suite (une fois).
+  const auto = useRef(false);
+  useEffect(() => {
+    if (auto.current || !strava?.autoOpen || !strava.connected || items.length) return;
+    auto.current = true;
+    void openStrava();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const taken = new Set(items.map(activityFingerprint));
   const win = stravaWindow(plannedDate);
