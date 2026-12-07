@@ -66,7 +66,7 @@ export default async function CoachLayout({ children, params }: { children: Reac
     <CoachShell
       accent={ws?.profile?.accent ?? 'emerald'}
       rail={(
-        <CoachRail label="Espace coach" items={items}
+        <CoachRail label="Espace coach" items={items} home={`${base}/planning`}
           brand={<><RailBrand href={`${base}/planning`} mark={mark} name={ctx.workspace.name} role={role} /><PaletteButton variant="rail" /></>}
           footer={[{ href: `${base}/settings`, label: 'Paramètres', icon: 'settings', tour: 'nav-settings' }]}
           account={(

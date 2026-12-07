@@ -10,6 +10,8 @@
 .railItem:hover { background: var(--ds-rail-hover); color: var(--ds-rail-active); }
 .railItem:focus-visible { outline: 2px solid var(--ds-focus); outline-offset: -2px; }
 .railItem[aria-current='page'] { background: var(--ds-rail-hover); color: var(--ds-rail-active); box-shadow: inset 3px 0 0 var(--ds-coach); }
+.railBack { width: 100%; margin-bottom: var(--ds-3); border: 0; background: transparent; font: inherit; font-weight: 600; cursor: pointer; text-align: left; }
+.railBack:disabled { opacity: .45; cursor: default; background: transparent; color: var(--ds-rail-ink); }
 .railCount { margin-left: auto; display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--ds-signal); color: #FFFFFF; font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .railSpacer { flex: 1; min-height: var(--ds-6); }
 

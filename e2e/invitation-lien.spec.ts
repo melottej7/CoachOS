@@ -44,10 +44,10 @@ test('créer la fiche et le lien, le copier, l’élève l’ouvre et rejoint ; 
   await phone.mouse.click(avatar!.x + avatar!.width / 2, avatar!.y + avatar!.height / 2);
   await phone.waitForURL(/\/athletes\/[0-9a-f-]{36}/);
   await expect(phone.getByRole('heading', { name: 'Invitation' })).toBeVisible();
-  // La petite flèche de l’en-tête ramène à la liste filtrée d’où l’on vient ; une page principale n’en a pas.
+  // La petite flèche de l’en-tête ramène à la liste filtrée d’où l’on vient ; D-265 : la page principale a la sienne aussi (vers l’accueil).
   await phone.getByRole('button', { name: 'Revenir en arrière' }).click();
   await phone.waitForURL(/\/athletes\?status=invited$/);
-  await expect(phone.getByRole('button', { name: 'Revenir en arrière' })).toHaveCount(0);
+  await expect(phone.getByRole('button', { name: 'Revenir en arrière' })).toHaveCount(1);
   const dossier = await card.getByRole('link', { name, exact: true }).getAttribute('href');
   await card.getByRole('link', { name: 'Séances' }).click();
   await phone.waitForURL(/\/calendar\?athlete=/);

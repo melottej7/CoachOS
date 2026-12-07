@@ -3261,3 +3261,12 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - Interrupteur : éteint tant que `STRAVA_CLIENT_ID` et `STRAVA_CLIENT_SECRET` manquent ; faux Strava en démonstration ; `/api/health` donne `strava`. Confidentialité v5.
 - Règles de Strava (1er juin 2026 : données montrées au seul utilisateur, 7 jours, pas de service payant qui en dépend) : accord écrit de Strava avant 10 élèves reliés ou la vente ; e-mail prêt pour le fondateur.
 - Montre : la voie retenue est Garmin Connect (Training API : la séance arrive sur la montre par Bluetooth), dès l’accord de Garmin (organisation, site, page de confidentialité) ; plan B, une app Connect IQ. Le fichier FIT par câble reste pour l’ordinateur.
+
+## D-265 · « Retour » à tout moment, sur chaque écran · 2026-12-07
+
+- **Demande du fondateur** : « Il faut pouvoir revenir en arrière à n’importe quel moment » (précisé : un bouton « Retour » partout). La flèche existait sur les pages intérieures du téléphone, mais ni sur les pages principales, ni sur ordinateur côté coach (l’en-tête du téléphone y disparaît), ni sur Mon compte et les textes légaux.
+- **Règle** :
+  - CoachOS retient le chemin parcouru depuis l’entrée (`design/nav-history.ts`, dans la mise en page racine) ; « Retour » y revient pas à pas, sans jamais ramener à la connexion ou à la démonstration.
+  - Sans chemin (lien d’une notification, page rechargée, première page de l’application installée) : la page d’où l’on vient (`from`), sinon la page principale dont elle dépend, sinon l’accueil ; cette montée remplace la page quittée (pas d’aller-retour fiche ↔ liste).
+  - Partout : flèche de l’en-tête sur toutes les pages des deux espaces, pages principales comprises ; coach sur ordinateur, « Retour » en tête de la barre latérale, grisé seulement sur l’accueil ouvert directement ; Mon compte, Mes espaces et textes légaux : la flèche dès qu’on vient d’une page de CoachOS. Exception gardée : le suivi de séance, qui a « Quitter ».
+- **Vérifié** : 837 tests (3 ignorés sans Docker ; dont le chemin parcouru), typecheck, lint, construction ; parcours `retour-partout` (coach à 390 et 1440 px, élève à 390 et 1440 px, Mon compte, page ouverte directement), `invitation-lien` adapté (la liste des élèves a désormais sa flèche) et `cardio-paliers` verts ; suite complète 81 sur 82 (`journee-reelle`, dépendant de l’ordre des parcours comme pour D-264, passe seul). Sans migration.

@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import { Suspense, useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import { useSpaceBack, type BackRoot } from './back-link';
 import { Icon, type IconName } from './icons';
 import { cx } from './cx';
 import s from './coach-nav.module.css';
@@ -16,7 +17,7 @@ function useActive() {
 }
 
 /** Barre latérale du coach (ordinateur) : marque de l’espace, destinations, réglages et compte en bas. */
-export function CoachRail({ brand, items, footer, account, label }: { brand: ReactNode; items: NavItem[]; footer: NavItem[]; account: ReactNode; label: string }) {
+export function CoachRail({ brand, items, footer, account, label, home }: { brand: ReactNode; items: NavItem[]; footer: NavItem[]; account: ReactNode; label: string; home?: string }) {
   const active = useActive();
   const link = (t: NavItem) => (
     <Link key={t.href} href={t.href} className={s.railItem} aria-current={active(t) ? 'page' : undefined} data-tour={t.tour}>
@@ -28,11 +29,26 @@ export function CoachRail({ brand, items, footer, account, label }: { brand: Rea
   return (
     <>
       {brand}
+      {home ? <Suspense fallback={null}><RailBack roots={items.map(({ href, also }) => ({ href, also }))} home={home} /></Suspense> : null}
       <nav aria-label={label} className={s.railNav}>{items.map(link)}</nav>
       <div className={s.railSpacer} />
       <nav aria-label="Réglages" className={s.railNav}>{footer.map(link)}</nav>
       {account}
     </>
+  );
+}
+
+/**
+ * D-265 · Sur ordinateur, l’en-tête du téléphone (et sa flèche) disparaît : « Retour » se tient en tête de la barre latérale,
+ * toujours à la même place ; grisé seulement quand il n’y a nulle part où aller (accueil ouvert directement).
+ */
+function RailBack({ roots, home }: { roots: BackRoot[]; home: string }) {
+  const { can, go } = useSpaceBack({ roots, home });
+  return (
+    <button type="button" className={cx(s.railItem, s.railBack)} onClick={go} disabled={!can}>
+      <Icon name="chevronLeft" size={20} />
+      <span>Retour</span>
+    </button>
   );
 }
 
