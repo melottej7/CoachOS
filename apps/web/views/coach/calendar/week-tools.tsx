@@ -2,26 +2,24 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { addDays, formatShortDate, formatWeekday, templateDayLabel, WEEK_TEMPLATE_MAX_WEEKS } from '@coachos/domain';
+import { addDays, formatShortDate, templateDayLabel, WEEK_TEMPLATE_MAX_WEEKS } from '@coachos/domain';
 import { useIntent, type IntentError } from '@/components/use-intent';
 import { Banner, Button, Card, Cluster, Field, Input, LinkButton, Select, Stack, Text } from '@/design';
 import s from './calendar.module.css';
 
-// D-051, refonte Chrono (D-146) : publier les brouillons de la semaine (geste explicite), appliquer ou enregistrer une semaine type.
+// D-051, refonte Chrono (D-146) : appliquer ou enregistrer une semaine type. Publier : PublishDrafts (D-269), au-dessus de la semaine.
 
-export interface WeekDraft { id: string; revision: number; title: string; localDate: string; changed: boolean }
 export interface WeekTemplateOption { id: string; title: string; weeks: number; days: { offset: number; title: string }[] }
 
 const errText = (e: IntentError | null) => (e ? (e.kind === 'error' ? (e.fields[0]?.rule ?? e.message) : 'Connexion perdue. Réessaie.') : null);
 
-export function WeekTools({ wid, athleteId, first, monday, hasSessions, drafts, templates }: {
-  wid: string; athleteId: string; first: string; monday: string; hasSessions: boolean; drafts: WeekDraft[]; templates: WeekTemplateOption[];
+export function WeekTools({ wid, athleteId, first, monday, hasSessions, templates }: {
+  wid: string; athleteId: string; first: string; monday: string; hasSessions: boolean; templates: WeekTemplateOption[];
 }) {
   const router = useRouter();
   const save = useIntent<{ id: string; sessions: number }>();
   const apply = useIntent<{ created: unknown[] }>();
-  const publish = useIntent<unknown>();
-  const [mode, setMode] = useState<'save' | 'apply' | 'publish' | null>(null);
+  const [mode, setMode] = useState<'save' | 'apply' | null>(null);
   const [title, setTitle] = useState(`Semaine type · ${first}`);
   const [chosen, setChosen] = useState(templates[0]?.id ?? '');
   const [weeks, setWeeks] = useState(1);
@@ -38,36 +36,15 @@ export function WeekTools({ wid, athleteId, first, monday, hasSessions, drafts, 
     const r = await apply.run('POST', `/api/v1/workspaces/${wid}/week-templates/${chosen}/apply`, { athleteId, monday });
     if (r) { setDone(`${plural(r.created.length, 'brouillon')} ajouté${r.created.length > 1 ? 's' : ''}. Rien n’est encore visible pour ${first}.`); setMode(null); router.refresh(); }
   }
-  async function doPublish() {
-    const r = await publish.run('POST', `/api/v1/workspaces/${wid}/athletes/${athleteId}/publications`, { changes: drafts.map((d) => ({ id: d.id, revision: d.revision })) });
-    if (r) { setDone(`${plural(drafts.length, 'séance')} publiée${drafts.length > 1 ? 's' : ''} : ${first} ${drafts.length > 1 ? 'les' : 'la'} voit maintenant.`); setMode(null); router.refresh(); }
-  }
 
   return (
     <div className={s.tools}>
       <Cluster gap={2}>
-        {drafts.length ? <Button variant="primary" icon="send" aria-expanded={mode === 'publish'} onClick={() => toggle('publish')}>Publier la semaine ({drafts.length})</Button> : null}
         <Button icon="copy" aria-expanded={mode === 'apply'} onClick={() => toggle('apply')}>Appliquer une semaine type</Button>
         <LinkButton href={`/coach/${wid}/library/import?mode=programme&eleve=${athleteId}&semaine=${monday}`} icon="upload">Importer un programme</LinkButton>
         {hasSessions ? <Button icon="download" aria-expanded={mode === 'save'} onClick={() => toggle('save')}>Enregistrer comme semaine type</Button> : null}
       </Cluster>
       {done ? <Banner tone="success">{done}</Banner> : null}
-
-      {mode === 'publish' ? (
-        <Card pad={5}>
-          <Stack gap={4}>
-            <Text strong>Publier pour {first} :</Text>
-            <ul className={s.panelList}>
-              {drafts.map((d) => <li key={d.id}><Text size="sm">{formatWeekday(d.localDate)} {formatShortDate(d.localDate)} · {d.title}{d.changed ? ' (modification d’une séance déjà publiée)' : ''}</Text></li>)}
-            </ul>
-            {errText(publish.error) ? <Text size="sm" tone="danger" role="alert">{errText(publish.error)}</Text> : null}
-            <Cluster gap={2}>
-              <Button variant="primary" loading={publish.pending} onClick={() => void doPublish()}>Publier {plural(drafts.length, 'séance')}</Button>
-              <Button variant="ghost" onClick={() => setMode(null)}>Annuler</Button>
-            </Cluster>
-          </Stack>
-        </Card>
-      ) : null}
 
       {mode === 'apply' ? (
         <Card pad={5}>

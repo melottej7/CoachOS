@@ -38,6 +38,12 @@
 /* Outils de la semaine */
 .tools { display: flex; flex-direction: column; gap: var(--ds-4); }
 .panelList { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--ds-1); }
+/* D-269 : publier la semaine ou tout le programme ; la liste par semaine défile si le programme est long. */
+.publish { display: flex; flex-direction: column; gap: var(--ds-3); }
+.publishWeeks { gap: var(--ds-2); max-height: 18rem; overflow-y: auto; }
+.publishWeeks > li { display: flex; flex-direction: column; }
+/* Sur téléphone, un libellé long va à la ligne au lieu de déborder. */
+.publish .publishButton { white-space: normal; line-height: 1.25; text-align: start; max-width: 100%; padding-block: var(--ds-2); }
 
 /* Adapter la semaine */
 .proposals { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: var(--ds-3); min-width: 0; }
@@ -108,3 +114,7 @@
 .raceTag { display: inline-flex; align-items: center; gap: 4px; font-size: var(--ds-text-xs); font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; color: var(--ds-coach-text); }
 @media (max-width: 1099px) { .race { grid-column: 2; } }
 .raceForm { width: min(320px, calc(100vw - 40px)); padding: var(--ds-2); }
+
+/* D-269 : entre les flèches, la semaine affichée (texte, pas un bouton). */
+.weekNav { align-items: center; }
+.weekLabel { display: inline-flex; flex-direction: column; align-items: center; text-align: center; min-width: 9.5rem; line-height: 1.25; }

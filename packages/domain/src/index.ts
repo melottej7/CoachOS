@@ -20,6 +20,7 @@ export * from './portfolio';
 export * from './messages';
 export * from './library';
 export * from './rearrange';
+export * from './publish-batch';
 export * from './stats';
 export * from './activity-chart';
 export * from './endurance-score';

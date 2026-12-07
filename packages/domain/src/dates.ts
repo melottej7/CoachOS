@@ -93,6 +93,15 @@ export function formatWeekRange(monday: LocalDate): string {
   return `${frShort.format(start)} – ${frShort.format(end)} ${end.getUTCFullYear()}`;
 }
 
+/** D-269 : où se trouve la semaine affichée par rapport à aujourd’hui : « Cette semaine », « Dans 3 semaines », « Semaine dernière »… */
+export function relativeWeekLabel(monday: LocalDate, today: LocalDate): string {
+  const n = Math.round((toUtcNoon(weekStart(monday)).getTime() - toUtcNoon(weekStart(today)).getTime()) / (7 * 86_400_000));
+  if (n === 0) return 'Cette semaine';
+  if (n === 1) return 'Semaine prochaine';
+  if (n === -1) return 'Semaine dernière';
+  return n > 1 ? `Dans ${n} semaines` : `Il y a ${-n} semaines`;
+}
+
 export function dayOfMonth(date: LocalDate): number {
   return toUtcNoon(date).getUTCDate();
 }
