@@ -1,17 +1,19 @@
 import Link from 'next/link';
 import { goalsAwaitingProgram } from '@/server/commands/programs';
-import { addDays, DAY_FLAG_LABEL, formatShortDate, formatWeekday, formatWeekRange, isLocalDate, RESULT_STATE_LABELS, todayIn, weekDates, weekStart } from '@coachos/domain';
+import { addDays, DAY_FLAG_LABEL, formatShortDate, formatWeekday, formatWeekRange, isLocalDate, PUBLISH_BATCH_MAX, RESULT_STATE_LABELS, todayIn, weekDates, weekStart } from '@coachos/domain';
 import { requireActor } from '@/server/auth/session';
-import { coachWeek, listAssignedAthletes, openReviews, usualSport, weekRaces } from '@/server/repo/coach';
+import { athleteDraftsFrom, coachWeek, listAssignedAthletes, openReviews, usualSport, weekRaces } from '@/server/repo/coach';
 import { dayFlags } from '@/server/commands/day-flags';
 import { weekProposals } from '@/server/commands/week-proposals';
 import { listWeekTemplates } from '@/server/repo/library';
-import { Avatar, Banner, Card, Cluster, EmptyState, Eyebrow, Heading, IconLinkButton, LinkButton, Stack, Text } from '@/design';
+import { Avatar, Banner, Card, Cluster, EmptyState, Eyebrow, Heading, LinkButton, Stack, Text } from '@/design';
 import { AthletePicker } from '@/views/coach/calendar/athlete-picker';
 import { WeekAdapt } from '@/views/coach/calendar/week-adapt';
 import { WeekGrid } from '@/views/coach/calendar/week-grid';
 import { AddRace } from '@/views/coach/calendar/add-race';
 import { WeekTools } from '@/views/coach/calendar/week-tools';
+import { PublishDrafts } from '@/views/coach/calendar/publish-drafts';
+import { WeekNav } from '@/views/coach/calendar/week-nav';
 import s from '@/views/coach/calendar/calendar.module.css';
 import { AthleteLink } from '@/views/coach/athlete-link';
 
@@ -43,7 +45,7 @@ export default async function Calendar({ params, searchParams }: { params: Promi
   const monday = weekStart(sp.week && isLocalDate(sp.week) ? sp.week : today);
   const days = weekDates(monday);
   const ahead = addDays(today, 41);
-  const [week, reviews, weekTemplates, adapt, awaiting, flags, races, sport] = await Promise.all([
+  const [week, reviews, weekTemplates, adapt, awaiting, flags, races, sport, pending] = await Promise.all([
     coachWeek(actor.userId, wid, athlete.id, days[0]!, days[6]!),
     openReviews(actor.userId, wid, athlete.id),
     listWeekTemplates(actor.userId, wid),
@@ -54,6 +56,8 @@ export default async function Calendar({ params, searchParams }: { params: Promi
     // D-257 : courses (objectifs datés) de la semaine affichée.
     weekRaces(actor.userId, wid, athlete.id, days[0]!, days[6]!),
     usualSport(actor.userId, wid, athlete.id),
+    // D-269 : tout ce qui attend d’être publié à partir de cette semaine (« tout le programme »).
+    athleteDraftsFrom(actor.userId, wid, athlete.id, weekStart(today), PUBLISH_BATCH_MAX + 1),
   ]);
   const upcomingFlags = flags.filter((d) => d >= today && d <= ahead);
   // Une séance annulée jamais publiée n’a rien à montrer ; annulée après publication, elle attend la republication (D-063).
@@ -82,10 +86,8 @@ export default async function Calendar({ params, searchParams }: { params: Promi
         </Cluster>
         <Cluster gap={2}>
           <AthletePicker wid={wid} week={monday} selected={athlete.id} athletes={roster.map((a) => ({ id: a.id, name: a.displayName + (a.state === 'invited' ? ' (invité·e)' : '') }))} />
-          <IconLinkButton href={weekHref(addDays(monday, -7))} icon="chevronLeft" label="Semaine précédente" />
-          {/* Audit d’usage (T6) : « Cette semaine » n’apparaît que depuis une autre semaine ; à 390 px la ligne tient d’un coup. */}
-          {thisWeek ? null : <LinkButton href={weekHref(weekStart(today))} variant="secondary">Cette semaine</LinkButton>}
-          <IconLinkButton href={weekHref(addDays(monday, 7))} icon="chevronRight" label="Semaine suivante" />
+          {/* D-269 : la semaine affichée entre les flèches ; « Revenir à cette semaine » à part, depuis une autre semaine. */}
+          <WeekNav monday={monday} today={today} href={weekHref} />
         </Cluster>
       </Stack>
 
@@ -105,10 +107,12 @@ export default async function Calendar({ params, searchParams }: { params: Promi
 
       <Stack as="section" gap={4} aria-labelledby="week-title">
         <h2 id="week-title" className="ds-visually-hidden">Séances de la semaine du {formatShortDate(monday)}</h2>
+        {/* D-269 : publier la semaine affichée ou tout le programme, avant même de faire défiler. */}
+        <PublishDrafts wid={wid} athleteId={athlete.id} first={first} programCapped={pending.length > PUBLISH_BATCH_MAX} program={pending.slice(0, PUBLISH_BATCH_MAX)}
+          week={drafts.map((w) => ({ id: w.id, revision: w.workingRevision, title: w.title, localDate: w.localDate, changed: w.status === 'changed', canceled: w.canceled }))} />
         <WeekGrid wid={wid} aid={athlete.id} first={first} days={days} workouts={workouts} today={today} tourDay={tourDay} flagged={flags} races={races} />
         <Text size="sm" muted>Brouillon : invisible pour {first} · Publiée : visible · Modifiée : {first} lit encore la version publiée, à republier.</Text>
         <WeekTools wid={wid} athleteId={athlete.id} first={first} monday={monday} hasSessions={workouts.some((w) => !w.canceled)}
-          drafts={drafts.map((w) => ({ id: w.id, revision: w.workingRevision, title: w.title, localDate: w.localDate, changed: w.status === 'changed' }))}
           templates={weekTemplates.map((t) => ({ id: t.id, title: t.title, weeks: t.weeks, days: t.days.map((d) => ({ offset: d.offset, title: d.workout.title })) }))} />
         {adapt && adapt.sessions.length ? (
           <WeekAdapt wid={wid} aid={athlete.id} monday={monday} first={first} proposals={adapt.proposals}

@@ -8531,7 +8531,7 @@
     "/workspaces/{wid}/athletes/{aid}/publications": {
       "post": {
         "operationId": "publishBatch",
-        "summary": "1 à 50 séances, atomique, refuse les doublons",
+        "summary": "1 à 400 séances (une séance, une semaine ou tout le programme), atomique, refuse les doublons, l’élève prévenu une fois",
         "tags": [
           "calendar"
         ],
@@ -8557,7 +8557,7 @@
                   "properties": {
                     "items": {
                       "type": "array",
-                      "maxItems": 100,
+                      "maxItems": 400,
                       "items": {
                         "$ref": "#/components/schemas/versionedId"
                       }
@@ -8698,7 +8698,7 @@
                 "properties": {
                   "changes": {
                     "type": "array",
-                    "maxItems": 50,
+                    "maxItems": 400,
                     "items": {
                       "$ref": "#/components/schemas/versionedId"
                     },

@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { requireActor } from '@/server/auth/session';
 import { athleteFileTab,
   APPOINTMENT_KIND_LABELS, APPOINTMENT_STATUS_LABELS, DAY_LABELS, EXPERIENCE_LABELS, formatLongDate, formatShortDate, formatWeekday, GOAL_STATE_LABELS,
-  addDays, formatWeekRange, isLocalDate, weekDates, LEVEL_LABELS, RESULT_STATE_LABELS, SPORT_LABELS, todayIn, weekStart, urgencyLabel, utcToLocal, WEEKLY_HOURS_LABELS, WEEKLY_SESSIONS_LABELS,
+  addDays, isLocalDate, PUBLISH_BATCH_MAX, weekDates, LEVEL_LABELS, RESULT_STATE_LABELS, SPORT_LABELS, todayIn, weekStart, urgencyLabel, utcToLocal, WEEKLY_HOURS_LABELS, WEEKLY_SESSIONS_LABELS,
   EQUIPMENT_LABELS, PREFERRED_TIME_LABELS, WEEKDAY_MINUTES_LABELS, STRENGTH_FOCUS_LABELS, TRAINING_PLACE_LABELS,
   measureFreshness, assessGoal, bilanEstimates, describeReference, COMMITMENT_HINTS, COMMITMENT_LABELS, INTERVALS_TASTE_LABELS, RECENT_HOURS_LABELS, WEEKEND_MINUTES_LABELS, BILAN_FIELD_LABELS, BILAN_STATUS_LABELS, chronoFromTitle, BREAK_LENGTH_LABELS, DEFAULT_GOAL_KM, distanceFromTitle, FEASIBILITY_LABELS, bilanCompletion, deriveBilan, LONGEST_RECENT_LABELS, PRACTICE_STATUS_LABELS, RESUMED_SINCE_LABELS,
   type ResultState, type Sport, loadProgress, describeGoal, GOAL_KIND_LABELS,
@@ -22,11 +22,13 @@ import { athleteMeasureFacts, athleteWeekReview } from '@/server/repo/week-revie
 import { readPerformances } from '@/server/commands/performances';
 import { readGoalDecisions } from '@/server/commands/goal-decisions';
 import { dayFlags } from '@/server/commands/day-flags';
-import { coachWeek, weekRaces } from '@/server/repo/coach';
+import { athleteDraftsFrom, coachWeek, weekRaces } from '@/server/repo/coach';
 import { WeekGrid } from '@/views/coach/calendar/week-grid';
 import { AddRace } from '@/views/coach/calendar/add-race';
+import { PublishDrafts } from '@/views/coach/calendar/publish-drafts';
+import { WeekNav } from '@/views/coach/calendar/week-nav';
 import {
-  Avatar, Badge, Banner, Card, Cluster, Disclosure, EmptyState, Eyebrow, Facts, Heading, IconLinkButton, LinkButton, SectionTabs, Stack, Text, type Tone,
+  Avatar, Badge, Banner, Card, Cluster, Disclosure, EmptyState, Eyebrow, Facts, Heading, LinkButton, SectionTabs, Stack, Text, type Tone,
 } from '@/design';
 import { ActionButton } from '@/views/coach/action-button';
 import { HomeActions } from '@/views/coach/home/home-actions';
@@ -106,7 +108,7 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
   const monday = weekStart(semaine && isLocalDate(semaine) ? semaine : goalToday);
   const days = weekDates(monday);
   const overview = tab === 'apercu';
-  const [inv, erasure, profile, bilanDraft, lastReview, measures, history, performances, goalDecisions, refs, awaiting, stats, week, flags, races] = await Promise.all([
+  const [inv, erasure, profile, bilanDraft, lastReview, measures, history, performances, goalDecisions, refs, awaiting, stats, week, flags, races, pending] = await Promise.all([
     a.state === 'invited' ? latestInvitation(actor.userId, wid, aid) : Promise.resolve(null),
     // D-115 : demande d’effacement en cours, visible du propriétaire seulement.
     owner ? pendingErasure(actor.userId, wid, aid) : Promise.resolve(null),
@@ -125,6 +127,8 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
     overview ? coachWeek(actor.userId, wid, aid, days[0]!, days[6]!) : Promise.resolve([]),
     overview ? dayFlags(actor.userId, wid, aid, days[0]!, days[6]!) : Promise.resolve([]),
     overview ? weekRaces(actor.userId, wid, aid, days[0]!, days[6]!) : Promise.resolve([]),
+    // D-269 : tout ce qui attend d’être publié à partir de cette semaine (« tout le programme »).
+    overview ? athleteDraftsFrom(actor.userId, wid, aid, weekStart(goalToday), PUBLISH_BATCH_MAX + 1) : Promise.resolve([]),
   ]);
   // Comme au calendrier : une séance annulée jamais publiée n’a rien à montrer (D-063).
   const workouts = week.filter((w) => !(w.canceled && w.publishedRevision === null));
@@ -181,7 +185,6 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
     return `${base}/athletes/${aid}${q.size ? `?${q}` : ''}`;
   };
   const weekHref = (m: string) => `${keep({ onglet: '', semaine: m })}#sa-semaine`;
-  const thisWeek = goalToday >= days[0]! && goalToday <= days[6]!;
   const periodHref = (n: number) => `${keep({ periode: String(n), onglet: 'progression' })}#suivi`;
   // D-183 : un lien de tâche vers ce dossier reste sur la page si sa section est dans l’onglet ouvert (simple ancre),
   // sinon il ouvre l’onglet de la section (« Confirmer le bilan » → onglet Bilan).
@@ -250,14 +253,15 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
             <Cluster between gap={2}>
               <Heading level={2} size={4} id="sa-semaine-title">Semaine de {first}</Heading>
               <Cluster gap={2}>
-                <Text size="sm" muted>{formatWeekRange(monday)}</Text>
-                <IconLinkButton href={weekHref(addDays(monday, -7))} icon="chevronLeft" label="Semaine précédente" />
-                {thisWeek ? null : <LinkButton href={weekHref(weekStart(goalToday))} size="sm" variant="secondary">Cette semaine</LinkButton>}
-                <IconLinkButton href={weekHref(addDays(monday, 7))} icon="chevronRight" label="Semaine suivante" />
+                {/* D-269 : la semaine affichée entre les flèches ; « Revenir à cette semaine » à part, depuis une autre semaine. */}
+                <WeekNav monday={monday} today={goalToday} href={weekHref} size="sm" />
                 <Link href={`${base}/calendar?athlete=${aid}&week=${monday}`}>Calendrier</Link>
                 <AddRace wid={wid} aid={aid} sport={a.sport} weekParam="semaine" compact />
               </Cluster>
             </Cluster>
+            {/* D-269 : publier la semaine affichée ou tout le programme, là où le coach regarde. */}
+            <PublishDrafts wid={wid} athleteId={aid} first={first} programCapped={pending.length > PUBLISH_BATCH_MAX} program={pending.slice(0, PUBLISH_BATCH_MAX)}
+              week={workouts.filter((w) => w.status !== 'published').map((w) => ({ id: w.id, revision: w.workingRevision, title: w.title, localDate: w.localDate, changed: w.status === 'changed', canceled: w.canceled }))} />
             <WeekGrid wid={wid} aid={aid} first={first} days={days} workouts={workouts} today={goalToday} tourDay="" flagged={flags} races={races} />
           </Stack>
 

@@ -1,6 +1,6 @@
 # État d’exécution
 
-Dernière mise à jour : 2026-12-07 (D-161 à D-263 ; D-249 et D-253 = messagerie, en ligne). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
+Dernière mise à jour : 2026-12-07 (D-161 à D-264, D-269 ; D-249 et D-253 = messagerie, en ligne). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
 
 ## Où en est CoachOS
 
@@ -146,13 +146,20 @@ La notification d’arrivée par le lien est réglée par D-218.
 
 **Distance juste, VMA déduite (D-266, même branche `retour-distance`, sans migration)** : retour du fondateur sur la séance de Laura (« 1,6 km » pour 54 minutes de course). La VMA des estimations vient désormais de ce que l’élève a transmis : VMA du coach, sinon meilleur résultat de l’année, repère du bilan, allure de ses sorties réalisées ; sinon « au moins » au lieu d’un faux « environ ». La fiche du coach dit d’où vient le chiffre. Vérifié : voir D-266.
 
+**Publier les brouillons : une séance, la semaine, tout le programme (D-269, branche `claude/publier-brouillons`, sans migration)** : retours du fondateur du 7 décembre (fiche d’Eva, calendrier). Sur la fiche (vue d’ensemble) comme au calendrier, au-dessus de la semaine : « Publier la semaine (N brouillons) » et « Publier tout le programme (N brouillons) », chacun avec une confirmation (combien, pour qui, quelles dates, liste par jour ou par semaine) ; une séance seule par ⋯ › « Publier pour … ». L’élève reçoit une seule notification par lot ; la route `publishBatch` accepte 400 séances au lieu de 50. Entre les flèches de semaine, la semaine affichée est écrite (« Dans 3 semaines ») et « Revenir à cette semaine » vient à part (calendrier, fiche, semaine d’un groupe). Vérifié : 859 tests, typecheck, lint, construction, droits, parcours `publier-brouillons` (coach à 390 et 1440 px, élève à 390 px) et neuf parcours voisins. Non vérifié : en ligne. Prochaine action : le fondateur fusionne (point 00 quindecies).
+
 ## Pour le fondateur
 
 Liste unique, dans l’ordre d’utilité. Pour chaque point : ce que c’est, pourquoi, ce que ça débloque, le temps, les clics. Tout le reste avance sans toi.
 
-00 quindecies. **« Retour » sur chaque écran (D-265), distance juste grâce à la VMA déduite (D-266), nom du bloc cardio rempli (D-267), séance dictée à l’IA qui ne tombe plus en erreur (D-268)** · 2 minutes · sans migration, rien à faire dans le Terminal.
+00 sexdecies. **« Retour » sur chaque écran (D-265), distance juste grâce à la VMA déduite (D-266), nom du bloc cardio rempli (D-267), séance dictée à l’IA qui ne tombe plus en erreur (D-268)** · 2 minutes · sans migration, rien à faire dans le Terminal.
    - Fusion : https://github.com/melottej7/CoachOS/pull/new/retour-distance › **« Create pull request »** › **« Merge pull request »** › **« Confirm merge »** (branche poussée le 7 décembre, à jour avec main).
    - À essayer sur ton téléphone : ouvre Élèves, puis un élève, puis Mon compte ; la flèche en haut à gauche te ramène pas à pas jusqu’à l’Accueil. Sur ordinateur, « Retour » est en haut de la barre de gauche. Puis rouvre la séance de Laura : si elle a un résultat, un bilan avec chrono ou des sorties avec distance, la durée et la distance comptent toute la séance, et la ligne sous les chiffres dit d’où vient sa VMA ; sinon « au moins ». Le plus juste reste de fixer sa VMA dans son dossier. Enfin, ajoute un bloc « Cardio » : le nom « Vélo elliptique » est déjà écrit, et suit la machine que tu choisis. Et redis ta phrase « 4 machines pour les jambes et 2 exos abdos en gainage » à « Dicter ou écrire avec l’IA » : elle propose six exercices avec séries et récupération, à relire avant d’insérer.
+
+00 quindecies. **En ligne depuis le 7 décembre (Pull Request n° 83) : publier les brouillons d’un élève d’un coup (D-269)** · 2 minutes · il ne reste qu’à essayer.
+   - Fusion : **faite le 7 décembre** (Pull Request n° 83).
+   - À essayer en ligne : la fiche d’Eva › Vue d’ensemble › au-dessus de sa semaine, **« Publier la semaine (4 brouillons) »** › relis la liste › **« Publier 4 séances »**. Puis **« Publier tout le programme »** pour le reste. Pour une seule séance : ⋯ sur la séance › **« Publier pour Eva… »** › **« Publier »**.
+   - Entre les flèches de semaine, tu lis maintenant la semaine affichée (« 28 déc. – 3 janv. 2027 · Dans 3 semaines ») ; le bouton s’appelle **« Revenir à cette semaine »**.
 
 00 quaterdecies. **En ligne depuis le 7 décembre (Pull Request n° 82) : « Mon temps », le temps que CoachOS te fait gagner (D-264)** · 2 minutes · il ne reste qu’à essayer.
    - Migration : **faite le 7 décembre** (`20261207800000_coach_time.sql`, « Finished supabase db push. » lu dans le Terminal).
