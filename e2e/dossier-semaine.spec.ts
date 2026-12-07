@@ -25,9 +25,10 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
 
     const week = p.getByRole('region', { name: 'Semaine de Camille' });
     await expect(week).toBeVisible();
-    // Sept jours, chacun avec son « Ajouter » ; pas de « Cette semaine » puisqu’on y est.
+    // Sept jours, chacun avec son « Ajouter » ; entre les flèches « Cette semaine » est écrit, pas un bouton (D-269).
     await expect(week.getByRole('link', { name: /^Ajouter une séance le / })).toHaveCount(7);
-    await expect(week.getByRole('link', { name: 'Cette semaine' })).toHaveCount(0);
+    await expect(week.getByTestId('semaine-affichee')).toContainText('Cette semaine');
+    await expect(week.getByRole('link', { name: 'Revenir à cette semaine' })).toHaveCount(0);
     await expect(week.getByRole('link', { name: 'Calendrier' })).toHaveAttribute('href', new RegExp(`/calendar\\?athlete=${CAMILLE}&week=`));
     // L’ancienne liste « Prochaines séances » laisse la place à la semaine.
     await expect(p.getByRole('heading', { name: 'Prochaines séances' })).toHaveCount(0);
@@ -37,9 +38,10 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
     // Semaine suivante, puis retour à cette semaine : on reste sur la vue d’ensemble, la semaine sous les yeux.
     await week.getByRole('link', { name: 'Semaine suivante' }).click();
     await p.waitForURL(/semaine=\d{4}-\d{2}-\d{2}#sa-semaine/);
-    await expect(week.getByRole('link', { name: 'Cette semaine' })).toBeVisible();
+    await expect(week.getByTestId('semaine-affichee')).toContainText('Semaine prochaine');
     await expect(week.getByRole('link', { name: /^Ajouter une séance le / })).toHaveCount(7);
-    await week.getByRole('link', { name: 'Cette semaine' }).click();
-    await expect(week.getByRole('link', { name: 'Cette semaine' })).toHaveCount(0);
+    await week.getByRole('link', { name: 'Revenir à cette semaine' }).click();
+    await expect(week.getByRole('link', { name: 'Revenir à cette semaine' })).toHaveCount(0);
+    await expect(week.getByTestId('semaine-affichee')).toContainText('Cette semaine');
   });
 }

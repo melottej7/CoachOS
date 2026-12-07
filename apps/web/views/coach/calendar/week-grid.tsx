@@ -32,6 +32,7 @@ const readClip = (wid: string): Clip | null => {
  * Rien n’est publié : une séance publiée déplacée attend ta republication (« Publier » dans le message qui suit, D-221).
  * D-221 : le glisser marche au doigt (appuyer un instant, puis glisser ; la page défile près des bords) et « Déplacer au… »
  * propose les autres jours de la semaine en un toucher.
+ * D-269 : ⋯ › « Publier pour … » publie une séance seule (brouillon ou modification), après confirmation.
  */
 export function WeekGrid({ wid, aid, first, days, workouts, today, tourDay, flagged = [], races = [] }: {
   wid: string; aid: string; first: string; days: string[]; workouts: CoachWorkoutCard[]; today: string; tourDay: string;
@@ -83,6 +84,13 @@ export function WeekGrid({ wid, aid, first, days, workouts, today, tourDay, flag
         offerUndo({ text: `Publiée : ${first} voit « ${w.title} » le ${day(to)}` });
       } : undefined,
     });
+  }
+
+  /** D-269 : une séance seule, l’élève prévenu comme pour une publication de la semaine. */
+  async function publishOne(w: CoachWorkoutCard) {
+    const r = await call(`/api/v1/workspaces/${wid}/athletes/${aid}/publications`, { changes: [{ id: w.id, revision: w.workingRevision }] });
+    router.refresh();
+    if (r) offerUndo({ text: `Publiée : ${first} voit « ${w.title} » le ${day(w.localDate)}` });
   }
 
   async function copyTo(c: Clip, to: string) {
@@ -204,8 +212,8 @@ export function WeekGrid({ wid, aid, first, days, workouts, today, tourDay, flag
                       {w.canceled ? null : (
                         <span className={s.cardMenu} data-no-drag="">
                           <Popover label={`Gestes pour « ${w.title} »`} icon="more" iconOnly>
-                            {(close) => <CardMenu w={w} days={days} movable={movable(w)} close={close} busy={busy}
-                              onMove={(to) => void move(w, to)} onCopy={() => takeClip(w)} onDiscard={() => void discard(w)} />}
+                            {(close) => <CardMenu w={w} first={first} days={days} movable={movable(w)} close={close} busy={busy}
+                              onMove={(to) => void move(w, to)} onCopy={() => takeClip(w)} onDiscard={() => void discard(w)} onPublish={() => void publishOne(w)} />}
                           </Popover>
                         </span>
                       )}
@@ -235,12 +243,12 @@ export function WeekGrid({ wid, aid, first, days, workouts, today, tourDay, flag
   );
 }
 
-/** Menu d’une séance : déplacer à une date, copier pour la coller ailleurs, retirer un brouillon jamais publié. */
-function CardMenu({ w, days, movable, close, busy, onMove, onCopy, onDiscard }: {
-  w: CoachWorkoutCard; days: string[]; movable: boolean; close: () => void; busy: boolean;
-  onMove: (to: string) => void; onCopy: () => void; onDiscard: () => void;
+/** Menu d’une séance : la publier (D-269), déplacer à une date, copier pour la coller ailleurs, retirer un brouillon jamais publié. */
+function CardMenu({ w, first, days, movable, close, busy, onMove, onCopy, onDiscard, onPublish }: {
+  w: CoachWorkoutCard; first: string; days: string[]; movable: boolean; close: () => void; busy: boolean;
+  onMove: (to: string) => void; onCopy: () => void; onDiscard: () => void; onPublish: () => void;
 }) {
-  const [moving, setMoving] = useState<false | 'days' | 'date'>(false);
+  const [moving, setMoving] = useState<false | 'days' | 'date' | 'publish'>(false);
   const [to, setTo] = useState(days.find((d) => d > w.localDate) ?? w.localDate);
   if (moving === 'days') {
     // D-221 : les autres jours de la semaine en un toucher ; une autre semaine par la date.
@@ -251,6 +259,17 @@ function CardMenu({ w, days, movable, close, busy, onMove, onCopy, onDiscard }: 
           <MenuItem key={d} disabled={busy} onClick={() => { close(); setMoving(false); onMove(d); }}>{formatWeekday(d)} {formatShortDate(d)}</MenuItem>
         ))}
         <MenuItem icon="calendar" onClick={() => setMoving('date')}>Autre date…</MenuItem>
+        <Button size="sm" variant="ghost" onClick={() => setMoving(false)}>Retour</Button>
+      </div>
+    );
+  }
+  if (moving === 'publish') {
+    // D-269 : geste explicite, comme à la page de la séance : quoi, pour qui, quel jour.
+    return (
+      <div className={s.menuForm} role="group" aria-label={`Publier « ${w.title} »`}>
+        <Text as="p" size="sm" strong>{w.status === 'changed' ? 'Publier la modification de' : 'Publier'} « {w.title} » pour {first}, le {day(w.localDate)} ?</Text>
+        <Text as="p" size="sm" muted>{first} la voit tout de suite, avec une notification.</Text>
+        <Button size="sm" variant="primary" icon="send" disabled={busy} onClick={() => { close(); setMoving(false); onPublish(); }}>Publier</Button>
         <Button size="sm" variant="ghost" onClick={() => setMoving(false)}>Retour</Button>
       </div>
     );
@@ -267,6 +286,7 @@ function CardMenu({ w, days, movable, close, busy, onMove, onCopy, onDiscard }: 
   }
   return (
     <>
+      {w.status !== 'published' ? <MenuItem icon="send" disabled={busy} onClick={() => setMoving('publish')}>Publier pour {first}…</MenuItem> : null}
       {movable ? <MenuItem icon="calendar" onClick={() => setMoving('days')}>Déplacer au…</MenuItem> : null}
       <MenuItem icon="copy" onClick={() => { close(); onCopy(); }}>Copier (pour coller ailleurs)</MenuItem>
       {w.status === 'draft' && w.publishedRevision === null && !w.feedback

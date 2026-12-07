@@ -128,6 +128,34 @@ export async function coachWeek(userId: string, wid: string, aid: string, from: 
   });
 }
 
+/** D-269 : une séance qui attend sa publication (brouillon, modification ou annulation pas encore vue par l’élève). */
+export interface DraftToPublish { id: string; revision: number; title: string; localDate: string; changed: boolean; canceled: boolean }
+
+/**
+ * D-269 : tout ce qui attend d’être publié pour un élève à partir d’une date (« tout le programme »), dans l’ordre des jours.
+ * Comme au calendrier, une séance annulée jamais publiée n’a rien à montrer. Droits en base (séances des élèves suivis).
+ */
+export async function athleteDraftsFrom(userId: string, wid: string, aid: string, from: string, limit = 400): Promise<DraftToPublish[]> {
+  return readAs(userId, async (tx) => {
+    const r = await tx.query<{ id: string; working_revision: number; published_revision: number | null; title: string; local_date: string; canceled: boolean }>(
+      `select w.id, w.working_revision, w.published_revision, r.title, to_char(r.local_date, 'YYYY-MM-DD') as local_date, r.canceled
+       from public.workouts w
+       join public.workout_revisions r
+         on r.workspace_id = w.workspace_id and r.athlete_id = w.athlete_id and r.workout_id = w.id and r.number = w.working_revision
+       where w.workspace_id = $1 and w.athlete_id = $2 and r.local_date >= $3::date
+         and w.published_revision is distinct from w.working_revision
+         and not (r.canceled and w.published_revision is null)
+       order by r.local_date, r.sort_order, w.created_at, w.id
+       limit $4`,
+      [wid, aid, from, limit],
+    );
+    return r.rows.map((x) => ({
+      id: x.id, revision: x.working_revision, title: x.title, localDate: x.local_date,
+      changed: x.published_revision !== null, canceled: x.canceled,
+    }));
+  });
+}
+
 export interface RevisionView {
   number: number;
   localDate: string;

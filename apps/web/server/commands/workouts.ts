@@ -107,9 +107,9 @@ async function lockWorkout(tx: Tx, wid: string, aid: string, sid: string) {
 }
 
 /**
- * publishBatch : 1 à 50 séances d’un dossier, atomique. Chaque ligne doit viser la révision
- * de travail courante, sinon rien n’est publié. Republier la version déjà publiée ne crée
- * pas de doublon (double clic, C05-01).
+ * publishBatch : 1 à 400 séances d’un dossier (D-269 : une séance, une semaine ou tout le programme), atomique.
+ * Chaque ligne doit viser la révision de travail courante, sinon rien n’est publié. Republier la version déjà
+ * publiée ne crée pas de doublon (double clic, C05-01). L’élève est prévenu une fois par lot.
  */
 export async function publishWorkouts(meta: CommandMeta, body: unknown): Promise<StoredResponse> {
   const parsed = parseWith(publishSchema, body);
@@ -130,7 +130,8 @@ export async function publishWorkouts(meta: CommandMeta, body: unknown): Promise
 
 /**
  * Publication dans une transaction ouverte (dossier déjà vérifié) : chaque ligne doit viser la révision de travail
- * courante, sinon 409 et rien n’est publié. Partagée par publishBatch et la séance de groupe (D-042).
+ * courante, sinon 409 et rien n’est publié. Partagée par publishBatch, la séance de groupe (D-042) et le programme IA.
+ * D-269 : les séances sont verrouillées, publiées et marquées en quelques requêtes, quel que soit leur nombre.
  */
 export async function publishInTx(
   tx: Tx,
@@ -138,9 +139,16 @@ export async function publishInTx(
   changes: { id: string; revision: number }[],
   lineOffset = 0,
 ): Promise<number> {
+  // Verrou dans un ordre stable (par identifiant) : deux lots qui se croisent ne s’attendent pas l’un l’autre.
+  const locked = await tx.query<{ id: string; working_revision: number; published_revision: number | null }>(
+    `select id, working_revision, published_revision from public.workouts
+     where workspace_id = $1 and athlete_id = $2 and id = any($3::uuid[]) order by id for update`,
+    [ctx.workspaceId, ctx.athleteId, changes.map((c) => c.id)],
+  );
+  const byId = new Map(locked.rows.map((r) => [r.id, r]));
   const toPublish: { id: string; revision: number }[] = [];
   for (const [i, change] of changes.entries()) {
-    const current = await lockWorkout(tx, ctx.workspaceId, ctx.athleteId, change.id).catch(() => null);
+    const current = byId.get(change.id);
     if (!current) throw invalid([{ path: `changes.${i + lineOffset}.id`, rule: 'Séance introuvable dans ce dossier' }]);
     if (current.working_revision !== change.revision) {
       throw conflict('Une séance a changé depuis l’aperçu. Aucune séance n’a été publiée.', {
@@ -157,22 +165,26 @@ export async function publishInTx(
     [ctx.workspaceId, ctx.athleteId, ctx.actorId],
   );
   const publicationId = pub.rows[0]!.id;
-  for (const c of toPublish) {
-    await tx.query(
-      'insert into public.publication_items(workspace_id, athlete_id, publication_id, workout_id, number) values ($1, $2, $3, $4, $5)',
-      [ctx.workspaceId, ctx.athleteId, publicationId, c.id, c.revision],
-    );
-    // D-258 : republiée par le coach, la séance n’est plus « Déplacée par l’élève ».
-    await tx.query('update public.workouts set published_revision = $4, moved_by_athlete = false where workspace_id = $1 and athlete_id = $2 and id = $3', [
-      ctx.workspaceId, ctx.athleteId, c.id, c.revision,
-    ]);
-  }
+  const pubIds = toPublish.map((c) => c.id);
+  const pubNumbers = toPublish.map((c) => c.revision);
+  await tx.query(
+    `insert into public.publication_items(workspace_id, athlete_id, publication_id, workout_id, number)
+     select $1, $2, $3, x.id, x.n from unnest($4::uuid[], $5::int[]) as x(id, n)`,
+    [ctx.workspaceId, ctx.athleteId, publicationId, pubIds, pubNumbers],
+  );
+  // D-258 : republiée par le coach, la séance n’est plus « Déplacée par l’élève ».
+  await tx.query(
+    `update public.workouts w set published_revision = x.n, moved_by_athlete = false
+     from unnest($3::uuid[], $4::int[]) as x(id, n)
+     where w.workspace_id = $1 and w.athlete_id = $2 and w.id = x.id`,
+    [ctx.workspaceId, ctx.athleteId, pubIds, pubNumbers],
+  );
   await audit(tx, ctx.workspaceId, ctx.actorId, 'workout.publish', publicationId, ctx.requestId);
-  // D-067 : l’élève est prévenu (la plus proche séance publiée sert de lien).
+  // D-067 : l’élève est prévenu une fois (la plus proche séance publiée sert de lien).
   const first = await tx.query<{ id: string }>(
     `select w.id from public.workouts w join public.workout_revisions r on r.workspace_id = w.workspace_id and r.athlete_id = w.athlete_id and r.workout_id = w.id and r.number = w.published_revision
      where w.workspace_id = $1 and w.athlete_id = $2 and w.id = any($3::uuid[]) order by r.local_date, r.sort_order limit 1`,
-    [ctx.workspaceId, ctx.athleteId, toPublish.map((c) => c.id)],
+    [ctx.workspaceId, ctx.athleteId, pubIds],
   );
   await notify(tx, { wid: ctx.workspaceId, aid: ctx.athleteId, kind: 'workouts_published', entityId: first.rows[0]?.id ?? toPublish[0]!.id, count: toPublish.length, to: 'athlete' });
   return toPublish.length;
