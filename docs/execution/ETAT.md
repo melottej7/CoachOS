@@ -158,7 +158,7 @@ La notification d’arrivée par le lien est réglée par D-218.
 
 **Ma méthode, du général au particulier (D-275, branche `claude/methode-niveaux`, Pull Request n° 89 à fusionner, sans migration)** : méthode générale et grands principes, puis les quatre niveaux, puis les sports ; « Partir d’un exemple » ; l’IA les lit. Non vérifié : suite complète des parcours, effet avec la vraie IA.
 
-**Élève, « Séance faite ? » et Strava en un geste (D-276, branche `claude/retour-strava-visible`, Pull Request à fusionner, écran seulement)** : sous la durée de la séance, « Depuis Strava » (si relié) et « J’ai fait ma séance » ; « Depuis Strava » ouvre le retour sur « Faite » avec la liste des sorties. Ma méthode (D-275) est en ligne par la Pull Request n° 89.
+**Élève, « Séance faite ? » et Strava en un geste (D-276, branche `claude/retour-strava-visible`, Pull Request n° 90 à fusionner, écran seulement)** : sous la durée de la séance, « Depuis Strava » (si relié) et « J’ai fait ma séance » ; « Depuis Strava » ouvre le retour sur « Faite » avec la liste des sorties. Ma méthode (D-275) est en ligne par la Pull Request n° 89.
 
 **Calendrier (D-274, demandé le 7 décembre, passé après « Ma méthode » à la demande du fondateur ; à reprendre)** :
 1. **Choix d’entrée** : commencé sur la branche `claude/calendrier-choix` (poussée, sans Pull Request, sans tests) : onglet « Le mien » (`/calendar/moi` : rendez-vous, créneaux, échéances, séances publiées et courses de tous les élèves, jour par jour), sélecteur « Calendrier de » (moi, un élève, un groupe) sur les trois pages. Reste : test des droits de `coachWeekOverview`, parcours à 390 et 1440 px, photos, décision, Pull Request ; la branche part d’avant D-275 (à rebaser sur `main`).
@@ -169,7 +169,7 @@ La notification d’arrivée par le lien est réglée par D-218.
 Liste unique, dans l’ordre d’utilité. Pour chaque point : ce que c’est, pourquoi, ce que ça débloque, le temps, les clics. Tout le reste avance sans toi.
 
 00 duovicies. **Élève : « Séance faite ? » et Strava en un geste (D-276)** · 2 minutes · sans migration.
-   - Fusion : PR_URL › **« Merge pull request »** › **« Confirm merge »**.
+   - Fusion : https://github.com/melottej7/CoachOS/pull/90 › **« Merge pull request »** › **« Confirm merge »**.
    - À essayer avec ton compte élève de test : la séance du jour › sous la durée, **« Depuis Strava »** › choisis ta sortie › « Envoyer ». Si la liste est vide, dis-moi le jour et l’heure de ta sortie Strava.
 
 00 unvicies. **En ligne depuis le 7 décembre (Pull Request n° 89) : Ma méthode, du général au particulier (D-275)** · il ne reste qu’à la remplir.
