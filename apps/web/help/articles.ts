@@ -269,6 +269,20 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
 
   // ---------- Coach · Compte ----------
   {
+    slug: 'mon-temps', audience: 'coach', theme: 'Compte et données',
+    title: 'Voir le temps que CoachOS te fait gagner',
+    summary: 'Le temps que tu passes à écrire une séance, traiter un retour ou créer un programme, mesuré, et le temps gagné face à tes habitudes d’avant.',
+    keywords: 'temps gagne mesure minutes chronometre semaine mois seances retours programme ia',
+    steps: [
+      'Paramètres › Mon temps : ce mois et cette semaine, geste par geste.',
+      'Pour chaque geste, écris combien de minutes il te prenait sans CoachOS, puis « Enregistrer » : le temps gagné s’affiche.',
+      '« Sur 90 jours » compare tes façons de faire : à la main, depuis une séance type, avec l’IA.',
+      '« Comment c’est mesuré » explique chaque chiffre.',
+    ],
+    tips: ['Seul le temps actif compte : un onglet oublié ouvert ne compte pas plus de deux minutes.', 'Ces chiffres sont pour toi seul : aucun nom d’élève, aucun contenu.'],
+    links: [{ label: 'Mon temps', to: 'settings?onglet=temps' }],
+  },
+  {
     slug: 'abonnement', audience: 'coach', theme: 'Compte et données',
     title: 'Abonnement et essai',
     summary: 'Où voir ton offre, tes élèves actifs et, quand les abonnements seront ouverts, payer.',

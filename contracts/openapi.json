@@ -4194,6 +4194,71 @@
             "maxLength": 120
           }
         }
+      },
+      "coachTimeSampleInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "gesture",
+          "method",
+          "seconds"
+        ],
+        "properties": {
+          "gesture": {
+            "type": "string",
+            "enum": [
+              "session",
+              "review",
+              "program"
+            ],
+            "description": "Écrire une séance, traiter un retour, créer un programme."
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "hand",
+              "template",
+              "ai",
+              "import",
+              "method"
+            ],
+            "description": "Façon du geste : séance (hand, template, ai), retour (hand, ai), programme (ai, import, method)."
+          },
+          "seconds": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10800,
+            "description": "Temps actif mesuré dans le navigateur : onglet visible, pause après deux minutes sans geste."
+          }
+        }
+      },
+      "coachTimeReferenceInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "gesture",
+          "minutes"
+        ],
+        "properties": {
+          "gesture": {
+            "type": "string",
+            "enum": [
+              "session",
+              "review",
+              "program"
+            ],
+            "description": "Écrire une séance, traiter un retour, créer un programme."
+          },
+          "minutes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 600,
+            "description": "Temps que le geste prenait au coach sans CoachOS ; null l’efface."
+          }
+        }
       }
     }
   },
@@ -37291,6 +37356,295 @@
           }
         }
       }
+    },
+    "/workspaces/{wid}/coach-time": {
+      "post": {
+        "operationId": "recordCoachTime",
+        "summary": "« Mon temps » : temps actif d’un geste terminé du coach (séance, retour, programme), avec sa façon. Ni élève, ni contenu ; relu par ce coach seul, médianes sans nom pour le fondateur ; 240 mesures par heure (D-264).",
+        "tags": [
+          "coach-time"
+        ],
+        "x-release": "MVP",
+        "x-role": "CA",
+        "x-requests-per-minute": 4,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wid",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/coachTimeSampleInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Résultat",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "recorded"
+                  ],
+                  "properties": {
+                    "recorded": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "AUTH_REQUIRED_OR_INVALID_SIGNATURE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "ACTION_FORBIDDEN_OR_FEATURE_DISABLED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RESOURCE_NOT_VISIBLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "CONFLICT_OR_QUOTA",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "MALFORMED_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INVALID_FIELDS",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/workspaces/{wid}/coach-time/references": {
+      "put": {
+        "operationId": "setCoachTimeReference",
+        "summary": "« Mon temps » : temps qu’un geste prenait au coach sans CoachOS, pour estimer le temps gagné ; null l’efface (D-264).",
+        "tags": [
+          "coach-time"
+        ],
+        "x-release": "MVP",
+        "x-role": "CA",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wid",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/coachTimeReferenceInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Résultat",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "gesture",
+                    "minutes"
+                  ],
+                  "properties": {
+                    "gesture": {
+                      "type": "string",
+                      "enum": [
+                        "session",
+                        "review",
+                        "program"
+                      ],
+                      "description": "Écrire une séance, traiter un retour, créer un programme."
+                    },
+                    "minutes": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "AUTH_REQUIRED_OR_INVALID_SIGNATURE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "ACTION_FORBIDDEN_OR_FEATURE_DISABLED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RESOURCE_NOT_VISIBLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "CONFLICT_OR_QUOTA",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "MALFORMED_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INVALID_FIELDS",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "tags": [
@@ -37301,6 +37655,10 @@
     {
       "name": "relances",
       "description": "Relances pré-rédigées et modèles du coach (D-103, D-104)"
+    },
+    {
+      "name": "coach-time",
+      "description": "Mon temps : temps actif du coach par geste et temps gagné (D-264)."
     }
   ]
 }

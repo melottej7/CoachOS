@@ -25,3 +25,11 @@
 /* Relances. */
 .code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .92em; padding: 0 4px; border-radius: 4px; background: var(--ds-surface-2); }
 .sample { padding: var(--ds-3); border-left: 3px solid var(--ds-coach); background: var(--ds-surface-2); border-radius: 0 var(--ds-radius) var(--ds-radius) 0; font-size: var(--ds-text-sm); overflow-wrap: anywhere; }
+
+/* Mon temps (D-264). */
+.timeFacts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--ds-2); margin: 0; }
+.timeFacts div { min-width: 0; }
+.timeFacts dt { font-size: var(--ds-text-sm); color: var(--ds-ink-2); }
+.timeFacts dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.timeRefRow { display: flex; align-items: center; gap: var(--ds-2); }
+.timeRefRow input { width: 6em; }
