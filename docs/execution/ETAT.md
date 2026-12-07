@@ -1,6 +1,6 @@
 # État d’exécution
 
-Dernière mise à jour : 2026-12-07 (D-161 à D-275 ; D-249 et D-253 = messagerie, en ligne). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
+Dernière mise à jour : 2026-12-07 (D-161 à D-276 ; D-249 et D-253 = messagerie, en ligne). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
 
 ## Où en est CoachOS
 
@@ -158,6 +158,8 @@ La notification d’arrivée par le lien est réglée par D-218.
 
 **Ma méthode, du général au particulier (D-275, branche `claude/methode-niveaux`, Pull Request n° 89 à fusionner, sans migration)** : méthode générale et grands principes, puis les quatre niveaux, puis les sports ; « Partir d’un exemple » ; l’IA les lit. Non vérifié : suite complète des parcours, effet avec la vraie IA.
 
+**Élève, « Séance faite ? » et Strava en un geste (D-276, branche `claude/retour-strava-visible`, Pull Request à fusionner, écran seulement)** : sous la durée de la séance, « Depuis Strava » (si relié) et « J’ai fait ma séance » ; « Depuis Strava » ouvre le retour sur « Faite » avec la liste des sorties. Ma méthode (D-275) est en ligne par la Pull Request n° 89.
+
 **Calendrier (D-274, demandé le 7 décembre, passé après « Ma méthode » à la demande du fondateur ; à reprendre)** :
 1. **Choix d’entrée** : commencé sur la branche `claude/calendrier-choix` (poussée, sans Pull Request, sans tests) : onglet « Le mien » (`/calendar/moi` : rendez-vous, créneaux, échéances, séances publiées et courses de tous les élèves, jour par jour), sélecteur « Calendrier de » (moi, un élève, un groupe) sur les trois pages. Reste : test des droits de `coachWeekOverview`, parcours à 390 et 1440 px, photos, décision, Pull Request ; la branche part d’avant D-275 (à rebaser sur `main`).
 2. **Google Agenda dans les deux sens** (choix du fondateur : « le chantier long, c’est plus efficace »), côté coach et côté élève. À prévoir : application Google à créer par le fondateur (comme Strava) ; en mode « Testing », 100 testeurs au plus et autorisation à refaire tous les 7 jours ; pour la vraie vie, validation par Google (portée d’agenda dite sensible), qui demande un site, une page de confidentialité et un domaine vérifié. Code à écrire comme Strava (D-260) : jetons chiffrés et correspondance séance ↔ événement (migration additive), faux Google pour les parcours, interrupteur éteint tant que les clés manquent.
@@ -166,10 +168,13 @@ La notification d’arrivée par le lien est réglée par D-218.
 
 Liste unique, dans l’ordre d’utilité. Pour chaque point : ce que c’est, pourquoi, ce que ça débloque, le temps, les clics. Tout le reste avance sans toi.
 
-00 unvicies. **Ma méthode, du général au particulier (D-275)** · 5 minutes · sans migration, rien à faire dans le Terminal.
-   - Fusion : https://github.com/melottej7/CoachOS/pull/89 › **« Merge pull request »** › **« Confirm merge »**.
-   - À essayer : Bibliothèque › Ma méthode › **« Partir d’un exemple »** › corrige la phrase, les principes et les quatre niveaux avec tes mots › ajoute tes sports › **« Enregistrer »**.
-   - Dis-moi si tu veux aussi le détail niveau par niveau pour chaque sport (un tableau niveau × sport), ou si niveau d’un côté et sport de l’autre te suffit.
+00 duovicies. **Élève : « Séance faite ? » et Strava en un geste (D-276)** · 2 minutes · sans migration.
+   - Fusion : PR_URL › **« Merge pull request »** › **« Confirm merge »**.
+   - À essayer avec ton compte élève de test : la séance du jour › sous la durée, **« Depuis Strava »** › choisis ta sortie › « Envoyer ». Si la liste est vide, dis-moi le jour et l’heure de ta sortie Strava.
+
+00 unvicies. **En ligne depuis le 7 décembre (Pull Request n° 89) : Ma méthode, du général au particulier (D-275)** · il ne reste qu’à la remplir.
+   - À essayer : Bibliothèque › Ma méthode › **« Partir d’un exemple »** › corrige avec tes mots › ajoute tes sports › **« Enregistrer »**.
+   - Dis-moi si tu veux aussi un tableau niveau × sport, ou si niveau d’un côté et sport de l’autre te suffit.
 
 00 vicies. **En ligne depuis le 7 décembre (Pull Request n° 88) : vocal lisible sur iPhone, réponses et IA sous le retour (D-273)** · il ne reste qu’à essayer.
    - À essayer sur ton iPhone : la conversation d’Eva › le vocal de 0:42. S’il ne joue toujours pas, le lecteur l’écrit dessous : dis-le-moi, avec le téléphone d’Eva (iPhone ou Android).

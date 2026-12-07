@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation';
+import { stravaStatus } from '@/server/commands/strava';
 import {
   canGiveFeedback, formatDuration, formatLongDate, RESULT_STATE_LABELS, sessionView, SPORT_LABELS, strengthPlan, todayIn, type References,
 } from '@coachos/domain';
@@ -37,6 +38,7 @@ export default async function AthleteWorkoutPage({ params, searchParams }: { par
   const exercises = await exerciseMap(actor.userId, wid, w.intervals);
   const today = todayIn(ctx.athlete.timeZone);
   const open = canGiveFeedback(w.localDate, today, w.canceled);
+  const strava = open && !feedback && w.sport !== 'strength' ? await stravaStatus(actor.userId, wid) : null; // D-276
   const base = `/athlete/${wid}`;
   const view = sessionView(w.intervals, w.sport, refs, w.durationSeconds, est.estimate);
   const plan = strengthPlan(w.intervals);
@@ -54,6 +56,16 @@ export default async function AthleteWorkoutPage({ params, searchParams }: { par
       </Stack>
 
       <div data-tour="workout-details"><SessionStats view={view} /></div>
+      {/* D-276 : la séance faite, le retour se donne d’ici, sans descendre ; avec Strava relié, la sortie se choisit en un geste. */}
+      {open && !feedback ? (
+        <Stack gap={2}>
+          <Text strong>Séance faite ?</Text>
+          <Cluster gap={2} grow>
+            {strava?.available && strava.connected ? <LinkButton href={`${base}/workouts/${sid}/feedback?strava=1`} variant="coach" size="lg" icon="download">Depuis Strava</LinkButton> : null}
+            <LinkButton href={`${base}/workouts/${sid}/feedback`} variant={strava?.available && strava.connected ? 'secondary' : 'coach'} size="lg" icon="check">J’ai fait ma séance</LinkButton>
+          </Cluster>
+        </Stack>
+      ) : null}
       {w.intervals.length ? <Stack gap={6} data-tour="structure">
         <SessionStrip view={view} />
         <SessionRows view={view} extra={(r) => r.exerciseIds.length ? (

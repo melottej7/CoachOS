@@ -10,8 +10,9 @@ import { FeedbackForm } from '@/views/athlete/feedback-form';
 export const metadata = { title: 'Mon retour' };
 
 /** X43 · Décrire le réalisé (refonte Chrono, D-132). */
-export default async function FeedbackPage({ params }: { params: Promise<{ wid: string; sid: string }> }) {
+export default async function FeedbackPage({ params, searchParams }: { params: Promise<{ wid: string; sid: string }>; searchParams: Promise<{ strava?: string }> }) {
   const { wid, sid } = await params;
+  const fromStrava = (await searchParams).strava === '1';
   const actor = await requireActor();
   const ctx = await athleteContext(actor.userId, wid);
   if (!ctx || !isUuid(sid)) notFound();
@@ -34,6 +35,7 @@ export default async function FeedbackPage({ params }: { params: Promise<{ wid: 
         <FeedbackForm wid={wid} aid={ctx.athlete.id} sid={sid} publishedRevision={w.revision} workspaceName={ctx.workspace.name}
           plannedMinutes={w.durationSeconds ? Math.round(w.durationSeconds / 60) : null}
           intervals={w.intervals} title={w.title} sport={w.sport} plannedDate={w.localDate} timeZone={ctx.athlete.timeZone}
+          fromStrava={fromStrava}
           strava={strava?.available ? { available: true, connected: strava.connected, profileHref: `/athlete/${wid}/setup#strava` } : undefined}
           existing={feedback ? { revision: feedback.revision, state: feedback.state, durationSeconds: feedback.durationSeconds, distanceM: feedback.distanceM, rpe: feedback.rpe, comment: feedback.comment, overallFeeling: feedback.overallFeeling, readiness: feedback.readiness, difficulties: feedback.difficulties, changes: feedback.changes, actualSport: feedback.actualSport, repeatsDone: feedback.repeatsDone, measureFile: feedback.measureFile, activities: feedback.activities, testSeconds: feedback.testSeconds, testMeters: feedback.testMeters, testWatts: feedback.testWatts, testSeconds200: feedback.testSeconds200, strengthLog: feedback.strengthLog } : null} />
       ) : (

@@ -3360,3 +3360,11 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - **Données** : trois champs facultatifs dans le profil déjà versionné (`principles`, `levels`, `sports`) ; une méthode d’avant se lit telle quelle. Contrat OpenAPI de `PUT /method` complété. Sans migration.
 - **Vérifié** : 893 tests (bornes, lecture d’une ancienne méthode, consigne de l’IA, droits : ni un autre coach ni un élève), typecheck, lint ; parcours `methode-niveaux` (coach à 390 et 1440 px, droits), `ia-methode` adapté, `methode-programme` et `ia-socle` rejoués ; photo vue à 390 px. **Non vérifié** : la suite complète des parcours ; l’effet sur un programme écrit par la vraie IA (simulation seulement ici) ; construction ici (Vercel la fait).
 
+## D-276 · Élève : « Séance faite ? » en tête de la séance, avec Strava en un geste · 2026-12-07
+
+- **Signalement du fondateur** (compte élève de test, capture de la séance du jour) : « J’ai relié Strava mais je ne vois pas où charger la séance une fois faite. » Le chemin existait (« Mon retour » › « Donner mon retour » › « Faite » › « Depuis Strava »), mais sous « Pour ma montre », hors de l’écran.
+- **Séance de l’élève** : dès que le retour est possible et pas encore donné, « Séance faite ? » juste sous la durée : « Depuis Strava » (si Strava est relié) et « J’ai fait ma séance ». La carte « Mon retour » reste en bas.
+- **« Depuis Strava »** ouvre le retour avec « Faite » déjà choisi et la liste des sorties Strava lue d’elle-même ; l’élève choisit la bonne, comme avant (rien ne part sans lui).
+- Écran seulement : ni route, ni contrat, ni migration.
+- **Vérifié** : typecheck, lint ; parcours `strava` passé par ce raccourci (élève à 390 px, faux Strava), `boucle` rejoué ; photo vue à 390 px. **Non vérifié** : avec le vrai Strava du fondateur ; tests unitaires et suite complète des parcours non relancés (aucun code serveur modifié) ; construction ici (Vercel la fait).
+

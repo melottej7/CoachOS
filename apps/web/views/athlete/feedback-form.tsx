@@ -42,6 +42,8 @@ interface Props {
   } | null;
   /** D-260 : Strava relié ou non (absent : Strava n’est pas réglé sur ce serveur). */
   strava?: StravaLink;
+  /** D-276 : arrivé par « Depuis Strava » : « Faite » est déjà choisi et la liste Strava s’ouvre. */
+  fromStrava?: boolean;
 }
 
 const STATE_ICONS: Record<ResultState, IconName> = { completed: 'check', partial: 'half', postponed: 'calendar', missed: 'close' };
@@ -50,9 +52,9 @@ const STATE_ICONS: Record<ResultState, IconName> = { completed: 'check', partial
  * X43 · Retour détaillé (refonte Chrono, D-132) : en quelques gestes, à une main. Seul l’état est requis.
  * La saisie reste en mémoire si le réseau coupe ; « Réessayer » rejoue avec la même clé.
  */
-export function FeedbackForm({ wid, aid, sid, publishedRevision, plannedMinutes, workspaceName, intervals, title, sport, plannedDate, timeZone, existing, strava }: Props) {
+export function FeedbackForm({ wid, aid, sid, publishedRevision, plannedMinutes, workspaceName, intervals, title, sport, plannedDate, timeZone, existing, strava, fromStrava = false }: Props) {
   const router = useRouter();
-  const [state, setState] = useState<ResultState | ''>(existing?.state ?? '');
+  const [state, setState] = useState<ResultState | ''>(existing?.state ?? (fromStrava && strava?.connected ? 'completed' : ''));
   const [minutes, setMinutes] = useState(existing?.durationSeconds ? String(Math.round(existing.durationSeconds / 60)) : '');
   const [rpe, setRpe] = useState(existing?.rpe === null || existing?.rpe === undefined ? '' : String(existing.rpe));
   const [comment, setComment] = useState(existing?.comment ?? '');
@@ -223,7 +225,7 @@ export function FeedbackForm({ wid, aid, sid, publishedRevision, plannedMinutes,
               </Field>
             ) : null}
             <ActivityImport wid={wid} plannedDate={plannedDate} plannedSport={sport} plannedSeconds={plannedMinutes ? plannedMinutes * 60 : null} timeZone={timeZone}
-              items={activities} onChange={changeActivities} strava={strava} />
+              items={activities} onChange={changeActivities} strava={strava && fromStrava ? { ...strava, autoOpen: true } : strava} />
             {err('activities') ? <Text size="sm" role="alert" tone="danger">{err('activities')}</Text> : null}
             {/* La distance n’a pas de sens pour une séance de renforcement. */}
             <Grid cols={sport === 'strength' ? 1 : 2} gap={3}>
