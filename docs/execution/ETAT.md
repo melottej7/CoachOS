@@ -61,7 +61,7 @@ Liste unique. Chaque point tient en une ligne ; la marche à suivre clic par cli
 
 **A. À fusionner**
 
-- A1. **Parcours de bout en bout réparé (D-278)** · 1 minute · tests seulement, rien ne change dans l’application, sans migration. PR_URL › **« Merge pull request »** › **« Confirm merge »**.
+- A1. **Parcours de bout en bout réparé (D-278)** · 1 minute · tests seulement, rien ne change dans l’application, sans migration. https://github.com/melottej7/CoachOS/pull/92 › **« Merge pull request »** › **« Confirm merge »**.
 
 **B. Réglages, une fois chacun**
 
