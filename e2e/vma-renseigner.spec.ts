@@ -114,6 +114,23 @@ test('renseigner la VMA : test, course récente avec l’IA, entraînements, à 
   await expect(phone.getByText(/VMA de Noah : 16,2 km\/h, fixée par toi/)).toBeVisible();
   await expect(phone.getByText(TASK)).toHaveCount(0);
 
-  // Remise à zéro pour les parcours suivants.
+  // D-279 : dans Repères d’entraînement, une VMA déjà là se met à jour par les mêmes façons (test, performances).
+  await coach.goto(`/coach/${WS_A}/athletes/${NOAH}?onglet=progression#refs-title`);
+  await coach.reload(); // même adresse qu’avant, ancre en plus : sans rechargement, la page garderait la VMA d’avant
+  const refsPanel = coach.getByRole('region', { name: 'Renseigner la VMA de Noah' });
+  await expect(refsPanel).toBeHidden();
+  await coach.getByText('Mettre à jour la VMA : planifier un test ou la déduire de ses performances').click();
+  await expect(refsPanel.getByText('VMA déjà renseignée : 16,2 km/h. Une nouvelle valeur la remplace.')).toBeVisible();
+  await expect(refsPanel.getByRole('radio', { name: /^Prévoir un test/ })).toBeVisible();
+  await expect(refsPanel.getByRole('radio', { name: /^Course récente/ })).toBeVisible();
+  await shot(coach, 'vma-mettre-a-jour-1440');
+
+  // Remise à zéro pour les parcours suivants ; sans VMA, les façons sont ouvertes d’office (lien de l’éditeur de séance).
   expect((await json(coach, 'put', `/api/v1/workspaces/${WS_A}/athletes/${NOAH}/references`, { vmaKmh: null })).status()).toBe(200);
+  await phone.goto(`/coach/${WS_A}/athletes/${NOAH}?onglet=progression#refs-title`);
+  const open = phone.getByRole('region', { name: 'Renseigner la VMA de Noah' });
+  await expect(open.getByText('Comment trouver la VMA de Noah ?')).toBeVisible();
+  await expect(open.getByRole('radio', { name: /^Ses entraînements/ })).toBeVisible();
+  expect(await overflow(phone)).toBe(0);
+  await shot(phone, 'vma-sans-vma-390');
 });
