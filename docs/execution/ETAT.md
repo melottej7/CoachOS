@@ -40,14 +40,15 @@ Une ligne par sujet. Le détail de chaque décision est dans DECISIONS.md, à ch
 - **Progression et repères** : graphique par sport, score d’endurance (D-220, D-224, D-238) ; bilan plus complet, « Mes zones », tests, VMA déduite et « Renseigner la VMA » (D-262, D-263, D-266, D-270) ; ses façons aussi dans Repères d’entraînement (D-279) ; VMA estimée d’après le chrono du bilan dans « Mes zones » (D-280).
 - **« Mon cycle »**, carnet gardé sur le téléphone de l’élève (D-213).
 - **Strava relié par l’élève**, « Séance faite ? » et « Depuis Strava » en tête de la séance ; rien de Strava vers l’IA (D-260, D-276).
+- **Calendrier** : choisir d’entrée le mien, celui d’un élève ou d’un groupe ; onglet « Le mien » (D-274).
 
 ## En cours et à suivre
 
-**Prochaine action** : (1) le fondateur fusionne la Pull Request du point A1 (D-274) ; (2) contrôler que « Parcours de bout en bout » est vert sur `main` ; (3) Google Agenda dans les deux sens (D-274, en cours) ; (4) bibliothèque, tranche 2 : séances toutes prêtes vélo, natation, trail et triathlon ([BIBLIOTHEQUE.md](BIBLIOTHEQUE.md), D-281). Les demandes du fondateur passent avant.
+**Prochaine action** : (1) le fondateur fusionne la Pull Request du point A1, puis applique sa migration (D-282) ; (2) contrôler que « Parcours de bout en bout » est vert sur `main` ; (3) Google Agenda en vrai dès le point B12 ; (4) bibliothèque, tranche 2 : séances toutes prêtes vélo, natation, trail et triathlon ([BIBLIOTHEQUE.md](BIBLIOTHEQUE.md), D-281). Les demandes du fondateur passent avant.
 
-**Calendrier (D-274)** :
-1. **Choix d’entrée** : fait, en attente de fusion (point A1).
-2. **Google Agenda dans les deux sens** (choix du fondateur : « le chantier long, c’est plus efficace »), côté coach et côté élève. À prévoir : application Google à créer par le fondateur (comme Strava) ; en mode « Testing », 100 testeurs au plus et autorisation à refaire tous les 7 jours ; pour la vraie vie, validation par Google (portée d’agenda dite sensible), qui demande un site, une page de confidentialité et un domaine vérifié. Code à écrire comme Strava (D-260) : jetons chiffrés et correspondance séance ↔ événement (migration additive), faux Google pour les parcours, interrupteur éteint tant que les clés manquent.
+**Calendrier (D-274, D-282)** :
+1. **Choix d’entrée** : en ligne (Pull Request n° 98).
+2. **Google Agenda dans les deux sens (D-282)** : fait côté code, en attente (points A1 et B12). Suites possibles : avis instantané de Google (après le domaine), séances aussi dans l’agenda du coach s’il le demande.
 
 **Plan en vigueur (D-200, validé par le fondateur le 28 novembre)** : utilisable d’abord, vendre ensuite. Étapes 1 à 3 faites côté code (IA réelle en ligne depuis le 28 novembre, boucle quotidienne et « Une idée, un souci ? », temps gagné mesuré). Étape 4 : Strava relié ; Garmin attend le choix du fondateur (point B10). Étape 5 : trois à cinq coachs testeurs gratuits. Étape 6, seulement ensuite : paiement, domaine, textes légaux, prix.
 
@@ -61,7 +62,7 @@ Liste unique. Chaque point tient en une ligne ; la marche à suivre clic par cli
 
 **A. À fusionner**
 
-- A1. **Calendrier : « Le mien », un élève ou un groupe (D-274)** · 1 minute · sans migration. https://github.com/melottej7/CoachOS/pull/98 › **« Merge pull request »** › **« Confirm merge »**. À essayer : Calendrier › « Calendrier de » en haut, puis l’onglet « Le mien ».
+- A1. **Google Agenda dans les deux sens (D-282)** · 3 minutes · **avec migration**. https://github.com/melottej7/CoachOS/pull/100 › **« Merge pull request »** › **« Confirm merge »** ; puis, dans le Terminal du Mac (dossier CoachOS) : `git checkout main && git pull` et `npx supabase db push`. Sans risque dans cet ordre : tant que B12 n’est pas fait, l’interrupteur est éteint et le code ne lit pas les nouvelles tables. À essayer : Calendrier › « Le mien », en bas.
 
 **B. Réglages, une fois chacun**
 
@@ -76,6 +77,7 @@ Liste unique. Chaque point tient en une ligne ; la marche à suivre clic par cli
 - B9. **Textes légaux, éditeur, prix et nom** · 20 minutes (anciens points 7, 7 quater et 18) : relire `/confidentialite`, `/conditions`, `/mentions-legales` ; à faire relire par un professionnel ; le prix et le nom sont à toi.
 - B10. **Strava et Garmin** (ancien point 00 terdecies) : avant de dépasser 10 élèves reliés ou de vendre, envoyer l’e-mail préparé à Strava ; pour Garmin, décider au nom de qui demander l’accès (ta société, ou toi comme indépendant).
 - B11. **Paiement en mode test** · 20 minutes (ancien point 9) : compte Stripe et deux clés ; étape 6 du plan, pas avant.
+- B12. **Application Google pour Google Agenda** · 20 minutes, gratuit : console.cloud.google.com › nouveau projet « CoachOS » › API et services › Bibliothèque › « Google Calendar API » › **Activer** ; Google Auth Platform › Branding (nom CoachOS, ton e-mail) › Audience : **External**, mode **Testing**, ajoute tes comptes testeurs (100 au plus) › Accès aux données : `calendar.app.created` et `calendar.freebusy` › Clients › **Create client** › Web application › URI de redirection `https://coach-os-xi-kohl.vercel.app/api/google/callback` ; copie l’ID et le secret dans Vercel (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`) › Redeploy. En mode Testing, Google demande de relier à nouveau tous les 7 jours ; pour tout le monde, la validation Google demande le domaine (B2) et une page de confidentialité.
 
 **C. Contenus que toi seul peux fournir**
 

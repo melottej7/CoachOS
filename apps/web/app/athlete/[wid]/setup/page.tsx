@@ -8,6 +8,10 @@ import { readMe } from '@/server/commands/profile';
 import { listMyPrivacyRequests } from '@/server/commands/privacy';
 import { stravaStatus } from '@/server/commands/strava';
 import { StravaCard } from '@/views/athlete/strava-card';
+import { googleCalendarStatus } from '@/server/commands/google-calendar';
+import { syncMineSoon } from '@/server/google/soon';
+import { GoogleCalendarCard } from '@/views/shared/google-calendar-card';
+import { isGoogleNotice } from '@/views/shared/google-calendar-messages';
 import { isStravaNotice } from '@/views/athlete/strava-messages';
 import { athleteContext } from '@/server/repo/context';
 import { BilanFlow } from '@/views/bilan-flow';
@@ -26,21 +30,23 @@ const fmt = (iso: string, tz: string) => new Intl.DateTimeFormat('fr-BE', { day:
  * une question par écran (reprise du brouillon, D-138). Sinon le Profil, disponible dès l’arrivée (audit d’usage) :
  * le bilan en première ligne tant qu’il n’est pas envoyé, puis apparence, informations, données, déconnexion.
  */
-export default async function AthleteSetup({ params, searchParams }: { params: Promise<{ wid: string }>; searchParams: Promise<{ first?: string; notice?: string; bilan?: string; strava?: string }> }) {
+export default async function AthleteSetup({ params, searchParams }: { params: Promise<{ wid: string }>; searchParams: Promise<{ first?: string; notice?: string; bilan?: string; strava?: string; google?: string }> }) {
   const { wid } = await params;
-  const { first, notice, bilan, strava: stravaNotice } = await searchParams;
+  const { first, notice, bilan, strava: stravaNotice, google: googleNotice } = await searchParams;
   const actor = await requireActor();
   const ctx = await athleteContext(actor.userId, wid);
   if (!ctx) notFound();
   const aid = ctx.athlete.id;
-  const [me, profile, draft, requests, jar, strava] = await Promise.all([
+  const [me, profile, draft, requests, jar, strava, google] = await Promise.all([
     readMe(actor.userId),
     readAthleteProfile(actor.userId, wid, aid),
     readBilanDraft(actor.userId, wid, aid),
     listMyPrivacyRequests(actor.userId, wid),
     cookies(),
     stravaStatus(actor.userId, wid), // D-260
+    googleCalendarStatus(actor.userId, wid), // D-282
   ]);
+  if (google.connected) syncMineSoon(wid, actor.userId);
   const account = me ?? { displayName: actor.displayName, locale: 'fr' as const };
   const wizard = Boolean(first);
   const firstName = ctx.athlete.displayName.split(' ')[0] ?? ctx.athlete.displayName;
@@ -125,6 +131,11 @@ export default async function AthleteSetup({ params, searchParams }: { params: P
       {strava.available ? (
         <StravaCard wid={wid} connected={strava.connected} connectedAt={strava.connectedAt} timeZone={ctx.athlete.timeZone}
           notice={isStravaNotice(stravaNotice) ? stravaNotice : null} />
+      ) : null}
+
+      {google.available ? (
+        <GoogleCalendarCard wid={wid} role="athlete" account={google.account} lastSyncAt={google.lastSyncAt} problem={google.problem} timeZone={ctx.athlete.timeZone}
+          notice={isGoogleNotice(googleNotice) ? googleNotice : null} />
       ) : null}
 
       <Stack as="section" gap={3} aria-labelledby="affichage">

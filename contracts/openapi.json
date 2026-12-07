@@ -38113,6 +38113,258 @@
         }
       }
     },
+    "/workspaces/{wid}/google-calendar": {
+      "delete": {
+        "operationId": "disconnectMyGoogleCalendar",
+        "summary": "Le coach ou l’élève délie son propre Google Agenda : lien, correspondances et jetons effacés, accès retiré chez Google au mieux ; l’agenda « CoachOS » reste dans Google. Permis même en lecture seule (D-282).",
+        "tags": [
+          "google"
+        ],
+        "x-release": "MVP",
+        "x-role": "CA",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wid",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Délié",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "connected"
+                  ],
+                  "properties": {
+                    "connected": {
+                      "type": "boolean",
+                      "const": false
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "MALFORMED_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "AUTH_REQUIRED_OR_INVALID_SIGNATURE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "ACTION_FORBIDDEN_OR_FEATURE_DISABLED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RESOURCE_NOT_VISIBLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "TEMPORARILY_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/workspaces/{wid}/google-calendar/sync": {
+      "post": {
+        "operationId": "syncMyGoogleCalendar",
+        "summary": "« Synchroniser maintenant » : reprend ce qui a été déplacé dans l’agenda « CoachOS » de Google (règles de l’écran), puis y écrit ce que CoachOS montre, et relit les plages occupées (D-282).",
+        "tags": [
+          "google"
+        ],
+        "x-release": "MVP",
+        "x-role": "CA",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wid",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Synchronisé",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "synced",
+                    "pushed",
+                    "pulled",
+                    "restored",
+                    "problem"
+                  ],
+                  "properties": {
+                    "synced": {
+                      "type": "boolean"
+                    },
+                    "pushed": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "pulled": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "restored": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "problem": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "enum": [
+                        "reconnect",
+                        "temporary",
+                        null
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "MALFORMED_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "AUTH_REQUIRED_OR_INVALID_SIGNATURE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "ACTION_FORBIDDEN_OR_FEATURE_DISABLED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RESOURCE_NOT_VISIBLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "CONFLICT_OR_QUOTA",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "TEMPORARILY_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/workspaces/{wid}/coach-time": {
       "post": {
         "operationId": "recordCoachTime",
@@ -38415,6 +38667,10 @@
     {
       "name": "coach-time",
       "description": "Mon temps : temps actif du coach par geste et temps gagné (D-264)."
+    },
+    {
+      "name": "google",
+      "description": "Google Agenda dans les deux sens, coach et élève (D-282)."
     }
   ]
 }

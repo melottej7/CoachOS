@@ -7,6 +7,7 @@ import {
   type References,
 } from '@coachos/domain';
 import { requireActor } from '@/server/auth/session';
+import { syncMineSoon } from '@/server/google/soon';
 import { athleteSchedule, nextWorkout, type AthleteWorkout } from '@/server/repo/athlete';
 import { athleteContext } from '@/server/repo/context';
 import { readAthleteProfile, readBilanDraft } from '@/server/commands/athlete-profile';
@@ -34,6 +35,7 @@ export default async function Today({ params, searchParams }: { params: Promise<
   const ctx = await athleteContext(actor.userId, wid);
   if (!ctx) notFound();
   const aid = ctx.athlete.id;
+  syncMineSoon(wid, actor.userId); // D-282 : son Google Agenda suit, après la réponse (sans lien : rien).
   const today = todayIn(ctx.athlete.timeZone);
   const yesterday = addDays(today, -1);
   const [todays, pastDay, week, next, profile, est] = await Promise.all([

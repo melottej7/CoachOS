@@ -4,7 +4,7 @@
  * Les tables privacy_notices et privacy_notice_views du contrat restent réservées à un texte propre à chaque espace.
  */
 
-export const PRIVACY_VERSION = '6 · 7 décembre 2026'; // v2 (IA-0) : Anthropic sous-traitant de l’assistant IA ; v3 (D-211) : « Une idée, un souci ? » ; v4 (D-213) : « Mon cycle » sur le téléphone, jours « Pas de grosse séance » ; v5 (D-260) : Strava relié par l’élève ; v6 (D-264) : « Mon temps » du coach. À faire relire par un professionnel
+export const PRIVACY_VERSION = '7 · 8 décembre 2026'; // v2 (IA-0) : Anthropic sous-traitant de l’assistant IA ; v3 (D-211) : « Une idée, un souci ? » ; v4 (D-213) : « Mon cycle » sur le téléphone, jours « Pas de grosse séance » ; v5 (D-260) : Strava relié par l’élève ; v6 (D-264) : « Mon temps » du coach ; v7 (D-282) : Google Agenda relié. À faire relire par un professionnel
 
 export interface NoticeSection {
   id: string;
@@ -38,6 +38,7 @@ export const PRIVACY_SECTIONS: NoticeSection[] = [
       'Tes séances et tes retours : ce que ton coach prévoit, ce que tu as réalisé, durée, distance, effort perçu, ressenti, commentaires, séries et charges en musculation.',
       'Les fichiers de montre que tu importes toi-même : durée, distance et allure sont lus ; la fréquence cardiaque est ignorée.',
       'Strava, si tu relies ton compte : CoachOS garde un accès chiffré à ton compte Strava, lit tes sorties seulement quand tu ouvres « Depuis Strava » dans un retour, et ne garde que celle que tu choisis (sport, heure, durée, distance, dénivelé). Ton coach voit ces activités choisies, jamais les autres. Rien de Strava n’est envoyé à l’IA. « Délier Strava » dans ton Profil retire l’accès ; tu peux aussi le retirer depuis Strava.',
+      'Google Agenda, si tu le relies (coach ou élève) : CoachOS garde un accès chiffré à ton compte Google, crée dans ton Google Agenda un agenda « CoachOS » où il écrit tes séances, tes courses (et, pour un coach, ses rendez-vous), et y lit seulement les déplacements que tu fais. De tes autres agendas, il ne lit que les heures occupées des quatre semaines à venir, sans titre ni détail ; celles d’un élève sont montrées à son coach. Rien de Google n’est envoyé à l’IA. « Délier » retire l’accès ; tu peux aussi le retirer depuis ton compte Google.',
       'Tes échanges avec ton coach et ton groupe : messages écrits et vocaux (3 minutes au plus), rendez-vous, notifications.',
       'Les jours « Pas de grosse séance » que tu signales à ton coach : la date seule, sans raison. Ils sont effacés 30 jours après.',
       'Les messages que tu envoies à l’équipe CoachOS par « Une idée, un souci ? » : ton texte, la page d’où il part, le type d’appareil. Lus par l’équipe CoachOS seulement, ni par ton coach ni par les autres élèves.',
@@ -69,6 +70,7 @@ export const PRIVACY_SECTIONS: NoticeSection[] = [
       'Supabase (Irlande, Union européenne) : base de données et comptes.',
       'Vercel (serveurs à Dublin, Union européenne ; réseau mondial pour la diffusion des pages) : hébergement de l’application.',
       'Resend : envoi des e-mails (invitation, mot de passe oublié, notifications sans le contenu des messages).',
+      'Google (Google Agenda), seulement si tu le relies toi-même : l’agenda « CoachOS » et ses événements sont dans ton compte Google, sous ses propres conditions.',
       'Anthropic (États-Unis), sous-traitant pour l’assistant IA (Claude) : uniquement si l’IA est allumée dans l’espace de ton coach et qu’il lui demande un brouillon. Il reçoit des faits d’entraînement utiles à cette demande (sport, distance visée, niveau, repères comme la VMA ou la FTP, jours disponibles, date de l’objectif, séries et charges réalisées en musculation), où tu es désigné par une référence anonyme. Le commentaire d’un de tes retours ne part que si ton coach demande un brouillon de réponse à ce retour, ton nom remplacé par la référence. Si ton coach lui confie la photo ou le PDF d’un ancien programme, le fichier sert à la recopie et n’est pas conservé par CoachOS. Il ne reçoit ni ton nom, ni ton adresse, ni tes messages, ni tes notes, ni aucune donnée Strava ou de santé. Ton coach relit chaque proposition : rien n’est publié ni envoyé sans lui.',
     ],
   },

@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { APPOINTMENT_KIND_LABELS, dayOfMonth, formatWeekRange, formatWeekday, isLocalDate, SPORT_LABELS, todayIn, weekStart } from '@coachos/domain';
+import { addDays, APPOINTMENT_KIND_LABELS, dayOfMonth, formatWeekRange, formatWeekday, isLocalDate, SPORT_LABELS, todayIn, weekStart } from '@coachos/domain';
 import { requireActor } from '@/server/auth/session';
 import { coachContext } from '@/server/repo/context';
 import { coachWeekOverview, home } from '@/server/repo/portfolio';
@@ -9,6 +9,10 @@ import { cx } from '@/design/cx';
 import { CalendarChooser } from '@/views/coach/calendar/calendar-chooser';
 import { WeekNav } from '@/views/coach/calendar/week-nav';
 import s from '@/views/coach/calendar/calendar.module.css';
+import { googleCalendarStatus, myBusy } from '@/server/commands/google-calendar';
+import { syncMineSoon } from '@/server/google/soon';
+import { GoogleCalendarCard } from '@/views/shared/google-calendar-card';
+import { isGoogleNotice } from '@/views/shared/google-calendar-messages';
 
 export const metadata = { title: 'Mon calendrier' };
 
@@ -19,7 +23,7 @@ const MAX_SESSIONS = 8;
  * D-274 · « Mon calendrier » : la semaine du coach, dans le fuseau de son espace. Ses rendez-vous, ses créneaux de travail
  * et ses échéances, puis les séances publiées et les courses de ses élèves, jour par jour. Chaque ligne mène à l’élève.
  */
-export default async function MyCalendar({ params, searchParams }: { params: Promise<{ wid: string }>; searchParams: Promise<{ week?: string }> }) {
+export default async function MyCalendar({ params, searchParams }: { params: Promise<{ wid: string }>; searchParams: Promise<{ week?: string; google?: string }> }) {
   const { wid } = await params;
   const sp = await searchParams;
   const actor = await requireActor();
@@ -28,7 +32,12 @@ export default async function MyCalendar({ params, searchParams }: { params: Pro
   const tz = ctx.workspace.timeZone;
   const today = todayIn(tz);
   const monday = weekStart(sp.week && isLocalDate(sp.week) ? sp.week : today);
-  const [data, over] = await Promise.all([home(actor.userId, wid, tz, monday), coachWeekOverview(actor.userId, wid, monday)]);
+  const [data, over, google, busy] = await Promise.all([
+    home(actor.userId, wid, tz, monday), coachWeekOverview(actor.userId, wid, monday),
+    googleCalendarStatus(actor.userId, wid), myBusy(actor.userId, wid, tz, monday, addDays(monday, 6)),
+  ]);
+  // D-282 : à l’ouverture, Google Agenda se met à jour après la réponse (au plus toutes les 30 secondes).
+  if (google.connected) syncMineSoon(wid, actor.userId);
   const base = `/coach/${wid}`;
   const first = (n: string) => n.split(' ')[0] ?? n;
 
@@ -47,7 +56,8 @@ export default async function MyCalendar({ params, searchParams }: { params: Pro
         {data.week.map((d) => {
           const sessions = over.sessions.get(d.date) ?? [];
           const races = over.races.get(d.date) ?? [];
-          const free = !d.appointments.length && !d.slots.length && !d.tasksDue && !sessions.length && !races.length;
+          const taken = busy.get(d.date) ?? [];
+          const free = !d.appointments.length && !d.slots.length && !d.tasksDue && !sessions.length && !races.length && !taken.length;
           return (
             <li key={d.date} className={cx(s.myDay, d.date === today && s.myToday, d.date < today && s.myPast)} aria-current={d.date === today ? 'date' : undefined}>
               <div className={s.myDate}><span>{formatWeekday(d.date).slice(0, 3)}</span><strong>{dayOfMonth(d.date)}</strong></div>
@@ -59,6 +69,13 @@ export default async function MyCalendar({ params, searchParams }: { params: Pro
                     <span className={s.myMeta}>{APPOINTMENT_KIND_LABELS[a.kind]}{a.status === 'done' ? ' · fait' : ''}</span>
                   </Link>
                 ))}
+                {taken.length ? (
+                  <div className={cx(s.myLine, s.myBusy)}>
+                    <Icon name="calendar" size={14} />
+                    <span className={s.myText}>Occupé {taken.map((b) => `${b.from}–${b.to}`).join(', ')}</span>
+                    <span className={s.myMeta}>Google</span>
+                  </div>
+                ) : null}
                 {d.slots.map((x) => (
                   <div key={x.key} className={s.myLine}>
                     <Icon name="clock" size={14} />
@@ -87,6 +104,12 @@ export default async function MyCalendar({ params, searchParams }: { params: Pro
           );
         })}
       </ol>
+
+      {/* D-282 : Google Agenda dans les deux sens. */}
+      {google.available ? (
+        <GoogleCalendarCard wid={wid} role="coach" account={google.account} lastSyncAt={google.lastSyncAt} problem={google.problem} timeZone={tz}
+          notice={isGoogleNotice(sp.google) ? sp.google : null} />
+      ) : null}
     </Stack>
   );
 }

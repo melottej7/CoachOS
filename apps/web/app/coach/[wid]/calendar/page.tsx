@@ -9,6 +9,8 @@ import { listWeekTemplates } from '@/server/repo/library';
 import { Avatar, Banner, Card, Cluster, EmptyState, Eyebrow, Heading, LinkButton, Stack, Text } from '@/design';
 import { CalendarChooser } from '@/views/coach/calendar/calendar-chooser';
 import { listTeamRefs } from '@/server/repo/portfolio';
+import { athleteBusy } from '@/server/commands/google-calendar';
+import { syncAthleteSoon } from '@/server/google/soon';
 import { WeekAdapt } from '@/views/coach/calendar/week-adapt';
 import { WeekGrid } from '@/views/coach/calendar/week-grid';
 import { AddRace } from '@/views/coach/calendar/add-race';
@@ -46,8 +48,10 @@ export default async function Calendar({ params, searchParams }: { params: Promi
   const monday = weekStart(sp.week && isLocalDate(sp.week) ? sp.week : today);
   const days = weekDates(monday);
   const ahead = addDays(today, 41);
-  const [teams, week, reviews, weekTemplates, adapt, awaiting, flags, races, sport, pending] = await Promise.all([
+  const [teams, busy, week, reviews, weekTemplates, adapt, awaiting, flags, races, sport, pending] = await Promise.all([
     listTeamRefs(actor.userId, wid),
+    // D-282 : heures occupées de l’élève d’après son Google Agenda, sans titre ni détail.
+    athleteBusy(actor.userId, wid, athlete.id, days[0]!, days[6]!),
     coachWeek(actor.userId, wid, athlete.id, days[0]!, days[6]!),
     openReviews(actor.userId, wid, athlete.id),
     listWeekTemplates(actor.userId, wid),
@@ -61,6 +65,8 @@ export default async function Calendar({ params, searchParams }: { params: Promi
     // D-269 : tout ce qui attend d’être publié à partir de cette semaine (« tout le programme »).
     athleteDraftsFrom(actor.userId, wid, athlete.id, weekStart(today), PUBLISH_BATCH_MAX + 1),
   ]);
+  // D-282 : son agenda Google suit ce que le coach vient de publier.
+  syncAthleteSoon(wid, athlete.id);
   const upcomingFlags = flags.filter((d) => d >= today && d <= ahead);
   // Une séance annulée jamais publiée n’a rien à montrer ; annulée après publication, elle attend la republication (D-063).
   const workouts = week.filter((w) => !(w.canceled && w.publishedRevision === null));
@@ -114,6 +120,11 @@ export default async function Calendar({ params, searchParams }: { params: Promi
         <PublishDrafts wid={wid} athleteId={athlete.id} first={first} programCapped={pending.length > PUBLISH_BATCH_MAX} program={pending.slice(0, PUBLISH_BATCH_MAX)}
           week={drafts.map((w) => ({ id: w.id, revision: w.workingRevision, title: w.title, localDate: w.localDate, changed: w.status === 'changed', canceled: w.canceled }))} />
         <WeekGrid wid={wid} aid={athlete.id} first={first} days={days} workouts={workouts} today={today} tourDay={tourDay} flagged={flags} races={races} />
+        {busy.size ? (
+          <Text size="sm" muted>
+            <strong>Occupé selon son Google Agenda</strong> · {[...busy.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([d, l]) => `${formatWeekday(d as never)} ${l.map((b) => `${b.from}–${b.to}`).join(', ')}`).join(' · ')}
+          </Text>
+        ) : null}
         <Text size="sm" muted>Brouillon : invisible pour {first} · Publiée : visible · Modifiée : {first} lit encore la version publiée, à republier.</Text>
         <WeekTools wid={wid} athleteId={athlete.id} first={first} monday={monday} hasSessions={workouts.some((w) => !w.canceled)}
           templates={weekTemplates.map((t) => ({ id: t.id, title: t.title, weeks: t.weeks, days: t.days.map((d) => ({ offset: d.offset, title: d.workout.title })) }))} />
