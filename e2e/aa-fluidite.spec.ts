@@ -5,6 +5,7 @@ import { expect, test, type Browser, type Page } from './contextes';
  * Nommé « aa- » pour passer en premier : il part de la base fictive neuve (retour du jour de Camille pas encore envoyé).
  */
 const WS_A = '10000000-0000-4000-8000-00000000000a';
+const NOAH = '20000000-0000-4000-8000-000000000002';
 const PHONE = { width: 390, height: 844 };
 
 async function as(browser: Browser, name: RegExp): Promise<Page> {
@@ -86,6 +87,14 @@ test('coach : sans bilan, le sport de l’élève vient de ses séances', async 
   const p = await as(browser, /Marine Roy/);
   await p.goto(`/coach/${WS_A}/athletes`);
   await expect(p.getByText(/Course à pied \(d’après ses séances\)/).first()).toBeVisible();
+});
+
+// D-212, déplacé ici par D-278 : le sport habituel se lit sur les 10 dernières séances de l’élève, donc sur la base
+// fictive neuve, avant que d’autres parcours (import d’un programme, séance déplacée) n’en ajoutent à Noah.
+test('coach : la nouvelle séance d’un cycliste sans bilan part sur le cyclisme', async ({ browser }) => {
+  const p = await as(browser, /Marine Roy/);
+  await p.goto(`/coach/${WS_A}/athletes/${NOAH}/workouts/new`);
+  await expect(p.getByLabel('Sport', { exact: true })).toHaveValue('cycling');
 });
 
 test('coach : le nom de l’élève ouvre sa fiche, depuis la conversation, un retour et sa semaine', async ({ browser }) => {

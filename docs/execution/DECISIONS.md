@@ -3376,3 +3376,12 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - **Remis à jour au passage, d’après GitHub et `/api/health`** : Pull Requests n° 1 à 89 toutes fusionnées ; `"ai":"claude"`, `"strava":"live"`, `"errors":false` ; « Parcours de bout en bout » en échec sur `main` le 7 décembre (cause non cherchée).
 - Documentation seulement : ni code, ni contrat, ni migration.
 - **Vérifié** : chaque ligne retirée d’ETAT.md se retrouve dans HISTORIQUE.md (comparaison automatique). **Non vérifié** : les points du fondateur déjà faits ou essayés sans que le journal le dise ; ils restent listés.
+
+## D-278 · Parcours « journée réelle » : le sport habituel se vérifie sur la base neuve · 2026-12-07
+
+- **Constat** : sur `main`, « Parcours de bout en bout » échouait à chaque exécution du 7 décembre. Un seul parcours en cause : `e2e/journee-reelle.spec.ts`, qui attendait « cyclisme » comme sport proposé pour une nouvelle séance de Noah et lisait « course à pied ».
+- **Cause** : le sport habituel se calcule sur les 10 dernières séances de l’élève (D-212). Des parcours joués avant celui-ci, l’import d’un programme chez Noah notamment, lui ajoutent des séances de course. Le produit fait ce qu’il doit ; c’est le parcours qui dépendait de l’ordre des autres.
+- **Fait** : la vérification passe dans `e2e/aa-fluidite.spec.ts`, joué en premier sur la base fictive neuve ; elle sort de `journee-reelle`, dont le reste est inchangé. Tests seulement : ni écran, ni route, ni migration.
+- **Vérifié** : `aa-fluidite`, `import-chez-eleve` et `journee-reelle` joués dans cet ordre, 12 parcours sur 12 ; typecheck. **Non vérifié** : la suite complète, que GitHub joue sur la Pull Request.
+- **Laissé tel quel** : `theme` et `vocal-lecture`, instables, passent au second essai.
+
