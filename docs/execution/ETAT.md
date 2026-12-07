@@ -43,10 +43,10 @@ Une ligne par sujet. Le détail de chaque décision est dans DECISIONS.md, à ch
 
 ## En cours et à suivre
 
-**Prochaine action** : (1) contrôler que « Parcours de bout en bout » est vert sur `main` ; (2) reprendre le Calendrier (D-274). Les demandes du fondateur passent avant.
+**Prochaine action** : (1) contrôler que « Parcours de bout en bout » est vert sur `main` ; (2) le fondateur fusionne la Pull Request du point A1 (D-274) ; (3) Google Agenda dans les deux sens. Les demandes du fondateur passent avant.
 
-**Calendrier (D-274, demandé le 7 décembre, passé après « Ma méthode » à la demande du fondateur ; à reprendre ; décision pas encore écrite dans DECISIONS.md)** :
-1. **Choix d’entrée** : commencé sur la branche `claude/calendrier-choix` (poussée, sans Pull Request, sans tests) : onglet « Le mien » (`/calendar/moi` : rendez-vous, créneaux, échéances, séances publiées et courses de tous les élèves, jour par jour), sélecteur « Calendrier de » (moi, un élève, un groupe) sur les trois pages. Reste : test des droits de `coachWeekOverview`, parcours à 390 et 1440 px, photos, décision, Pull Request ; la branche part d’avant D-275 (à rebaser sur `main`).
+**Calendrier (D-274)** :
+1. **Choix d’entrée** : fait, en attente de fusion (point A1).
 2. **Google Agenda dans les deux sens** (choix du fondateur : « le chantier long, c’est plus efficace »), côté coach et côté élève. À prévoir : application Google à créer par le fondateur (comme Strava) ; en mode « Testing », 100 testeurs au plus et autorisation à refaire tous les 7 jours ; pour la vraie vie, validation par Google (portée d’agenda dite sensible), qui demande un site, une page de confidentialité et un domaine vérifié. Code à écrire comme Strava (D-260) : jetons chiffrés et correspondance séance ↔ événement (migration additive), faux Google pour les parcours, interrupteur éteint tant que les clés manquent.
 
 **Plan en vigueur (D-200, validé par le fondateur le 28 novembre)** : utilisable d’abord, vendre ensuite. Étapes 1 à 3 faites côté code (IA réelle en ligne depuis le 28 novembre, boucle quotidienne et « Une idée, un souci ? », temps gagné mesuré). Étape 4 : Strava relié ; Garmin attend le choix du fondateur (point B10). Étape 5 : trois à cinq coachs testeurs gratuits. Étape 6, seulement ensuite : paiement, domaine, textes légaux, prix.
@@ -61,7 +61,7 @@ Liste unique. Chaque point tient en une ligne ; la marche à suivre clic par cli
 
 **A. À fusionner**
 
-- Rien à fusionner : les Pull Requests n° 94 (D-279) et n° 95 (D-280) sont en ligne depuis le 7 décembre.
+- A1. **Calendrier : « Le mien », un élève ou un groupe (D-274)** · 1 minute · sans migration. Pull Request « D-274 » › **« Merge pull request »** › **« Confirm merge »**. À essayer : Calendrier › « Calendrier de » en haut, puis l’onglet « Le mien ».
 
 **B. Réglages, une fois chacun**
 

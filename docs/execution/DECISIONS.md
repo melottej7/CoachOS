@@ -3400,3 +3400,11 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - **Fait** : sans VMA fixée, « Mes zones » prend la VMA déduite (résultat, bilan, sorties ; ordre de D-266), titrée « VMA estimée » avec sa source et « Ton coach la confirmera ou te proposera un test ». Côté coach, Repères d’entraînement rappelle « ≈ X km/h d’après son bilan ». Rien n’est enregistré sans le coach (D-270) ; ni route, ni contrat, ni migration.
 - **Non couvert** : un bilan rempli avant D-262 n’a pas de chrono structuré ; l’élève (ou le coach) le complète dans « Ton repère récent ».
 - **Vérifié** : 895 tests (dont marathon 3:26:00 → 15,1 km/h), typecheck, lint, construction, parcours `vma-renseigner` (élève 390 px, coach 1440 px), `mes-zones` et voisins. **Non vérifié** : en ligne, ni le profil test du fondateur.
+
+## D-274 · Calendrier : choisir d’entrée le mien, celui d’un élève ou d’un groupe · 2026-12-07
+
+- **Demande du fondateur** (7 décembre) : pouvoir choisir d’entrée, dans le Calendrier, entre son calendrier de coach, celui d’un élève ou un autre ; puis le synchroniser avec Google Agenda dans les deux sens, côté coach et côté élève.
+- **Fait (première partie)** : un sélecteur « Calendrier de » (Moi, chaque élève, chaque groupe) en tête des trois pages du Calendrier, qui garde la semaine affichée ; un onglet « Le mien » (`/calendar/moi`) : rendez-vous, créneaux, échéances, puis séances publiées et courses de tous les élèves, jour par jour, chaque ligne menant à l’élève. Lecture sous l’identité du coach (droits en base) ; ni route d’API, ni contrat, ni migration.
+- **Vérifié** : 897 tests (dont droits de la vue d’ensemble : autre espace vide, élève limité à lui-même), typecheck, construction ; parcours `calendrier-choix` (1440 et 390 px, élève refusé) et `course-calendrier`. **Non vérifié** : en ligne ; le sélecteur sur la page d’un groupe (pas de groupe dans les données fictives).
+- **Suite** : Google Agenda dans les deux sens (voir ETAT.md), sur le modèle de Strava (D-260).
+
