@@ -39,8 +39,12 @@ test('mes zones : sans repère le test, puis un test de 20 minutes validé d’u
   await lea.waitForURL(/\/zones$/);
   await expect(lea.getByRole('heading', { level: 1, name: 'Mes zones' })).toBeVisible();
   await expect(lea.getByText(/^5 zones, /)).toBeVisible();
-  await expect(lea.getByRole('heading', { name: 'Pas encore de VMA' })).toBeVisible();
-  await expect(lea.getByRole('heading', { name: 'Test de 6 minutes (VMA)' })).toBeVisible();
+  // D-280 : sans VMA fixée, une VMA déduite (chrono du bilan, résultat, sorties) s’affiche « estimée ». Dans la suite
+  // complète, `bilan-complet` passe avant et donne à Léa un chrono : l’un ou l’autre est juste selon l’ordre des parcours.
+  const vma = lea.getByRole('heading', { level: 2, name: /^(Pas encore de VMA|VMA estimée .+)$/ });
+  await expect(vma).toBeVisible();
+  if ((await vma.textContent())?.startsWith('Pas encore')) await expect(lea.getByRole('heading', { name: 'Test de 6 minutes (VMA)' })).toBeVisible();
+  else await expect(lea.getByText(/Ton coach la confirmera ou te proposera un test\.$/)).toBeVisible();
   expect(await overflow(lea)).toBe(0);
   await shot(lea, 'mes-zones-sans-repere-390');
 
