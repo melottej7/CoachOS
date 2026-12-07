@@ -13,6 +13,7 @@ import s from './popover.module.css';
 export function Popover({ label, icon, iconOnly, text, align = 'end', children }:
   { label: string; icon?: IconName; iconOnly?: boolean; text?: ReactNode; align?: 'start' | 'end'; children: (close: () => void) => ReactNode }) {
   const ref = useRef<HTMLDetailsElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
   const close = () => { if (ref.current) ref.current.open = false; };
   useEffect(() => {
     const onEvent = (e: Event) => {
@@ -29,12 +30,21 @@ export function Popover({ label, icon, iconOnly, text, align = 'end', children }
     document.addEventListener('keydown', onEvent);
     return () => { document.removeEventListener('click', onEvent); document.removeEventListener('keydown', onEvent); };
   }, []);
+  // D-257 : le panneau reste dans l’écran (bouton à gauche sur téléphone, à droite sur ordinateur) : décalé s’il déborde.
+  const keepInView = () => {
+    const p = panel.current;
+    if (!ref.current?.open || !p) return;
+    p.style.translate = '';
+    const r = p.getBoundingClientRect();
+    const dx = r.left < 8 ? 8 - r.left : r.right > window.innerWidth - 8 ? window.innerWidth - 8 - r.right : 0;
+    if (dx) p.style.translate = `${dx}px 0`;
+  };
   return (
-    <details ref={ref} className={s.popover}>
-      <summary className={cx(s.trigger, iconOnly && s.iconOnly)} aria-label={iconOnly ? label : undefined} title={iconOnly ? label : undefined}>
+    <details ref={ref} className={s.popover} onToggle={keepInView}>
+      <summary className={cx(s.trigger, iconOnly && s.iconOnly)} aria-label={iconOnly || (text !== undefined && typeof text !== 'string') ? label : undefined} title={iconOnly ? label : undefined}>
         {icon ? <Icon name={icon} size={16} /> : null}{iconOnly ? null : (text ?? label)}
       </summary>
-      <div className={cx(s.panel, align === 'start' ? s.start : s.end)}>{children(close)}</div>
+      <div ref={panel} className={cx(s.panel, align === 'start' ? s.start : s.end)}>{children(close)}</div>
     </details>
   );
 }

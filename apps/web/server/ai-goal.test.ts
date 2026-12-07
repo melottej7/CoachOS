@@ -35,7 +35,7 @@ describe('analyse de l’objectif (D-245)', () => {
     expect(r).toMatchObject({ source: 'simulation', stale: false, analysis: { status: 'ready' } });
     expect(r.analysis.resume).toMatch(/Semi-marathon/);
     expect(r.analysis.resume).toMatch(/1 h 45/);
-    expect(r.analysis.semaines).toBeLessThanOrEqual(12);
+    expect(r.analysis.semaines).toBeLessThanOrEqual(52); // D-250
     expect(JSON.stringify(r)).not.toMatch(/Camille|Laurent/);
     expect(await readGoalAnalysis(USERS.marine, WORKSPACE_A, ATHLETES.camille)).toMatchObject({ suggestionId: r.suggestionId, stale: false });
     await setGoal(ATHLETES.camille, 'goal_target_seconds = 6000');

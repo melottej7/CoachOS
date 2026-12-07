@@ -3151,3 +3151,72 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - Ouvrir une conversation envoie l’accusé pour le dernier message reçu, même si ton message est le dernier (cas de la capture : notifications restées non lues après une réponse).
 - Une notification regroupe plusieurs messages : elle reste non lue tant qu’un message plus récent n’est pas lu.
 - Retour de séance traité : « Nouveau retour de … » passe en lu chez les coachs dès qu’il ne reste aucun retour de cet élève à traiter. Sans migration.
+
+## D-248 · « Fait » sur un appel automatique · 2026-12-06
+
+- **Retour du fondateur** : « Planifier l’appel de bienvenue » n’offrait que « Planifier l’appel » et « Plus tard » ; l’appel passé au téléphone ne pouvait pas être dit fait.
+- **Règle** : les suivis automatiques qui se règlent hors de l’app (appel de bienvenue, « En parler avec l’élève ») ont un bouton « Fait » à côté de l’action principale. Il range la tâche pour de bon, par le même report que « Pas besoin d’appel » (3 650 jours, par élève ou par réponse). Les autres suivis disparaissent d’eux-mêmes quand l’action est faite dans l’app.
+- **Téléphone** : « Fait » devient une coche et « Planifier l’appel » devient « Planifier », pour garder le titre lisible ; les noms complets restent lus par les lecteurs d’écran.
+- **Vérifié** : 766 tests, typecheck, construction, 65 parcours sur 66 (nouveau : `appel-fait`). `journee-reelle` échoue aussi sur `main` sans ce changement (file des retours), à reprendre à part. Vu à 1440 et 390 px.
+
+## D-250 · Programmes jusqu’à 52 semaines · 2026-12-06
+
+- **Demande urgente du fondateur** : des programmes bien plus longs que 12 semaines.
+- **Règle** : programme avec l’IA, programmes types, imports et analyse de l’objectif vont jusqu’à 52 semaines. Au-delà de 12, l’IA écrit par tranches de 12 (un appel tient en deux minutes), enchaînées sans geste du coach : la page montre « Semaines 1 à 12 prêtes sur 30 » et le coach relit déjà les semaines prêtes. Chaque tranche relit les semaines écrites (en entier autour de la tranche, résumées ailleurs) ; une tranche qui n’avance pas propose « Écrire la suite ».
+- **Modifier** un programme long réécrit la première tranche, puis la suite repart du programme relu, retouches comprises.
+- Enregistrer et importer acceptent jusqu’à 312 séances : ces routes prennent jusqu’à 512 Kio. Nouvelle route `ai-program/continue`, contrat à jour, prompt `program-v8`, `goal-v2`.
+
+## D-251 · Guillemets du clavier dans les notes · 2026-12-06
+
+- **Retour du fondateur** : ses guillemets ne sont pas ceux de l’IA. Une note s’écrit désormais aussi "…", “…” (Mac), „…“, ou mêlée (« …") ; tout devient « … ». Le guillemet collé à un nombre reste les secondes (30" Z6 "30/30"). Un guillemet seul oublié après une note est retiré.
+
+## D-252 · Publier juste après l’enregistrement · 2026-12-06
+
+- **Retour du fondateur** : après « Enregistrer en brouillon », le programme disparaissait et rien ne permettait de publier.
+- **Règle** : le programme reste affiché (lecture seule) avec « Publier les N séances » et « Voir le calendrier ». La publication reste un geste explicite ; elle prend la version de travail de chaque séance enregistrée (une séance retirée depuis est passée), une publication par élève, qui est prévenu. Groupe : chaque membre. Nouvelle route `ai-program/publish`.
+- **Vérifié (D-250 à D-252)** : 776 tests, typecheck, construction, 65 parcours sur 66 (`ia-programme` couvre 14 semaines en deux tranches et la publication ; `journee-reelle` échoue déjà sur `main`). Démo : 30 semaines, 120 séances enregistrées puis publiées, vu à 1440 et 390 px. Non vérifié : un vrai appel Claude sur 30 semaines (seulement l’IA simulée).
+
+## D-254 · Cartes de tâches : toucher pour ouvrir, actions à droite · 2026-12-06
+
+- **Retour du fondateur** : « pas besoin du détail quand je clique dessus, juste je l’ouvre ou pas, et les boutons à droite pour mettre à plus tard ou annuler ».
+- **Règle** (accueil et « À faire pour … » du dossier) : toucher la tâche ouvre ce qu’elle vise (retour, conversation, calendrier, section du dossier), sans dépliage. À droite : « Fait » (tâche manuelle, appel, discussion), « Plus tard » (demain, 3 jours, une semaine, un mois) et « Annuler ». « Planifier » (appel de bienvenue) et « Relancer » (questionnaire) restent. Sur téléphone, les boutons ne gardent que leur icône, et le titre tient sur deux lignes.
+- **Annuler un suivi automatique** seulement quand il vise une seule chose (un retour, une discussion, l’appel, l’invitation) ; les suivis qui reviennent d’eux-mêmes (message, prochaines séances, bilan, niveau, VMA) n’ont que « Plus tard ».
+- Retirés de la carte : la raison, les badges et le créneau de travail (D-065) ; les notes d’une tâche manuelle restent sur une ligne.
+- **Vérifié** : 776 tests, typecheck, construction, parcours ; accueil et dossier vus à 1440 et 390 px, « Plus tard › Demain » range la tâche.
+
+## D-255 · L’élève ajoute lui-même une séance faite · 2026-12-06
+
+- **Retour du fondateur** : côté élève, sans séance publiée, impossible de dire le sport pratiqué.
+- **Règle** : « Ajouter une séance faite » (Programme, et Aujourd’hui sans séance) : sport, jour (aujourd’hui ou 60 jours en arrière, jamais le futur), durée, distance facultative, nom facultatif, un mot pour le coach. Le serveur crée une séance publiée au nom de l’élève, marquée `added_by_athlete`, puis son retour « Faite » par la voie habituelle : le coach la voit dans son calendrier (« Ajoutée par l’élève ») et dans ses retours à traiter.
+- **Droits** : seulement pour soi (élève actif de l’espace) ; ni le coach, ni un autre espace. Migration additive `20261206200000_athlete_added_sessions.sql` (une colonne).
+- **Vérifié** : 785 tests, typecheck, construction, parcours `seance-eleve` ; formulaire vu à 390 px, calendrier du coach à 1440 px.
+
+## D-256 · La semaine de l’élève en tête de son dossier · 2026-12-06
+
+- **Retour du fondateur** : « on est sur la page principale et on ne voit pas la semaine de l’élève ».
+- **Règle** : la vue d’ensemble du dossier s’ouvre sur « Semaine de {prénom} », la grille du calendrier (glisser, déplacer, copier, « Ajouter » par jour), dans le fuseau de l’élève ; semaine précédente, suivante, « Cette semaine » et « Calendrier » (même semaine). La liste « Prochaines séances » disparaît (doublon) ; « Derniers retours » reste.
+- **Lecture** : la semaine n’est lue que sur l’onglet Vue d’ensemble ; mêmes droits que le calendrier (lecture au nom du coach).
+- **Vérifié** : typecheck, parcours `dossier-semaine` et `aa-fluidite` ; coach vu à 1440 et 375/390 px, sans débordement.
+
+## D-257 · Une course s’ajoute au calendrier en trois champs · 2026-12-06
+
+- **Retour du fondateur** : « ajouter une course dans le calendrier doit pouvoir être faisable facilement » (il avait bâti une séance « Course 10KM »).
+- **Règle** : une course est un objectif daté de l’élève (table `goals`, sans migration). « Ajouter une course » (calendrier, semaine du dossier) ou « Une course ce jour-là ? » (depuis « Ajouter » d’un jour, date déjà remplie) : nom (distance et chrono visé s’y lisent), date, sport (sans Musculation). Elle s’affiche sur son jour, étiquette « Course » (drapeau), lien vers les objectifs ; atteinte : « Course · atteinte » ; abandonnée : retirée.
+- **Popover** : le panneau se décale pour rester dans l’écran (tous les menus, téléphone compris).
+- **Droits** : ceux des objectifs (coach affecté) ; lecture `weekRaces` au nom du coach.
+- **Vérifié** : test `races` (affichage, états, droits), parcours `course-calendrier`, `dossier-semaine`, `appel-fait`, `accueil-compact` ; vu à 1440 et 390 px.
+
+## D-258 · L’élève déplace lui-même ses séances · 2026-12-06
+
+- **Retour du fondateur** : « côté élève, il doit pouvoir déplacer ses séances lui-même en les glissant d’un jour à l’autre ».
+- **Règle** : sur Programme (semaine), une séance publiée sans retour se glisse sur un autre jour (souris ; au doigt, après un appui d’un instant) ou passe par le petit calendrier « Changer de jour ». Elle reste publiée au nouveau jour (nouvelle version publiée à son nom) ; « Annuler » 10 secondes. De 7 jours en arrière à 60 jours devant.
+- **Refusé** : retour déjà envoyé, séance annulée, changements du coach en attente (« demande-lui de la déplacer »), version dépassée.
+- **Coach** : badge « Déplacée par l’élève » jusqu’à sa prochaine publication. Migration additive `20261206210000_athlete_moved_sessions.sql` (colonne `moved_by_athlete`).
+- **Commun** : mécanique de glisser partagée avec le calendrier du coach (`design/use-day-drag`) ; message « Annuler » à la largeur de son texte au téléphone.
+- **Vérifié** : tests `athlete-move` (droits, refus, reprise), contrat, parcours `eleve-glisser` et `calendrier-gestes` ; élève vu à 390 px, coach à 1440 px.
+
+## D-259 · « Nouveau programme » depuis la semaine de l’élève · 2026-12-06
+
+- **Retour du fondateur** : « il faut pouvoir créer une nouvelle séance ou un nouveau programme sur cette page » (Semaine de l’élève).
+- **Règle** : à côté de « Nouvelle séance » et « Ajouter une course », « Nouveau programme » ouvre le point d’entrée unique de D-247 (`creer-programme` : à la main, bibliothèque ou IA, à partir de l’objectif). Au téléphone, les trois boutons tiennent sur deux lignes.
+- **Vérifié** : parcours `course-calendrier` (lien), vu à 390 px. Ensemble D-255 à D-259 : 790 tests, typecheck, lint, construction, 74 parcours verts (dont `journee-reelle`, une fois les champs de la course nommés « Date de la course » et « Sport de la course »).

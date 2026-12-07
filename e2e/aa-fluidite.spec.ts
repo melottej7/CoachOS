@@ -109,7 +109,7 @@ test('coach : une tâche du dossier ouvre l’onglet de sa section, même depuis
   const fiche = `/coach/${WS_A}/athletes/20000000-0000-4000-8000-000000000001`;
   await p.goto(fiche);
   const task = p.getByRole('listitem').filter({ hasText: 'Relancer le questionnaire' });
-  await task.getByRole('link', { name: 'Ouvrir' }).click();
+  await task.getByRole('link', { name: /Relancer le questionnaire/ }).click(); // D-254 : toucher la tâche l’ouvre
   await expect(p).toHaveURL(/\?onglet=bilan#bilan$/);
   await expect(p.getByRole('heading', { name: 'Bilan', exact: true })).toBeVisible();
   // Ancien lien (notification, e-mail) : « …#bilan » ouvre l’onglet Bilan.

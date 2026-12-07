@@ -27,14 +27,13 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
     await expect(p.getByLabel('Demander à CoachOS')).toHaveCount(0);
     await expect(p.getByRole('button', { name: 'Demander à CoachOS' })).toBeVisible();
 
-    // « À faire » : des lignes courtes ; la raison n’apparaît qu’au toucher, avec les autres actions.
+    // « À faire » : des lignes courtes ; D-254 : toucher ouvre la tâche, « Plus tard » à droite, sans dépliage.
     const todo = p.getByRole('region', { name: 'À faire' }).or(p.locator('section[aria-labelledby="todo-title"]'));
-    const line = todo.getByRole('listitem').first().getByRole('button', { expanded: false }).first();
-    await expect(line).toBeVisible();
-    const height = (await todo.getByRole('listitem').first().boundingBox())!.height;
-    expect(height).toBeLessThan(90);
-    await line.click();
-    await expect(todo.getByRole('listitem').first().getByRole('button', { expanded: true }).first()).toBeVisible();
+    const first = todo.getByRole('listitem').first();
+    await expect(first.getByRole('link').first()).toBeVisible();
+    await expect(first.getByLabel(/^Plus tard : /)).toBeVisible();
+    const height = (await first.boundingBox())!.height;
+    expect(height).toBeLessThan(110); // D-254 : au téléphone, le titre tient sur deux lignes
     expect(await overflow(p)).toBe(0);
     await shot(p, `accueil-compact-${viewport.width}`);
 

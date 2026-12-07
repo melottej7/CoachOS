@@ -136,9 +136,9 @@ export function groupRowState(working: number, published: number | null, base = 
 
 // ---------- Semaines types (CE-B-02, D-051) ----------
 
-/** D-083 : une semaine type peut couvrir plusieurs semaines (bloc ou programme type), 12 au plus. */
-export const WEEK_TEMPLATE_MAX_WEEKS = 12;
-/** Une séance d’une semaine type : jour depuis le premier lundi (0 = lundi de la semaine 1 … 83) et contenu, sans élève ni date. */
+/** D-083 : une semaine type peut couvrir plusieurs semaines (bloc ou programme type) ; D-250 : jusqu’à 52. */
+export const WEEK_TEMPLATE_MAX_WEEKS = 52;
+/** Une séance d’une semaine type : jour depuis le premier lundi (0 = lundi de la semaine 1 … 363) et contenu, sans élève ni date. */
 export const weekDaySchema = z.object({ offset: z.number().int().min(0).max(WEEK_TEMPLATE_MAX_WEEKS * 7 - 1), workout: libraryWorkoutSchema }).strict();
 export type WeekDay = z.output<typeof weekDaySchema>;
 /** `weeks` absent = une semaine (semaines types d’avant D-083). */

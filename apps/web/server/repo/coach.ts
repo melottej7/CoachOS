@@ -39,6 +39,27 @@ export interface CoachWorkoutCard {
   /** Annulée dans la version de travail. */
   canceled: boolean;
   feedback: { state: ResultState; reviewed: boolean } | null;
+  /** D-255 : activité ajoutée par l’élève lui-même. */
+  addedByAthlete: boolean;
+  /** D-258 : déplacée par l’élève, pas encore republiée par le coach. */
+  movedByAthlete: boolean;
+}
+
+/** D-257 : une course = un objectif daté de l’élève, montré sur son jour dans la semaine du coach. */
+export interface RaceCard { id: string; title: string; sport: Sport; localDate: string; achieved: boolean }
+
+/** Courses (objectifs datés, non abandonnés) entre deux dates ; droits en base (objectifs des élèves suivis). */
+export async function weekRaces(userId: string, wid: string, aid: string, from: string, to: string): Promise<RaceCard[]> {
+  return readAs(userId, async (tx) => {
+    const r = await tx.query<{ id: string; title: string; sport_code: Sport; local_date: string; state: string }>(
+      `select id, title, sport_code, to_char(target_date, 'YYYY-MM-DD') as local_date, state
+       from public.goals
+       where workspace_id = $1 and athlete_id = $2 and target_date between $3::date and $4::date and state <> 'canceled'
+       order by target_date, created_at`,
+      [wid, aid, from, to],
+    );
+    return r.rows.map((g) => ({ id: g.id, title: g.title, sport: g.sport_code, localDate: g.local_date, achieved: g.state === 'achieved' }));
+  });
 }
 
 /**
@@ -74,10 +95,10 @@ export async function coachWeek(userId: string, wid: string, aid: string, from: 
   return readAs(userId, async (tx) => {
     const r = await tx.query<{
       id: string; local_date: string; sort_order: number; sport_code: Sport; title: string; duration_seconds: number | null;
-      working_revision: number; published_revision: number | null; result_state: ResultState | null; reviewed_at: Date | null; canceled: boolean;
+      working_revision: number; published_revision: number | null; result_state: ResultState | null; reviewed_at: Date | null; canceled: boolean; added_by_athlete: boolean; moved_by_athlete: boolean;
     }>(
       `select w.id, to_char(r.local_date, 'YYYY-MM-DD') as local_date, r.sort_order, r.sport_code, r.title, r.duration_seconds, r.canceled,
-              w.working_revision, w.published_revision, res.state as result_state, f.reviewed_at
+              w.working_revision, w.published_revision, res.state as result_state, f.reviewed_at, w.added_by_athlete, w.moved_by_athlete
        from public.workouts w
        join public.workout_revisions r
          on r.workspace_id = w.workspace_id and r.athlete_id = w.athlete_id and r.workout_id = w.id and r.number = w.working_revision
@@ -101,6 +122,8 @@ export async function coachWeek(userId: string, wid: string, aid: string, from: 
       status: workoutStatus(x.working_revision, x.published_revision),
       canceled: x.canceled,
       feedback: x.result_state ? { state: x.result_state, reviewed: x.reviewed_at !== null } : null,
+      addedByAthlete: x.added_by_athlete,
+      movedByAthlete: x.moved_by_athlete && x.working_revision === x.published_revision,
     }));
   });
 }

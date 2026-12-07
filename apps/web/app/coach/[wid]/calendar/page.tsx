@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { goalsAwaitingProgram } from '@/server/commands/programs';
 import { addDays, DAY_FLAG_LABEL, formatShortDate, formatWeekday, formatWeekRange, isLocalDate, RESULT_STATE_LABELS, todayIn, weekDates, weekStart } from '@coachos/domain';
 import { requireActor } from '@/server/auth/session';
-import { coachWeek, listAssignedAthletes, openReviews } from '@/server/repo/coach';
+import { coachWeek, listAssignedAthletes, openReviews, usualSport, weekRaces } from '@/server/repo/coach';
 import { dayFlags } from '@/server/commands/day-flags';
 import { weekProposals } from '@/server/commands/week-proposals';
 import { listWeekTemplates } from '@/server/repo/library';
@@ -10,6 +10,7 @@ import { Avatar, Banner, Card, Cluster, EmptyState, Eyebrow, Heading, IconLinkBu
 import { AthletePicker } from '@/views/coach/calendar/athlete-picker';
 import { WeekAdapt } from '@/views/coach/calendar/week-adapt';
 import { WeekGrid } from '@/views/coach/calendar/week-grid';
+import { AddRace } from '@/views/coach/calendar/add-race';
 import { WeekTools } from '@/views/coach/calendar/week-tools';
 import s from '@/views/coach/calendar/calendar.module.css';
 import { AthleteLink } from '@/views/coach/athlete-link';
@@ -42,7 +43,7 @@ export default async function Calendar({ params, searchParams }: { params: Promi
   const monday = weekStart(sp.week && isLocalDate(sp.week) ? sp.week : today);
   const days = weekDates(monday);
   const ahead = addDays(today, 41);
-  const [week, reviews, weekTemplates, adapt, awaiting, flags] = await Promise.all([
+  const [week, reviews, weekTemplates, adapt, awaiting, flags, races, sport] = await Promise.all([
     coachWeek(actor.userId, wid, athlete.id, days[0]!, days[6]!),
     openReviews(actor.userId, wid, athlete.id),
     listWeekTemplates(actor.userId, wid),
@@ -50,6 +51,9 @@ export default async function Calendar({ params, searchParams }: { params: Promi
     goalsAwaitingProgram(actor.userId, wid, athlete.id),
     // D-213 : jours « Pas de grosse séance » de la semaine affichée et des six semaines à venir.
     dayFlags(actor.userId, wid, athlete.id, days[0]! < today ? days[0]! : today, days[6]! > ahead ? days[6]! : ahead),
+    // D-257 : courses (objectifs datés) de la semaine affichée.
+    weekRaces(actor.userId, wid, athlete.id, days[0]!, days[6]!),
+    usualSport(actor.userId, wid, athlete.id),
   ]);
   const upcomingFlags = flags.filter((d) => d >= today && d <= ahead);
   // Une séance annulée jamais publiée n’a rien à montrer ; annulée après publication, elle attend la republication (D-063).
@@ -69,7 +73,12 @@ export default async function Calendar({ params, searchParams }: { params: Promi
             <Eyebrow tone="coach">{formatWeekRange(monday)} · heure de {first}</Eyebrow>
             <Heading level={1} size={1}>Semaine de <AthleteLink wid={wid} id={athlete.id}>{first}</AthleteLink></Heading>
           </Stack>
-          <LinkButton href={newHref(tourDay)} variant="primary" icon="plus">Nouvelle séance</LinkButton>
+          <Cluster gap={2}>
+            <AddRace wid={wid} aid={athlete.id} sport={sport} />
+            {/* D-259 : un programme se crée aussi d’ici (à la main, bibliothèque ou IA : le point d’entrée unique de D-247). */}
+            <LinkButton href={`${base}/athletes/${athlete.id}/creer-programme`} size="sm" icon="calendar">Nouveau programme</LinkButton>
+            <LinkButton href={newHref(tourDay)} variant="primary" icon="plus">Nouvelle séance</LinkButton>
+          </Cluster>
         </Cluster>
         <Cluster gap={2}>
           <AthletePicker wid={wid} week={monday} selected={athlete.id} athletes={roster.map((a) => ({ id: a.id, name: a.displayName + (a.state === 'invited' ? ' (invité·e)' : '') }))} />
@@ -96,7 +105,7 @@ export default async function Calendar({ params, searchParams }: { params: Promi
 
       <Stack as="section" gap={4} aria-labelledby="week-title">
         <h2 id="week-title" className="ds-visually-hidden">Séances de la semaine du {formatShortDate(monday)}</h2>
-        <WeekGrid wid={wid} aid={athlete.id} first={first} days={days} workouts={workouts} today={today} tourDay={tourDay} flagged={flags} />
+        <WeekGrid wid={wid} aid={athlete.id} first={first} days={days} workouts={workouts} today={today} tourDay={tourDay} flagged={flags} races={races} />
         <Text size="sm" muted>Brouillon : invisible pour {first} · Publiée : visible · Modifiée : {first} lit encore la version publiée, à republier.</Text>
         <WeekTools wid={wid} athleteId={athlete.id} first={first} monday={monday} hasSessions={workouts.some((w) => !w.canceled)}
           drafts={drafts.map((w) => ({ id: w.id, revision: w.workingRevision, title: w.title, localDate: w.localDate, changed: w.status === 'changed' }))}

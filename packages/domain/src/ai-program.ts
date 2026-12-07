@@ -14,8 +14,13 @@ import { SPORTS } from './workout';
  * suit le niveau, zones ou mots). Rien n’est publié : « Enregistrer en brouillon » crée des séances non publiées.
  */
 
-export const AI_PROGRAM_PROMPT_VERSION = 'program-v7'; // v2 (D-196) : échauffement sur machine cardio en salle ; v3 (D-210) : nom d’exercice sans dose ; v4 (D-233) : zones ou mots, jamais RPE ; v5 (D-239) : demande longue lue en entier, titre de 60 caractères ; v6 (D-240) : modification d’un programme proposé ; v7 (D-242) : étape d’endurance qui commence par sa durée
-export const AI_PROGRAM_MAX_WEEKS = 12;
+export const AI_PROGRAM_PROMPT_VERSION = 'program-v8'; // v8 (D-250) : programme long écrit par tranches ; v2 (D-196) : échauffement sur machine cardio en salle ; v3 (D-210) : nom d’exercice sans dose ; v4 (D-233) : zones ou mots, jamais RPE ; v5 (D-239) : demande longue lue en entier, titre de 60 caractères ; v6 (D-240) : modification d’un programme proposé ; v7 (D-242) : étape d’endurance qui commence par sa durée
+/** D-250 : jusqu’à un an. Au-delà de AI_PROGRAM_CHUNK_WEEKS, l’IA écrit le programme par tranches enchaînées. */
+export const AI_PROGRAM_MAX_WEEKS = 52;
+/** D-250 : semaines écrites par appel (un appel tient en deux minutes). */
+export const AI_PROGRAM_CHUNK_WEEKS = 12;
+/** Séances au plus d’un programme complet (enregistrement en une fois). */
+export const AI_PROGRAM_MAX_SESSIONS = AI_PROGRAM_MAX_WEEKS * 6;
 /** D-239 : la demande du coach peut être longue et détaillée (objectif, chrono, volume actuel, jours, contraintes…). */
 export const AI_PROGRAM_REQUEST_MAX = 10_000;
 /** D-240 : modifications successives d’un même programme, et longueur totale de la demande et des modifications. */
@@ -46,9 +51,11 @@ export const programRevisionSchema = z.object({
     semaine: z.number().int().min(1).max(AI_PROGRAM_MAX_WEEKS),
     index: z.number().int().min(0).max(20),
     notation: z.string().trim().max(700, { message: '700 caractères au plus' }),
-  }).strict()).max(72).default([]),
+  }).strict()).max(120).default([]),
 }).strict();
 export type ProgramRevision = z.output<typeof programRevisionSchema>;
+/** D-250 · Écrire la tranche suivante d’un programme long. */
+export const programContinueSchema = z.object({ suggestionId: z.string().uuid() }).strict();
 export type ProgramEdit = ProgramRevision['edits'][number];
 
 /**
@@ -63,7 +70,7 @@ const sessionOut = z.object({ jour: z.number().int().min(1).max(7), sport: z.enu
 export const programDraftSchema = z.object({
   status: z.enum(['ready', 'abstain']),
   intention: z.string().max(8000),
-  semaines: z.array(z.object({ numero: z.number().int().min(1).max(99), intention: z.string().max(4000), seances: z.array(sessionOut).max(21) }).strict()).max(2 * AI_PROGRAM_MAX_WEEKS),
+  semaines: z.array(z.object({ numero: z.number().int().min(1).max(2 * AI_PROGRAM_MAX_WEEKS), intention: z.string().max(4000), seances: z.array(sessionOut).max(21) }).strict()).max(2 * AI_PROGRAM_MAX_WEEKS),
   remarque: z.string().max(8000),
 }).strict();
 export type ProgramDraft = z.output<typeof programDraftSchema>;
@@ -100,7 +107,7 @@ export const AI_PROGRAM_SYSTEM_PROMPT = [
   'Rôle : assistant interne d’un coach d’endurance et de musculation. Tu rédiges un brouillon de programme que le coach relira, corrigera et enregistrera lui-même. La décision est humaine ; rien n’est publié.',
   'Avant d’écrire, lis ce qui est utile avec les outils : lireEleve ou lireGroupe (niveau, repères), lireChargesRecentes (charges réellement faites), lireSeancesPrevues (séances déjà au calendrier, à ne pas doubler), listerExercices (bibliothèque et machines de la salle). Une dizaine d’appels au plus.',
   'La demande du coach peut être longue et détaillée : lis-la en entier et suis chacune de ses consignes (objectif, chrono, volume actuel, jours, contraintes) ; si l’une est impossible, dis-le dans remarque.',
-  'Rends exactement le nombre de semaines demandé, numérotées à partir de 1, avec l’intention de chaque semaine en une phrase. Chaque séance : jour (1 = lundi … 7 = dimanche), sport, titre court (60 caractères au plus), lignes dans la notation de CoachOS (la même que pour une séance dictée : 4×10 presse à cuisses 60kg R2\', 3×(8\' Z4 + R2\'), échauffement 10\' Z1, 3×45" gainage).',
+  'Rends exactement le nombre de semaines demandé (ou celles de la tranche, voir Programme long), numérotées à partir de 1, avec l’intention de chaque semaine en une phrase. Chaque séance : jour (1 = lundi … 7 = dimanche), sport, titre court (60 caractères au plus), lignes dans la notation de CoachOS (la même que pour une séance dictée : 4×10 presse à cuisses 60kg R2\', 3×(8\' Z4 + R2\'), échauffement 10\' Z1, 3×45" gainage).',
   'Intensité en course, trail, vélo et natation : jamais RPE ni effort sur 10. Suis « ecriture » du contexte : « zones » = Z1 à Z7 (Z1 récupération, Z2 endurance facile, Z3 endurance active, Z4 seuil, Z5 allure 5 km, Z6 VMA, Z7 vitesse) ; « mots » (élève débutant, au ressenti) = très facile, facile, modéré, soutenu, dur, très dur, vite, dans le même ordre : échauffement 10\' très facile, 6×(1\' soutenu + R1\' marche). Une récupération en marchant ou en trottinant s’écrit R1\' marche ou R2\' trot. En musculation, l’effort s’écrit effort 7/10.',
   'En endurance, chaque étape commence par sa durée ou sa distance ; le nom de la séance va en consigne entre « » juste après l’étape ou la parenthèse qu’elle décrit : 40\' Z2 « footing », jamais footing 40\' Z2 ; 2×(20\' Z3 + R5\' Z2) « allure marathon » ; des lignes droites : 6×(80m Z6 + R80m trot) « lignes droites », jamais 6 lignes droites.',
   'Musculation en salle : la première ligne est l’échauffement sur une machine cardio, avec le mot échauffement, la durée, la machine et l’effort : échauffement 10\' vélo effort 3/10. Machines : tapis, vélo, elliptique, rameur, stepper, SkiErg ; réglages possibles : niveau 6, 6km/h, 5%, 90rpm, 2\'10/500m. La marche s’écrit sur le tapis (échauffement 10\' tapis 5km/h 5%), jamais comme un exercice. Retour au calme éventuel en dernière ligne : calme 5\' vélo effort 2/10.',
@@ -109,7 +116,8 @@ export const AI_PROGRAM_SYSTEM_PROMPT = [
   'Progression prudente : pas plus de 10 % de volume en plus d’une semaine à l’autre, une semaine plus légère toutes les 3 ou 4 semaines, au plus 6 séances par semaine, jamais deux séances le même jour.',
   'Exercices : le nom exact de la bibliothèque ou des machines quand il existe ; sinon le mot du coach. N’invente pas de données sur l’élève.',
   'Si la demande est impossible ou dangereuse (trop de séances, objectif irréaliste, avis médical), réponds status « abstain », semaines vides, et explique dans remarque ce qu’il faut changer. Tutoiement, phrases courtes.',
-  'Modification : quand <programme_actuel> est fourni, c’est le programme que le coach a relu, ses retouches comprises. Pars de lui et applique la modification marquée nouvelle ; les modifications précédentes y sont déjà appliquées et restent valables. Garde tel quel ce que la modification ne touche pas et rends le programme complet. Le nombre de semaines et le premier lundi ne changent pas : si on te le demande, dis dans remarque qu’il faut relancer une nouvelle demande.',
+  'Modification : quand <programme_actuel> est fourni, c’est le programme que le coach a relu, ses retouches comprises. Pars de lui et applique la modification marquée nouvelle ; les modifications précédentes y sont déjà appliquées et restent valables. Garde tel quel ce que la modification ne touche pas et rends le programme complet (seulement la tranche pour un programme long). Le nombre de semaines et le premier lundi ne changent pas : si on te le demande, dis dans remarque qu’il faut relancer une nouvelle demande.',
+  'Programme long : quand le contexte porte « tranche », le programme compte « semaines » semaines et s’écrit en plusieurs fois. Rends seulement les semaines de tranche.de à tranche.a, avec leur numéro dans le programme entier. Pense d’abord tout le programme (phases, semaines légères, affûtage avant l’objectif) : l’intention générale le décrit en entier. Les semaines d’avant la tranche sont déjà écrites dans <programme_actuel> : poursuis leur progression sans les réécrire. Avec une modification, pars des semaines de la tranche dans <programme_actuel> et applique-la. Les semaines résumées (« resume ») ne sont qu’un rappel.',
 ].join('\n');
 
 export interface ProgramFacts {
@@ -119,6 +127,46 @@ export interface ProgramFacts {
   premierLundi: LocalDate;
   /** D-233 : « mots » si l’élève (ou tout le groupe) est débutant, sinon « zones ». */
   ecriture: 'zones' | 'mots';
+  /** D-250 : programme long, semaines à écrire dans cet appel. */
+  tranche?: ProgramChunk;
+}
+
+export interface ProgramChunk { de: number; a: number }
+/** D-250 : la tranche qui suit les `written` premières semaines ; null quand le programme tient en un appel. */
+export function programChunk(written: number, weeks: number): ProgramChunk | null {
+  if (weeks <= AI_PROGRAM_CHUNK_WEEKS) return null;
+  return { de: written + 1, a: Math.min(written + AI_PROGRAM_CHUNK_WEEKS, weeks) };
+}
+/** Semaines écrites d’affilée depuis la première. */
+export function writtenWeeks(draft: ProgramDraft): number {
+  const nums = new Set(draft.semaines.map((w) => w.numero));
+  let n = 0;
+  while (nums.has(n + 1)) n++;
+  return n;
+}
+/**
+ * D-250 : assemble un programme long. Les semaines d’avant la tranche viennent de `before`, celles de la tranche de
+ * l’IA (le reste de sa réponse est ignoré), celles d’après de `after` (programme relu, lors d’une modification).
+ */
+export function mergeProgramChunk(before: ProgramDraft | null, written: ProgramDraft, chunk: ProgramChunk, after: ProgramDraft | null = null): ProgramDraft {
+  const head = (before?.semaines ?? []).filter((w) => w.numero < chunk.de);
+  const mid = written.semaines.filter((w) => w.numero >= chunk.de && w.numero <= chunk.a);
+  const tail = (after?.semaines ?? []).filter((w) => w.numero > chunk.a);
+  return {
+    status: before && before.status === 'ready' ? 'ready' : written.status,
+    intention: before?.intention || written.intention,
+    semaines: [...head, ...mid, ...tail].sort((a, b) => a.numero - b.numero),
+    remarque: [before?.remarque, written.remarque].filter((x) => x && x.trim()).filter((x, i, xs) => xs.indexOf(x) === i).join('\n'),
+  };
+}
+/** D-250 : programme relu réduit pour un appel par tranche : séances complètes autour de la tranche, résumé ailleurs. */
+function compactForChunk(d: ProgramDraft, chunk: ProgramChunk): unknown {
+  return {
+    ...d,
+    semaines: d.semaines.map((w) => (w.numero >= chunk.de - 2 && w.numero <= chunk.a
+      ? w
+      : { numero: w.numero, intention: w.intention, resume: `${w.seances.length} séance${w.seances.length > 1 ? 's' : ''} : ${w.seances.map((x) => x.titre).join(', ')}` })),
+  };
 }
 
 /** Texte libre placé entre balises : aucune balise du message ne peut y être ouverte ou fermée. */
@@ -131,7 +179,8 @@ export function programUserMessage(facts: ProgramFacts, text: string): string {
 /** D-240 : demande d’origine, programme relu par le coach, puis les modifications dans l’ordre (la dernière est nouvelle). */
 export function programRevisionMessage(facts: ProgramFacts, request: string, current: ProgramDraft, changes: string[]): string {
   const mods = changes.map((c, i) => `<modification numero="${i + 1}"${i === changes.length - 1 ? ' nouvelle="oui"' : ''}>${untag(c)}</modification>`);
-  return [programUserMessage(facts, request), `<programme_actuel>${untag(JSON.stringify(current))}</programme_actuel>`, ...mods].join('\n');
+  const shown = facts.tranche ? compactForChunk(current, facts.tranche) : current;
+  return [programUserMessage(facts, request), `<programme_actuel>${untag(JSON.stringify(shown))}</programme_actuel>`, ...mods].join('\n');
 }
 
 /**
@@ -173,10 +222,12 @@ function shortTitle(raw: string): string {
   return `${cut.slice(0, cut.lastIndexOf(' ') > 60 ? cut.lastIndexOf(' ') : cut.length).trimEnd()}…`;
 }
 
-export function checkProgramDraft(draft: ProgramDraft, startMonday: LocalDate, weeks: number, opts: { words?: boolean } = {}): CheckedProgram {
+export function checkProgramDraft(draft: ProgramDraft, startMonday: LocalDate, weeks: number, opts: { words?: boolean; expected?: number } = {}): CheckedProgram {
   const risks: ProgramRisk[] = [];
   const out: CheckedWeek[] = [];
-  if (draft.semaines.length !== weeks) risks.push({ level: 'risk', text: `${draft.semaines.length} semaine${draft.semaines.length > 1 ? 's' : ''} proposée${draft.semaines.length > 1 ? 's' : ''} pour ${weeks} demandée${weeks > 1 ? 's' : ''}.` });
+  // D-250 : programme long en cours d’écriture, on attend les semaines écrites jusqu’ici.
+  const want = opts.expected ?? weeks;
+  if (draft.semaines.length !== want) risks.push({ level: 'risk', text: `${draft.semaines.length} semaine${draft.semaines.length > 1 ? 's' : ''} proposée${draft.semaines.length > 1 ? 's' : ''} pour ${want} demandée${want > 1 ? 's' : ''}.` });
   const seen = new Set<number>();
   for (const w of [...draft.semaines].sort((a, b) => a.numero - b.numero)) {
     if (w.numero > weeks || seen.has(w.numero)) { risks.push({ level: 'block', text: `Semaine ${w.numero} en double ou hors du programme : écartée.` }); continue; }
@@ -208,6 +259,8 @@ export function checkProgramDraft(draft: ProgramDraft, startMonday: LocalDate, w
 
 export interface ProgramSimInput {
   text: string; weeks: number; sport: Sport | null;
+  /** D-250 : semaines à écrire (toutes par défaut). */
+  chunk?: ProgramChunk | null;
   exercises: { nom: string; muscle: string; machine: boolean }[];
   loads: Record<string, number>;
 }
@@ -226,7 +279,9 @@ export function simulateProgram(input: ProgramSimInput): ProgramDraft {
   const strength = input.sport === 'strength' || /(force|muscu|renfo|salle|basic|machine)/.test(t);
   const days = ({ 1: [3], 2: [2, 5], 3: [1, 3, 5], 4: [1, 2, 4, 6], 5: [1, 2, 3, 5, 6], 6: [1, 2, 3, 4, 5, 6] } as Record<number, number[]>)[perWeek]!;
   const pool = [...input.exercises].sort((a, b) => Number(b.machine) - Number(a.machine) || a.nom.localeCompare(b.nom, 'fr'));
-  const semaines = Array.from({ length: input.weeks }, (_, wi) => {
+  const from = input.chunk?.de ?? 1;
+  const semaines = Array.from({ length: (input.chunk?.a ?? input.weeks) - from + 1 }, (_, k) => {
+    const wi = from - 1 + k;
     const light = (wi + 1) % 4 === 0;
     const reps = light ? 8 : 10 + Math.min(2, wi % 4);
     const seances = days.map((jour, si) => {

@@ -1,5 +1,10 @@
+'use client';
+
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 import { cx } from './cx';
+import { MenuItem, Popover } from './popover';
+import { useDayDrag } from './use-day-drag';
 import { ZoneChip, type ZoneLevel } from './zones';
 import { Badge } from './core';
 import s from './calendar.module.css';
@@ -15,32 +20,62 @@ export function SegmentedLinks({ label, items }: { label: string; items: { href:
 }
 
 /** `tag` remplace « Zn » quand la séance n’a pas d’intensité (renforcement : « Force »). */
-export interface CalendarItem { id: string; href: string; title: string; zone: number; tag?: string; meta?: string; done?: boolean; canceled?: boolean }
+export interface CalendarItem { id: string; href: string; title: string; zone: number; tag?: string; meta?: string; done?: boolean; canceled?: boolean;
+  /** D-258 : peut changer de jour (glisser, ou « Changer de jour »). */
+  movable?: boolean; note?: string }
 export interface CalendarDay { date: string; name: string; num: string; today?: boolean; out?: boolean; href?: string; items: CalendarItem[] }
 
 const zoneLevel = (n: number) => Math.max(0, Math.min(7, n)) as ZoneLevel;
 
-/** Semaine jour par jour, jours de repos compris : le rythme se lit d’un coup d’œil. */
-export function WeekDays({ days, label }: { days: CalendarDay[]; label: string }) {
+/**
+ * Semaine jour par jour, jours de repos compris : le rythme se lit d’un coup d’œil. D-258 : avec `onMove`, une séance
+ * `movable` se glisse sur un autre jour (souris, ou au doigt après un appui d’un instant) ou passe par « Changer de jour ».
+ */
+export function WeekDays({ days, label, onMove }: { days: CalendarDay[]; label: string; onMove?: (id: string, to: string) => void }) {
+  const { drag, start, onClickCapture, onContextMenu } = useDayDrag((id, to) => {
+    const from = days.find((d) => d.items.some((i) => i.id === id))?.date;
+    if (to && from && to !== from) onMove?.(id, to);
+  });
+  const sorting = Boolean(drag?.active);
   return (
-    <ol className={s.days} aria-label={label}>
-      {days.map((d) => (
-        <li key={d.date} className={cx(s.day, d.today && s.dayToday)} aria-current={d.today ? 'date' : undefined}>
-          <span className={s.date}><span className={s.dateName}>{d.name}</span><span className={s.dateNum}>{d.num}</span></span>
-          {d.items.length ? (
-            <span className={s.items}>
-              {d.items.map((i) => (
-                <Link key={i.id} href={i.href} className={cx(s.item, i.canceled && s.canceled)}>
-                  <span className={s.lead}>{i.zone || !i.tag ? <ZoneChip zone={zoneLevel(i.zone)} /> : <span className={s.tag}>{i.tag}</span>}</span>
-                  <span className={s.itemText}><span className={s.itemTitle}>{i.title}</span>{i.meta ? <span className={s.itemMeta}>{i.meta}</span> : null}</span>
-                  {i.canceled ? <Badge tone="warning">Annulée</Badge> : i.done ? <Badge tone="success" dot>Faite</Badge> : null}
-                </Link>
-              ))}
-            </span>
-          ) : <span className={s.rest}>Repos</span>}
-        </li>
-      ))}
-    </ol>
+    <>
+      <ol className={cx(s.days, sorting && s.sorting)} aria-label={label}>
+        {days.map((d) => (
+          <li key={d.date} data-day={d.date} className={cx(s.day, d.today && s.dayToday, sorting && drag!.over === d.date && s.dropTarget)} aria-current={d.today ? 'date' : undefined}>
+            <span className={s.date}><span className={s.dateName}>{d.name}</span><span className={s.dateNum}>{d.num}</span></span>
+            {d.items.length ? (
+              <span className={s.items}>
+                {d.items.map((i) => {
+                  const movable = Boolean(onMove && i.movable);
+                  const link: ReactNode = (
+                    <Link href={i.href} className={cx(s.item, i.canceled && s.canceled)} draggable={movable ? false : undefined}>
+                      <span className={s.lead}>{i.zone || !i.tag ? <ZoneChip zone={zoneLevel(i.zone)} /> : <span className={s.tag}>{i.tag}</span>}</span>
+                      <span className={s.itemText}><span className={s.itemTitle}>{i.title}</span>{i.meta ? <span className={s.itemMeta}>{i.meta}</span> : null}{i.note ? <span className={s.itemMeta}>{i.note}</span> : null}</span>
+                      {i.canceled ? <Badge tone="warning">Annulée</Badge> : i.done ? <Badge tone="success" dot>Faite</Badge> : null}
+                    </Link>
+                  );
+                  if (!movable) return <span key={i.id} className={s.itemRow}>{link}</span>;
+                  return (
+                    <span key={i.id} className={cx(s.itemRow, s.grab, sorting && drag!.id === i.id && s.dragging)}
+                      onPointerDown={(e) => start(e, i.id, i.title, d.date)} onClickCapture={onClickCapture} onContextMenu={onContextMenu}>
+                      {link}
+                      <span data-no-drag="">
+                        <Popover label={`Changer de jour : ${i.title}`} icon="calendar" iconOnly>
+                          {(close) => days.filter((o) => o.date !== d.date).map((o) => (
+                            <MenuItem key={o.date} onClick={() => { close(); onMove!(i.id, o.date); }}>{o.name} {o.num}</MenuItem>
+                          ))}
+                        </Popover>
+                      </span>
+                    </span>
+                  );
+                })}
+              </span>
+            ) : <span className={s.rest}>Repos</span>}
+          </li>
+        ))}
+      </ol>
+      {sorting ? <div className={s.ghost} style={{ left: drag!.x, top: drag!.y }} aria-hidden="true">{drag!.label}</div> : null}
+    </>
   );
 }
 

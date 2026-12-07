@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { requireActor } from '@/server/auth/session';
 import { athleteFileTab,
   APPOINTMENT_KIND_LABELS, APPOINTMENT_STATUS_LABELS, DAY_LABELS, EXPERIENCE_LABELS, formatLongDate, formatShortDate, formatWeekday, GOAL_STATE_LABELS,
-  addDays, LEVEL_LABELS, RESULT_STATE_LABELS, SPORT_LABELS, todayIn, weekStart, urgencyLabel, utcToLocal, WEEKLY_HOURS_LABELS, WEEKLY_SESSIONS_LABELS,
+  addDays, formatWeekRange, isLocalDate, weekDates, LEVEL_LABELS, RESULT_STATE_LABELS, SPORT_LABELS, todayIn, weekStart, urgencyLabel, utcToLocal, WEEKLY_HOURS_LABELS, WEEKLY_SESSIONS_LABELS,
   EQUIPMENT_LABELS, PREFERRED_TIME_LABELS, WEEKDAY_MINUTES_LABELS, STRENGTH_FOCUS_LABELS, TRAINING_PLACE_LABELS,
   measureFreshness, assessGoal, BILAN_FIELD_LABELS, BILAN_STATUS_LABELS, chronoFromTitle, BREAK_LENGTH_LABELS, DEFAULT_GOAL_KM, distanceFromTitle, FEASIBILITY_LABELS, bilanCompletion, deriveBilan, LONGEST_RECENT_LABELS, PRACTICE_STATUS_LABELS, RESUMED_SINCE_LABELS,
   type ResultState, type Sport, loadProgress, describeGoal, GOAL_KIND_LABELS,
@@ -21,8 +21,12 @@ import { athleteActivities, athleteScore, athleteStats, strengthHistory } from '
 import { athleteMeasureFacts, athleteWeekReview } from '@/server/repo/week-review';
 import { readPerformances } from '@/server/commands/performances';
 import { readGoalDecisions } from '@/server/commands/goal-decisions';
+import { dayFlags } from '@/server/commands/day-flags';
+import { coachWeek, weekRaces } from '@/server/repo/coach';
+import { WeekGrid } from '@/views/coach/calendar/week-grid';
+import { AddRace } from '@/views/coach/calendar/add-race';
 import {
-  Avatar, Badge, Banner, Card, Cluster, Disclosure, EmptyState, Eyebrow, Facts, Heading, LinkButton, SectionTabs, Stack, Text, type Tone,
+  Avatar, Badge, Banner, Card, Cluster, Disclosure, EmptyState, Eyebrow, Facts, Heading, IconLinkButton, LinkButton, SectionTabs, Stack, Text, type Tone,
 } from '@/design';
 import { ActionButton } from '@/views/coach/action-button';
 import { HomeActions } from '@/views/coach/home/home-actions';
@@ -79,9 +83,9 @@ function Section({ id, title, aside, children }: { id: string; title: ReactNode;
  * CE-G-06, refonte Chrono (D-151) : fiche élève centrale, en onglets (docs/18_REFONTE.md §2.2) — vue d’ensemble, progression,
  * bilan, notes, données. Toutes les fonctions de l’ancienne fiche sont gardées ; les lectures indépendantes partent ensemble.
  */
-export default async function AthletePage({ params, searchParams }: { params: Promise<{ wid: string; aid: string }>; searchParams: Promise<{ notice?: string; from?: string; periode?: string; onglet?: string }> }) {
+export default async function AthletePage({ params, searchParams }: { params: Promise<{ wid: string; aid: string }>; searchParams: Promise<{ notice?: string; from?: string; periode?: string; onglet?: string; semaine?: string }> }) {
   const { wid, aid } = await params;
-  const { notice, from, periode, onglet } = await searchParams;
+  const { notice, from, periode, onglet, semaine } = await searchParams;
   const actor = await requireActor();
   const ctx = await coachContext(actor.userId, wid);
   if (!ctx) notFound();
@@ -98,7 +102,11 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
   // D-073 : résumé de la semaine dernière (complète), dans le fuseau de l’élève.
   const pastMonday = addDays(weekStart(goalToday), -7);
   const weeks = [4, 8, 12].includes(Number(periode)) ? Number(periode) : 8;
-  const [inv, erasure, profile, bilanDraft, lastReview, measures, history, performances, goalDecisions, refs, awaiting, stats] = await Promise.all([
+  // D-256 : la semaine de l’élève (la même grille que le calendrier) en tête de la vue d’ensemble, dans son fuseau.
+  const monday = weekStart(semaine && isLocalDate(semaine) ? semaine : goalToday);
+  const days = weekDates(monday);
+  const overview = tab === 'apercu';
+  const [inv, erasure, profile, bilanDraft, lastReview, measures, history, performances, goalDecisions, refs, awaiting, stats, week, flags, races] = await Promise.all([
     a.state === 'invited' ? latestInvitation(actor.userId, wid, aid) : Promise.resolve(null),
     // D-115 : demande d’effacement en cours, visible du propriétaire seulement.
     owner ? pendingErasure(actor.userId, wid, aid) : Promise.resolve(null),
@@ -114,7 +122,12 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
     goalsAwaitingProgram(actor.userId, wid, aid),
     // Suivi de l’entraînement (D-037) : semaines du fuseau de l’élève.
     active ? athleteStats(actor.userId, wid, aid, addDays(weekStart(goalToday), -7 * (weeks - 1)), addDays(weekStart(goalToday), 6), goalToday) : Promise.resolve(null),
+    overview ? coachWeek(actor.userId, wid, aid, days[0]!, days[6]!) : Promise.resolve([]),
+    overview ? dayFlags(actor.userId, wid, aid, days[0]!, days[6]!) : Promise.resolve([]),
+    overview ? weekRaces(actor.userId, wid, aid, days[0]!, days[6]!) : Promise.resolve([]),
   ]);
+  // Comme au calendrier : une séance annulée jamais publiée n’a rien à montrer (D-063).
+  const workouts = week.filter((w) => !(w.canceled && w.publishedRevision === null));
   const shownDraft = profile ? null : bilanDraft;
   const bilanVersions = profile ? await readBilanVersions(actor.userId, wid, aid) : [];
   // Si la semaine dernière est trop mince, la semaine en cours (séances déjà passées) prend le relais.
@@ -167,6 +180,8 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
     const q = new URLSearchParams(Object.entries({ onglet: tab, from: from ?? '', periode: periode ?? '', ...extra }).filter(([, v]) => v) as [string, string][]);
     return `${base}/athletes/${aid}${q.size ? `?${q}` : ''}`;
   };
+  const weekHref = (m: string) => `${keep({ onglet: '', semaine: m })}#sa-semaine`;
+  const thisWeek = goalToday >= days[0]! && goalToday <= days[6]!;
   const periodHref = (n: number) => `${keep({ periode: String(n), onglet: 'progression' })}#suivi`;
   // D-183 : un lien de tâche vers ce dossier reste sur la page si sa section est dans l’onglet ouvert (simple ancre),
   // sinon il ouvre l’onglet de la section (« Confirmer le bilan » → onglet Bilan).
@@ -230,6 +245,22 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
             </Section>
           ) : null}
 
+          {/* D-256 : la semaine de l’élève d’un coup d’œil, modifiable comme au calendrier (glisser, déplacer, ajouter). */}
+          <Stack as="section" gap={3} id="sa-semaine" aria-labelledby="sa-semaine-title">
+            <Cluster between gap={2}>
+              <Heading level={2} size={4} id="sa-semaine-title">Semaine de {first}</Heading>
+              <Cluster gap={2}>
+                <Text size="sm" muted>{formatWeekRange(monday)}</Text>
+                <IconLinkButton href={weekHref(addDays(monday, -7))} icon="chevronLeft" label="Semaine précédente" />
+                {thisWeek ? null : <LinkButton href={weekHref(weekStart(goalToday))} size="sm" variant="secondary">Cette semaine</LinkButton>}
+                <IconLinkButton href={weekHref(addDays(monday, 7))} icon="chevronRight" label="Semaine suivante" />
+                <Link href={`${base}/calendar?athlete=${aid}&week=${monday}`}>Calendrier</Link>
+                <AddRace wid={wid} aid={aid} sport={a.sport} weekParam="semaine" compact />
+              </Cluster>
+            </Cluster>
+            <WeekGrid wid={wid} aid={aid} first={first} days={days} workouts={workouts} today={goalToday} tourDay="" flagged={flags} races={races} />
+          </Stack>
+
           {/* D-230 : sans assez de séances publiées, la semaine dernière n’a rien à dire ; elle ne prend pas le haut du dossier. */}
           {review && review.status !== 'insufficient' ? (
             <Section id="semaine" title={current ? 'Cette semaine (en cours)' : 'Semaine dernière'}
@@ -250,29 +281,18 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
             {file.closedTasks ? <Text size="sm" muted>{file.closedTasks} tâche{file.closedTasks > 1 ? 's' : ''} terminée{file.closedTasks > 1 ? 's' : ''} ou annulée{file.closedTasks > 1 ? 's' : ''}.</Text> : null}
           </Section>
 
-          <div className={s.grid}>
-            <Section id="next" title="Prochaines séances" aside={<Link href={`${base}/calendar?athlete=${aid}`}>Calendrier</Link>}>
-              {file.upcoming.length ? (
-                <ul className={s.list}>
-                  {file.upcoming.map((w) => (
-                    <li key={w.id}><Link className={s.grow} href={`${base}/athletes/${aid}/workouts/${w.id}`}>{formatWeekday(w.localDate)} {formatShortDate(w.localDate)} · {w.title}</Link>{w.published ? null : <Badge>Brouillon</Badge>}</li>
-                  ))}
-                </ul>
-              ) : <Text muted>Aucune séance sur les 14 prochains jours.</Text>}
-            </Section>
-            <Section id="fb" title="Derniers retours">
-              {file.recentFeedback.length ? (
-                <ul className={s.list}>
-                  {file.recentFeedback.map((f) => (
-                    <li key={f.workoutId}>
-                      <Link className={s.grow} href={`${base}/athletes/${aid}/workouts/${f.workoutId}`}>{formatShortDate(f.localDate)} · {f.title} · {RESULT_STATE_LABELS[f.state as ResultState]}</Link>
-                      {f.reviewed ? <Badge>Traité</Badge> : <Badge tone="signal" dot>À traiter</Badge>}
-                    </li>
-                  ))}
-                </ul>
-              ) : <Text muted>Aucun retour pour l’instant.</Text>}
-            </Section>
-          </div>
+          <Section id="fb" title="Derniers retours">
+            {file.recentFeedback.length ? (
+              <ul className={s.list}>
+                {file.recentFeedback.map((f) => (
+                  <li key={f.workoutId}>
+                    <Link className={s.grow} href={`${base}/athletes/${aid}/workouts/${f.workoutId}`}>{formatShortDate(f.localDate)} · {f.title} · {RESULT_STATE_LABELS[f.state as ResultState]}</Link>
+                    {f.reviewed ? <Badge>Traité</Badge> : <Badge tone="signal" dot>À traiter</Badge>}
+                  </li>
+                ))}
+              </ul>
+            ) : <Text muted>Aucun retour pour l’instant.</Text>}
+          </Section>
 
           <Section id="rdv" title="Rendez-vous">
             {file.appointments.length ? (
