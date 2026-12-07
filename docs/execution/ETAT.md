@@ -37,13 +37,13 @@ Une ligne par sujet. Le détail de chaque décision est dans DECISIONS.md, à ch
 - **Accueil du coach et tâches** : Accueil en tuiles, cartes de tâches, « Fait » sur un appel (D-219, D-226, D-248, D-254, D-271).
 - **Dossier de l’élève** : sa semaine, ses courses, séance ajoutée ou déplacée par l’élève, nouveau programme (D-255 à D-259).
 - **Messages et retours** dans la même boîte, façon Messenger, vocal, réponses rapides (D-202, D-212, D-249, D-253, D-272, D-273).
-- **Progression et repères** : graphique par sport, score d’endurance (D-220, D-224, D-238) ; bilan plus complet, « Mes zones », tests, VMA déduite et « Renseigner la VMA » (D-262, D-263, D-266, D-270).
+- **Progression et repères** : graphique par sport, score d’endurance (D-220, D-224, D-238) ; bilan plus complet, « Mes zones », tests, VMA déduite et « Renseigner la VMA » (D-262, D-263, D-266, D-270) ; ses façons aussi dans Repères d’entraînement (D-279) ; VMA estimée d’après le chrono du bilan dans « Mes zones » (D-280).
 - **« Mon cycle »**, carnet gardé sur le téléphone de l’élève (D-213).
 - **Strava relié par l’élève**, « Séance faite ? » et « Depuis Strava » en tête de la séance ; rien de Strava vers l’IA (D-260, D-276).
 
 ## En cours et à suivre
 
-**Prochaine action** : (1) le fondateur fusionne la Pull Request du point A1 (D-280) ; (2) contrôler que « Parcours de bout en bout » est vert sur `main` ; (3) reprendre le Calendrier (D-274). Les demandes du fondateur passent avant.
+**Prochaine action** : (1) contrôler que « Parcours de bout en bout » est vert sur `main` ; (2) reprendre le Calendrier (D-274). Les demandes du fondateur passent avant.
 
 **Calendrier (D-274, demandé le 7 décembre, passé après « Ma méthode » à la demande du fondateur ; à reprendre ; décision pas encore écrite dans DECISIONS.md)** :
 1. **Choix d’entrée** : commencé sur la branche `claude/calendrier-choix` (poussée, sans Pull Request, sans tests) : onglet « Le mien » (`/calendar/moi` : rendez-vous, créneaux, échéances, séances publiées et courses de tous les élèves, jour par jour), sélecteur « Calendrier de » (moi, un élève, un groupe) sur les trois pages. Reste : test des droits de `coachWeekOverview`, parcours à 390 et 1440 px, photos, décision, Pull Request ; la branche part d’avant D-275 (à rebaser sur `main`).
@@ -61,7 +61,7 @@ Liste unique. Chaque point tient en une ligne ; la marche à suivre clic par cli
 
 **A. À fusionner**
 
-- A1. **VMA estimée d’après le chrono du bilan dans « Mes zones » (D-280)** · 1 minute · sans migration. https://github.com/melottej7/CoachOS/pull/95 › **« Merge pull request »** › **« Confirm merge »**. À essayer : côté élève, Progression › Mes zones (bilan rempli avant D-262 : compléter « Ton repère récent »). Déjà en ligne (Pull Request n° 94) : D-279, les façons de trouver la VMA dans Repères d’entraînement.
+- Rien à fusionner : les Pull Requests n° 94 (D-279) et n° 95 (D-280) sont en ligne depuis le 7 décembre.
 
 **B. Réglages, une fois chacun**
 
@@ -100,7 +100,7 @@ Liste unique. Chaque point tient en une ligne ; la marche à suivre clic par cli
 
 Dis-moi ce qui accroche, avec une photo d’écran ; un point essayé se retire de cette liste.
 
-- **Du 7 décembre** : « Séance faite ? » puis « Depuis Strava » sous la durée de la séance, avec ton compte élève de test (D-276) ; Messages et retours dans la même boîte (D-272, D-249) ; Accueil en tuiles (D-271) ; « Renseigner la VMA » de quatre façons (D-270) ; « Retour » sur chaque écran et distance juste (D-265 à D-268) ; publier la semaine ou tout le programme (D-269) ; bilan plus complet, programme par phases et « Mes zones » (D-261 à D-263) ; cartes de tâches, semaine du dossier, course au calendrier, élève qui glisse une séance, programme IA de 20 semaines (D-248 à D-259).
+- **Du 7 décembre** : « Séance faite ? » puis « Depuis Strava » sous la durée de la séance, avec ton compte élève de test (D-276) ; Messages et retours dans la même boîte (D-272, D-249) ; Accueil en tuiles (D-271) ; « Renseigner la VMA » de quatre façons (D-270), aussi dans Repères d’entraînement (D-279) ; côté élève, Progression › Mes zones affiche la VMA estimée d’après le chrono du bilan (D-280 ; bilan d’avant D-262 : remplir « Ton repère récent ») ; « Retour » sur chaque écran et distance juste (D-265 à D-268) ; publier la semaine ou tout le programme (D-269) ; bilan plus complet, programme par phases et « Mes zones » (D-261 à D-263) ; cartes de tâches, semaine du dossier, course au calendrier, élève qui glisse une séance, programme IA de 20 semaines (D-248 à D-259).
 - **Plus anciens** : l’IA sur tes vrais usages : dictée, programme, import en photo ou PDF (ancien point 0) ; objectif de l’élève et « Créer son programme » (D-244 à D-247) ; lien d’invitation avec une autre adresse (D-217) ; aperçu de la bibliothèque et glisser au doigt (D-221) ; graphique de progression par sport (D-220, D-224) ; visite et guide iPhone (D-222) ; audit d’usage et « Machine prise ? » (D-225 à D-230) ; « Mon cycle » (D-213) ; « Une idée, un souci ? » (D-211) ; « Suivre la séance » et le repos entre deux séries (D-172, D-210) ; installation guidée (D-171) ; vidéo filmée au téléphone (D-173).
 
 ## Lancer en local
