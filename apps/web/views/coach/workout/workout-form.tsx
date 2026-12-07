@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import {
-  athleteFileHref, COACHOS_SESSION_COUNT, DAY_FLAG_LABEL, LIBRARY_CATEGORIES, LIBRARY_CATEGORY_LABELS, SPORT_LABELS, TEMPLATE_LEVEL_LABELS, TEMPLATE_LEVELS, type Block, type LibraryCategory, type References, type Sport,
+  athleteFileHref, coachosCountFor, DAY_FLAG_LABEL, LIBRARY_CATEGORIES, LIBRARY_CATEGORY_LABELS, SPORT_LABELS, TEMPLATE_LEVEL_LABELS, TEMPLATE_LEVELS, type Block, type LibraryCategory, type References, type Sport,
   sportsFor, type Modules, type LastDone, SPORT_TITLE_EXAMPLES, writesInWords, type TemplateLevel, type TemplateOption,
 } from '@coachos/domain';
 import { fromEditor, toEditor, WorkoutBuilder, type AthleteGearInfo, type EBlock, type ExerciseOption, type SavedBlock } from './builder';
@@ -73,7 +73,10 @@ export function WorkoutForm({ wid, aid, athleteName, timeZone, initial, edit, ca
   const [fromLibrary, setFromLibrary] = useState(false);
   const set = (k: keyof WorkoutFormValues) => (e: { target: { value: string } }) => setValues((v) => ({ ...v, [k]: e.target.value }));
   const athleteLevel = levels ? levels.bySport[values.sport] ?? levels.fallback : null;
-  const coachosOn = !edit && (modules?.strength ?? true);
+  // D-214, bibliothèque tranche 2 : les séances CoachOS des modules allumés (musculation, endurance).
+  const coachosMods = modules ?? { endurance: true, strength: true };
+  const coachosCount = coachosCountFor(coachosMods);
+  const coachosOn = !edit && coachosCount > 0;
   // D-214 : enregistrer aussi comme séance type, en un geste, avec son niveau (celui de l’élève par défaut).
   const [asTemplate, setAsTemplate] = useState(false);
   const [finishing, setFinishing] = useState(false);
@@ -140,12 +143,12 @@ export function WorkoutForm({ wid, aid, athleteName, timeZone, initial, edit, ca
           <Cluster gap={3} align="center">
             <Button icon="library" onClick={() => setFromLibrary(true)}>Partir d’une séance type</Button>
             <Text as="span" size="sm" muted>
-              {templates?.length ? `${templates.length} à toi` : 'Aucune à toi pour l’instant'}{coachosOn ? ` · ${COACHOS_SESSION_COUNT} séances CoachOS` : ''}{athleteLevel ? ` · niveau ${TEMPLATE_LEVEL_LABELS[athleteLevel].toLowerCase()}` : ''} · ou écris-la ci-dessous
+              {templates?.length ? `${templates.length} à toi` : 'Aucune à toi pour l’instant'}{coachosOn ? ` · ${coachosCount} séances CoachOS` : ''}{athleteLevel ? ` · niveau ${TEMPLATE_LEVEL_LABELS[athleteLevel].toLowerCase()}` : ''} · ou écris-la ci-dessous
             </Text>
           </Cluster>
         ) : null}
         {fromLibrary ? (
-          <TemplatePicker wid={wid} options={templates ?? []} coachos={coachosOn} level={athleteLevel} sport={values.sport} hasContent={blocks.length > 0} onClose={() => setFromLibrary(false)}
+          <TemplatePicker wid={wid} options={templates ?? []} coachos={coachosOn ? coachosMods : null} level={athleteLevel} sport={values.sport} hasContent={blocks.length > 0} onClose={() => setFromLibrary(false)}
             hrefFor={(id) => `/coach/${wid}/athletes/${aid}/workouts/new?date=${values.localDate}&template=${id}`} />
         ) : null}
         <Field id="title" label="Titre" error={err('data.title')}>

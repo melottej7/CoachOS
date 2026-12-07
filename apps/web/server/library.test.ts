@@ -137,6 +137,22 @@ describe('bibliothèque de séances', () => {
     expect(await readTemplate(USERS.hugo, WORKSPACE_A, tid)).toBeNull();
   });
 
+  it('séance CoachOS d’endurance (bibliothèque, tranche 2) : copiée avec son sport, sa catégorie et ses zones ; jamais par un élève', async () => {
+    const id = 'coachos-velo-sweet-spot';
+    const src = coachosSession(id)!;
+    const r = await copyCoachosSession(meta(USERS.marine), { sessionId: id });
+    expect(r.status).toBe(201);
+    const { id: tid } = r.body as { id: string };
+    const t = (await readTemplate(USERS.marine, WORKSPACE_A, tid))!;
+    expect(t).toMatchObject({ level: 'intermediate', category: 'tempo', meta: { source: 'coachos', session: id }, workout: { title: src.workout.title, sport: 'cycling' } });
+    expect(t.workout.intervals).toEqual(src.workout.intervals);
+    const swim = await copyCoachosSession(meta(USERS.marine), { sessionId: 'coachos-nat-css-10x100' });
+    const s2 = (await readTemplate(USERS.marine, WORKSPACE_A, (swim.body as { id: string }).id))!;
+    expect(s2).toMatchObject({ category: 'threshold', workout: { sport: 'swimming' } });
+    expect(await codeOf(copyCoachosSession(meta(USERS.camille), { sessionId: id }))).toBe('RESOURCE_NOT_VISIBLE');
+    expect(await codeOf(copyCoachosSession(meta(USERS.hugo), { sessionId: id }))).toBe('RESOURCE_NOT_VISIBLE');
+  });
+
   it('semaine type (D-051) : enregistrée depuis un élève, appliquée à un autre en brouillons, renommée puis archivée', async () => {
     const monday = weekStart(todayIn(TIME_ZONE));
     const camilleWeek = (await coachWeek(USERS.marine, WORKSPACE_A, ATHLETES.camille, monday, addDays(monday, 6))).filter((w) => !w.canceled);

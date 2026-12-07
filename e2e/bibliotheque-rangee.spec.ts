@@ -68,15 +68,17 @@ test('bibliothèque rangée : une recherche pour exercices et machines, pastille
   await coach.goto(`/coach/${WS_A}/library`);
   await expect(coach.getByText('Filtrer par sport ou catégorie')).toHaveCount(0);
   const card = (title: string) => coach.getByRole('heading', { level: 3, name: title });
+  // Bibliothèque, tranche 2 : les séances CoachOS ont aussi leur filtre « Sport » ; on vise celui de mes séances.
+  const seances = coach.getByRole('region', { name: 'Séances', exact: true });
   await expect(card(velo)).toBeVisible();
-  await coach.getByRole('group', { name: 'Sport' }).getByRole('radio', { name: 'Cyclisme' }).check();
+  await seances.getByRole('group', { name: 'Sport' }).getByRole('radio', { name: 'Cyclisme' }).check();
   await expect(card(velo)).toBeVisible();
   await expect(card(tempo)).toHaveCount(0);
-  await coach.getByRole('group', { name: 'Sport' }).getByRole('radio', { name: 'Tous' }).check();
-  await coach.getByRole('group', { name: 'Catégorie' }).getByRole('radio', { name: 'Tempo' }).check();
+  await seances.getByRole('group', { name: 'Sport' }).getByRole('radio', { name: 'Tous' }).check();
+  await seances.getByRole('group', { name: 'Catégorie' }).getByRole('radio', { name: 'Tempo' }).check();
   await expect(card(tempo)).toBeVisible();
   await expect(card(velo)).toHaveCount(0);
-  await coach.getByRole('group', { name: 'Catégorie' }).getByRole('radio', { name: 'Toutes' }).check();
+  await seances.getByRole('group', { name: 'Catégorie' }).getByRole('radio', { name: 'Toutes' }).check();
   // La recherche lit aussi le sport et la catégorie, sans accents.
   await coach.getByRole('searchbox', { name: 'Rechercher une séance' }).fill(`cyclisme ${tag}`);
   await expect(card(velo)).toBeVisible();
@@ -87,7 +89,7 @@ test('bibliothèque rangée : une recherche pour exercices et machines, pastille
   // Au téléphone : les pastilles passent à la ligne, rien ne déborde.
   await coach.setViewportSize({ width: 390, height: 844 });
   await coach.reload();
-  await expect(coach.getByRole('group', { name: 'Sport' })).toBeVisible();
+  await expect(seances.getByRole('group', { name: 'Sport' })).toBeVisible();
   expect(await overflow(coach)).toBe(0);
   await shot(coach, 'rangee-seances-390');
   await coach.goto(`/coach/${WS_A}/exercises`);

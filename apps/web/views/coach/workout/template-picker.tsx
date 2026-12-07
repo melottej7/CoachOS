@@ -3,8 +3,8 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import {
-  COACHOS_METHOD_LABELS, COACHOS_METHODS, coachosOptions, LIBRARY_CATEGORY_LABELS, pushRecentTemplate, recentTemplates, searchTemplates, SPORT_LABELS,
-  TEMPLATE_LEVEL_LABELS, TEMPLATE_LEVELS, templateSports, type CoachosMethod, type Sport, type TemplateLevel, type TemplateOption,
+  COACHOS_METHOD_LABELS, coachosMethodsOf, coachosOptions, LIBRARY_CATEGORY_LABELS, pushRecentTemplate, recentTemplates, searchTemplates, SPORT_LABELS,
+  TEMPLATE_LEVEL_LABELS, TEMPLATE_LEVELS, templateSports, type CoachosMethod, type Modules, type Sport, type TemplateLevel, type TemplateOption,
 } from '@coachos/domain';
 import { Icon, IconButton, Input, Text } from '@/design';
 import { cx } from '@/design/cx';
@@ -18,6 +18,7 @@ import s from './exercise-picker.module.css';
  * La séance type ne change pas. Les dernières utilisées sont retenues sur l’appareil, par espace.
  * D-214 : deux onglets, mes séances et les séances CoachOS (lecture seule), et un filtre par niveau réglé d’office sur
  * celui de l’élève ; les séances « tous niveaux » restent toujours proposées.
+ * Bibliothèque, tranche 2 : séances CoachOS de tous les sports des modules allumés, rangées par sport puis par objectif.
  */
 const recentsKey = (wid: string) => `coachos:seances-recentes:${wid}`;
 function readRecents(wid: string): string[] {
@@ -29,11 +30,11 @@ function readRecents(wid: string): string[] {
 /** Au-delà, la recherche fait mieux que le défilement (bibliothèque Foulée : 324 séances). */
 const MAX_ROWS = 60;
 
-export function TemplatePicker({ wid, options, coachos = false, level = null, sport, hasContent, hrefFor, onClose }: {
+export function TemplatePicker({ wid, options, coachos = null, level = null, sport, hasContent, hrefFor, onClose }: {
   wid: string;
   options: TemplateOption[];
-  /** D-214 : proposer aussi les séances CoachOS (module musculation allumé). */
-  coachos?: boolean;
+  /** D-214 : proposer aussi les séances CoachOS, celles des modules allumés (musculation, endurance). */
+  coachos?: Modules | null;
   /** D-214 : niveau de l’élève pour ce sport, filtre proposé d’office. */
   level?: TemplateLevel | null;
   /** Sport de la séance en cours : proposé d’abord. */
@@ -46,10 +47,15 @@ export function TemplatePicker({ wid, options, coachos = false, level = null, sp
   const ref = useRef<HTMLDialogElement>(null);
   const router = useRouter();
   const [q, setQ] = useState('');
-  const builtIn = useMemo(() => (coachos ? coachosOptions() : []), [coachos]);
+  const builtIn = useMemo(() => (coachos ? coachosOptions(coachos) : []), [coachos]);
   const [origin, setOrigin] = useState<'mine' | 'coachos'>(() => (options.length || !coachos ? 'mine' : 'coachos'));
   const [lvl, setLvl] = useState<TemplateLevel | null>(level);
   const [method, setMethod] = useState<CoachosMethod | null>(null);
+  // Tranche 2 : le sport des séances CoachOS, celui de la séance en cours quand CoachOS en a.
+  const [cosSport, setCosSport] = useState<Sport | null>(() => {
+    const only = [...new Set(builtIn.map((o) => o.sport))];
+    return builtIn.some((o) => o.sport === sport) ? sport : only.length === 1 ? only[0]! : null;
+  });
   const [filter, setFilter] = useState<Sport | null>(() => (options.some((o) => o.sport === sport) ? sport : null));
   const [recents, setRecents] = useState<string[]>([]);
   const [picked, setPicked] = useState<string | null>(null);
@@ -64,8 +70,9 @@ export function TemplatePicker({ wid, options, coachos = false, level = null, sp
 
   const mine = origin === 'mine';
   const pool = mine ? options : builtIn.filter((o) => !method || o.method === method);
-  const sport_ = mine ? filter : null;
-  const sports = templateSports(options, sport);
+  const sport_ = mine ? filter : cosSport;
+  const sports = templateSports(mine ? options : builtIn, sport);
+  const methods = !mine && cosSport ? coachosMethodsOf(cosSport) : [];
   const shown = searchTemplates(pool, q, sport_, lvl);
   // Une recherche trouve aussi dans les autres sports : le filtre range, il ne cache pas ce qu’on a nommé.
   const elsewhere = q.trim() && sport_ ? searchTemplates(pool, q, null, lvl).filter((o) => o.sport !== sport_) : [];
@@ -98,7 +105,7 @@ export function TemplatePicker({ wid, options, coachos = false, level = null, sp
         <span className={s.exText}>
           <span className={s.exName}>{o.title}</span>
           <span className={s.exMeta}>
-            {o.origin === 'coachos' ? `CoachOS · ${o.method ? COACHOS_METHOD_LABELS[o.method] : ''}` : `${SPORT_LABELS[o.sport]} · ${LIBRARY_CATEGORY_LABELS[o.category]}`}
+            {o.origin === 'coachos' ? `CoachOS · ${o.sport === 'strength' ? '' : `${SPORT_LABELS[o.sport]} · `}${o.method ? COACHOS_METHOD_LABELS[o.method] : ''}` : `${SPORT_LABELS[o.sport]} · ${LIBRARY_CATEGORY_LABELS[o.category]}`}
             {o.levels.length ? ` · ${o.levels.map((l) => TEMPLATE_LEVEL_LABELS[l]).join(', ')}` : ''} · {o.summary}{o.tier ? ` · Foulée ${o.tier}` : ''}
           </span>
           {o.blocks ? <span className={s.exMeta}>{o.blocks}</span> : null}
@@ -137,20 +144,21 @@ export function TemplatePicker({ wid, options, coachos = false, level = null, sp
             </button>
           ))}
         </div>
-        {!mine ? (
-          <div className={s.chips} role="radiogroup" aria-label="Méthode">
-            {([null, ...COACHOS_METHODS] as (CoachosMethod | null)[]).map((x) => (
-              <button key={x ?? 'all'} type="button" role="radio" aria-checked={method === x} className={cx(s.chip, method === x && s.chipOn)} onClick={() => setMethod(x)}>
-                {x ? COACHOS_METHOD_LABELS[x] : 'Toutes'}
+        {sports.length > 1 ? (
+          <div className={s.chips} role="radiogroup" aria-label="Sport">
+            {([null, ...sports] as (Sport | null)[]).map((x) => (
+              <button key={x ?? 'all'} type="button" role="radio" aria-checked={sport_ === x} className={cx(s.chip, sport_ === x && s.chipOn)}
+                onClick={() => { if (mine) setFilter(x); else { setCosSport(x); setMethod(null); } }}>
+                {x ? SPORT_LABELS[x] : 'Tous'}
               </button>
             ))}
           </div>
         ) : null}
-        {mine && sports.length > 1 ? (
-          <div className={s.chips} role="radiogroup" aria-label="Sport">
-            {([null, ...sports] as (Sport | null)[]).map((x) => (
-              <button key={x ?? 'all'} type="button" role="radio" aria-checked={filter === x} className={cx(s.chip, filter === x && s.chipOn)} onClick={() => setFilter(x)}>
-                {x ? SPORT_LABELS[x] : 'Tous'}
+        {methods.length > 1 ? (
+          <div className={s.chips} role="radiogroup" aria-label={cosSport === 'strength' ? 'Méthode' : 'Objectif'}>
+            {([null, ...methods] as (CoachosMethod | null)[]).map((x) => (
+              <button key={x ?? 'all'} type="button" role="radio" aria-checked={method === x} className={cx(s.chip, method === x && s.chipOn)} onClick={() => setMethod(x)}>
+                {x ? COACHOS_METHOD_LABELS[x] : 'Toutes'}
               </button>
             ))}
           </div>
