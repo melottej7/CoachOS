@@ -21,13 +21,17 @@ export function ConversationList({ rows, people, searchable }: { rows: Conversat
     <ul className={s.list}>
       {shown.map((r) => (
         <li key={r.key}>
-          <Link href={r.href} className={cx(s.row, r.unread > 0 && s.unread)} aria-current={r.active ? 'page' : undefined}>
+          <Link href={r.href} className={cx(s.row, (r.unread > 0 || (r.pending ?? 0) > 0) && s.unread)} aria-current={r.active ? 'page' : undefined}>
             {r.team ? <span className={s.team} aria-hidden="true"><Icon name="users" size={20} /></span> : <Avatar name={r.avatarName ?? r.name} coach={!people} size={44} />}
             <span className={s.text}>
               <span className={s.top}><span className={s.name}>{r.name}</span>{r.when ? <span className={s.when}>{r.when}</span> : null}</span>
               <span className={s.preview}>{r.preview}</span>
             </span>
-            {r.unread ? <span className={s.count}>{r.unread}<span className="ds-visually-hidden"> non lu{r.unread > 1 ? 's' : ''}</span></span> : null}
+            {r.unread + (r.pending ?? 0) ? (
+              <span className={s.count}>{r.unread + (r.pending ?? 0)}
+                <span className="ds-visually-hidden"> à traiter{r.pending ? ` (${r.pending} retour${r.pending > 1 ? 's' : ''} de séance)` : ''}{r.unread ? ` (${r.unread} non lu${r.unread > 1 ? 's' : ''})` : ''}</span>
+              </span>
+            ) : null}
           </Link>
         </li>
       ))}

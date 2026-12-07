@@ -6,7 +6,7 @@ import { formatVoiceDuration, MESSAGE_REACTIONS, VOICE_MAX_SECONDS } from '@coac
 import { mutate, newKey } from '@/components/api-client';
 import { useIntent } from '@/components/use-intent';
 import type { UiAppointment, UiMessage } from '@/components/messaging';
-import { AnchorButton, Avatar, Icon, IconButton, Text } from '@/design';
+import { AnchorButton, Avatar, Button, Icon, IconButton, LinkButton, Text } from '@/design';
 import { cx } from '@/design/cx';
 import s from './thread.module.css';
 
@@ -109,7 +109,13 @@ function Linkified({ text }: { text: string }) {
 }
 
 /** Message ou retour auquel on répond : ce que montre la barre « Réponse à… » et ce que reçoit le serveur. */
-interface ReplyDraft { id: string; feedback: boolean; workoutId: string | null; name: string; mine: boolean; excerpt: string; label: string | null }
+interface ReplyDraft { id: string; feedback: boolean; workoutId: string | null; name: string; mine: boolean; excerpt: string; label: string | null;
+  /** D-272 : répondre à un retour non traité le marque traité (côté coach). */
+  treat?: { workoutId: string; revision: number } | null }
+
+/** D-272 · Côté coach : traiter un retour depuis la conversation, et ouvrir son détail (prévu face au fait). */
+export interface ThreadReview { athleteId: string; detailBase: string }
+const reviewUrl = (wid: string, athleteId: string, workoutId: string) => `/api/v1/workspaces/${wid}/athletes/${athleteId}/workouts/${workoutId}/feedback/review`;
 
 const LONG_PRESS_MS = 420;
 const SWIPE_REPLY_PX = 56;
@@ -145,9 +151,11 @@ function withMine(list: UiMessage['reactions'], mine: string | null | undefined)
 
 /** Fil façon messagerie instantanée : bulles regroupées, avatar de l’autre, heure entre deux échanges espacés,
  * répondre à un message précis, réagir d’un emoji, « Vu » (D-249). */
-export function Thread({ wid, target, messages, showNames, emptyText, otherName, about }: {
+export function Thread({ wid, target, messages, showNames, emptyText, otherName, about, review }: {
   wid: string; target: Target; messages: UiMessage[]; showNames: boolean; emptyText: string; otherName?: string;
   about?: { workoutId: string; label: string } | null;
+  /** D-272 : le coach traite les retours ici ; absent pour l’élève et les groupes. */
+  review?: ThreadReview | null;
 }) {
   const router = useRouter();
   const end = useRef<HTMLDivElement>(null);
@@ -197,7 +205,8 @@ export function Thread({ wid, target, messages, showNames, emptyText, otherName,
     setPicker(null);
     if (m.event) {
       const e = m.event;
-      setReply({ id: e.feedbackId, feedback: true, workoutId: e.workoutId, name: authorOf(m), mine: m.mine, label: e.title, excerpt: e.comment ?? `${e.state}${e.rpe !== null ? ` · effort ${e.rpe}/10` : ''}` });
+      setReply({ id: e.feedbackId, feedback: true, workoutId: e.workoutId, name: authorOf(m), mine: m.mine, label: e.title, excerpt: e.comment ?? `${e.state}${e.rpe !== null ? ` · effort ${e.rpe}/10` : ''}`,
+        treat: review && !e.reviewed && typeof e.revision === 'number' ? { workoutId: e.workoutId, revision: e.revision } : null });
     } else {
       setReply({ id: m.id, feedback: false, workoutId: null, name: authorOf(m), mine: m.mine, label: null, excerpt: m.voiceId ? '🎤 Message vocal' : m.body });
     }
@@ -279,7 +288,7 @@ export function Thread({ wid, target, messages, showNames, emptyText, otherName,
                     {!m.voiceId && !m.appointment ? <button type="button" className={s.tool} aria-label="Copier le texte" title={copied === m.id ? 'Copié' : 'Copier'} onClick={() => void copy(m)}><Icon name={copied === m.id ? 'check' : 'copy'} size={16} /></button> : null}
                   </div>
                 )}>
-                {m.event ? <FeedbackBubble m={m} /> : (
+                {m.event ? <div className={s.fbWrap}><FeedbackBubble m={m} />{review ? <FeedbackActions wid={wid} review={review} e={m.event} onReply={() => startReply(m)} /> : null}</div> : (
                   <div className={cx(s.bubble, m.voiceId && s.bubbleVoice, m.appointment && s.bubbleCard)} title={`${m.day} · ${m.time}`}>
                     {m.appointment ? <AppointmentCard a={m.appointment} /> : m.voiceId ? (
                       <VoicePlayer src={`/media/workspaces/${wid}/voice/${m.voiceId}`} seconds={m.voiceDurationS ?? 0}
@@ -408,6 +417,24 @@ function FeedbackBubble({ m }: { m: UiMessage }) {
   );
 }
 
+/** D-272 · Sous un retour non traité, côté coach : répondre (ce qui le traite), le marquer traité sans message, ou ouvrir son détail. */
+function FeedbackActions({ wid, review, e, onReply }: { wid: string; review: ThreadReview; e: NonNullable<UiMessage['event']>; onReply: () => void }) {
+  const router = useRouter();
+  const { run, pending, error } = useIntent<{ reviewedAt: string }>();
+  if (e.reviewed || typeof e.revision !== 'number') return null;
+  const revision = e.revision;
+  return (
+    <div className={s.fbActions}>
+      <Button size="sm" variant="primary" icon="reply" onClick={onReply}>Répondre</Button>
+      <Button size="sm" icon="check" loading={pending}
+        aria-label="Marquer comme traité" title="Marquer comme traité, sans message"
+        onClick={async () => { if (await run('POST', reviewUrl(wid, review.athleteId, e.workoutId), { expectedRevision: revision })) router.refresh(); }}>Traité</Button>
+      {e.reviewId ? <LinkButton size="sm" variant="ghost" href={`${review.detailBase}/${e.reviewId}`}>Détail</LinkButton> : null}
+      {error ? <Text size="sm" tone="danger" role="alert">{error.kind === 'error' ? 'Ce retour a changé : recharge la page.' : 'Connexion perdue : réessaie.'}</Text> : null}
+    </div>
+  );
+}
+
 /** Barre d’écriture : réponse citée, micro, champ en pastille, envoi. Entrée envoie, Maj + Entrée passe à la ligne. */
 function Composer({ wid, target, about, reply, onCancelReply, onSent }: {
   wid: string; target: Target; about: { workoutId: string; label: string } | null;
@@ -456,7 +483,11 @@ function Composer({ wid, target, about, reply, onCancelReply, onSent }: {
       replyToId: reply && !reply.feedback ? reply.id : null,
       replyToFeedbackId: reply?.feedback ? reply.id : null,
     });
-    if (ok) { setText(''); setContext(null); onSent(); router.refresh(); area.current?.focus(); }
+    if (ok) {
+      // D-272 : répondre à un retour non traité le marque traité, comme sur la page du retour.
+      if (reply?.treat && target.kind === 'direct') await mutate('POST', reviewUrl(wid, target.athleteId, reply.treat.workoutId), { expectedRevision: reply.treat.revision }, newKey());
+      setText(''); setContext(null); onSent(); router.refresh(); area.current?.focus();
+    }
   }
 
   return (
@@ -467,6 +498,7 @@ function Composer({ wid, target, about, reply, onCancelReply, onSent }: {
           <span className={s.replyBody}>
             <span className={s.replyTo}><Icon name="reply" size={14} /> {reply.feedback ? (reply.mine ? 'Réponse à ton retour' : `Réponse au retour de ${firstName(reply.name)}`) : reply.mine ? 'Réponse à toi-même' : `Réponse à ${firstName(reply.name)}`}</span>
             <span className={s.replyExcerpt}>{reply.label ? `${reply.label} · ` : ''}{reply.excerpt}</span>
+            {reply.treat ? <span className={s.replyExcerpt}>Ta réponse marquera ce retour comme traité.</span> : null}
           </span>
           <IconButton icon="close" size="sm" label="Annuler la réponse" onClick={onCancelReply} />
         </div>

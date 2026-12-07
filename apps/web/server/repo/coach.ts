@@ -397,6 +397,14 @@ export async function openReviewCount(userId: string, wid: string): Promise<numb
   return (await openReviews(userId, wid)).length;
 }
 
+/** D-272 · Retours à traiter par élève, pour la boîte « Messages » : combien, et le titre du premier de la file. */
+export async function pendingReviewsByAthlete(userId: string, wid: string): Promise<{ total: number; byAthlete: Map<string, { count: number; title: string | null }> }> {
+  const all = await openReviews(userId, wid);
+  const byAthlete = new Map<string, { count: number; title: string | null }>();
+  for (const r of all) { const x = byAthlete.get(r.athleteId); if (x) x.count += 1; else byAthlete.set(r.athleteId, { count: 1, title: r.title ?? null }); }
+  return { total: all.length, byAthlete };
+}
+
 export interface ReviewDetail {
   id: string;
   state: 'open' | 'snoozed' | 'done';

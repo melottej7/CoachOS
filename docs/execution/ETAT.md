@@ -1,6 +1,6 @@
 # État d’exécution
 
-Dernière mise à jour : 2026-12-07 (D-161 à D-271 ; D-249 et D-253 = messagerie, en ligne). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
+Dernière mise à jour : 2026-12-07 (D-161 à D-272 ; D-249 et D-253 = messagerie, en ligne). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
 
 ## Où en est CoachOS
 
@@ -150,16 +150,23 @@ La notification d’arrivée par le lien est réglée par D-218.
 
 **« Renseigner la VMA » de quatre façons (D-270, branche `claude/vma-renseigner`, qui contient `retour-distance` et `main` ; migration additive `20261207900000_vma_sources.sql` à appliquer en ligne AVANT la fusion)** : demande du fondateur du 7 décembre (la tâche n’offrait que « Plus tard »). « Renseigner » sur la tâche (dossier de l’élève et Accueil) et dans « Repères d’entraînement » : prévoir un test (brouillon « Test 6 minutes » ou « Test 5 km » au premier jour libre, puis « Publier le test »), une course récente (VMA et formule, avis de l’IA sur cette seule course), ses entraînements (sorties transmises, calcul de D-266, rien vers l’IA), à la main. Rien sans « Mettre la VMA à … » ; la VMA garde origine, date et justification ; la tâche se ferme. Vérifié : voir D-270.
 
-**Accueil du coach en tuiles (D-271, branche `claude/accueil-tuiles`, Pull Request n° 86 à fusionner, écran seulement, sans migration)** : demande du fondateur du 7 décembre (trop de texte sur l’Accueil). Le brief devient des tuiles chiffrées (retours, messages, tâches, rendez-vous, relances, sans séance, invitations, nouveaux) ; « Ajouter » en une rangée de quatre tuiles au téléphone, « Demander à CoachOS » en barre ; Relances vide sur une ligne. Vérifié : 887 tests (3 ignorés sans Docker), typecheck, lint, les 60 fichiers de parcours vus verts en trois lots (le serveur de test s’arrête ici après une dizaine de minutes), photos à 390 et 1440 px. Non vérifié : construction (Vercel). Prochaine action : le fondateur fusionne et dit si l’Accueil lui convient ; suite possible, sur demande : même traitement pour l’Aujourd’hui de l’élève et la fiche d’un élève.
+**Accueil du coach en tuiles (D-271, en ligne par la Pull Request n° 86, 7 décembre, sans migration)** : le brief en tuiles chiffrées, « Ajouter » en une rangée de quatre tuiles au téléphone, « Demander à CoachOS » en barre, Relances vide sur une ligne. Avis du fondateur : « c’est top ».
+
+**Messages et retours dans la même boîte (D-272, branche `claude/messages-retours`, Pull Request à fusionner, sans migration)** : demande du fondateur du 7 décembre. Navigation « Messages » (plus « Retours ») ; l’élève dont un retour attend en tête de la liste ; dans sa conversation, « Répondre » (qui traite), « Traité », « Détail » sous chaque retour non traité ; la file reste par « Traiter les retours à la suite » ; une seule tuile « Messages » sur l’Accueil. Vérifié : 888 tests (3 ignorés sans Docker), typecheck, lint, les 61 fichiers de parcours en trois lots : 86 passés, 1 échec passager (`messagerie`, passé ensuite trois fois, dont une dans le même lot rejoué). Non vérifié : construction (Vercel). Prochaine action : le fondateur fusionne et essaie avec un vrai retour ; suite possible, sur demande : filtre « À traiter » dans la liste, réponses rapides et réponse de l’IA directement dans la conversation.
 
 ## Pour le fondateur
 
 Liste unique, dans l’ordre d’utilité. Pour chaque point : ce que c’est, pourquoi, ce que ça débloque, le temps, les clics. Tout le reste avance sans toi.
 
-00 octodecies. **Accueil du coach en tuiles (D-271)** · 2 minutes · sans migration, rien à faire dans le Terminal.
-   - Fusion : https://github.com/melottej7/CoachOS/pull/86 › **« Merge pull request »** › **« Confirm merge »**.
-   - À essayer sur ton téléphone : l’Accueil. En haut, une tuile par chose à traiter (touche-la pour y aller) ; sous « Ajouter », Élève, Séance, Tâche, RDV ; puis la barre « Demander à CoachOS ».
-   - Dis-moi si une tuile manque ou est de trop, et si « RDV » te convient au téléphone (le mot entier ne tenait pas dans la rangée).
+00 novodecies. **Messages et retours dans la même boîte (D-272)** · 3 minutes · sans migration, rien à faire dans le Terminal.
+   - Fusion : PR_URL › **« Merge pull request »** › **« Confirm merge »**.
+   - À essayer sur ton téléphone : en bas, « Messages » a remplacé « Retours ». L’élève dont un retour attend est en tête ; ouvre sa conversation : sous le retour, **« Répondre »** (ta réponse le marque traité), **« Traité »** (sans message) ou **« Détail »**.
+   - Beaucoup de retours d’un coup : **« Traiter les retours à la suite »**, en haut de Messages.
+   - Dis-moi si tu veux aussi les réponses rapides et la réponse proposée par l’IA directement dans la conversation (aujourd’hui : dans « Détail »).
+
+00 octodecies. **En ligne depuis le 7 décembre (Pull Request n° 86) : Accueil du coach en tuiles (D-271)** · il ne reste qu’à essayer.
+   - Fusion : **faite le 7 décembre** (Pull Request n° 86).
+   - À essayer sur ton téléphone : l’Accueil. En haut, une tuile par chose à traiter ; sous « Ajouter », Élève, Séance, Tâche, RDV ; puis la barre « Demander à CoachOS ».
 
 00 septdecies. **« Renseigner la VMA » de quatre façons (D-270), qui fait passer aussi « Retour » et la distance juste (D-265 à D-268, point 00 sexdecies)** · 5 minutes · **la migration d’abord, la fusion ensuite** (sinon enregistrer une VMA casse en ligne).
    - Avant toi : la branche `claude/vma-renseigner` (Pull Request n° 84) contient `retour-distance` en entier (Pull Request n° 85) et `main` (donc « Publier les brouillons », n° 83) ; conflits levés et poussée le 7 décembre.

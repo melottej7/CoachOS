@@ -49,7 +49,7 @@ export const TOURS: Record<TourId, TourStep[]> = {
     { path: `${C}/athletes/:id/workouts/new`, targets: ['presets'], text: 'Pour aller plus vite, pars d’un bloc tout prêt (ou d’une de tes séances, en haut) et ajuste.', mood: 'wink' },
     { path: `${C}/athletes/:id/workouts/new`, targets: ['save-draft'], text: 'Enregistre : la séance reste un brouillon invisible pour l’élève tant que tu ne cliques pas sur Publier.' },
     { path: 'any', targets: ['nav-athletes'], text: 'Élèves : tes groupes, et chaque élève classé par groupe, niveau ou urgence, avec sa fiche complète.' },
-    { path: 'any', targets: ['nav-review'], text: 'Retours : ce que tes élèves ont fait (le prévu face au fait, puis « traité »), tes messages privés et de groupe, et tes notifications.' },
+    { path: 'any', targets: ['nav-review'], text: 'Messages : une conversation par élève, avec ses messages et ses retours de séance (réponds, ou marque « traité »), tes groupes et tes notifications.' },
     { path: 'any', targets: ['nav-library'], text: 'Bibliothèque : tes séances types, tes exercices et ta méthode, à réutiliser pour tous tes élèves.' },
     { path: 'any', targets: ['nav-settings'], text: 'Paramètres : ta présentation, tes spécialités, ton logo et la couleur de ton espace.' },
     // D-143 : plus de bouton permanent ; la visite se relance depuis le menu du compte.

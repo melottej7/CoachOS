@@ -35,8 +35,8 @@ export function FirstSteps({ base, state }: { base: string; state: FirstStepsSta
     },
     {
       done: state.reviewed, title: 'Traiter un premier retour',
-      text: 'Quand un élève dit ce qu’il a réalisé, son retour arrive dans tes Retours : lis, réponds si besoin, marque-le traité.',
-      actions: <LinkButton data-tour-end href={`${base}/review`} size="sm" icon="inbox">Retours</LinkButton>,
+      text: 'Quand un élève dit ce qu’il a réalisé, son retour arrive dans tes Messages, dans sa conversation : réponds, ou marque-le traité.',
+      actions: <LinkButton data-tour-end href={`${base}/messages`} size="sm" icon="chat">Messages</LinkButton>,
     },
   ];
   const next = steps.findIndex((x) => !x.done);

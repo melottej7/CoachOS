@@ -43,7 +43,8 @@ export default async function CoachLayout({ children, params }: { children: Reac
     { href: `${base}/calendar`, label: 'Calendrier', icon: 'calendar', also: [`${base}/group-sessions`, `${base}/groups`, `${base}/to-plan`], tour: 'nav-calendar' },
     { href: `${base}/athletes`, label: 'Élèves', icon: 'users', tour: 'nav-athletes' },
     {
-      href: `${base}/review`, label: 'Retours', short: 'Retours', icon: 'inbox', also: [`${base}/messages`, `${base}/notifications`], tour: 'nav-review',
+      // D-272 : une seule boîte « Messages » (messages et retours de séance) ; la file des retours et les notifications en font partie.
+      href: `${base}/messages`, label: 'Messages', short: 'Messages', icon: 'chat', also: [`${base}/review`, `${base}/notifications`], tour: 'nav-review',
       count: waiting, countLabel: [pending && `${pending} retour${pending > 1 ? 's' : ''} à traiter`, unread && `${unread} message${unread > 1 ? 's' : ''} non lu${unread > 1 ? 's' : ''}`, notifs && `${notifs} notification${notifs > 1 ? 's' : ''}`].filter(Boolean).join(', '),
     },
     { href: `${base}/library`, label: 'Bibliothèque', icon: 'library', also: [`${base}/exercises`, `${base}/methode`], tour: 'nav-library' },

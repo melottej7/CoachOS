@@ -81,10 +81,10 @@ export default async function CoachHome({ params, searchParams }: { params: Prom
   // D-271 : le brief en tuiles (un chiffre, deux mots, un lien), de la plus urgente à la moins urgente.
   const plural = (k: number, one: string, many: string) => (k > 1 ? many : one);
   const tiles: BriefTile[] = [];
-  if (pendingReviews) tiles.push({ key: 'reviews', count: pendingReviews, label: plural(pendingReviews, 'Retour', 'Retours'), sub: 'à traiter', href: `${base}/review`, tone: 'urgent',
-    full: `${pendingReviews} ${plural(pendingReviews, 'retour', 'retours')} à traiter` });
-  if (unread) tiles.push({ key: 'messages', count: unread, label: plural(unread, 'Message', 'Messages'), sub: plural(unread, 'non lu', 'non lus'), href: `${base}/messages`, tone: 'urgent',
-    full: `${unread} ${plural(unread, 'message non lu', 'messages non lus')}` });
+  // D-272 : retours de séance et messages non lus dans la même boîte, donc dans la même tuile.
+  const inboxCount = pendingReviews + unread;
+  if (inboxCount) tiles.push({ key: 'messages', count: inboxCount, label: plural(inboxCount, 'Message', 'Messages'), sub: 'à traiter', href: `${base}/messages`, tone: 'urgent',
+    full: `${inboxCount} ${plural(inboxCount, 'message', 'messages')} à traiter : ${[pendingReviews ? `${pendingReviews} ${plural(pendingReviews, 'retour', 'retours')} de séance` : '', unread ? `${unread} ${plural(unread, 'message non lu', 'messages non lus')}` : ''].filter(Boolean).join(', ')}` });
   const due = dueToday + overdue;
   if (due) tiles.push({ key: 'tasks', count: due, label: plural(due, 'Tâche', 'Tâches'), sub: !overdue ? 'aujourd’hui' : overdue === due ? 'en retard' : `dont ${overdue} en retard`, href: '#a-faire',
     tone: overdue ? 'urgent' : undefined, full: `${due} ${plural(due, 'tâche', 'tâches')} ${!overdue ? 'aujourd’hui' : overdue === due ? 'en retard' : `aujourd’hui, dont ${overdue} en retard`}` });

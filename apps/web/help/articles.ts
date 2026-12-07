@@ -228,12 +228,12 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
     summary: 'Lire ce que l’élève a réalisé, lui répondre et marquer le retour traité.',
     keywords: 'retour feedback boite reception traiter repondre ressenti realise message ia proposer reponse',
     steps: [
-      'Boîte de réception › Retours à traiter.',
-      'Ouvre un retour : séance prévue, ce qu’il a fait, son ressenti.',
-      'Réponds si besoin, puis marque-le traité.',
-      '« Proposer une réponse (IA) » écrit un brouillon dans ton ton, à relire : tu le corriges, tu l’envoies, ou tu l’écartes. Rien ne part sans toi.',
+      'Messages : les élèves dont un retour attend sont en tête de la liste.',
+      'Ouvre sa conversation : le retour de séance est dans le fil, avec ce qu’il a fait et son commentaire.',
+      '« Répondre » lui écrit et marque le retour traité ; « Marquer comme traité » le range sans message.',
+      '« Détail » montre la séance prévue face à ce qu’il a fait, et « Proposer une réponse (IA) » : un brouillon dans ton ton, à relire. Rien ne part sans toi.',
     ],
-    tips: ['Les messages de tes élèves et tes notifications sont dans la même Boîte de réception.'],
+    tips: ['Beaucoup de retours d’un coup ? « Traiter les retours à la suite », en haut de Messages, les enchaîne (filtres, report, traitement groupé).', 'Tes notifications sont dans l’onglet voisin.'],
     links: [{ label: 'Retours à traiter', to: 'review' }],
   },
   {
