@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
-  activityTotals, adjustForChanges, applyFollowLog, asDone, describeFollowChanges, followExercises, followSequence, strengthPlan, type StrengthEntry, CHANGES, formatDuration2, parseDuration, testDistanceOf, CHANGE_LABELS, describeBlock, DIFFICULTIES, DIFFICULTY_LABELS, FEELING_LABELS, READINESS, READINESS_LABELS, READINESS_QUESTION, type Readiness, RESULT_STATES, RESULT_STATE_LABELS, SPORTS, SPORT_LABELS,
+  activityTotals, adjustForChanges, applyFollowLog, asDone, describeFollowChanges, followExercises, followSequence, strengthPlan, type StrengthEntry, CHANGES, formatDuration2, parseDuration, zoneTestOf, CHANGE_LABELS, describeBlock, DIFFICULTIES, DIFFICULTY_LABELS, FEELING_LABELS, READINESS, READINESS_LABELS, READINESS_QUESTION, type Readiness, RESULT_STATES, RESULT_STATE_LABELS, SPORTS, SPORT_LABELS,
   type Block, type Change, type Difficulty, type FeedbackActivity, type ResultState, type Sport, QUICK_EFFORTS,
 } from '@coachos/domain';
 import { fieldError, useIntent } from '@/components/use-intent';
@@ -25,7 +25,7 @@ interface Props {
   workspaceName: string;
   /** Déroulé prévu : sert à demander les répétitions faites par série. */
   intervals: Block[];
-  /** Titre de la séance : « Test 5 km » demande le chrono (D-090). */
+  /** Titre de la séance : « Test 5 km » demande le chrono (D-090) ; 6 minutes, 20 minutes à vélo, 400 m puis 200 m (D-263). */
   title?: string;
   sport: Sport;
   /** Date prévue et fuseau de l’élève : vérifier qu’une activité importée est la bonne (D-048). */
@@ -37,6 +37,7 @@ interface Props {
     measureFile: 'fit' | 'tcx' | 'gpx' | null;
     activities: FeedbackActivity[];
     testSeconds?: number | null;
+    testMeters?: number | null; testWatts?: number | null; testSeconds200?: number | null;
     strengthLog?: StrengthEntry[];
   } | null;
 }
@@ -55,10 +56,18 @@ export function FeedbackForm({ wid, aid, sid, publishedRevision, plannedMinutes,
   const [comment, setComment] = useState(existing?.comment ?? '');
   const [feeling, setFeeling] = useState<number | null>(existing?.overallFeeling ?? null);
   const [readiness, setReadiness] = useState<Readiness | null>(existing?.readiness ?? null);
-  // D-090 : chrono d’un test (« Test 5 km »).
-  const testMeters = title ? testDistanceOf(title, intervals) : null;
+  // D-090, D-263 : mesure d’un test, selon le test (« Test 5 km », 6 minutes, 20 minutes à vélo, 400 m puis 200 m).
+  const zt = title ? zoneTestOf(title, sport, intervals) : null;
+  const testMeters = zt?.kind === 'distance' ? zt.meters : null;
   const [testText, setTestText] = useState(existing?.testSeconds ? formatDuration2(existing.testSeconds) : '');
   const testSeconds = testText.trim() ? parseDuration(testText) : null;
+  const [t200Text, setT200Text] = useState(existing?.testSeconds200 ? formatDuration2(existing.testSeconds200) : '');
+  const t200 = t200Text.trim() ? parseDuration(t200Text) : null;
+  const [sixText, setSixText] = useState(existing?.testMeters ? String(existing.testMeters) : '');
+  const sixMeters = sixText.trim() ? Number(sixText.replace(/\s/g, '')) : null;
+  const [wattsText, setWattsText] = useState(existing?.testWatts ? String(existing.testWatts) : '');
+  const watts = wattsText.trim() ? Number(wattsText.replace(/\s/g, '')) : null;
+  const whole = (n: number | null) => n !== null && Number.isInteger(n) ? n : null;
   const [difficulties, setDifficulties] = useState<Difficulty[]>(existing?.difficulties ?? []);
   const [km, setKm] = useState(existing?.distanceM ? String(existing.distanceM / 1000).replace('.', ',') : '');
   const [changes, setChanges] = useState<Change[]>(existing?.changes ?? []);
@@ -129,7 +138,10 @@ export function FeedbackForm({ wid, aid, sid, publishedRevision, plannedMinutes,
       comment,
       overallFeeling: feeling,
       readiness,
-      testSeconds: done && testMeters && testSeconds ? testSeconds : null,
+      testSeconds: done && (testMeters || zt?.kind === 'css') && testSeconds ? testSeconds : null,
+      testMeters: done && zt?.kind === 'vma6' ? whole(sixMeters) : null,
+      testWatts: done && zt?.kind === 'ftp20' ? whole(watts) : null,
+      testSeconds200: done && zt?.kind === 'css' && t200 ? t200 : null,
       difficulties,
       changes: done ? changes : [],
       actualSport: done && changes.includes('other_sport') && actualSport ? actualSport : null,
@@ -174,6 +186,32 @@ export function FeedbackForm({ wid, aid, sid, publishedRevision, plannedMinutes,
           <Stack as="section" gap={5} aria-labelledby="fb-done">
             <Divider />
             <Heading level={2} size={4} id="fb-done">Ce que tu as fait</Heading>
+            {zt?.kind === 'vma6' ? (
+              <Field id="test-meters" label="Ta distance en 6 minutes (m)" hint="La distance du test seul, sans échauffement (ex. 1450)" error={err('testMeters') ?? null}>
+                <Input id="test-meters" type="number" inputMode="numeric" min={800} max={2600} placeholder="1450" value={sixText} onChange={(e) => setSixText(e.target.value)}
+                  hasHint invalid={Boolean(err('testMeters'))} />
+              </Field>
+            ) : null}
+            {zt?.kind === 'ftp20' ? (
+              <Field id="test-watts" label="Ta puissance moyenne sur 20 minutes (W)" hint="Lue sur ton capteur de puissance ou ton home-trainer (ex. 230)" error={err('testWatts') ?? null}>
+                <Input id="test-watts" type="number" inputMode="numeric" min={50} max={700} placeholder="230" value={wattsText} onChange={(e) => setWattsText(e.target.value)}
+                  hasHint invalid={Boolean(err('testWatts'))} />
+              </Field>
+            ) : null}
+            {zt?.kind === 'css' ? (
+              <Grid cols={2} gap={3}>
+                <Field id="test-time" label="Ton temps sur le 400 m" hint="ex. 7:30"
+                  error={testText.trim() && !testSeconds ? 'Écris le temps ainsi : 7:30' : err('testSeconds') ?? null}>
+                  <Input id="test-time" inputMode="text" placeholder="7:30" value={testText} onChange={(e) => setTestText(e.target.value)}
+                    hasHint invalid={Boolean((testText.trim() && !testSeconds) || err('testSeconds'))} />
+                </Field>
+                <Field id="test-200" label="Ton temps sur le 200 m" hint="Après la récupération (ex. 3:35)"
+                  error={t200Text.trim() && !t200 ? 'Écris le temps ainsi : 3:35' : err('testSeconds200') ?? null}>
+                  <Input id="test-200" inputMode="text" placeholder="3:35" value={t200Text} onChange={(e) => setT200Text(e.target.value)}
+                    hasHint invalid={Boolean((t200Text.trim() && !t200) || err('testSeconds200'))} />
+                </Field>
+              </Grid>
+            ) : null}
             {testMeters ? (
               <Field id="test-time" label={`Ton chrono sur le ${testMeters >= 1000 ? `${String(testMeters / 1000).replace('.', ',')} km` : `${testMeters} m`}`}
                 hint="Le temps du test seul, sans échauffement (ex. 27:45)"

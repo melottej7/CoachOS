@@ -3,6 +3,7 @@ import {
   type AthleteProfileInput, type BilanAnswers, type BilanDraftInput, type BilanField, type BilanSource, type BilanStep,
   type BreakLength, type Equipment, type Experience, type Level, type LongestRecent, type PracticeStatus, type PreferredTime, type ResumedSince, type Sport,
   type WeekdayMinutes, type WeeklyHours, type WeeklySessions, type StrengthFocus, type TrainingPlace, type GoalDistance, type GoalGeneral, type GoalKind,
+  type Commitment, type IntervalsTaste, type RecentHours, type RefAge, type RefRunDistance, type WeekendMinutes,
 } from '@coachos/domain';
 import { commandAs, readAs, type Tx } from '../db/client';
 import { conflict, invalid, notVisible } from '../errors';
@@ -42,6 +43,17 @@ export interface AthleteProfile {
   strengthFocus: StrengthFocus[];
   /** D-110 : où l’élève fait sa musculation. */
   trainingPlaces: TrainingPlace[];
+  /** D-262 : volume récent, repère récent du sport principal, investissement, temps du week-end, goût pour le fractionné. */
+  recentHours: RecentHours | null;
+  refRunDistance: RefRunDistance | null;
+  refRunSeconds: number | null;
+  refRunTestM: number | null;
+  refFtpW: number | null;
+  refSwim400S: number | null;
+  refAge: RefAge | null;
+  commitment: Commitment | null;
+  weekendMinutes: WeekendMinutes | null;
+  intervalsTaste: IntervalsTaste | null;
   /** Envoyé par l’élève (ou modifié depuis), ou confirmé par le coach. */
   status: 'submitted' | 'confirmed';
   confirmedAt: string | null;
@@ -60,6 +72,9 @@ type Row = {
   practice_status: PracticeStatus | null; break_length: BreakLength | null; resumed_since: ResumedSince | null; longest_recent: LongestRecent | null;
   weekday_minutes: WeekdayMinutes | null; preferred_time: PreferredTime | null; long_day: number | null; equipment: Equipment[] | null; practical_constraints: string | null;
   other_sports: Sport[] | null; strength_focus: StrengthFocus[] | null; training_places: TrainingPlace[] | null;
+  recent_hours: RecentHours | null; ref_run_distance: RefRunDistance | null; ref_run_seconds: number | null; ref_run_test_m: number | null;
+  ref_ftp_w: number | null; ref_swim400_s: number | null; ref_age: RefAge | null; commitment: Commitment | null;
+  weekend_minutes: WeekendMinutes | null; intervals_taste: IntervalsTaste | null;
   status: 'submitted' | 'confirmed'; confirmed_at: Date | null; sources: Partial<Record<BilanField, BilanSource>> | null;
   revision: number; updated_at: Date;
 };
@@ -67,7 +82,8 @@ type Row = {
 const columns = `sport_code, level, experience, weekly_sessions, weekly_hours, available_days, main_goal, next_event_name,
   to_char(next_event_date, 'YYYY-MM-DD') as next_event_date, practice_status, break_length, resumed_since, longest_recent,
   weekday_minutes, preferred_time, long_day, equipment, practical_constraints, other_sports, strength_focus, training_places,
-  goal_kind, goal_general, goal_distance, goal_target_seconds, status, confirmed_at, sources, revision, updated_at`;
+  goal_kind, goal_general, goal_distance, goal_target_seconds, recent_hours, ref_run_distance, ref_run_seconds, ref_run_test_m,
+  ref_ftp_w, ref_swim400_s, ref_age, commitment, weekend_minutes, intervals_taste, status, confirmed_at, sources, revision, updated_at`;
 
 const toProfile = (r: Row): AthleteProfile => ({
   sport: r.sport_code,
@@ -95,6 +111,16 @@ const toProfile = (r: Row): AthleteProfile => ({
   otherSports: r.other_sports ?? [],
   strengthFocus: r.strength_focus ?? [],
   trainingPlaces: r.training_places ?? [],
+  recentHours: r.recent_hours,
+  refRunDistance: r.ref_run_distance,
+  refRunSeconds: r.ref_run_seconds === null ? null : Number(r.ref_run_seconds),
+  refRunTestM: r.ref_run_test_m === null ? null : Number(r.ref_run_test_m),
+  refFtpW: r.ref_ftp_w === null ? null : Number(r.ref_ftp_w),
+  refSwim400S: r.ref_swim400_s === null ? null : Number(r.ref_swim400_s),
+  refAge: r.ref_age,
+  commitment: r.commitment,
+  weekendMinutes: r.weekend_minutes,
+  intervalsTaste: r.intervals_taste,
   status: r.status,
   confirmedAt: r.confirmed_at ? new Date(r.confirmed_at).toISOString() : null,
   sources: r.sources ?? {},
@@ -121,10 +147,12 @@ async function upsert(tx: Tx, wid: string, aid: string, p: AthleteProfileInput, 
     `insert into public.athlete_profiles(workspace_id, athlete_id, sport_code, level, experience, weekly_sessions, weekly_hours,
        available_days, main_goal, next_event_name, next_event_date, practice_status, break_length, resumed_since, longest_recent,
        status, confirmed_at, confirmed_by, sources, weekday_minutes, preferred_time, long_day, equipment, practical_constraints, other_sports, strength_focus, training_places,
-       goal_kind, goal_general, goal_distance, goal_target_seconds)
+       goal_kind, goal_general, goal_distance, goal_target_seconds,
+       recent_hours, ref_run_distance, ref_run_seconds, ref_run_test_m, ref_ftp_w, ref_swim400_s, ref_age, commitment, weekend_minutes, intervals_taste)
      values ($1, $2, $3, $4, $5, $6, $7, $8::smallint[], $9, $10, $11::date, $12, $13, $14, $15,
        case when $16 then 'confirmed' else 'submitted' end, case when $16 then now() end, case when $16 then auth.uid() end, $17::jsonb,
-       $18, $19, $20, $21::text[], $22, $23::text[], $24::text[], $25::text[], $26, $27, $28, $29)
+       $18, $19, $20, $21::text[], $22, $23::text[], $24::text[], $25::text[], $26, $27, $28, $29,
+       $30, $31, $32, $33, $34, $35, $36, $37, $38, $39)
      on conflict (workspace_id, athlete_id) do update set
        sport_code = excluded.sport_code, level = excluded.level, experience = excluded.experience,
        weekly_sessions = excluded.weekly_sessions, weekly_hours = excluded.weekly_hours, available_days = excluded.available_days,
@@ -136,13 +164,18 @@ async function upsert(tx: Tx, wid: string, aid: string, p: AthleteProfileInput, 
        equipment = excluded.equipment, practical_constraints = excluded.practical_constraints,
        other_sports = excluded.other_sports, strength_focus = excluded.strength_focus, training_places = excluded.training_places,
        goal_kind = excluded.goal_kind, goal_general = excluded.goal_general, goal_distance = excluded.goal_distance, goal_target_seconds = excluded.goal_target_seconds,
+       recent_hours = excluded.recent_hours, ref_run_distance = excluded.ref_run_distance, ref_run_seconds = excluded.ref_run_seconds,
+       ref_run_test_m = excluded.ref_run_test_m, ref_ftp_w = excluded.ref_ftp_w, ref_swim400_s = excluded.ref_swim400_s, ref_age = excluded.ref_age,
+       commitment = excluded.commitment, weekend_minutes = excluded.weekend_minutes, intervals_taste = excluded.intervals_taste,
        revision = public.athlete_profiles.revision + 1, updated_at = now()
      returning ${columns}`,
     [wid, aid, p.sport, p.level, p.experience, p.weeklySessions, p.weeklyHours, p.availableDays, p.mainGoal, p.nextEventName, p.nextEventDate,
       p.practiceStatus, p.breakLength, p.resumedSince, p.longestRecent, confirmed, JSON.stringify(sources),
       p.weekdayMinutes ?? null, p.preferredTime ?? null, p.longDay ?? null, p.equipment ?? [], p.practicalConstraints ?? null,
       (p.otherSports ?? []).filter((x) => x !== p.sport), p.strengthFocus ?? [], p.trainingPlaces ?? [],
-      p.goalKind ?? null, p.goalGeneral ?? null, p.goalDistance ?? null, p.goalTargetSeconds ?? null],
+      p.goalKind ?? null, p.goalGeneral ?? null, p.goalDistance ?? null, p.goalTargetSeconds ?? null,
+      p.recentHours ?? null, p.refRunDistance ?? null, p.refRunSeconds ?? null, p.refRunTestM ?? null, p.refFtpW ?? null, p.refSwim400S ?? null,
+      p.refAge ?? null, p.commitment ?? null, p.weekendMinutes ?? null, p.intervalsTaste ?? null],
   );
   await tx.query('delete from public.athlete_profile_drafts where workspace_id = $1 and athlete_id = $2', [wid, aid]);
   const saved = toProfile(r.rows[0]!);
@@ -279,6 +312,8 @@ export function profileAnswers(p: AthleteProfile): BilanAnswers {
     mainGoal: p.mainGoal, goalKind: p.goalKind, goalGeneral: p.goalGeneral, goalDistance: p.goalDistance, goalTargetSeconds: p.goalTargetSeconds,
     nextEventName: p.nextEventName, nextEventDate: p.nextEventDate,
     weekdayMinutes: p.weekdayMinutes, preferredTime: p.preferredTime, longDay: p.longDay, equipment: p.equipment, practicalConstraints: p.practicalConstraints,
+    recentHours: p.recentHours, refRunDistance: p.refRunDistance, refRunSeconds: p.refRunSeconds, refRunTestM: p.refRunTestM, refFtpW: p.refFtpW,
+    refSwim400S: p.refSwim400S, refAge: p.refAge, commitment: p.commitment, weekendMinutes: p.weekendMinutes, intervalsTaste: p.intervalsTaste,
   };
 }
 

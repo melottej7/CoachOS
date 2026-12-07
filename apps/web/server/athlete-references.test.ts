@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { openDatabase, setDb } from './db/client';
 import { ATHLETES, USERS, WORKSPACE_A } from './db/fixtures';
 import { AppError } from './errors';
-import { readAthleteReferences, saveAthleteReferences } from './commands/athlete-references';
+import { readAthleteReferenceDetails, readAthleteReferences, saveAthleteReferences } from './commands/athlete-references';
 
 // CE-B-03, D-029 : repères (VMA) fixés par le coach affecté, lus par l’athlète.
 
@@ -59,5 +59,29 @@ describe('repères d’entraînement', () => {
     expect(await codeOf(saveAthleteReferences(meta(USERS.marine), { vmaKmh: 16, cssSecPer100: 20 }))).toBe('INVALID_FIELDS');
     expect(await codeOf(saveAthleteReferences(meta(USERS.camille), { vmaKmh: 16, ftpW: 300 }))).toBe('RESOURCE_NOT_VISIBLE');
     expect(await codeOf(saveAthleteReferences(meta(USERS.hugo), { vmaKmh: 16, ftpW: 300 }))).toBe('RESOURCE_NOT_VISIBLE');
+  });
+
+  it('D-263 : chaque repère garde son origine et la date de sa mesure ; seuls ceux qui changent sont redatés', async () => {
+    await saveAthleteReferences(meta(USERS.marine), { vmaKmh: 15, ftpW: 220, cssSecPer100: 110, origin: 'bilan', measuredOn: '2026-11-02' });
+    expect(await readAthleteReferenceDetails(USERS.camille, WORKSPACE_A, ATHLETES.camille)).toMatchObject({
+      vmaKmh: 15, ftpW: 220, cssSecPer100: 110,
+      vma: { source: 'bilan', on: '2026-11-02' }, ftp: { source: 'bilan', on: '2026-11-02' }, css: { source: 'bilan', on: '2026-11-02' },
+    });
+    // Un test validé : la VMA change et prend la date de la séance ; FTP et CSS gardent leur origine.
+    await saveAthleteReferences(meta(USERS.marine), { vmaKmh: 15.8, ftpW: 220, origin: 'test', measuredOn: '2026-12-01' });
+    const d = await readAthleteReferenceDetails(USERS.marine, WORKSPACE_A, ATHLETES.camille);
+    expect(d).toMatchObject({ vmaKmh: 15.8, vma: { source: 'test', on: '2026-12-01' }, ftp: { source: 'bilan', on: '2026-11-02' }, css: { source: 'bilan' } });
+    // Sans origine : fixée par le coach, aujourd’hui ; effacée : plus d’origine.
+    await saveAthleteReferences(meta(USERS.marine), { vmaKmh: 15.8, ftpW: 230, cssSecPer100: null });
+    const e = await readAthleteReferenceDetails(USERS.camille, WORKSPACE_A, ATHLETES.camille);
+    expect(e.ftp.source).toBe('coach');
+    expect(e.ftp.on).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(e.css).toEqual({ source: null, on: null });
+    expect(e.vma).toEqual({ source: 'test', on: '2026-12-01' });
+    // Ni un autre élève, ni un coach d’un autre espace ; origine inconnue refusée ; l’élève ne valide pas lui-même.
+    expect(await readAthleteReferenceDetails(USERS.noah, WORKSPACE_A, ATHLETES.camille)).toMatchObject({ vmaKmh: null, vma: { source: null } });
+    expect(await readAthleteReferenceDetails(USERS.hugo, WORKSPACE_A, ATHLETES.camille)).toMatchObject({ vmaKmh: null });
+    expect(await codeOf(saveAthleteReferences(meta(USERS.marine), { vmaKmh: 16, origin: 'montre' }))).toBe('INVALID_FIELDS');
+    expect(await codeOf(saveAthleteReferences(meta(USERS.camille), { vmaKmh: 19, origin: 'test' }))).toBe('RESOURCE_NOT_VISIBLE');
   });
 });

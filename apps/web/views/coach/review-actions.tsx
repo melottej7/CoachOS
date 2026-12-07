@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { quickRepliesFor, type ResultState } from '@coachos/domain';
+import { formatRef, quickRepliesFor, ZONE_REF_LABELS, type References, type ResultState, type TestProposal } from '@coachos/domain';
 import { mutate, newKey } from '@/components/api-client';
 import { useIntent } from '@/components/use-intent';
 import { Badge, Button, Cluster, Input, Kbd, Stack, Text, Textarea } from '@/design';
@@ -171,26 +171,40 @@ export function QuickReply({ wid, athleteId, first, workoutId, review, ai = fals
  * D-090 : résultat d’un test vu par le coach. Deux gestes explicites, le coach décide : l’ajouter aux résultats
  * de référence et/ou mettre à jour la VMA (zones et allures).
  */
-export function TestResultActions({ wid, aid, sport, name, meters, seconds, doneOn, vmaKmh, currentVma }: {
-  wid: string; aid: string; sport: string; name: string; meters: number; seconds: number; doneOn: string; vmaKmh: number | null; currentVma: number | null;
+/**
+ * D-090, D-263 : résultat d’un test. Le coach l’ajoute aux résultats de référence et, d’un clic, en fait un repère
+ * (VMA, FTP ou CSS) marqué « mesuré par un test » à la date de la séance ; les autres repères ne changent pas.
+ */
+export function TestResultActions({ wid, aid, sport, name, doneOn, perf, proposal, current }: {
+  wid: string; aid: string; sport: string; name: string; doneOn: string;
+  perf: { meters: number; seconds: number } | null; proposal: TestProposal | null; current: References | null;
 }) {
   const router = useRouter();
-  const perf = useIntent<unknown>();
-  const vma = useIntent<unknown>();
-  const [saved, setSaved] = useState<{ perf?: boolean; vma?: boolean }>({});
-  const vmaText = (v: number) => `${String(v).replace('.', ',')} km/h`;
-  const err = perf.error ?? vma.error;
+  const addPerf = useIntent<unknown>();
+  const setRef = useIntent<unknown>();
+  const [saved, setSaved] = useState<{ perf?: boolean; ref?: boolean }>({});
+  const now = proposal ? (proposal.ref === 'vma' ? current?.vmaKmh : proposal.ref === 'ftp' ? current?.ftpW : current?.cssSecPer100) ?? null : null;
+  const label = proposal ? `${ZONE_REF_LABELS[proposal.ref].name} à ${formatRef(proposal.ref, proposal.value)}` : '';
+  const err = addPerf.error ?? setRef.error;
+  const body = proposal ? {
+    vmaKmh: proposal.ref === 'vma' ? proposal.value : current?.vmaKmh ?? null,
+    ...(proposal.ref === 'ftp' ? { ftpW: proposal.value } : {}),
+    ...(proposal.ref === 'css' ? { cssSecPer100: proposal.value } : {}),
+    origin: 'test', measuredOn: doneOn,
+  } : null;
   return (
     <Stack gap={2}>
       <Cluster gap={2}>
-        <Button size="sm" icon={saved.perf ? 'check' : 'plus'} loading={perf.pending} disabled={saved.perf}
-          onClick={async () => { if (await perf.run('POST', `/api/v1/workspaces/${wid}/athletes/${aid}/performances`, { sport, kind: 'test', name, distanceM: meters, durationS: seconds, doneOn })) { setSaved((x) => ({ ...x, perf: true })); router.refresh(); } }}>
-          {saved.perf ? 'Ajouté aux résultats de référence' : 'Ajouter aux résultats de référence'}
-        </Button>
-        {vmaKmh && vmaKmh !== currentVma ? (
-          <Button size="sm" variant="primary" icon={saved.vma ? 'check' : undefined} loading={vma.pending} disabled={saved.vma}
-            onClick={async () => { if (await vma.run('PUT', `/api/v1/workspaces/${wid}/athletes/${aid}/references`, { vmaKmh })) { setSaved((x) => ({ ...x, vma: true })); router.refresh(); } }}>
-            {saved.vma ? `VMA mise à ${vmaText(vmaKmh)}` : `Mettre la VMA à ${vmaText(vmaKmh)}`}
+        {perf ? (
+          <Button size="sm" icon={saved.perf ? 'check' : 'plus'} loading={addPerf.pending} disabled={saved.perf}
+            onClick={async () => { if (await addPerf.run('POST', `/api/v1/workspaces/${wid}/athletes/${aid}/performances`, { sport, kind: 'test', name, distanceM: perf.meters, durationS: perf.seconds, doneOn })) { setSaved((x) => ({ ...x, perf: true })); router.refresh(); } }}>
+            {saved.perf ? 'Ajouté aux résultats de référence' : 'Ajouter aux résultats de référence'}
+          </Button>
+        ) : null}
+        {proposal && body && (proposal.value !== now || saved.ref) ? (
+          <Button size="sm" variant="primary" icon={saved.ref ? 'check' : undefined} loading={setRef.pending} disabled={saved.ref}
+            onClick={async () => { if (await setRef.run('PUT', `/api/v1/workspaces/${wid}/athletes/${aid}/references`, body)) { setSaved((x) => ({ ...x, ref: true })); router.refresh(); } }}>
+            {saved.ref ? `${label.replace(' à ', ' mise à ')}` : `Mettre la ${label}`}
           </Button>
         ) : null}
       </Cluster>

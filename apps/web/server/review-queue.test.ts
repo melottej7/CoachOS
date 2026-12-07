@@ -110,6 +110,17 @@ describe('file des retours (D-082)', () => {
     expect(await codeOf(saveFeedback(fbMeta(SEED_WORKOUTS.camilleToday), { publishedRevision: 1, expectedRevision: 6, state: 'missed', testSeconds: 1500 }))).toBe('INVALID_FIELDS');
   });
 
+  // D-263 : mesures des tests de zones (6 minutes, 20 minutes, 400 m puis 200 m), lues par le coach ; bornes ; pas de mesure sans séance faite.
+  it('mesures des tests de zones enregistrées avec le retour et lues par le coach', async () => {
+    const r = await saveFeedback(fbMeta(SEED_WORKOUTS.camilleToday), { publishedRevision: 1, expectedRevision: 6, state: 'completed', testMeters: 1520, testWatts: 240, testSeconds: 400, testSeconds200: 190 });
+    expect(r.body).toMatchObject({ item: { testMeters: 1520, testWatts: 240, testSeconds: 400, testSeconds200: 190 } });
+    const w = await coachWorkout(USERS.marine, WORKSPACE_A, ATHLETES.camille, SEED_WORKOUTS.camilleToday);
+    expect(w?.feedback).toMatchObject({ testMeters: 1520, testWatts: 240, testSeconds200: 190 });
+    expect(await codeOf(saveFeedback(fbMeta(SEED_WORKOUTS.camilleToday), { publishedRevision: 1, expectedRevision: 7, state: 'completed', testMeters: 5000 }))).toBe('INVALID_FIELDS');
+    expect(await codeOf(saveFeedback(fbMeta(SEED_WORKOUTS.camilleToday), { publishedRevision: 1, expectedRevision: 7, state: 'missed', testWatts: 240 }))).toBe('INVALID_FIELDS');
+    expect(await coachWorkout(USERS.hugo, WORKSPACE_A, ATHLETES.camille, SEED_WORKOUTS.camilleToday)).toBeNull();
+  });
+
   // D-212 (journée réelle) : « En partie » ou « Pas faite » dit pourquoi en un toucher ; le coach le lit dès la file.
   it('raisons et changements du retour rapide lus dans la file, pour le seul coach de l’espace', async () => {
     const noahMeta = { actorId: USERS.noah, idempotencyKey: randomUUID(), requestId: randomUUID(), workspaceId: WORKSPACE_A, athleteId: ATHLETES.noah, workoutId: SEED_WORKOUTS.noahToday } as never;
