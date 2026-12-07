@@ -1,5 +1,7 @@
 # Décisions d’exécution
 
+> **Archive, plus d’ajout ici.** Depuis le 7 décembre 2026, chaque nouvelle décision a son propre fichier dans [decisions/](decisions/README.md), nommé par date et sujet, sans numéro, pour que plusieurs conversations n’écrivent plus au même endroit. Ce fichier garde D-001 à D-282.
+
 Décisions réversibles prises pendant l’implémentation. Les arbitrages D01 à D12 du README restent la référence. Chaque entrée : date, problème, options, décision, raison, condition de réexamen.
 
 ## D-001 · Monorepo npm workspaces · 2026-11-17
@@ -3424,3 +3426,9 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - **Fait, « Ta progression »** : le graphique (titré « Ton volume ») passe en premier ; objectif et « Mes zones » deviennent deux lignes à toucher au lieu de deux cartes avec phrase et bouton ; plus de surtitre. Dossier élève du coach › Progression : le graphique avant le score.
 - **Non fait** : les boutons d’en-tête du dossier élève (cinq, empilés sur téléphone) ; écrans VMA et bibliothèque, en cours ailleurs.
 - **Vérifié** : 895 tests, typecheck, lint, construction ; parcours `progression-graphique`, `mes-zones`, `kilos-reels`, `retour-partout`, `accueil-compact` ; élève et coach vus à 390 px, élève à 1440 px, sans débordement. **Non vérifié** : la suite complète des parcours (jouée par GitHub sur la Pull Request), un vrai iPhone.
+
+## D-283 · Parcours « Mes zones » indépendant de l’ordre (suite de D-280) · 2026-12-07
+
+- **Constat** : « Parcours de bout en bout » rouge sur `main` après D-280. `mes-zones` attendait « Pas encore de VMA » pour Léa ; dans la suite complète, `bilan-complet` lui a déjà donné un chrono, et « Mes zones » affiche donc sa VMA estimée. Le produit fait ce qu’il doit.
+- **Fait** : le parcours accepte les deux départs (sans chrono : le test qui donne la VMA ; avec : « VMA estimée » et « Refaire le test »). Tests seulement.
+- **Vérifié** : `mes-zones` seul, puis `bilan-complet` suivi de `mes-zones`. **Non vérifié** : la suite complète, que GitHub joue sur la Pull Request.
