@@ -3262,6 +3262,15 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - Règles de Strava (1er juin 2026 : données montrées au seul utilisateur, 7 jours, pas de service payant qui en dépend) : accord écrit de Strava avant 10 élèves reliés ou la vente ; e-mail prêt pour le fondateur.
 - Montre : la voie retenue est Garmin Connect (Training API : la séance arrive sur la montre par Bluetooth), dès l’accord de Garmin (organisation, site, page de confidentialité) ; plan B, une app Connect IQ. Le fichier FIT par câble reste pour l’ordinateur.
 
+## D-264 · « Mon temps » : le temps du coach mesuré geste par geste · 2026-12-07
+
+- **Plan D-200, étape 3** : montrer aux coachs testeurs le temps gagné, sans identité d’élève. Le journal d’audit ne dit que « quelle action, quand » : aucune durée n’en sort. Le travail en pause du 2 décembre (comptes du journal × minutes devinées par le coach) est abandonné.
+- **Règle** : un chronomètre dans le navigateur mesure le **temps actif** de trois gestes (onglet visible, pause après 2 min sans geste) : écrire une nouvelle séance (à la main, séance type, IA), traiter un retour depuis sa page (à la main, réponse IA envoyée), créer un programme (IA, import, selon la méthode). À l’enregistrement, il envoie geste, façon et secondes (`POST /coach-time`, 3 s à 3 h). Le coach donne une fois son temps « sans CoachOS » par geste (`PUT /coach-time/references`). Temps gagné = fois × référence − temps mesuré, affiché « Pas de gain » s’il est négatif.
+- **Écran** : Paramètres › Mon temps (et ⌘K) : gagné ce mois, temps passé, puis un encadré par geste (fois, temps passé, médiane, façons sur 90 jours, référence). `/fondateur` : médianes sur 30 jours par geste et façon, tous coachs réunis, sans nom.
+- **Données** : migration additive `20261207800000_coach_time.sql` (deux tables, sans colonne d’élève ni contenu ; lecture de ses propres lignes, écriture par le serveur) ; exportées avec les données du coach ; politique v6. Rien n’est envoyé à l’IA.
+- **Pas mesuré** : séance modifiée, retour traité depuis la file, temps hors CoachOS.
+- **Vérifié** : 809 tests, typecheck, lint, construction, droits, parcours `mon-temps` (coach à 1440 et 390 px), suite complète 74 sur 75 (`journee-reelle` vert seul, hors tranche).
+
 ## D-265 · « Retour » à tout moment, sur chaque écran · 2026-12-07
 
 - **Demande du fondateur** : « Il faut pouvoir revenir en arrière à n’importe quel moment » (précisé : un bouton « Retour » partout). La flèche existait sur les pages intérieures du téléphone, mais ni sur les pages principales, ni sur ordinateur côté coach (l’en-tête du téléphone y disparaît), ni sur Mon compte et les textes légaux.
@@ -3285,6 +3294,15 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - **Retour du fondateur** (photo du champ « Nom (facultatif) » d’un bloc cardio) : « il y a un nom proposé mais pas possible de le choisir ». « Vélo elliptique » n’était qu’un texte grisé.
 - **Règle** : un nouveau bloc cardio porte d’office le nom de sa machine, comme valeur que le coach garde ou change ; changer de machine change le nom tant que le coach ne l’a pas modifié. Champ vidé : le texte grisé dit « Vélo elliptique (par défaut) » et la liste du champ le propose. Plus d’invitation « Ranger dans ma bibliothèque » sous un bloc cardio (ce n’est pas un exercice).
 - **Vérifié** : 845 tests, typecheck ; parcours `cardio-paliers` (nom rempli, suit la machine, rien sur la bibliothèque) et `boutons-plus-moins` ; vu au navigateur à 1440 et 390 px. Affichage élève inchangé (le nom par défaut était déjà celui de la machine). Sans migration.
+
+## D-268 · IA : une réponse un peu longue est coupée, plus rejetée ; la dictée choisit quand le coach le lui demande · 2026-12-07
+
+- **Retour du fondateur** (photo) : « J’ai déjà mis l’échauffement, là tu peux ajouter 4 machines pour les jambes et 2 exos abdos en gainage pour finir » → « La réponse de l’IA n’a pas le format attendu ». « Quel est le souci ? »
+- **Cause, reproduite avec sa phrase** : l’IA avait rendu 6 lignes, mais sa remarque faisait 312 caractères pour 300 permis ; le format imposé à l’IA ne borne pas les longueurs, et CoachOS rejetait tout. Et la consigne « n’invente ni exercice, ni dose » lui faisait écrire des noms sans séries et « gainage » deux fois.
+- **Règle** :
+  - `aiText` / `aiList` (domaine) : texte libre trop long coupé au dernier mot avec « … », liste gardée en tête. Appliqué à la dictée, l’assistant, l’import, la fiche d’exercice et la réponse aux retours. Les vraies erreurs de format restent refusées.
+  - Dictée (`dictation-v5`) : quand le coach laisse choisir, l’IA prend des exercices différents (sa bibliothèque, puis les machines, sinon planche…), dose simple (sa méthode, sinon 3×12 et 3×30", récupération 1'30), jamais de kilos non dits, et dit ce qu’elle a choisi. Pas d’échauffement s’il dit l’avoir mis. Le coach relit et insère, comme avant.
+- **Vérifié** : la même phrase, nouvelle consigne : 6 lignes toutes lisibles (presse à cuisses, leg extension, leg curl assis, mollets, Pallof press, planche), remarque de 209 caractères. 846 tests, typecheck, construction ; parcours `ia-dictee`, `ia-reponse`. Pas de changement d’écran. Sans migration.
 
 ## D-270 · « Renseigner la VMA » de quatre façons · 2026-12-07
 

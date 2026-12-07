@@ -5,3 +5,9 @@
 .meta { font-size: var(--ds-text-sm); color: var(--ds-ink-2); }
 .message { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--ds-text-md, 1rem); }
 .page { font-family: var(--ds-font-mono, ui-monospace, monospace); font-size: 0.92em; overflow-wrap: anywhere; }
+
+/* D-264 · Temps des coachs. */
+.scroll { overflow-x: auto; }
+.time { width: 100%; border-collapse: collapse; font-size: var(--ds-text-sm); font-variant-numeric: tabular-nums; }
+.time th, .time td { text-align: left; padding: var(--ds-1) var(--ds-2); border-bottom: 1px solid var(--ds-rule); white-space: nowrap; }
+.time thead th { color: var(--ds-ink-2); font-weight: 600; }

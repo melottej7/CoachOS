@@ -8,6 +8,7 @@ import { AnchorButton, Button, Card, Checkbox, Cluster, Field, Grid, Input, Sele
 import { ErrorSummary } from '@/views/error-summary';
 import { fromEditor, toEditor, WorkoutBuilder, type EBlock, type ExerciseOption } from '@/views/coach/workout/builder';
 import { TemplatePicker } from '@/views/coach/workout/template-picker';
+import { useGestureClock } from '@/components/gesture-clock';
 
 // Lot G2 (D-042), refonte Chrono (D-148) : une base commune → un brouillon par élève choisi. Liste exacte des destinataires avant création.
 
@@ -26,6 +27,8 @@ export function GroupSessionForm({ wid, teamId, teamName, members, date, initial
   // D-214 : les séances CoachOS de musculation, quand le module est allumé.
   const coachosOn = modules?.strength ?? true;
   const router = useRouter();
+  // D-264 : temps actif pour écrire la séance du groupe (« Mon temps ») ; une séance type au départ compte comme telle.
+  const clock = useGestureClock(wid, 'session', initial ? 'template' : 'hand');
   const { run, pending, error } = useIntent<{ id: string }>();
   const [title, setTitle] = useState(initial?.title ?? '');
   const [sport, setSport] = useState<Sport>(initial?.sport ?? 'running');
@@ -43,7 +46,7 @@ export function GroupSessionForm({ wid, teamId, teamName, members, date, initial
     e.preventDefault();
     const workout = { sport, title, instructions: instructions || null, durationSeconds: null, distanceM: null, intervals: fromEditor(blocks) };
     const r = await run('POST', `/api/v1/workspaces/${wid}/group-sessions`, { teamId, localDate, workout, athleteIds: picked.map((m) => m.id) });
-    if (r) { router.push(`/coach/${wid}/groups/${teamId}/sessions/${r.id}`); router.refresh(); }
+    if (r) { clock.done(); router.push(`/coach/${wid}/groups/${teamId}/sessions/${r.id}`); router.refresh(); }
   }
 
   return (

@@ -4,6 +4,7 @@ import { CHANGE_LABELS, DIFFICULTY_LABELS, FEELING_LABELS, READINESS_COACH, RESU
 import { SPORT_LABELS, type Sport } from './sports';
 import { describeBlock, type Block } from './structure';
 import type { StrengthEntry } from './strength-log';
+import { aiList, aiText } from './ai-text';
 
 /**
  * IA-6 (D-206) · Réponse proposée à un retour d’élève. L’IA lit la séance prévue et le retour saisi par l’élève,
@@ -19,12 +20,12 @@ export const replyRequestSchema = z.object({}).strict();
 export const replyOutputSchema = z.object({
   status: z.enum(['ready', 'abstain']),
   /** Le message à l’élève, tutoiement, deux à quatre phrases. */
-  reponse: z.string().max(AI_REPLY_MAX),
+  reponse: aiText(AI_REPLY_MAX),
   /** Pour le coach seul : une piste pour la suite (jamais envoyée). */
-  ajustement: z.string().max(240),
+  ajustement: aiText(240),
   /** Pour le coach seul : un signal à vérifier (douleur, fatigue persistante) ; vide sinon. */
-  vigilance: z.string().max(240),
-  remarque: z.string().max(300),
+  vigilance: aiText(240),
+  remarque: aiText(300),
 }).strict();
 export type ReplyOutput = z.output<typeof replyOutputSchema>;
 

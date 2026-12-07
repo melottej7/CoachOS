@@ -1,9 +1,11 @@
 import { notFound } from 'next/navigation';
 import { requireActor } from '@/server/auth/session';
 import { founderInbox } from '@/server/commands/product-feedback';
+import { founderCoachTime } from '@/server/commands/coach-time';
 import { isFounder } from '@/server/founder';
 import { Cluster, EmptyState, Heading, LinkButton, PublicShell, SegmentedLinks, Stack, Text } from '@/design';
 import { FounderItem } from '@/views/founder/founder-item';
+import { FounderTime } from '@/views/founder/founder-time';
 import s from '@/views/founder/founder.module.css';
 
 export const metadata = { title: 'Idées et soucis reçus' };
@@ -17,7 +19,7 @@ export default async function FounderInbox({ searchParams }: { searchParams: Pro
   if (!isFounder(actor)) notFound();
   const { voir } = await searchParams;
   const filter = voir === 'tout' ? 'all' : 'new';
-  const { items, unread } = await founderInbox(actor.userId, filter);
+  const [{ items, unread }, time] = await Promise.all([founderInbox(actor.userId, filter), founderCoachTime(actor.userId)]);
   return (
     <PublicShell wide>
       <Stack gap={5}>
@@ -39,6 +41,7 @@ export default async function FounderInbox({ searchParams }: { searchParams: Pro
             {filter === 'new' ? 'Les nouveaux messages arrivent ici, et par e-mail si l’envoi d’e-mails est en place.' : 'Le bouton est dans le menu du compte des coachs et dans l’aide des élèves.'}
           </EmptyState>
         )}
+        <FounderTime rows={time.rows} refs={time.refs} />
       </Stack>
     </PublicShell>
   );

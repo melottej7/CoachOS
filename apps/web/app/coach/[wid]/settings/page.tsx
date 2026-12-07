@@ -18,14 +18,17 @@ import { AutoRulesForm, RelanceTemplates } from '@/views/coach/settings/follow-u
 import { PrivacyPanel } from '@/views/privacy-panel';
 import { readWorkspaceOffer } from '@/server/commands/workspace-offer';
 import { OfferPanel } from '@/views/coach/settings/offer-panel';
+import { readCoachTime } from '@/server/commands/coach-time';
+import { TimePanel } from '@/views/coach/settings/time-panel';
 
 export const metadata = { title: 'Paramètres' };
 
-type Tab = 'espace' | 'suivis' | 'relances' | 'apparence' | 'ia' | 'abonnement' | 'donnees';
+type Tab = 'espace' | 'suivis' | 'relances' | 'temps' | 'apparence' | 'ia' | 'abonnement' | 'donnees';
 const TABS: { k: Tab; label: string; owner?: boolean }[] = [
   { k: 'espace', label: 'Mon espace' },
   { k: 'suivis', label: 'À faire' },
   { k: 'relances', label: 'Relances' },
+  { k: 'temps', label: 'Mon temps' },
   { k: 'apparence', label: 'Apparence' },
   { k: 'ia', label: 'IA', owner: true },
   { k: 'abonnement', label: 'Abonnement', owner: true },
@@ -44,7 +47,7 @@ function Intro({ title, children }: { title: string; children?: React.ReactNode 
 
 /**
  * X32, refonte Chrono (D-155) : Paramètres de l’espace, en onglets. Présentation (nom de l’espace compris, D-022), suivis
- * automatiques (D-045), modèles de relance (D-104), apparence de cet appareil (D-128), IA du mois (D-081, propriétaire),
+ * automatiques (D-045), modèles de relance (D-104), mon temps (D-264), apparence de cet appareil (D-128), IA du mois (D-081, propriétaire),
  * abonnement (D-175, propriétaire), mes données (D-115). Juste après la création de l’espace (first=1) : l’assistant en quatre étapes, seul à l’écran.
  */
 export default async function Settings({ params, searchParams }: { params: Promise<{ wid: string }>; searchParams: Promise<{ first?: string; notice?: string; onglet?: string; abonnement?: string }> }) {
@@ -79,13 +82,14 @@ export default async function Settings({ params, searchParams }: { params: Promi
   const density = jar.get('coachos_density')?.value;
   const simple = jar.get('coachos_mode')?.value === 'simple';
   // Lectures de l’onglet ouvert seulement.
-  const [rules, mine, requests, ai, offer, aiOn] = await Promise.all([
+  const [rules, mine, requests, ai, offer, aiOn, time] = await Promise.all([
     tab === 'suivis' ? autoRuleSettings(actor.userId, wid) : null,
     tab === 'relances' ? readRelanceTemplates(actor.userId, wid) : null,
     tab === 'donnees' ? listMyPrivacyRequests(actor.userId, wid) : null,
     tab === 'ia' && owner ? aiMonth(actor.userId, wid) : null,
     tab === 'abonnement' && owner ? readWorkspaceOffer(actor.userId, wid) : null,
     tab === 'ia' && owner ? aiEnabled(actor.userId, wid) : null,
+    tab === 'temps' ? readCoachTime(actor.userId, wid, ctx.workspace.timeZone) : null,
   ]);
   const pct = ai ? (ai.budgetMicros ? Math.min(100, Math.round((ai.spentMicros / ai.budgetMicros) * 100)) : 100) : 0;
 
@@ -124,6 +128,13 @@ export default async function Settings({ params, searchParams }: { params: Promi
           <Stack gap={4}>
             <Intro title="Mes relances" />
             <RelanceTemplates wid={wid} mine={mine} />
+          </Stack>
+        ) : null}
+
+        {tab === 'temps' && time ? (
+          <Stack gap={4}>
+            <Intro title="Mon temps">Le temps que tu passes sur tes gestes de coach, mesuré par CoachOS, et celui que tu gagnes.</Intro>
+            <TimePanel wid={wid} time={time} />
           </Stack>
         ) : null}
 

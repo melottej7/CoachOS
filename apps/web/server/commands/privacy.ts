@@ -185,6 +185,7 @@ const COACH_TABLES: readonly [table: string, column: string][] = [
   ['memberships', 'user_id'], ['templates', 'owner_id'], ['coach_dna', 'coach_id'], ['coach_notes', 'author_id'], ['relance_templates', 'coach_id'],
   ['exercises', 'owner_id'], ['exercise_clips', 'owner_id'], ['coach_tasks', 'assignee_id'], ['appointments', 'coach_id'], ['auto_rule_settings', 'coach_id'],
   ['auto_task_states', 'coach_id'], ['ai_suggestions', 'coach_id'], ['dna_candidates', 'coach_id'], ['messages', 'sender_id'], ['message_reactions', 'user_id'],
+  ['coach_time_samples', 'coach_id'], ['coach_time_references', 'coach_id'], // D-264 : « Mon temps »
 ];
 
 const PERSON_TABLES: readonly [table: string, column: string][] = [

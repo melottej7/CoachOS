@@ -4,7 +4,7 @@
  * Les tables privacy_notices et privacy_notice_views du contrat restent réservées à un texte propre à chaque espace.
  */
 
-export const PRIVACY_VERSION = '5 · 6 décembre 2026'; // v5 (D-260) : Strava relié par l’élève ; v2 (IA-0) : Anthropic sous-traitant de l’assistant IA ; v3 (D-211) : « Une idée, un souci ? » ; v4 (D-213) : « Mon cycle » sur le téléphone, jours « Pas de grosse séance ». À faire relire par un professionnel
+export const PRIVACY_VERSION = '6 · 7 décembre 2026'; // v2 (IA-0) : Anthropic sous-traitant de l’assistant IA ; v3 (D-211) : « Une idée, un souci ? » ; v4 (D-213) : « Mon cycle » sur le téléphone, jours « Pas de grosse séance » ; v5 (D-260) : Strava relié par l’élève ; v6 (D-264) : « Mon temps » du coach. À faire relire par un professionnel
 
 export interface NoticeSection {
   id: string;
@@ -42,6 +42,7 @@ export const PRIVACY_SECTIONS: NoticeSection[] = [
       'Les jours « Pas de grosse séance » que tu signales à ton coach : la date seule, sans raison. Ils sont effacés 30 jours après.',
       'Les messages que tu envoies à l’équipe CoachOS par « Une idée, un souci ? » : ton texte, la page d’où il part, le type d’appareil. Lus par l’équipe CoachOS seulement, ni par ton coach ni par les autres élèves.',
       'Un journal technique : qui a fait quelle action et quand, sans le contenu.',
+      'Si tu es coach, « Mon temps » : la durée active de tes gestes (écrire une séance, traiter un retour, créer un programme) et leur façon (à la main, séance type, IA, import), et le temps qu’ils te prenaient sans CoachOS si tu le donnes. Aucun élève ni contenu n’y figure. Tu es seul à voir tes chiffres ; l’équipe CoachOS voit seulement des chiffres de tous les coachs réunis, sans nom.',
     ],
   },
   {
