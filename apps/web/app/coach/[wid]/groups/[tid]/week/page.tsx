@@ -9,6 +9,9 @@ import { Cluster, EmptyState, Eyebrow, Heading, Icon, LinkButton, Stack, Text } 
 import { cx } from '@/design/cx';
 import s from '@/views/coach/calendar/calendar.module.css';
 import { WeekNav } from '@/views/coach/calendar/week-nav';
+import { CalendarChooser } from '@/views/coach/calendar/calendar-chooser';
+import { listAssignedAthletes } from '@/server/repo/coach';
+import { listTeamRefs } from '@/server/repo/portfolio';
 
 export const metadata = { title: 'Semaine du groupe' };
 
@@ -37,7 +40,7 @@ export default async function TeamWeek({ params, searchParams }: { params: Promi
   const today = todayIn(ctx.workspace.timeZone);
   const monday = weekStart(semaine && isLocalDate(semaine) ? semaine : today);
   const days = Array.from({ length: 7 }, (_, k) => addDays(monday, k));
-  const w = await teamWeek(actor.userId, wid, tid, monday, days[6]!);
+  const [w, roster, teams] = await Promise.all([teamWeek(actor.userId, wid, tid, monday, days[6]!), listAssignedAthletes(actor.userId, wid), listTeamRefs(actor.userId, wid)]);
   if (!w) notFound();
   const base = `/coach/${wid}`;
   const aiOn = await aiEnabled(actor.userId, wid);
@@ -48,6 +51,9 @@ export default async function TeamWeek({ params, searchParams }: { params: Promi
   return (
     <Stack gap={6}>
       <Cluster><LinkButton href={`${base}/group-sessions`} variant="ghost" size="sm" icon="chevronLeft">Séances de groupe</LinkButton></Cluster>
+      {/* D-274 : le calendrier de qui ? Moi (coach), un élève ou un groupe. */}
+      <CalendarChooser wid={wid} week={monday} selected={`t:${tid}`} teams={teams.some((t) => t.id === tid) ? teams : [...teams, { id: tid, name: w.name }]}
+        athletes={roster.filter((a) => a.state !== 'archived').map((a) => ({ id: a.id, name: a.displayName + (a.state === 'invited' ? ' (invité·e)' : '') }))} />
       <Cluster between gap={3} align="end">
         <Stack gap={1}>
           <Eyebrow tone="coach">Groupe · {w.name}</Eyebrow>
