@@ -2,12 +2,13 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { formatVoiceDuration, MESSAGE_REACTIONS, VOICE_MAX_SECONDS } from '@coachos/domain';
+import { formatVoiceDuration, MESSAGE_REACTIONS, VOICE_MAX_SECONDS, type ResultState } from '@coachos/domain';
 import { mutate, newKey } from '@/components/api-client';
 import { useIntent } from '@/components/use-intent';
 import type { UiAppointment, UiMessage } from '@/components/messaging';
 import { AnchorButton, Avatar, Button, Icon, IconButton, LinkButton, Text } from '@/design';
 import { cx } from '@/design/cx';
+import { QuickReply } from '@/views/coach/review-actions';
 import s from './thread.module.css';
 
 // Messagerie (CE-H-07, CE-E-02, CE-H-08, CE-H-09, D-033), refonte Chrono (D-135). Tout envoi est un geste explicite.
@@ -73,21 +74,35 @@ function VoicePlayer({ src, seconds, label }: { src: string; seconds: number; la
   const audio = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
   const [pos, setPos] = useState(0);
+  // D-273 : un vocal que l’appareil ne sait pas lire le dit, au lieu d’un bouton « pause » qui ne joue rien.
+  const [failed, setFailed] = useState(false);
   const total = seconds || 1;
-  const toggle = () => { const a = audio.current; if (!a) return; if (a.paused) void a.play(); else a.pause(); };
+  const fail = () => { setPlaying(false); setFailed(true); };
+  const toggle = () => {
+    const a = audio.current;
+    if (!a) return;
+    if (!a.paused) { a.pause(); return; }
+    setFailed(false);
+    if (a.error) a.load(); // nouvel essai après un échec
+    // Refusé ou illisible : l’élément le signale par « error » ; un simple arrêt (pause pendant le chargement) n’est pas un échec.
+    a.play().catch((e: unknown) => { if ((e as { name?: string } | null)?.name !== 'AbortError') fail(); });
+  };
   return (
-    <div className={s.voice}>
-      <button type="button" className={s.voiceBtn} onClick={toggle} aria-label={playing ? `Mettre en pause : ${label}` : `Écouter : ${label}`}>
-        <Icon name={playing ? 'pause' : 'play'} size={18} />
-      </button>
-      <div className={s.voiceTrack} aria-hidden="true">
-        {Array.from({ length: 28 }, (_, i) => (
-          <span key={i} className={i / 28 < pos / total ? s.voiceOn : undefined} style={{ blockSize: `${30 + ((i * 37) % 60)}%` }} />
-        ))}
+    <div className={s.voiceWrap}>
+      <div className={s.voice}>
+        <button type="button" className={s.voiceBtn} onClick={toggle} aria-label={playing ? `Mettre en pause : ${label}` : `Écouter : ${label}`}>
+          <Icon name={playing ? 'pause' : 'play'} size={18} />
+        </button>
+        <div className={s.voiceTrack} aria-hidden="true">
+          {Array.from({ length: 28 }, (_, i) => (
+            <span key={i} className={i / 28 < pos / total ? s.voiceOn : undefined} style={{ blockSize: `${30 + ((i * 37) % 60)}%` }} />
+          ))}
+        </div>
+        <span className={s.voiceTime}>{formatVoiceDuration(Math.round(playing || pos ? Math.max(0, total - pos) : total))}</span>
+        <audio ref={audio} src={src} preload="none" playsInline onPlaying={() => { setPlaying(true); setFailed(false); }} onPause={() => setPlaying(false)} onError={fail}
+          onEnded={() => { setPlaying(false); setPos(0); }} onTimeUpdate={(e) => setPos(e.currentTarget.currentTime)} />
       </div>
-      <span className={s.voiceTime}>{formatVoiceDuration(Math.round(playing || pos ? Math.max(0, total - pos) : total))}</span>
-      <audio ref={audio} src={src} preload="none" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
-        onEnded={() => { setPlaying(false); setPos(0); }} onTimeUpdate={(e) => setPos(e.currentTarget.currentTime)} />
+      {failed ? <span className={s.voiceError} role="alert">Lecture impossible sur cet appareil. Réessaie, ou écoute-le sur un autre appareil.</span> : null}
     </div>
   );
 }
@@ -114,7 +129,8 @@ interface ReplyDraft { id: string; feedback: boolean; workoutId: string | null; 
   treat?: { workoutId: string; revision: number } | null }
 
 /** D-272 · Côté coach : traiter un retour depuis la conversation, et ouvrir son détail (prévu face au fait). */
-export interface ThreadReview { athleteId: string; detailBase: string }
+/** D-273 : `first`, `ai` et `after` servent au panneau de réponse (phrases toutes faites, réponse proposée par l’IA) ouvert sous le retour. */
+export interface ThreadReview { athleteId: string; detailBase: string; first: string; ai: boolean; after: string }
 const reviewUrl = (wid: string, athleteId: string, workoutId: string) => `/api/v1/workspaces/${wid}/athletes/${athleteId}/workouts/${workoutId}/feedback/review`;
 
 const LONG_PRESS_MS = 420;
@@ -163,6 +179,8 @@ export function Thread({ wid, target, messages, showNames, emptyText, otherName,
   // D-253 : le dernier message reçu, même si tu as répondu depuis : l’accusé de lecture marque aussi ses notifications lues.
   const lastReceived = messages.filter((m) => !m.event && !m.mine).at(-1);
   const [reply, setReply] = useState<ReplyDraft | null>(null);
+  // D-273 : un seul panneau de réponse ouvert à la fois, sous le retour concerné.
+  const [answering, setAnswering] = useState<string | null>(null);
   const [sheet, setSheet] = useState<string | null>(null);
   const [picker, setPicker] = useState<string | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
@@ -288,7 +306,7 @@ export function Thread({ wid, target, messages, showNames, emptyText, otherName,
                     {!m.voiceId && !m.appointment ? <button type="button" className={s.tool} aria-label="Copier le texte" title={copied === m.id ? 'Copié' : 'Copier'} onClick={() => void copy(m)}><Icon name={copied === m.id ? 'check' : 'copy'} size={16} /></button> : null}
                   </div>
                 )}>
-                {m.event ? <div className={s.fbWrap}><FeedbackBubble m={m} />{review ? <FeedbackActions wid={wid} review={review} e={m.event} onReply={() => startReply(m)} /> : null}</div> : (
+                {m.event ? <div className={s.fbWrap}><FeedbackBubble m={m} />{review ? <FeedbackActions wid={wid} review={review} e={m.event} open={answering === m.event.feedbackId} onToggle={() => setAnswering((x) => (x === m.event!.feedbackId ? null : m.event!.feedbackId))} /> : null}</div> : (
                   <div className={cx(s.bubble, m.voiceId && s.bubbleVoice, m.appointment && s.bubbleCard)} title={`${m.day} · ${m.time}`}>
                     {m.appointment ? <AppointmentCard a={m.appointment} /> : m.voiceId ? (
                       <VoicePlayer src={`/media/workspaces/${wid}/voice/${m.voiceId}`} seconds={m.voiceDurationS ?? 0}
@@ -417,20 +435,34 @@ function FeedbackBubble({ m }: { m: UiMessage }) {
   );
 }
 
-/** D-272 · Sous un retour non traité, côté coach : répondre (ce qui le traite), le marquer traité sans message, ou ouvrir son détail. */
-function FeedbackActions({ wid, review, e, onReply }: { wid: string; review: ThreadReview; e: NonNullable<UiMessage['event']>; onReply: () => void }) {
+/**
+ * D-272, D-273 · Sous un retour non traité, côté coach : « Répondre » ouvre sur place les réponses toutes faites, la réponse
+ * proposée par l’IA et le texte libre (envoyer marque le retour traité) ; « Traité » le range sans message ; « Détail » montre le prévu face au fait.
+ */
+function FeedbackActions({ wid, review, e, open, onToggle }: { wid: string; review: ThreadReview; e: NonNullable<UiMessage['event']>; open: boolean; onToggle: () => void }) {
   const router = useRouter();
   const { run, pending, error } = useIntent<{ reviewedAt: string }>();
+  const panel = useRef<HTMLDivElement>(null);
+  // Le panneau s’ouvre sous le retour : l’amener à l’écran, au-dessus de la barre d’écriture.
+  useEffect(() => { if (open) panel.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, [open]);
   if (e.reviewed || typeof e.revision !== 'number') return null;
   const revision = e.revision;
   return (
-    <div className={s.fbActions}>
-      <Button size="sm" variant="primary" icon="reply" onClick={onReply}>Répondre</Button>
-      <Button size="sm" icon="check" loading={pending}
-        aria-label="Marquer comme traité" title="Marquer comme traité, sans message"
-        onClick={async () => { if (await run('POST', reviewUrl(wid, review.athleteId, e.workoutId), { expectedRevision: revision })) router.refresh(); }}>Traité</Button>
-      {e.reviewId ? <LinkButton size="sm" variant="ghost" href={`${review.detailBase}/${e.reviewId}`}>Détail</LinkButton> : null}
-      {error ? <Text size="sm" tone="danger" role="alert">{error.kind === 'error' ? 'Ce retour a changé : recharge la page.' : 'Connexion perdue : réessaie.'}</Text> : null}
+    <div className={s.fbBlock}>
+      <div className={s.fbActions}>
+        <Button size="sm" variant="primary" icon="reply" aria-expanded={open} onClick={onToggle}>Répondre</Button>
+        <Button size="sm" icon="check" loading={pending} aria-label="Marquer comme traité" title="Marquer comme traité, sans message"
+          onClick={async () => { if (await run('POST', reviewUrl(wid, review.athleteId, e.workoutId), { expectedRevision: revision })) router.refresh(); }}>Traité</Button>
+        {e.reviewId ? <LinkButton size="sm" variant="ghost" href={`${review.detailBase}/${e.reviewId}`}>Détail</LinkButton> : null}
+        {error ? <Text size="sm" tone="danger" role="alert">{error.kind === 'error' ? 'Ce retour a changé : recharge la page.' : 'Connexion perdue : réessaie.'}</Text> : null}
+      </div>
+      {open ? (
+        <div className={s.fbReply} ref={panel}>
+          <QuickReply wid={wid} athleteId={review.athleteId} first={review.first} workoutId={e.workoutId} ai={review.ai}
+            resultState={(e.stateKey as ResultState | undefined) ?? null} reasonGiven={e.reasonGiven ?? false}
+            review={{ sid: e.workoutId, expectedRevision: revision, after: review.after }} />
+        </div>
+      ) : null}
     </div>
   );
 }

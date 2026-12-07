@@ -24,7 +24,7 @@ export interface UiMessage {
   /** Séance dont parle le message (D-036). */
   workout?: { label: string; href: string | null } | null;
   /** Retour de séance intercalé dans la conversation. */
-  event?: { feedbackId: string; workoutId: string; title: string; href: string | null; state: string; rpe: number | null; comment: string | null; reviewed: boolean; revision?: number | null; reviewId?: string | null } | null;
+  event?: { feedbackId: string; workoutId: string; title: string; href: string | null; state: string; rpe: number | null; comment: string | null; reviewed: boolean; revision?: number | null; reviewId?: string | null; stateKey?: string; reasonGiven?: boolean } | null;
   /** D-249 : message ou retour cité, résolu côté serveur (anchor = id de l’élément cité dans le fil, null s’il est trop ancien). */
   replyTo?: UiReplyRef | null;
   /** D-249 : réactions regroupées par emoji. */
