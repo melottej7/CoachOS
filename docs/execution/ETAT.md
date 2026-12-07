@@ -63,7 +63,7 @@ Liste unique. Chaque point tient en une ligne ; la marche à suivre clic par cli
 
 **A. À fusionner**
 
-- A1. **Ce fichier raccourci (D-277), avec « Séance faite ? » et Strava en un geste (D-276)** · 2 minutes · sans migration. PR_URL › **« Merge pull request »** › **« Confirm merge »**. Elle contient la Pull Request n° 90, que GitHub marquera fusionnée d’elle-même. À essayer ensuite avec ton compte élève de test : la séance du jour › sous la durée, **« Depuis Strava »** › choisis ta sortie › « Envoyer ».
+- A1. **Ce fichier raccourci (D-277), avec « Séance faite ? » et Strava en un geste (D-276)** · 2 minutes · sans migration. https://github.com/melottej7/CoachOS/pull/91 › **« Merge pull request »** › **« Confirm merge »**. Elle contient la Pull Request n° 90, que GitHub marquera fusionnée d’elle-même. À essayer ensuite avec ton compte élève de test : la séance du jour › sous la durée, **« Depuis Strava »** › choisis ta sortie › « Envoyer ».
 
 **B. Réglages, une fois chacun**
 
