@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import Anthropic from '@anthropic-ai/sdk';
-import { addDays, aiModelFrom, EMPTY_NOTES, todayIn, weekStart, type CoachMethod } from '@coachos/domain';
+import { addDays, aiModelFrom, EMPTY_METHOD, todayIn, weekStart, type CoachMethod } from '@coachos/domain';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { commandAs, openDatabase, setDb } from './db/client';
@@ -108,7 +108,7 @@ describe('socle IA (IA-0)', () => {
   });
 
   it('préfixe avec outils et méthode du coach : ordre fixe, points de cache, rien de variable avant le message', async () => {
-    const method: CoachMethod = { schemaVersion: 1, philosophy: 'La régularité avant l’intensité.', style: 'direct', rules: [], dismissed: [], notes: EMPTY_NOTES };
+    const method: CoachMethod = { ...EMPTY_METHOD, philosophy: 'La régularité avant l’intensité.', style: 'direct' };
     const a = cachedPrefix('Consigne fixe.', method, READ_TOOLS);
     const b = cachedPrefix('Consigne fixe.', method, READ_TOOLS);
     expect(JSON.stringify(a)).toBe(JSON.stringify(b));

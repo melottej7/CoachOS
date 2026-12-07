@@ -22,6 +22,9 @@ test('ma méthode en quelques mots : proposition à relire, version enregistrée
   const coach = await as(browser, 'Marine Roy', { width: 390, height: 844 });
   await coach.goto(`/coach/${WS_A}/methode`);
   await expect(coach.getByRole('heading', { name: 'Ma méthode en quelques mots' })).toBeVisible();
+  // D-275 : ces six champs sont repliés tant qu’ils sont vides (la méthode générale passe d’abord).
+  const fold = coach.getByText('Échauffement, repos, vocabulaire, ce que je ne fais jamais');
+  if (!(await coach.getByRole('button', { name: 'Proposer depuis ma bibliothèque' }).isVisible())) await fold.click();
   await coach.getByRole('button', { name: 'Proposer depuis ma bibliothèque' }).click();
   await expect(coach.getByText('IA simulée', { exact: true })).toBeVisible();
   const reprendre = coach.getByRole('button', { name: 'Reprendre dans le formulaire' });

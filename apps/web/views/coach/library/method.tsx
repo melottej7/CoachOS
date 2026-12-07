@@ -33,17 +33,14 @@ function useSave(wid: string, version: number) {
 const errorText = (e: ReturnType<typeof useIntent>['error']) => (e ? (e.kind === 'error' ? (e.fields[0]?.rule ?? e.message) : 'Connexion perdue. Réessaie.') : null);
 const ErrorLine = ({ e }: { e: ReturnType<typeof useIntent>['error'] }) => (errorText(e) ? <Text size="sm" tone="danger" role="alert">{errorText(e)}</Text> : null);
 
+/** Le style avec les élèves (D-275 : la phrase de méthode est dans « Ma méthode générale »). */
 export function MethodIdentity({ wid, version, method }: { wid: string; version: number; method: CoachMethod }) {
   const { save, pending, error } = useSave(wid, version);
-  const [philosophy, setPhilosophy] = useState(method.philosophy ?? '');
   const [style, setStyle] = useState<MethodStyle | ''>(method.style ?? '');
-  const changed = philosophy !== (method.philosophy ?? '') || style !== (method.style ?? '');
+  const changed = style !== (method.style ?? '');
   return (
-    <form onSubmit={async (e) => { e.preventDefault(); await save({ ...method, philosophy: philosophy.trim() || null, style: style || null }, 'Philosophie et style'); }}>
+    <form onSubmit={async (e) => { e.preventDefault(); await save({ ...method, style: style || null }, 'Style'); }}>
       <Stack gap={4}>
-        <Field id="m-philosophy" label="Ta philosophie" hint="En une ou deux phrases · ex. « La régularité avant l’intensité. »">
-          <Textarea id="m-philosophy" maxLength={500} value={philosophy} onChange={(e) => setPhilosophy(e.target.value)} hasHint />
-        </Field>
         <Field id="m-style" label="Ton style avec les élèves" hint="Servira aux brouillons de messages ; n’agit pas sur les séances">
           <Select id="m-style" value={style} onChange={(e) => setStyle(e.target.value as MethodStyle | '')} aria-describedby="m-style-hint">
             <option value="">Non précisé</option>{METHOD_STYLES.map((x) => <option key={x} value={x}>{METHOD_STYLE_LABELS[x]}</option>)}

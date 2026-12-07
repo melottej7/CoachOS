@@ -3351,3 +3351,12 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - Lecture seule en plus dans le fil (raison donnée ou non). Ni contrat, ni migration.
 - **Vérifié** : 890 tests (plages d’octets comprises ; 3 ignorés sans Docker), typecheck, lint ; parcours `vocal-lecture` (206, 416, 200, lecteur en échec ; droits : sans session 401, autre élève 404, l’élève du fil 206) et `messages-retours` adapté ; `messagerie`, `ia-reponse`, `repondre-traiter`, `boucle` rejoués. **Non vérifié** : la lecture sur un vrai iPhone (à essayer par le fondateur avec le vocal d’Eva) ; la suite complète des parcours n’a pas été relancée ; construction ici (Vercel la fait).
 
+## D-275 · Ma méthode : la méthode générale d’abord, puis selon le niveau et selon le sport · 2026-12-07
+
+- **Demande du fondateur** (capture de « Ma méthode », qui s’ouvrait sur « Mes règles » et « Appris de tes corrections », vides) : « Il faut pouvoir avoir la méthode générale, les grands principes et ensuite développer selon le niveau et le type de sport (4 niveaux c’est bien). »
+- **Page** : 1 · Ma méthode générale (en une phrase, puis huit grands principes au plus) ; 2 · Selon le niveau (Débutant, Intermédiaire, Confirmé, Compétiteur : les quatre niveaux de la fiche élève) ; 3 · Selon le sport (on ajoute ceux qu’on encadre). Ensuite, repliés : la façon d’écrire les séances, les règles automatiques avec « Appris de tes corrections », le style.
+- **« Partir d’un exemple »** remplit les cases vides (principes et niveaux), à corriger ; rien n’est enregistré sans « Enregistrer ». Chaque enregistrement crée une version, comme avant.
+- **IA** : la consigne lit, après la philosophie, « Grands principes », puis chaque niveau et chaque sport renseignés ; elle retient ceux de l’élève. Le générateur automatique ne lit toujours que les règles typées.
+- **Données** : trois champs facultatifs dans le profil déjà versionné (`principles`, `levels`, `sports`) ; une méthode d’avant se lit telle quelle. Contrat OpenAPI de `PUT /method` complété. Sans migration.
+- **Vérifié** : 893 tests (bornes, lecture d’une ancienne méthode, consigne de l’IA, droits : ni un autre coach ni un élève), typecheck, lint ; parcours `methode-niveaux` (coach à 390 et 1440 px, droits), `ia-methode` adapté, `methode-programme` et `ia-socle` rejoués ; photo vue à 390 px. **Non vérifié** : la suite complète des parcours ; l’effet sur un programme écrit par la vraie IA (simulation seulement ici) ; construction ici (Vercel la fait).
+

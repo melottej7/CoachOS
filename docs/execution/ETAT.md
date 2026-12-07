@@ -1,6 +1,6 @@
 # État d’exécution
 
-Dernière mise à jour : 2026-12-07 (D-161 à D-273 ; D-249 et D-253 = messagerie, en ligne). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
+Dernière mise à jour : 2026-12-07 (D-161 à D-275 ; D-249 et D-253 = messagerie, en ligne). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
 
 ## Où en est CoachOS
 
@@ -154,20 +154,25 @@ La notification d’arrivée par le lien est réglée par D-218.
 
 **Messages et retours dans la même boîte (D-272, en ligne par la Pull Request n° 87, 7 décembre, sans migration)** : demande du fondateur du 7 décembre. Navigation « Messages » (plus « Retours ») ; l’élève dont un retour attend en tête de la liste ; dans sa conversation, « Répondre » (qui traite), « Traité », « Détail » sous chaque retour non traité ; la file reste par « Traiter les retours à la suite » ; une seule tuile « Messages » sur l’Accueil. Vérifié : 888 tests (3 ignorés sans Docker), typecheck, lint, les 61 fichiers de parcours en trois lots : 86 passés, 1 échec passager (`messagerie`, passé ensuite trois fois, dont une dans le même lot rejoué). Non vérifié : construction (Vercel). Prochaine action : le fondateur fusionne et essaie avec un vrai retour ; suite possible, sur demande : filtre « À traiter » dans la liste, réponses rapides et réponse de l’IA directement dans la conversation.
 
-**Vocal lisible sur iPhone, réponses et IA sous le retour (D-273, branche `claude/vocal-reponses`, Pull Request n° 88 à fusionner, sans migration)** : la route du vocal répond aux plages d’octets (Safari l’exige) ; le lecteur dit quand il ne peut pas lire ; « Répondre » sous un retour ouvre les phrases toutes faites, la réponse de l’IA et le texte libre. Non vérifié : lecture sur un vrai iPhone ; suite complète des parcours.
+**Vocal lisible sur iPhone, réponses et IA sous le retour (D-273, en ligne par la Pull Request n° 88, 7 décembre, sans migration)** : la route du vocal répond aux plages d’octets (Safari l’exige) ; le lecteur dit quand il ne peut pas lire ; « Répondre » sous un retour ouvre les phrases toutes faites, la réponse de l’IA et le texte libre. Non vérifié : lecture sur un vrai iPhone ; suite complète des parcours.
 
-**Demandes du fondateur en attente (7 décembre), dans l’ordre reçu, une tranche chacune** :
-1. **Calendrier** : choisir d’entrée entre « mon calendrier de coach », celui d’un élève, ou un autre (groupe) ; et pouvoir le synchroniser avec son agenda Google, côté coach comme côté élève. Piste proposée pour la synchronisation : un lien d’abonnement privé (format iCalendar) que Google Agenda, Apple et Outlook lisent, sans compte Google à créer ni validation par Google ; la vraie synchronisation dans les deux sens demanderait une application Google à créer par le fondateur (comme Strava). Demande une migration (jeton du lien).
-2. **Ma méthode** : d’abord la méthode générale et ses grands principes, puis le détail par niveau (quatre niveaux) et par sport. Aujourd’hui la page commence par « Mes règles » et « Appris de tes corrections », vides chez lui.
+**Ma méthode, du général au particulier (D-275, branche `claude/methode-niveaux`, Pull Request à fusionner, sans migration)** : méthode générale et grands principes, puis les quatre niveaux, puis les sports ; « Partir d’un exemple » ; l’IA les lit. Non vérifié : suite complète des parcours, effet avec la vraie IA.
+
+**Calendrier (D-274, demandé le 7 décembre, passé après « Ma méthode » à la demande du fondateur ; à reprendre)** :
+1. **Choix d’entrée** : commencé sur la branche `claude/calendrier-choix` (poussée, sans Pull Request, sans tests) : onglet « Le mien » (`/calendar/moi` : rendez-vous, créneaux, échéances, séances publiées et courses de tous les élèves, jour par jour), sélecteur « Calendrier de » (moi, un élève, un groupe) sur les trois pages. Reste : test des droits de `coachWeekOverview`, parcours à 390 et 1440 px, photos, décision, Pull Request ; la branche part d’avant D-275 (à rebaser sur `main`).
+2. **Google Agenda dans les deux sens** (choix du fondateur : « le chantier long, c’est plus efficace »), côté coach et côté élève. À prévoir : application Google à créer par le fondateur (comme Strava) ; en mode « Testing », 100 testeurs au plus et autorisation à refaire tous les 7 jours ; pour la vraie vie, validation par Google (portée d’agenda dite sensible), qui demande un site, une page de confidentialité et un domaine vérifié. Code à écrire comme Strava (D-260) : jetons chiffrés et correspondance séance ↔ événement (migration additive), faux Google pour les parcours, interrupteur éteint tant que les clés manquent.
 
 ## Pour le fondateur
 
 Liste unique, dans l’ordre d’utilité. Pour chaque point : ce que c’est, pourquoi, ce que ça débloque, le temps, les clics. Tout le reste avance sans toi.
 
-00 vicies. **Vocal lisible sur iPhone, réponses et IA sous le retour (D-273)** · 3 minutes · sans migration, rien à faire dans le Terminal.
-   - Fusion : https://github.com/melottej7/CoachOS/pull/88 › **« Merge pull request »** › **« Confirm merge »**.
-   - À essayer sur ton iPhone, deux minutes après la fusion : la conversation d’Eva › le vocal de 0:42. S’il ne joue toujours pas, le lecteur l’écrit dessous : dis-le-moi, avec le téléphone d’Eva (iPhone ou Android).
-   - Puis, sous un retour non traité : **« Répondre »** › une phrase toute faite, **« Proposer une réponse (IA) »** ou ton texte › « Envoyer ».
+00 unvicies. **Ma méthode, du général au particulier (D-275)** · 5 minutes · sans migration, rien à faire dans le Terminal.
+   - Fusion : PR_URL › **« Merge pull request »** › **« Confirm merge »**.
+   - À essayer : Bibliothèque › Ma méthode › **« Partir d’un exemple »** › corrige la phrase, les principes et les quatre niveaux avec tes mots › ajoute tes sports › **« Enregistrer »**.
+   - Dis-moi si tu veux aussi le détail niveau par niveau pour chaque sport (un tableau niveau × sport), ou si niveau d’un côté et sport de l’autre te suffit.
+
+00 vicies. **En ligne depuis le 7 décembre (Pull Request n° 88) : vocal lisible sur iPhone, réponses et IA sous le retour (D-273)** · il ne reste qu’à essayer.
+   - À essayer sur ton iPhone : la conversation d’Eva › le vocal de 0:42. S’il ne joue toujours pas, le lecteur l’écrit dessous : dis-le-moi, avec le téléphone d’Eva (iPhone ou Android).
 
 00 novodecies. **En ligne depuis le 7 décembre (Pull Request n° 87) : messages et retours dans la même boîte (D-272)** · il ne reste qu’à essayer.
    - Fusion : **faite le 7 décembre** (Pull Request n° 87).
