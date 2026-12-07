@@ -43,7 +43,7 @@ export const TOURS: Record<TourId, TourStep[]> = {
     { path: `${C}/planning`, targets: ['planning-agenda'], optional: true, text: 'À côté, ta semaine : rendez-vous, échéances et séances publiées pour tes élèves.' },
     { path: `${C}/planning`, targets: ['planning-add'], text: 'Ajoute une tâche ou planifie un appel ou une visio avec un élève.', mood: 'wink' },
     { path: `${C}/planning`, targets: ['nav-calendar'], action: 'click', text: 'Touche « Calendrier » pour préparer la semaine d’un élève. Je te suis.', href: (w) => `/coach/${w}/planning` },
-    { path: `${C}/calendar`, targets: ['athlete-select'], optional: true, text: 'Choisis ici l’élève dont tu prépares la semaine.' },
+    { path: `${C}/calendar`, targets: ['athlete-select'], optional: true, text: 'Choisis ici le calendrier : le tien, celui d’un élève ou celui d’un groupe.' },
     { path: `${C}/calendar`, targets: ['day-add'], action: 'click', text: 'Touche « + Ajouter » pour créer une séance ce jour-là. Je te suis.', href: (w) => `/coach/${w}/calendar` },
     { path: `${C}/athletes/:id/workouts/new`, targets: ['builder'], text: 'Construis la séance bloc par bloc : échauffement, efforts, répétitions et séries, retour au calme.' },
     { path: `${C}/athletes/:id/workouts/new`, targets: ['presets'], text: 'Pour aller plus vite, pars d’un bloc tout prêt (ou d’une de tes séances, en haut) et ajuste.', mood: 'wink' },

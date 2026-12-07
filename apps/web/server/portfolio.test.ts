@@ -266,3 +266,34 @@ describe('D-202 · à préparer : les 7 jours après aujourd’hui ; une séance
     for (const r of sansSuite) expect(r.nextWorkout === null || r.nextWorkout === day || r.nextWorkout > addDays(day, 7)).toBe(true);
   });
 });
+
+describe('D-274 · « Mon calendrier » du coach : séances et courses de ses élèves, rien d’un autre espace', () => {
+  it('le coach voit les séances publiées de ses élèves ; un autre coach et un élève n’en voient pas d’autres', async () => {
+    const { listTeamRefs, coachWeekOverview } = await import('./repo/portfolio');
+    const pub = await readAs(USERS.marine, (tx) => tx.query<{ d: string; athlete_id: string }>(
+      `select to_char(r.local_date, 'YYYY-MM-DD') as d, w.athlete_id from public.workouts w join public.workout_revisions r
+         on r.workout_id = w.id and r.athlete_id = w.athlete_id and r.workspace_id = w.workspace_id and r.number = w.published_revision
+       where w.workspace_id = $1 and not r.canceled order by r.local_date limit 1`, [WORKSPACE_A]));
+    expect(pub.rows.length).toBe(1);
+    const day = pub.rows[0]!.d;
+    const monday = weekStart(day as never);
+    const mine = await coachWeekOverview(USERS.marine, WORKSPACE_A, monday);
+    expect((mine.sessions.get(day) ?? []).some((x) => x.athleteId === pub.rows[0]!.athlete_id)).toBe(true);
+    const other = await coachWeekOverview(USERS.hugo, WORKSPACE_A, monday);
+    expect(other.sessions.size + other.races.size).toBe(0);
+    const athlete = await coachWeekOverview(USERS.noah, WORKSPACE_A, monday);
+    for (const list of athlete.sessions.values()) for (const x of list) expect(x.athleteId).toBe(ATHLETES.noah);
+    expect(await listTeamRefs(USERS.hugo, WORKSPACE_A)).toEqual([]);
+  });
+
+  it('une course datée (objectif) apparaît le jour dit ; une annulée disparaît', async () => {
+    const { coachWeekOverview } = await import('./repo/portfolio');
+    const g = idOf(await createGoal({ ...meta(USERS.marine), athleteId: ATHLETES.noah }, { title: 'Gravel des Crêtes', sport: 'cycling', targetDate: '2027-05-09' }));
+    let o = await coachWeekOverview(USERS.marine, WORKSPACE_A, weekStart('2027-05-09' as never));
+    expect(o.races.get('2027-05-09')?.map((r) => r.id)).toContain(g);
+    expect((await coachWeekOverview(USERS.hugo, WORKSPACE_A, weekStart('2027-05-09' as never))).races.size).toBe(0);
+    await updateGoal({ ...meta(USERS.marine), athleteId: ATHLETES.noah, goalId: g }, { state: 'canceled' });
+    o = await coachWeekOverview(USERS.marine, WORKSPACE_A, weekStart('2027-05-09' as never));
+    expect(o.races.get('2027-05-09')?.map((r) => r.id) ?? []).not.toContain(g);
+  });
+});
