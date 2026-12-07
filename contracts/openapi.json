@@ -536,7 +536,8 @@
                 "enum": [
                   "fit",
                   "tcx",
-                  "gpx"
+                  "gpx",
+                  "strava"
                 ]
               },
               {
@@ -3438,7 +3439,8 @@
             "enum": [
               "fit",
               "tcx",
-              "gpx"
+              "gpx",
+              "strava"
             ]
           },
           "sport": {
@@ -3469,8 +3471,24 @@
             ],
             "minimum": 1,
             "maximum": 1000000
+          },
+          "elevationM": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 20000
+          },
+          "externalId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[0-9]{1,30}$"
           }
-        }
+        },
+        "description": "Activité rattachée à un retour : fichier de montre (D-048, D-064) ou activité choisie dans le compte Strava relié de l’élève (D-260, identifiant Strava obligatoire). Jamais envoyée à l’IA."
       },
       "ProgramTweaks": {
         "type": "object",
@@ -4111,6 +4129,69 @@
             "type": "string",
             "format": "uri",
             "description": "Adresse à partager ; le jeton est après # et n’est jamais stocké."
+          }
+        }
+      },
+      "StravaActivity": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "format",
+          "name",
+          "externalId"
+        ],
+        "properties": {
+          "format": {
+            "type": "string",
+            "enum": [
+              "strava"
+            ]
+          },
+          "sport": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "startedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "seconds": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 86400
+          },
+          "distanceM": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 1000000
+          },
+          "elevationM": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 20000
+          },
+          "externalId": {
+            "type": "string",
+            "pattern": "^[0-9]{1,30}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
           }
         }
       }
@@ -9349,7 +9430,8 @@
                         "enum": [
                           "fit",
                           "tcx",
-                          "gpx"
+                          "gpx",
+                          "strava"
                         ]
                       },
                       {
@@ -36932,6 +37014,263 @@
           },
           "429": {
             "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "TEMPORARILY_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/workspaces/{wid}/strava/activities": {
+      "get": {
+        "operationId": "listMyStravaActivities",
+        "summary": "L’élève lui-même : ses activités Strava entre deux jours de son fuseau (14 jours d’écart au plus), lues en direct chez Strava et jamais gardées ; il en choisit une pour son retour. Aucun coach, aucune IA (D-260).",
+        "tags": [
+          "strava"
+        ],
+        "x-release": "MVP",
+        "x-role": "A",
+        "x-requests-per-minute": 3,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wid",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Activités, de la plus récente à la plus ancienne (50 au plus)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "activities"
+                  ],
+                  "properties": {
+                    "activities": {
+                      "type": "array",
+                      "maxItems": 50,
+                      "items": {
+                        "$ref": "#/components/schemas/StravaActivity"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "AUTH_REQUIRED_OR_INVALID_SIGNATURE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "ACTION_FORBIDDEN_OR_FEATURE_DISABLED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RESOURCE_NOT_VISIBLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "CONFLICT_OR_QUOTA",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INVALID_FIELDS",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "TEMPORARILY_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/workspaces/{wid}/strava": {
+      "delete": {
+        "operationId": "disconnectMyStrava",
+        "summary": "L’élève lui-même délie son compte Strava : lien et jetons effacés, accès retiré chez Strava au mieux ; les retours déjà envoyés restent. Permis même en lecture seule (D-260).",
+        "tags": [
+          "strava"
+        ],
+        "x-release": "MVP",
+        "x-role": "A",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wid",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Délié",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "connected"
+                  ],
+                  "properties": {
+                    "connected": {
+                      "type": "boolean",
+                      "const": false
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "MALFORMED_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "AUTH_REQUIRED_OR_INVALID_SIGNATURE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "ACTION_FORBIDDEN_OR_FEATURE_DISABLED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RESOURCE_NOT_VISIBLE",
             "content": {
               "application/json": {
                 "schema": {

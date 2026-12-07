@@ -25,6 +25,7 @@ export * from './activity-chart';
 export * from './endurance-score';
 export * from './fit';
 export * from './activity-file';
+export * from './strava';
 export * from './bilan';
 export * from './bilan-references';
 export * from './week-proposals';

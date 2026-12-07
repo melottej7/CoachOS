@@ -68,6 +68,8 @@ export function replyFacts(input: {
     state: ResultState; overallFeeling: number | null; rpe: number | null; readiness: Readiness | null;
     difficulties: Difficulty[]; changes: Change[]; durationSeconds: number | null; distanceM: number | null;
     strengthLog: StrengthEntry[]; comment: string | null;
+    /** D-260 : durée et distance tirées de Strava (`measuredFromStrava`) : jamais envoyées. */
+    fromStrava?: boolean;
   };
 }): ReplyFacts {
   const r = (t: string | null) => (t ? redactNames(t, input.names).slice(0, 1000) : null);
@@ -87,8 +89,8 @@ export function replyFacts(input: {
       forme: f.readiness ? READINESS_COACH[f.readiness] : null,
       difficultes: f.difficulties.map((d) => DIFFICULTY_LABELS[d]),
       changements: f.changes.map((c) => CHANGE_LABELS[c]),
-      dureeMin: f.durationSeconds ? Math.round(f.durationSeconds / 60) : null,
-      distanceKm: f.distanceM ? Math.round(f.distanceM / 100) / 10 : null,
+      dureeMin: f.durationSeconds && !f.fromStrava ? Math.round(f.durationSeconds / 60) : null,
+      distanceKm: f.distanceM && !f.fromStrava ? Math.round(f.distanceM / 100) / 10 : null,
       musculation: f.strengthLog.slice(0, 12).map((e) => `${redactNames(e.name, input.names)} : ${e.sets.map((x) => [x.reps ? `${x.reps}` : null, x.seconds ? `${x.seconds} s` : null, x.kg ? `${x.kg} kg` : null].filter(Boolean).join(' × ')).filter(Boolean).join(', ')}`),
       commentaire: r(f.comment),
     },

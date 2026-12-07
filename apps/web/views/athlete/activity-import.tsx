@@ -2,33 +2,50 @@
 
 import { useRef, useState } from 'react';
 import {
-  ACTIVITY_FORMAT_LABELS, activityFingerprint, formatLongDate, readActivityFile, SPORT_LABELS, utcToLocal,
-  type FeedbackActivity, type Sport,
+  ACTIVITY_FORMAT_LABELS, activityFingerprint, formatLongDate, rankStrava, readActivityFile, SPORT_LABELS, stravaWindow, utcToLocal,
+  type FeedbackActivity, type RankedStrava, type Sport,
 } from '@coachos/domain';
-import { Banner, Button, Cluster, Icon, Stack, Text } from '@/design';
+import { Badge, Banner, Button, Cluster, Icon, Stack, Text } from '@/design';
 import s from './activity-import.module.css';
 
 // CE-X-02 (D-048) et CE-X-03 (D-064) : l’élève choisit un ou plusieurs fichiers exportés de sa montre ; ils sont lus ici,
 // dans son navigateur. Seuls sport, début, durée et distance sont repris ; le fichier lui-même n’est jamais envoyé.
+// D-260 : ou il choisit une activité de son compte Strava relié ; seule celle qu’il choisit part avec son retour.
+
+const km = (m: number) => `${(m / 1000).toFixed(2).replace('.', ',')} km`;
 
 const describe = (a: FeedbackActivity, timeZone: string) => {
   const local = a.startedAt ? utcToLocal(new Date(a.startedAt), timeZone) : null;
   return [
     a.sport ? SPORT_LABELS[a.sport] : null,
     a.seconds ? `${Math.round(a.seconds / 60)} min` : null,
-    a.distanceM ? `${(a.distanceM / 1000).toFixed(2).replace('.', ',')} km` : null,
+    a.distanceM ? km(a.distanceM) : null,
+    a.elevationM ? `D+ ${a.elevationM} m` : null,
     local ? `${formatLongDate(local.date).toLowerCase()} à ${local.time}` : null,
   ].filter(Boolean).join(' · ');
 };
 
-export function ActivityImport({ plannedDate, plannedSport, timeZone, items, onChange }: {
-  plannedDate: string; plannedSport: Sport; timeZone: string;
+export interface StravaLink {
+  /** Strava réglé sur ce serveur (sinon : aucune mention). */
+  available: boolean;
+  connected: boolean;
+  /** Profil de l’élève, où il relie son compte. */
+  profileHref: string;
+}
+
+type Listed = FeedbackActivity & { name: string };
+
+export function ActivityImport({ wid, plannedDate, plannedSport, plannedSeconds = null, timeZone, items, onChange, strava }: {
+  wid: string;
+  plannedDate: string; plannedSport: Sport; plannedSeconds?: number | null; timeZone: string;
   items: FeedbackActivity[];
   onChange: (next: FeedbackActivity[]) => void;
+  strava?: StravaLink;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const [errors, setErrors] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  const [picker, setPicker] = useState<{ state: 'loading' } | { state: 'error'; message: string } | { state: 'ready'; list: RankedStrava[] } | null>(null);
 
   async function pick(files: FileList | null) {
     if (!files?.length) return;
@@ -39,7 +56,7 @@ export function ActivityImport({ plannedDate, plannedSport, timeZone, items, onC
       try {
         const r = readActivityFile(file.name, new Uint8Array(await file.arrayBuffer()));
         if (!r.ok) { errs.push(`${file.name} : ${r.error}`); continue; }
-        const a: FeedbackActivity = { format: r.summary.format, sport: r.summary.sport, startedAt: r.summary.startedAt, seconds: r.summary.seconds, distanceM: r.summary.distanceM };
+        const a: FeedbackActivity = { format: r.summary.format, sport: r.summary.sport, startedAt: r.summary.startedAt, seconds: r.summary.seconds, distanceM: r.summary.distanceM, elevationM: null, externalId: null };
         if (!a.seconds && !a.distanceM) { errs.push(`${file.name} : aucune durée ni distance dans ce fichier.`); continue; }
         if (next.some((x) => activityFingerprint(x) === activityFingerprint(a))) { errs.push(`${file.name} : cette activité est déjà ajoutée.`); continue; }
         if (next.length >= 10) { errs.push('10 activités au plus par séance.'); break; }
@@ -55,12 +72,91 @@ export function ActivityImport({ plannedDate, plannedSport, timeZone, items, onC
     if (next.length !== items.length) onChange(next);
   }
 
+  async function openStrava() {
+    setPicker({ state: 'loading' });
+    const win = stravaWindow(plannedDate);
+    try {
+      const res = await fetch(`/api/v1/workspaces/${wid}/strava/activities?from=${win.from}&to=${win.to}`, { credentials: 'same-origin', cache: 'no-store' });
+      const body = (await res.json().catch(() => null)) as { activities?: Listed[]; error?: { message?: string } } | null;
+      if (!res.ok || !body?.activities) {
+        setPicker({ state: 'error', message: body?.error?.message ?? 'Strava ne répond pas. Réessaie dans un moment, ou saisis ta séance à la main.' });
+        return;
+      }
+      const ranked = rankStrava(body.activities.map(({ name, ...activity }) => ({ name, activity })), { date: plannedDate, sport: plannedSport, seconds: plannedSeconds }, timeZone);
+      setPicker({ state: 'ready', list: ranked });
+    } catch {
+      setPicker({ state: 'error', message: 'Pas de connexion. Réessaie quand tu as du réseau, ou saisis ta séance à la main.' });
+    }
+  }
+
+  function addStrava(a: FeedbackActivity) {
+    if (items.length >= 10) { setErrors(['10 activités au plus par séance.']); return; }
+    const next = [...items, a].sort((x, y) => (x.startedAt ?? '').localeCompare(y.startedAt ?? ''));
+    setErrors([]);
+    setPicker(null);
+    onChange(next);
+  }
+
+  const taken = new Set(items.map(activityFingerprint));
+  const win = stravaWindow(plannedDate);
+  const day = (d: string) => formatLongDate(d).toLowerCase();
+
   return (
     <Stack gap={2}>
       <input ref={input} id="activity-file" type="file" multiple accept=".fit,.tcx,.gpx,application/vnd.ant.fit,application/gpx+xml,application/vnd.garmin.tcx+xml"
         className="ds-visually-hidden" tabIndex={-1} aria-hidden="true" onChange={(e) => void pick(e.target.files)} />
-      <Cluster><Button icon="watch" loading={busy} onClick={() => input.current?.click()}>{busy ? 'Lecture…' : items.length ? 'Ajouter une autre activité' : 'Importer depuis ma montre'}</Button></Cluster>
-      <Text size="sm" muted>Fichier .fit, .tcx ou .gpx, un ou plusieurs (échauffement enregistré à part, montre coupée…). Ils restent sur ton appareil : seuls le sport, l’heure, la durée et la distance sont repris.</Text>
+      <Cluster gap={2}>
+        {strava?.available && strava.connected ? (
+          <Button icon="download" variant={items.length ? 'secondary' : 'coach'} loading={picker?.state === 'loading'} onClick={() => void openStrava()}
+            aria-expanded={picker?.state === 'ready'} aria-controls="strava-list">
+            {picker?.state === 'loading' ? 'Lecture de Strava…' : items.length ? 'Une autre depuis Strava' : 'Depuis Strava'}
+          </Button>
+        ) : null}
+        <Button icon="watch" loading={busy} onClick={() => input.current?.click()}>{busy ? 'Lecture…' : items.length ? 'Ajouter une autre activité' : 'Importer depuis ma montre'}</Button>
+      </Cluster>
+      <Text size="sm" muted>
+        {strava?.available && strava.connected
+          ? 'Strava : tu choisis l’activité, elle seule part avec ton retour. Montre : fichier .fit, .tcx ou .gpx, il reste sur ton appareil.'
+          : 'Fichier .fit, .tcx ou .gpx, un ou plusieurs (échauffement enregistré à part, montre coupée…). Ils restent sur ton appareil : seuls le sport, l’heure, la durée et la distance sont repris.'}
+      </Text>
+      {strava?.available && !strava.connected ? (
+        <Text size="sm" muted>Tu enregistres tes sorties sur Strava ? <a href={strava.profileHref}>Relie ton compte dans ton Profil</a> : tu n’auras plus rien à recopier.</Text>
+      ) : null}
+
+      {picker?.state === 'error' ? (
+        <Banner tone="warning" action={<Button size="sm" onClick={() => void openStrava()}>Réessayer</Button>}>{picker.message}</Banner>
+      ) : null}
+      {picker?.state === 'ready' ? (
+        <div className={s.picker} id="strava-list">
+          <Cluster between gap={2}>
+            <Text size="sm"><strong>Tes activités Strava</strong> du {day(win.from)} au {day(win.to)}</Text>
+            <Cluster gap={1}>
+              <Button size="sm" variant="ghost" onClick={() => void openStrava()}>Actualiser</Button>
+              <Button size="sm" variant="ghost" onClick={() => setPicker(null)}>Fermer</Button>
+            </Cluster>
+          </Cluster>
+          {picker.list.length ? (
+            <ul className={s.list}>
+              {picker.list.map((x) => {
+                const added = taken.has(activityFingerprint(x.activity));
+                return (
+                  <li key={x.activity.externalId} className={s.choice}>
+                    <span className={s.text}>
+                      <span><strong>{x.name}</strong>{x.suggested ? <> <Badge tone="success">Ta séance ?</Badge></> : null}</span>
+                      <span className={s.meta}>{describe(x.activity, timeZone)}</span>
+                    </span>
+                    <Button size="sm" variant={x.suggested ? 'coach' : 'secondary'} disabled={added} onClick={() => addStrava(x.activity)}
+                      aria-label={added ? `${x.name} : déjà ajoutée` : `Ajouter ${x.name} à mon retour`}>{added ? 'Ajoutée' : 'Ajouter'}</Button>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <Text size="sm" muted>Aucune activité sur Strava ces jours-là. Si ta montre n’a pas encore envoyé ta sortie à Strava, ouvre son application pour la synchroniser, puis « Actualiser ».</Text>
+          )}
+        </div>
+      ) : null}
+
       {errors.length ? <Banner tone="danger">{errors.map((e, i) => <span key={i} className={s.line}>{e}</span>)}</Banner> : null}
       {items.length ? (
         <div className={s.done} role="status">
@@ -73,7 +169,7 @@ export function ActivityImport({ plannedDate, plannedSport, timeZone, items, onC
               const otherSport = a.sport && a.sport !== plannedSport && !(plannedSport === 'trail' && a.sport === 'running');
               return (
                 <li key={activityFingerprint(a)} className={s.item}>
-                  <Icon name="watch" size={18} />
+                  <Icon name={a.format === 'strava' ? 'download' : 'watch'} size={18} />
                   <span className={s.text}>
                     <span>{ACTIVITY_FORMAT_LABELS[a.format]} · {describe(a, timeZone)}</span>
                     {otherDay ? <span className={s.warn}>Activité du {formatLongDate(local!.date).toLowerCase()}, séance prévue le {formatLongDate(plannedDate).toLowerCase()}. Vérifie que c’est la bonne.</span> : null}

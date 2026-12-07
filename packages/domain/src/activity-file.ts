@@ -7,12 +7,15 @@ import type { Sport } from './sports';
  * La lecture se fait dans le navigateur de l’élève : le fichier n’est ni envoyé ni conservé.
  */
 
-export type ActivityFormat = 'fit' | 'tcx' | 'gpx';
-export const ACTIVITY_FORMAT_LABELS: Record<ActivityFormat, string> = { fit: 'FIT', tcx: 'TCX', gpx: 'GPX' };
+/** Formats lus dans un fichier de montre (D-048), puis Strava, activité choisie par l’élève dans son compte relié (D-260). */
+export const ACTIVITY_FORMATS = ['fit', 'tcx', 'gpx', 'strava'] as const;
+export type ActivityFormat = (typeof ACTIVITY_FORMATS)[number];
+export type ActivityFileFormat = Exclude<ActivityFormat, 'strava'>;
+export const ACTIVITY_FORMAT_LABELS: Record<ActivityFormat, string> = { fit: 'FIT', tcx: 'TCX', gpx: 'GPX', strava: 'Strava' };
 export const ACTIVITY_MAX_BYTES = 25 * 1024 * 1024;
 
 export interface ActivitySummary {
-  format: ActivityFormat;
+  format: ActivityFileFormat;
   sport: Sport | null;
   /** Début, ISO 8601 UTC. */
   startedAt: string | null;
