@@ -6,3 +6,9 @@
 - **Bibliothèque** : section « Éducatifs », par sport et par recherche (module endurance). Les séances CoachOS de natation, vélo, trail et triathlon nomment leurs éducatifs ; deux séances de gammes de course rejoignent les séances CoachOS (100 au total).
 - **Vérifié** : 917 tests, typecheck, lint, construction ; parcours `educatifs` (nouveau), `seances-endurance` et `seances-coachos` ; coach à 1440 et 390 px, élève à 390 et 1440 px (le repère de dosage ne lui est pas montré). **Non vérifié** : l’écran en ligne ; les fiches dans « Suivre la séance ».
 - **Ensuite, sur demande** : dessins ou vidéos des éducatifs ; un éducatif choisi dans une liste depuis l’éditeur plutôt qu’écrit.
+
+## Pour ETAT.md après la fusion
+
+- Fait et en ligne : « Bibliothèque » : éducatifs techniques avec fiche, retrouvés sous la séance (décision 2026-12-07-educatifs-techniques).
+- En cours et à suivre : refonte 2 de la bibliothèque terminée ; ensuite, sur demande : dessins des éducatifs, choix d’un éducatif dans l’éditeur.
+- Pour le fondateur : relire les 30 fiches d’éducatifs (Bibliothèque › Éducatifs).
