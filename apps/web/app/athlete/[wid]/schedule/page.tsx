@@ -8,9 +8,10 @@ import { athleteSchedule, type AthleteWorkout } from '@/server/repo/athlete';
 import { athleteContext } from '@/server/repo/context';
 import { dayFlags } from '@/server/commands/day-flags';
 import { CycleWeekNote } from '@/views/athlete/cycle/cycle-week-note';
+import { MovableWeek } from '@/views/athlete/movable-week';
 import { DayFlagsEditor } from '@/views/athlete/cycle/day-flags-editor';
 import {
-  Card, Cluster, EmptyState, Eyebrow, Heading, IconLinkButton, LinkButton, MonthGrid, SegmentedLinks, Stack, Stats, Text, WeekDays,
+  Card, Cluster, EmptyState, Eyebrow, Heading, IconLinkButton, LinkButton, MonthGrid, SegmentedLinks, Stack, Stats, Text,
   type CalendarDay, type CalendarItem,
 } from '@/design';
 
@@ -31,6 +32,8 @@ function item(base: string, w: AthleteWorkout): CalendarItem {
     meta: `${SPORT_LABELS[w.sport]}${duration ? ` · ${duration}` : ''}`,
     done: Boolean(w.feedbackState),
     canceled: w.canceled,
+    // D-258 : une séance sans retour, non annulée, se déplace à un autre jour.
+    movable: !w.canceled && !w.feedbackState,
   };
 }
 
@@ -162,11 +165,18 @@ export default async function Schedule({ params, searchParams }: { params: Promi
             { label: 'Volume', value: (t.seconds && formatDuration(t.seconds)) || '—' },
             { label: 'Retours', value: t.count ? `${t.sent}/${t.count}` : '—' },
           ]} />
-          <WeekDays days={days} label={`Semaine du ${formatWeekRange(monday)}`} />
+          <MovableWeek wid={wid} days={days} label={`Semaine du ${formatWeekRange(monday)}`}
+            revisions={Object.fromEntries(items.filter((w) => !w.canceled && !w.feedbackState).map((w) => [w.id, w.revision]))} />
+          {items.some((w) => !w.canceled && !w.feedbackState)
+            ? <Text size="sm" muted>Un autre jour t’arrange ? Fais glisser la séance (au doigt : appuie un instant) ou touche le petit calendrier à sa droite.</Text>
+            : null}
+          {/* D-255 : une activité faite en plus du programme. */}
+          <div><LinkButton href={`${base}/workouts/new`} variant="secondary" icon="plus">Ajouter une séance faite</LinkButton></div>
         </>
       ) : (
-        <EmptyState icon="calendar" title="Aucune séance publiée cette semaine.">
-          Ton coach n’a encore rien publié pour ces dates. Les séances apparaîtront ici dès qu’il les publie.
+        <EmptyState icon="calendar" title="Aucune séance publiée cette semaine."
+          action={<LinkButton href={`${base}/workouts/new`} variant="secondary" icon="plus">Ajouter une séance faite</LinkButton>}>
+          Ton coach n’a encore rien publié pour ces dates. Tu as fait du sport quand même ? Ajoute-le : ton coach le verra.
         </EmptyState>
       )}
       <DayFlagsCard base={base} wid={wid} userId={actor.userId} today={today} days={flags} />

@@ -3184,6 +3184,43 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - Retirés de la carte : la raison, les badges et le créneau de travail (D-065) ; les notes d’une tâche manuelle restent sur une ligne.
 - **Vérifié** : 776 tests, typecheck, construction, parcours ; accueil et dossier vus à 1440 et 390 px, « Plus tard › Demain » range la tâche.
 
+## D-255 · L’élève ajoute lui-même une séance faite · 2026-12-06
+
+- **Retour du fondateur** : côté élève, sans séance publiée, impossible de dire le sport pratiqué.
+- **Règle** : « Ajouter une séance faite » (Programme, et Aujourd’hui sans séance) : sport, jour (aujourd’hui ou 60 jours en arrière, jamais le futur), durée, distance facultative, nom facultatif, un mot pour le coach. Le serveur crée une séance publiée au nom de l’élève, marquée `added_by_athlete`, puis son retour « Faite » par la voie habituelle : le coach la voit dans son calendrier (« Ajoutée par l’élève ») et dans ses retours à traiter.
+- **Droits** : seulement pour soi (élève actif de l’espace) ; ni le coach, ni un autre espace. Migration additive `20261206200000_athlete_added_sessions.sql` (une colonne).
+- **Vérifié** : 785 tests, typecheck, construction, parcours `seance-eleve` ; formulaire vu à 390 px, calendrier du coach à 1440 px.
+
+## D-256 · La semaine de l’élève en tête de son dossier · 2026-12-06
+
+- **Retour du fondateur** : « on est sur la page principale et on ne voit pas la semaine de l’élève ».
+- **Règle** : la vue d’ensemble du dossier s’ouvre sur « Semaine de {prénom} », la grille du calendrier (glisser, déplacer, copier, « Ajouter » par jour), dans le fuseau de l’élève ; semaine précédente, suivante, « Cette semaine » et « Calendrier » (même semaine). La liste « Prochaines séances » disparaît (doublon) ; « Derniers retours » reste.
+- **Lecture** : la semaine n’est lue que sur l’onglet Vue d’ensemble ; mêmes droits que le calendrier (lecture au nom du coach).
+- **Vérifié** : typecheck, parcours `dossier-semaine` et `aa-fluidite` ; coach vu à 1440 et 375/390 px, sans débordement.
+
+## D-257 · Une course s’ajoute au calendrier en trois champs · 2026-12-06
+
+- **Retour du fondateur** : « ajouter une course dans le calendrier doit pouvoir être faisable facilement » (il avait bâti une séance « Course 10KM »).
+- **Règle** : une course est un objectif daté de l’élève (table `goals`, sans migration). « Ajouter une course » (calendrier, semaine du dossier) ou « Une course ce jour-là ? » (depuis « Ajouter » d’un jour, date déjà remplie) : nom (distance et chrono visé s’y lisent), date, sport (sans Musculation). Elle s’affiche sur son jour, étiquette « Course » (drapeau), lien vers les objectifs ; atteinte : « Course · atteinte » ; abandonnée : retirée.
+- **Popover** : le panneau se décale pour rester dans l’écran (tous les menus, téléphone compris).
+- **Droits** : ceux des objectifs (coach affecté) ; lecture `weekRaces` au nom du coach.
+- **Vérifié** : test `races` (affichage, états, droits), parcours `course-calendrier`, `dossier-semaine`, `appel-fait`, `accueil-compact` ; vu à 1440 et 390 px.
+
+## D-258 · L’élève déplace lui-même ses séances · 2026-12-06
+
+- **Retour du fondateur** : « côté élève, il doit pouvoir déplacer ses séances lui-même en les glissant d’un jour à l’autre ».
+- **Règle** : sur Programme (semaine), une séance publiée sans retour se glisse sur un autre jour (souris ; au doigt, après un appui d’un instant) ou passe par le petit calendrier « Changer de jour ». Elle reste publiée au nouveau jour (nouvelle version publiée à son nom) ; « Annuler » 10 secondes. De 7 jours en arrière à 60 jours devant.
+- **Refusé** : retour déjà envoyé, séance annulée, changements du coach en attente (« demande-lui de la déplacer »), version dépassée.
+- **Coach** : badge « Déplacée par l’élève » jusqu’à sa prochaine publication. Migration additive `20261206210000_athlete_moved_sessions.sql` (colonne `moved_by_athlete`).
+- **Commun** : mécanique de glisser partagée avec le calendrier du coach (`design/use-day-drag`) ; message « Annuler » à la largeur de son texte au téléphone.
+- **Vérifié** : tests `athlete-move` (droits, refus, reprise), contrat, parcours `eleve-glisser` et `calendrier-gestes` ; élève vu à 390 px, coach à 1440 px.
+
+## D-259 · « Nouveau programme » depuis la semaine de l’élève · 2026-12-06
+
+- **Retour du fondateur** : « il faut pouvoir créer une nouvelle séance ou un nouveau programme sur cette page » (Semaine de l’élève).
+- **Règle** : à côté de « Nouvelle séance » et « Ajouter une course », « Nouveau programme » ouvre le point d’entrée unique de D-247 (`creer-programme` : à la main, bibliothèque ou IA, à partir de l’objectif). Au téléphone, les trois boutons tiennent sur deux lignes.
+- **Vérifié** : parcours `course-calendrier` (lien), vu à 390 px. Ensemble D-255 à D-259 : 790 tests, typecheck, lint, construction, 74 parcours verts (dont `journee-reelle`, une fois les champs de la course nommés « Date de la course » et « Sport de la course »).
+
 ## D-261 · Méthode CoachOS pour l’IA de programme, tirée de Foulée · 2026-12-06
 
 - **Demande du fondateur** : donner à l’IA la méthode de Foulée. Plan validé (« Oui, lance ») avec une précision sur la hausse de volume : +10 % pour les débutants et les profils à risque seulement, beaucoup plus vite pour un ancien pratiquant.

@@ -34,6 +34,7 @@ import { setVideoStore } from './storage/video-store';
 import { setWorkspaceAi } from './ai/settings';
 import { dictateWorkout } from './commands/ai-dictation';
 import { proposeMethod } from './commands/ai-method';
+import { addAthleteSession, moveMyWorkout } from './commands/athlete-session';
 import { continueProgramDraft, proposeProgramDraft, publishAiProgram, reviseProgramDraft, saveAiProgram } from './commands/ai-program';
 import { analyzeGoal } from './commands/ai-goal';
 import { askAssistant } from './commands/ai-assistant';
@@ -278,6 +279,16 @@ describe('réponses conformes au contrat OpenAPI', () => {
     check('/workspaces/{wid}/ai-program/save', 'post', progSaved.status, progSaved.body);
     const progPub = await publishAiProgram(m(), { suggestionId: pb.suggestionId });
     check('/workspaces/{wid}/ai-program/publish', 'post', progPub.status, progPub.body);
+    // D-255 : séance ajoutée par l’élève.
+    const added = await addAthleteSession({ ...meta(USERS.camille), workspaceId: WORKSPACE_A }, { localDate: todayIn(TIME_ZONE), sport: 'cycling', durationMinutes: 45, distanceKm: 18 });
+    check('/workspaces/{wid}/athlete-sessions', 'post', added.status, added.body);
+    // D-258 : l’élève déplace une séance publiée.
+    const cm = { ...meta(USERS.marine), workspaceId: WORKSPACE_A, athleteId: ATHLETES.camille };
+    const toMove = await createWorkout(cm, { data: { localDate: addDays(todayIn(TIME_ZONE), 2), timeZone: TIME_ZONE, sport: 'running', title: 'À déplacer', durationSeconds: 1800, instructions: null, intervals: [] } });
+    const moveId = ((toMove.body as { item?: { id: string }; id?: string }).item?.id ?? (toMove.body as { id: string }).id);
+    await publishWorkouts({ ...cm, idempotencyKey: randomUUID() }, { changes: [{ id: moveId, revision: 1 }] });
+    const moved = await moveMyWorkout({ ...meta(USERS.camille), workspaceId: WORKSPACE_A, workoutId: moveId }, { publishedRevision: 1, localDate: addDays(todayIn(TIME_ZONE), 3) });
+    check('/workspaces/{wid}/athlete-sessions/{sid}/move', 'post', moved.status, moved.body);
     for (const q of ['Qui n’a pas fait ses séances cette semaine ?', 'Prépare une réponse au retour de Noah', 'Crée une tâche : appeler Noah']) {
       const aiAsk = await askAssistant(m(), { text: q });
       check('/workspaces/{wid}/ai-assistant', 'post', aiAsk.status, aiAsk.body);
