@@ -63,7 +63,7 @@ Liste unique. Chaque point tient en une ligne ; la marche à suivre clic par cli
 
 - A1. **Parcours de bout en bout réparé (D-278)** · 1 minute · tests seulement, rien ne change dans l’application, sans migration. https://github.com/melottej7/CoachOS/pull/92 › **« Merge pull request »** › **« Confirm merge »**.
 
-- A2. **Fiche complète de chaque exercice de musculation (D-279)** · 1 minute · sans migration. Pull Request « Bibliothèque : fiche complète » (lien ajouté à son ouverture) › **« Merge pull request »** › **« Confirm merge »**. Ensuite, essaie : Bibliothèque › Exercices › « Squat barre » › « Voir la fiche de l’élève ».
+- A2. **Fiche complète de chaque exercice de musculation (D-279)** · 1 minute · sans migration. https://github.com/melottej7/CoachOS/pull/97 › **« Merge pull request »** › **« Confirm merge »**. Ensuite, essaie : Bibliothèque › Exercices › « Squat barre » › « Voir la fiche de l’élève ».
 
 **B. Réglages, une fois chacun**
 
