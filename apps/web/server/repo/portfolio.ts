@@ -431,3 +431,44 @@ export async function athleteFile(userId: string, wid: string, aid: string, tz: 
 }
 
 export type { AppointmentKind, AppointmentStatus };
+
+/** D-274 · Groupes actifs de l’espace, pour le sélecteur du Calendrier. */
+export async function listTeamRefs(userId: string, wid: string): Promise<TeamRef[]> {
+  return readAs(userId, async (tx) =>
+    (await tx.query<TeamRef>('select id, name from public.teams where workspace_id = $1 and archived_at is null order by sort_order, name', [wid])).rows);
+}
+
+export interface CoachDaySession { workoutId: string; athleteId: string; athleteName: string; title: string; sport: Sport }
+export interface CoachDayRace { id: string; athleteId: string; athleteName: string; title: string }
+
+/**
+ * D-274 · « Mon calendrier » du coach : pour une semaine, les séances publiées et les courses (objectifs datés) de ses
+ * élèves, jour par jour. Lecture sous l’identité du coach : il ne reçoit que les élèves qu’il peut voir.
+ */
+export async function coachWeekOverview(userId: string, wid: string, monday: LocalDate): Promise<{ sessions: Map<string, CoachDaySession[]>; races: Map<string, CoachDayRace[]> }> {
+  const sunday = addDays(monday, 6);
+  return readAs(userId, async (tx) => {
+    const ws = await tx.query<{ local_date: string; workout_id: string; athlete_id: string; display_name: string; title: string; sport_code: Sport }>(
+      `select to_char(r.local_date, 'YYYY-MM-DD') as local_date, w.id as workout_id, w.athlete_id, a.display_name, r.title, r.sport_code
+       from public.workouts w join public.workout_revisions r
+         on r.workspace_id = w.workspace_id and r.athlete_id = w.athlete_id and r.workout_id = w.id and r.number = w.published_revision
+       join public.athletes a on a.workspace_id = w.workspace_id and a.id = w.athlete_id and a.state <> 'archived'
+       where w.workspace_id = $1 and not r.canceled and r.local_date between $2::date and $3::date
+       order by r.local_date, a.display_name, r.title`,
+      [wid, monday, sunday],
+    );
+    const gs = await tx.query<{ local_date: string; id: string; athlete_id: string; display_name: string; title: string }>(
+      `select to_char(g.target_date, 'YYYY-MM-DD') as local_date, g.id, g.athlete_id, a.display_name, g.title
+       from public.goals g join public.athletes a on a.workspace_id = g.workspace_id and a.id = g.athlete_id and a.state <> 'archived'
+       where g.workspace_id = $1 and g.target_date between $2::date and $3::date and g.state <> 'canceled'
+       order by g.target_date, a.display_name`,
+      [wid, monday, sunday],
+    );
+    const sessions = new Map<string, CoachDaySession[]>();
+    for (const x of ws.rows) sessions.set(x.local_date, [...(sessions.get(x.local_date) ?? []), { workoutId: x.workout_id, athleteId: x.athlete_id, athleteName: x.display_name, title: x.title, sport: x.sport_code }]);
+    const races = new Map<string, CoachDayRace[]>();
+    for (const x of gs.rows) races.set(x.local_date, [...(races.get(x.local_date) ?? []), { id: x.id, athleteId: x.athlete_id, athleteName: x.display_name, title: x.title }]);
+    return { sessions, races };
+  });
+}
+

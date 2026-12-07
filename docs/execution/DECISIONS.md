@@ -3409,3 +3409,11 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - **Règles** : dans le code, par `starter_key`, sans migration ; les consignes réécrites par le coach remplacent les étapes, le reste de la fiche demeure ; les étapes ne répètent pas les conseils de position (test). Consignes générales, sans avis médical.
 - **Écrans** : fiche de l’élève (séance, « Suivre »), aperçu du sélecteur et du catalogue, « Voir la fiche de l’élève » dans la bibliothèque du coach. Ni route, ni droit, ni contrat changés.
 - **Vérifié** : tests (domaine, dont 6 nouveaux), typecheck, build ; parcours `fiche-exercice` (deux rôles, 1440 et 390 px), `conseils-position`, `selecteur-exercices`, `vignettes`. **Non vérifié** : la suite complète (GitHub la joue) ; pas encore de dessin ni de vidéo pour les 28 nouveaux exercices.
+
+## D-274 · Calendrier : choisir d’entrée le mien, celui d’un élève ou d’un groupe · 2026-12-07
+
+- **Demande du fondateur** (7 décembre) : pouvoir choisir d’entrée, dans le Calendrier, entre son calendrier de coach, celui d’un élève ou un autre ; puis le synchroniser avec Google Agenda dans les deux sens, côté coach et côté élève.
+- **Fait (première partie)** : un sélecteur « Calendrier de » (Moi, chaque élève, chaque groupe) en tête des trois pages du Calendrier, qui garde la semaine affichée ; un onglet « Le mien » (`/calendar/moi`) : rendez-vous, créneaux, échéances, puis séances publiées et courses de tous les élèves, jour par jour, chaque ligne menant à l’élève. Lecture sous l’identité du coach (droits en base) ; ni route d’API, ni contrat, ni migration.
+- **Vérifié** : 897 tests (dont droits de la vue d’ensemble : autre espace vide, élève limité à lui-même), typecheck, construction ; parcours `calendrier-choix` (1440 et 390 px, élève refusé) et `course-calendrier`. **Non vérifié** : en ligne ; le sélecteur sur la page d’un groupe (pas de groupe dans les données fictives).
+- **Suite** : Google Agenda dans les deux sens (voir ETAT.md), sur le modèle de Strava (D-260).
+
