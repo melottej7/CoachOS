@@ -154,15 +154,14 @@ La notification d’arrivée par le lien est réglée par D-218.
 
 Liste unique, dans l’ordre d’utilité. Pour chaque point : ce que c’est, pourquoi, ce que ça débloque, le temps, les clics. Tout le reste avance sans toi.
 
-00 septdecies. **« Renseigner la VMA » de quatre façons (D-270), qui fait passer aussi « Retour » et la distance juste (D-265 à D-268, point 00 sexdecies)** · 5 minutes · **la migration d’abord, la fusion ensuite** (sinon enregistrer une VMA casse en ligne).
-   - Avant toi : la branche `claude/vma-renseigner` (Pull Request n° 84) contient `retour-distance` en entier (Pull Request n° 85) et `main` (donc « Publier les brouillons », n° 83) ; conflits levés et poussée le 7 décembre.
+00 septdecies. **« Renseigner la VMA » de quatre façons (D-270)** · 5 minutes · **la migration d’abord, la fusion ensuite** (sinon enregistrer une VMA casse en ligne).
+   - Avant toi : la branche `claude/vma-renseigner` (Pull Request n° 84) contient `main`, donc « Publier les brouillons » (n° 83) et « Retour » (n° 85) ; poussée le 7 décembre, sans conflit.
    - Migration (Terminal) : `cd ~/Downloads/CoachOS/.claude/worktrees/vma-renseigner && npx supabase db push --remote --yes` ; seule `20261207900000_vma_sources.sql` doit être listée ; attends « Finished supabase db push. ».
-   - Fusion : https://github.com/melottej7/CoachOS/pull/84 › **« Merge pull request »** › **« Confirm merge »**. Elle fait passer D-265 à D-268 en même temps.
-   - Ensuite : la Pull Request n° 85 (`retour-distance`) n’a plus rien à apporter. GitHub la marque normalement fusionnée d’elle-même ; sinon, ouvre-la › **« Close pull request »**.
+   - Fusion : https://github.com/melottej7/CoachOS/pull/84 › **« Merge pull request »** › **« Confirm merge »**.
    - À essayer : Accueil ou dossier d’Eva › « Renseigner la VMA · Eva delbecque » › **« Renseigner »** ; essaie « Course récente » (10 km en 45:00 donne 15,7 km/h et sa formule, « Demander l’avis de l’IA » en option), « Ses entraînements », « Prévoir un test » ou « À la main ». « Mettre la VMA à … » ferme la tâche ; Progression › Repères d’entraînement dit d’où vient le chiffre.
 
-00 sexdecies. **« Retour » sur chaque écran (D-265), distance juste grâce à la VMA déduite (D-266), nom du bloc cardio rempli (D-267), séance dictée à l’IA qui ne tombe plus en erreur (D-268)** · 2 minutes · sans migration, rien à faire dans le Terminal.
-   - Fusion : **avec la Pull Request n° 84** (`claude/vma-renseigner`, point 00 septdecies), qui contient cette branche ; la n° 85 est alors à fermer si GitHub ne la marque pas fusionnée.
+00 sexdecies. **En ligne depuis le 7 décembre (Pull Request n° 85) : « Retour » sur chaque écran (D-265), distance juste grâce à la VMA déduite (D-266), nom du bloc cardio rempli (D-267), séance dictée à l’IA qui ne tombe plus en erreur (D-268)** · 2 minutes · il ne reste qu’à essayer.
+   - Fusion : **faite le 7 décembre** (Pull Request n° 85), sans migration ; la branche `retour-distance` peut être supprimée.
    - À essayer sur ton téléphone : ouvre Élèves, puis un élève, puis Mon compte ; la flèche en haut à gauche te ramène pas à pas jusqu’à l’Accueil. Sur ordinateur, « Retour » est en haut de la barre de gauche. Puis rouvre la séance de Laura : si elle a un résultat, un bilan avec chrono ou des sorties avec distance, la durée et la distance comptent toute la séance, et la ligne sous les chiffres dit d’où vient sa VMA ; sinon « au moins ». Le plus juste reste de fixer sa VMA dans son dossier. Enfin, ajoute un bloc « Cardio » : le nom « Vélo elliptique » est déjà écrit, et suit la machine que tu choisis. Et redis ta phrase « 4 machines pour les jambes et 2 exos abdos en gainage » à « Dicter ou écrire avec l’IA » : elle propose six exercices avec séries et récupération, à relire avant d’insérer.
 
 00 quindecies. **En ligne depuis le 7 décembre (Pull Request n° 83) : publier les brouillons d’un élève d’un coup (D-269)** · 2 minutes · il ne reste qu’à essayer.
