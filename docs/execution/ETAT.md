@@ -62,7 +62,7 @@ Liste unique. Chaque point tient en une ligne ; la marche à suivre clic par cli
 
 **A. À fusionner**
 
-- A1. **Google Agenda dans les deux sens (D-282)** · 3 minutes · **avec migration**. La Pull Request « D-282 » › **« Merge pull request »** › **« Confirm merge »** ; puis, dans le Terminal du Mac (dossier CoachOS) : `git checkout main && git pull` et `npx supabase db push`. Sans risque dans cet ordre : tant que B12 n’est pas fait, l’interrupteur est éteint et le code ne lit pas les nouvelles tables. À essayer : Calendrier › « Le mien », en bas.
+- A1. **Google Agenda dans les deux sens (D-282)** · 3 minutes · **avec migration**. https://github.com/melottej7/CoachOS/pull/100 › **« Merge pull request »** › **« Confirm merge »** ; puis, dans le Terminal du Mac (dossier CoachOS) : `git checkout main && git pull` et `npx supabase db push`. Sans risque dans cet ordre : tant que B12 n’est pas fait, l’interrupteur est éteint et le code ne lit pas les nouvelles tables. À essayer : Calendrier › « Le mien », en bas.
 
 **B. Réglages, une fois chacun**
 
