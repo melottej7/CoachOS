@@ -18631,9 +18631,11 @@
                     "enum": [
                       "coach",
                       "bilan",
-                      "test"
+                      "test",
+                      "performance",
+                      "sessions"
                     ],
-                    "description": "D-263 : origine des repères qui changent (coach par défaut ; bilan = estimation gardée ; test = résultat validé)."
+                    "description": "D-263 : origine des repères qui changent (coach par défaut ; bilan = estimation gardée ; test = résultat validé). D-270 : performance = course récente, sessions = entraînements transmis."
                   },
                   "measuredOn": {
                     "anyOf": [
@@ -18646,6 +18648,19 @@
                       }
                     ],
                     "description": "D-263 : date de la mesure des repères qui changent (aujourd’hui par défaut ; date de la séance pour un test)."
+                  },
+                  "basis": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 160
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "D-270 : d’où vient la VMA, en une ligne (« 10 km en 45:00 le 1 déc. ») ; effacée quand la VMA change sans elle."
                   }
                 }
               }
@@ -18666,6 +18681,584 @@
                   "properties": {
                     "item": {
                       "$ref": "#/components/schemas/athleteReferences"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "MALFORMED_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "AUTH_REQUIRED_OR_INVALID_SIGNATURE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "ACTION_FORBIDDEN_OR_FEATURE_DISABLED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RESOURCE_NOT_VISIBLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "CONFLICT_OR_QUOTA",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INVALID_FIELDS",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "TEMPORARILY_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/workspaces/{wid}/athletes/{aid}/vma-help": {
+      "get": {
+        "operationId": "readVmaHelp",
+        "summary": "D-270 · De quoi renseigner la VMA d’un élève affecté : sorties réalisées retenues et leur calcul, déduction D-266, test déjà prévu, jour proposé pour un test, IA allumée. Rien n’est envoyé à l’IA. 404 pour l’élève lui-même, un autre élève ou un autre espace.",
+        "tags": [
+          "roster"
+        ],
+        "x-release": "MVP",
+        "x-role": "C",
+        "x-requests-per-minute": 60,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wid",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "path",
+            "name": "aid",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Résultat",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "today",
+                    "timeZone",
+                    "first",
+                    "vmaKmh",
+                    "runs",
+                    "fromRuns",
+                    "deduction",
+                    "plannedTest",
+                    "proposedTestOn",
+                    "ai"
+                  ],
+                  "properties": {
+                    "today": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "timeZone": {
+                      "type": "string"
+                    },
+                    "first": {
+                      "type": "string"
+                    },
+                    "vmaKmh": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "runs": {
+                      "type": "array",
+                      "maxItems": 8,
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "on",
+                          "title",
+                          "meters",
+                          "seconds"
+                        ],
+                        "properties": {
+                          "on": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "title": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "meters": {
+                            "type": "integer"
+                          },
+                          "seconds": {
+                            "type": "integer"
+                          }
+                        }
+                      }
+                    },
+                    "fromRuns": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "vmaKmh",
+                            "formula",
+                            "basis"
+                          ],
+                          "properties": {
+                            "vmaKmh": {
+                              "type": "number"
+                            },
+                            "formula": {
+                              "type": "string"
+                            },
+                            "basis": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "deduction": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "vmaKmh",
+                            "origin",
+                            "from"
+                          ],
+                          "properties": {
+                            "vmaKmh": {
+                              "type": "number"
+                            },
+                            "origin": {
+                              "type": "string",
+                              "enum": [
+                                "fixed",
+                                "performance",
+                                "bilan",
+                                "sessions"
+                              ]
+                            },
+                            "from": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "plannedTest": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "id",
+                            "revision",
+                            "title",
+                            "on",
+                            "published"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "revision": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "title": {
+                              "type": "string"
+                            },
+                            "on": {
+                              "type": "string",
+                              "format": "date"
+                            },
+                            "published": {
+                              "type": "boolean"
+                            }
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "proposedTestOn": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "ai": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "MALFORMED_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "AUTH_REQUIRED_OR_INVALID_SIGNATURE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "ACTION_FORBIDDEN_OR_FEATURE_DISABLED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RESOURCE_NOT_VISIBLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INVALID_FIELDS",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "TEMPORARILY_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/workspaces/{wid}/athletes/{aid}/vma-advice": {
+      "post": {
+        "operationId": "adviseVma",
+        "summary": "D-270 · Avis de l’IA sur une course saisie par le coach (distance, temps, dénivelé, date, précisions) pour un élève affecté ; avec le calcul de CoachOS. Jamais de données Strava ; rien n’est enregistré dans les repères.",
+        "tags": [
+          "ai"
+        ],
+        "x-release": "MVP",
+        "x-role": "C",
+        "x-requests-per-minute": 6,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wid",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "path",
+            "name": "aid",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "meters",
+                  "seconds",
+                  "doneOn"
+                ],
+                "properties": {
+                  "meters": {
+                    "type": "integer",
+                    "minimum": 1000,
+                    "maximum": 60000
+                  },
+                  "seconds": {
+                    "type": "integer",
+                    "minimum": 150,
+                    "maximum": 36000
+                  },
+                  "elevationM": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 5000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "doneOn": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "context": {
+                    "type": "string",
+                    "maxLength": 500,
+                    "description": "Précisions du coach (chaleur, parcours, forme) ; noms retirés avant l’IA."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Résultat",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "suggestionId",
+                    "source",
+                    "advice",
+                    "computed"
+                  ],
+                  "properties": {
+                    "suggestionId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "source": {
+                      "type": "string",
+                      "enum": [
+                        "simulation",
+                        "claude"
+                      ]
+                    },
+                    "advice": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "status",
+                        "vmaKmh",
+                        "explication"
+                      ],
+                      "properties": {
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "ready",
+                            "abstain"
+                          ]
+                        },
+                        "vmaKmh": {
+                          "anyOf": [
+                            {
+                              "type": "number",
+                              "minimum": 6,
+                              "maximum": 30
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "explication": {
+                          "type": "string",
+                          "maxLength": 3000
+                        }
+                      }
+                    },
+                    "computed": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "vmaKmh",
+                            "formula",
+                            "basis"
+                          ],
+                          "properties": {
+                            "vmaKmh": {
+                              "type": "number"
+                            },
+                            "formula": {
+                              "type": "string"
+                            },
+                            "basis": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   }
                 }

@@ -23,7 +23,24 @@ export interface VmaDeduction {
   from: string | null;
 }
 
-export interface RunDone { meters: number; seconds: number; on: LocalDate }
+export interface RunDone { meters: number; seconds: number; on: LocalDate; /** D-270 : titre de la séance, pour la justification. */ title?: string }
+
+/** D-270 : VMA d’après les sorties réalisées depuis 4 mois (médiane de leurs allures ÷ 70 %), avec les sorties retenues. */
+export interface RunsEstimate { vmaKmh: number; medianKmh: number; used: RunDone[]; since: LocalDate }
+export function vmaFromRuns(runs: readonly RunDone[], today: LocalDate): RunsEstimate | null {
+  const since = addDays(today, -120);
+  const used = runs
+    .filter((r) => r.on >= since && r.on <= today && r.meters >= 2000 && r.seconds >= 600)
+    .filter((r) => { const v = (r.meters / r.seconds) * 3.6; return v >= 5 && v <= 22; })
+    .sort((a, b) => (a.on < b.on ? 1 : a.on > b.on ? -1 : 0));
+  if (!used.length) return null;
+  const speeds = used.map((r) => (r.meters / r.seconds) * 3.6).sort((a, b) => a - b);
+  const mid = speeds.length / 2;
+  const median = speeds.length % 2 ? speeds[Math.floor(mid)]! : (speeds[mid - 1]! + speeds[mid]!) / 2;
+  return { vmaKmh: round1(Math.min(24, Math.max(8, median / RUN_SHARE_OF_VMA))), medianKmh: median, used, since };
+}
+/** « 4 sorties réalisées, 6:05/km en moyenne ». */
+export const describeRuns = (e: RunsEstimate) => `${e.used.length} sortie${e.used.length > 1 ? 's' : ''} réalisée${e.used.length > 1 ? 's' : ''}, ${pace(e.medianKmh)} en moyenne`;
 
 /** Part de la VMA tenue en moyenne sur une sortie ordinaire (footing, fractionné récupérations comprises). */
 export const RUN_SHARE_OF_VMA = 0.7;
@@ -55,18 +72,8 @@ export function deduceVma(input: {
   const fromBilan = input.bilan ? vmaFromBilan(input.bilan) : null;
   if (fromBilan) return { vmaKmh: fromBilan, origin: 'bilan', from: describeReference(input.bilan!) };
 
-  const since = addDays(input.today, -120);
-  const speeds = input.runs
-    .filter((r) => r.on >= since && r.meters >= 2000 && r.seconds >= 600)
-    .map((r) => (r.meters / r.seconds) * 3.6)
-    .filter((v) => v >= 5 && v <= 22)
-    .sort((a, b) => a - b);
-  if (speeds.length) {
-    const mid = speeds.length / 2;
-    const median = speeds.length % 2 ? speeds[Math.floor(mid)]! : (speeds[mid - 1]! + speeds[mid]!) / 2;
-    const v = round1(Math.min(24, Math.max(8, median / RUN_SHARE_OF_VMA)));
-    return { vmaKmh: v, origin: 'sessions', from: `${speeds.length} sortie${speeds.length > 1 ? 's' : ''} réalisée${speeds.length > 1 ? 's' : ''}, ${pace(median)} en moyenne` };
-  }
+  const fromRuns = vmaFromRuns(input.runs, input.today);
+  if (fromRuns) return { vmaKmh: fromRuns.vmaKmh, origin: 'sessions', from: describeRuns(fromRuns) };
   return null;
 }
 

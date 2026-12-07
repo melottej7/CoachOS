@@ -57,7 +57,7 @@ export default async function Zones({ params }: { params: Promise<{ wid: string 
                 <Heading level={2} size={3} id={id}>{v !== null ? `${label.name} ${formatRef(ref, v)}` : `Pas encore de ${label.name}`}</Heading>
                 {v !== null && origin.source ? (
                   <Text size="sm" muted>
-                    {REFERENCE_SOURCE_LABELS[origin.source].you.replace(/^./, (c) => c.toUpperCase())}{origin.on ? ` le ${formatLongDate(origin.on).toLowerCase()}` : ''}.
+                    {REFERENCE_SOURCE_LABELS[origin.source].you.replace(/^./, (c) => c.toUpperCase())}{origin.on ? ` le ${formatLongDate(origin.on).toLowerCase()}` : ''}{origin.basis ? ` (${origin.basis})` : ''}.
                   </Text>
                 ) : null}
               </Stack>

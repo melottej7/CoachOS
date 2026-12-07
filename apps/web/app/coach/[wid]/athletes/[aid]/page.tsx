@@ -8,7 +8,7 @@ import { athleteFileTab,
   addDays, isLocalDate, PUBLISH_BATCH_MAX, weekDates, LEVEL_LABELS, RESULT_STATE_LABELS, SPORT_LABELS, todayIn, weekStart, urgencyLabel, utcToLocal, WEEKLY_HOURS_LABELS, WEEKLY_SESSIONS_LABELS,
   EQUIPMENT_LABELS, PREFERRED_TIME_LABELS, WEEKDAY_MINUTES_LABELS, STRENGTH_FOCUS_LABELS, TRAINING_PLACE_LABELS,
   measureFreshness, assessGoal, bilanEstimates, describeReference, COMMITMENT_HINTS, COMMITMENT_LABELS, INTERVALS_TASTE_LABELS, RECENT_HOURS_LABELS, WEEKEND_MINUTES_LABELS, BILAN_FIELD_LABELS, BILAN_STATUS_LABELS, chronoFromTitle, BREAK_LENGTH_LABELS, DEFAULT_GOAL_KM, distanceFromTitle, FEASIBILITY_LABELS, bilanCompletion, deriveBilan, LONGEST_RECENT_LABELS, PRACTICE_STATUS_LABELS, RESUMED_SINCE_LABELS,
-  type ResultState, type Sport, loadProgress, describeGoal, GOAL_KIND_LABELS,
+  type ResultState, type Sport, loadProgress, describeGoal, GOAL_KIND_LABELS, usesVma,
 } from '@coachos/domain';
 import { readAthleteProfile, readBilanDraft, readBilanVersions } from '@/server/commands/athlete-profile';
 import { goalsAwaitingProgram } from '@/server/commands/programs';
@@ -41,6 +41,7 @@ import { FeasibilityPanel, FEASIBILITY_TONE } from '@/views/coach/athlete/feasib
 import { HistoryTable } from '@/views/coach/athlete/history-table';
 import { PerformancesPanel } from '@/views/coach/athlete/performances-panel';
 import { ReferencesForm } from '@/views/coach/athlete/references-form';
+import { VmaPanel } from '@/views/coach/athlete/vma-panel';
 import { LoadProgress } from '@/views/stats/load-progress';
 import { StatsPanel } from '@/views/stats/stats-panel';
 import { ActivityChart } from '@/views/stats/activity-chart';
@@ -406,7 +407,13 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
           ) : null}
 
           <Section id="refs" title="Repères d’entraînement" aside={<Badge>Validés par toi</Badge>}>
-            <ReferencesForm wid={wid} aid={aid} first={first} vmaKmh={refs.vmaKmh} ftpW={refs.ftpW} cssSecPer100={refs.cssSecPer100}
+            {/* D-270 : sans VMA, les quatre façons de la trouver (test, course récente, entraînements, à la main). */}
+            {refs.vmaKmh === null && active && usesVma(a.sport) ? (
+              <Disclosure summary={`Pas encore de VMA : la trouver avec un test, une course récente ou ses entraînements`}>
+                <VmaPanel wid={wid} aid={aid} first={first} />
+              </Disclosure>
+            ) : null}
+            <ReferencesForm key={`${refs.vmaKmh ?? 'sans'}-${refs.ftpW ?? ''}-${refs.cssSecPer100 ?? ''}`} wid={wid} aid={aid} first={first} vmaKmh={refs.vmaKmh} ftpW={refs.ftpW} cssSecPer100={refs.cssSecPer100}
               estimate={profile ? bilanEstimates(profile) : null} estimateFrom={profile ? describeReference(profile) : null}
               origins={{ vma: refs.vma, ftp: refs.ftp, css: refs.css }} />
           </Section>

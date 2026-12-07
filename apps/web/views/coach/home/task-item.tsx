@@ -7,6 +7,7 @@ import { addDays, type AutoRule } from '@coachos/domain';
 import { mutate, newKey } from '@/components/api-client';
 import { Button, Cluster, MenuItem, Popover, Text, type Tone } from '@/design';
 import { AppointmentForm } from './appointment-form';
+import { VmaPanel } from '@/views/coach/athlete/vma-panel';
 import { useAction } from '@/views/coach/use-action';
 import s from './home.module.css';
 
@@ -36,6 +37,9 @@ const LATER: [string, number][] = [['Demain', 1], ['Dans 3 jours', 3], ['Dans un
 export function TaskItem({ wid, task: t, today, timeZone }: { wid: string; task: TaskView; today: string; timeZone: string }) {
   const { act, pending, error } = useAction();
   const [callOpen, setCallOpen] = useState(false);
+  // D-270 : « Renseigner la VMA » s’ouvre ici, quatre façons (test, course récente, entraînements, à la main).
+  const [vmaOpen, setVmaOpen] = useState(false);
+  const vma = t.rule === 'vma_missing' && t.athlete ? t.athlete : null;
   const call = t.rule === 'onboarding_call' && t.athlete?.timeZone ? t.athlete.timeZone : null;
   const patch = (body: Record<string, unknown>) => act('PATCH', `/api/v1/workspaces/${wid}/tasks/${t.id}`, { expectedRevision: t.revision, ...body });
   const snooze = (days: number) => act('PUT', `/api/v1/workspaces/${wid}/auto-tasks/${t.ref}`, { rule: t.rule, until: addDays(today, days) });
@@ -63,6 +67,8 @@ export function TaskItem({ wid, task: t, today, timeZone }: { wid: string; task:
       <Cluster gap={1} className={s.taskActions}>
         {call && t.athlete ? <Button size="sm" variant="primary" icon="calendar" aria-expanded={callOpen} onClick={() => setCallOpen((v) => !v)} aria-label={`Planifier l’appel : ${name}`}>
           <span className={s.doneLabel}>Planifier</span></Button> : null}
+        {vma ? <Button size="sm" variant="primary" icon="edit" aria-expanded={vmaOpen} onClick={() => setVmaOpen((v) => !v)} aria-label={`Renseigner la VMA de ${vma.name}`}>
+          <span className={s.doneLabel}>Renseigner</span></Button> : null}
         {t.rule === 'profile_missing' && t.athlete ? <RelaunchQuestionnaire wid={wid} athlete={t.athlete} today={today} /> : null}
         {manual || doneOutside ? (
           <Button size="sm" icon="check" loading={pending} aria-label={`Fait : ${name}`}
@@ -81,6 +87,7 @@ export function TaskItem({ wid, task: t, today, timeZone }: { wid: string; task:
         ) : null}
       </Cluster>
       {error ? <Text size="sm" tone="danger" role="alert" className={s.taskError}>{error.kind === 'error' ? error.fields[0]?.rule ?? error.message : 'Connexion perdue. Réessaie.'}</Text> : null}
+      {vmaOpen && vma ? <div className={s.taskPanel}><VmaPanel wid={wid} aid={vma.id} first={vma.name.split(' ')[0] ?? vma.name} /></div> : null}
       {callOpen && call && t.athlete ? (
         <div className={s.taskPanel}>
           <AppointmentForm wid={wid} idPrefix={`call-${t.athlete.id}`} athletes={[{ id: t.athlete.id, name: t.athlete.name, timeZone: call }]} athleteId={t.athlete.id}

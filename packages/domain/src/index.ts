@@ -74,4 +74,5 @@ export * from './cycle';
 export * from './voice-clips';
 export * from './exercise-match';
 export * from './vma-deduction';
+export * from './vma-ways';
 export * from './coach-time';
