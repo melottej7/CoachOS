@@ -39,8 +39,12 @@ test('mes zones : sans repère le test, puis un test de 20 minutes validé d’u
   await lea.waitForURL(/\/zones$/);
   await expect(lea.getByRole('heading', { level: 1, name: 'Mes zones' })).toBeVisible();
   await expect(lea.getByText(/^5 zones, /)).toBeVisible();
-  await expect(lea.getByRole('heading', { name: 'Pas encore de VMA' })).toBeVisible();
-  await expect(lea.getByRole('heading', { name: 'Test de 6 minutes (VMA)' })).toBeVisible();
+  // D-280 : la VMA peut être estimée d’après le chrono du bilan (rempli par `bilan-complet` dans la suite complète) ;
+  // sans chrono, le test qui la donne ; avec, ses zones « estimées » et le test à refaire.
+  const vmaHeading = lea.getByRole('heading', { name: /^(Pas encore de VMA|VMA estimée \d)/ });
+  await expect(vmaHeading).toBeVisible();
+  if ((await vmaHeading.textContent())?.startsWith('Pas encore')) await expect(lea.getByRole('heading', { name: 'Test de 6 minutes (VMA)' })).toBeVisible();
+  else await expect(lea.getByText('Refaire le test : test de 6 minutes (VMA)')).toBeVisible();
   expect(await overflow(lea)).toBe(0);
   await shot(lea, 'mes-zones-sans-repere-390');
 
