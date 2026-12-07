@@ -134,3 +134,28 @@ test('renseigner la VMA : test, course récente avec l’IA, entraînements, à 
   expect(await overflow(phone)).toBe(0);
   await shot(phone, 'vma-sans-vma-390');
 });
+
+test('un marathon déclaré au bilan donne une VMA estimée : zones de l’élève, rappel chez le coach', async ({ browser }) => {
+  // D-280 : demande du fondateur (« marathon en 3h26 dans le questionnaire et ma VMA n’a pas été déduite »).
+  test.setTimeout(180_000);
+  const noah = await as(browser, 'Noah Dubois', PHONE);
+  const bilan = { sport: 'running', practiceStatus: 'regular', experience: '3to5', weeklySessions: '4to5', longestRecent: '90to120', level: 'advanced', mainGoal: 'Marathon',
+    refRunDistance: 'marathon', refRunSeconds: 3 * 3600 + 26 * 60, refAge: 'lt3m' };
+  const prof = await json(noah, 'put', `/api/v1/workspaces/${WS_A}/athlete-profile`, bilan);
+  expect(prof.status(), await prof.text()).toBeLessThan(300);
+  const coach = await as(browser, 'Marine Roy', DESKTOP);
+  expect((await json(coach, 'put', `/api/v1/workspaces/${WS_A}/athletes/${NOAH}/references`, { vmaKmh: null })).status()).toBe(200);
+
+  await noah.goto(`/athlete/${WS_A}/zones`);
+  await expect(noah.getByRole('heading', { name: /^VMA estimée 15,1 km\/h/ })).toBeVisible();
+  await expect(noah.getByText(/Estimée d’après ton bilan : Marathon en 3 h 26 \(moins de 3 mois\)\./)).toBeVisible();
+  expect(await overflow(noah)).toBe(0);
+  await shot(noah, 'vma-bilan-zones-390');
+
+  await coach.goto(`/coach/${WS_A}/athletes/${NOAH}?onglet=progression`);
+  await expect(coach.getByText('Pas encore de VMA (≈ 15,1 km/h d’après son bilan) : planifier un test ou la déduire de ses performances')).toBeVisible();
+
+  // Remise en l’état : bilan sans repère.
+  expect((await json(noah, 'put', `/api/v1/workspaces/${WS_A}/athlete-profile`, { ...bilan, refRunDistance: null, refRunSeconds: null, refAge: null })).status()).toBeLessThan(300);
+});
+

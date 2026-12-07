@@ -5,11 +5,13 @@ import {
 } from '@coachos/domain';
 import { requireActor } from '@/server/auth/session';
 import { athleteContext } from '@/server/repo/context';
-import { readAthleteReferenceDetails, readZoneLevel } from '@/server/commands/athlete-references';
+import { readAthleteReferenceDetails, readEstimateReferences, readZoneLevel } from '@/server/commands/athlete-references';
 import { Card, Cluster, Disclosure, Eyebrow, Heading, LinkButton, Stack, Text, ZoneChip } from '@/design';
 import s from './zones.module.css';
 
 export const metadata = { title: 'Mes zones' };
+
+const DEDUCED_YOU = { performance: 'd’après ton meilleur résultat', bilan: 'd’après ton bilan', sessions: 'd’après tes sorties' } as const;
 
 /**
  * D-263 · « Mes zones » : 5 zones pour un débutant ou un intermédiaire, 7 pour un confirmé, traduites en allure, en
@@ -21,9 +23,14 @@ export default async function Zones({ params }: { params: Promise<{ wid: string 
   const ctx = await athleteContext(actor.userId, wid);
   if (!ctx) notFound();
   const aid = ctx.athlete.id;
-  const [refs, lvl] = await Promise.all([readAthleteReferenceDetails(actor.userId, wid, aid), readZoneLevel(actor.userId, wid, aid)]);
+  const [refs, lvl, est] = await Promise.all([
+    readAthleteReferenceDetails(actor.userId, wid, aid), readZoneLevel(actor.userId, wid, aid), readEstimateReferences(actor.userId, wid, aid),
+  ]);
   const groups = zoneGroups(lvl.level);
-  const value: Record<ZoneRef, number | null> = { vma: refs.vmaKmh, ftp: refs.ftpW, css: refs.cssSecPer100 };
+  // D-280 : sans VMA fixée, la VMA déduite de ce que l’élève a transmis (résultat, bilan, sorties ; D-266) donne ses zones,
+  // dites « estimées » jusqu’à ce que le coach la fixe.
+  const guess = refs.vmaKmh === null && est.vma && est.vma.origin !== 'fixed' ? est.vma : null;
+  const value: Record<ZoneRef, number | null> = { vma: refs.vmaKmh ?? guess?.vmaKmh ?? null, ftp: refs.ftpW, css: refs.cssSecPer100 };
   const wanted = new Set(zoneRefsFor(lvl.sport));
   // Les sports qui ont déjà un repère d’abord, puis ceux qui attendent leur test.
   const shown = ZONE_REFS.filter((r) => wanted.has(r) || value[r] !== null).sort((a, b) => Number(value[a] === null) - Number(value[b] === null));
@@ -54,8 +61,12 @@ export default async function Zones({ params }: { params: Promise<{ wid: string 
             <Stack gap={4}>
               <Stack gap={1}>
                 <Eyebrow tone="coach">{label.sport}</Eyebrow>
-                <Heading level={2} size={3} id={id}>{v !== null ? `${label.name} ${formatRef(ref, v)}` : `Pas encore de ${label.name}`}</Heading>
-                {v !== null && origin.source ? (
+                <Heading level={2} size={3} id={id}>{v !== null ? `${label.name}${ref === 'vma' && guess ? ' estimée' : ''} ${formatRef(ref, v)}` : `Pas encore de ${label.name}`}</Heading>
+                {ref === 'vma' && guess ? (
+                  <Text size="sm" muted>
+                    {`Estimée ${DEDUCED_YOU[guess.origin as Exclude<typeof guess.origin, 'fixed'>]}${guess.from ? ` : ${guess.from}` : ''}. Ton coach la confirmera ou te proposera un test.`}
+                  </Text>
+                ) : v !== null && origin.source ? (
                   <Text size="sm" muted>
                     {REFERENCE_SOURCE_LABELS[origin.source].you.replace(/^./, (c) => c.toUpperCase())}{origin.on ? ` le ${formatLongDate(origin.on).toLowerCase()}` : ''}{origin.basis ? ` (${origin.basis})` : ''}.
                   </Text>
