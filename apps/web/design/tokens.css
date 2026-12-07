@@ -227,6 +227,22 @@ html[data-density='compact'] .chrono {
   --ds-row: 40px;
 }
 
+/* D-282 · Téléphone : tout se resserre (titres, marges entre blocs, intérieur des cartes), les textes courants et les
+   cibles tactiles gardent leur taille. Une seule règle pour toutes les pages. */
+@media (max-width: 559px) {
+  .chrono {
+    --ds-text-2xl: 24px;
+    --ds-text-3xl: 28px;
+    --ds-text-4xl: 32px;
+    --ds-text-display: 52px;
+    --ds-5: 16px;
+    --ds-6: 18px;
+    --ds-8: 22px;
+    --ds-10: 28px;
+    --ds-12: 36px;
+  }
+}
+
 /* Bases communes sous .chrono */
 .chrono *, .chrono *::before, .chrono *::after { box-sizing: border-box; }
 .chrono :where(h1, h2, h3, h4, p, ul, ol, dl, dd, figure) { margin: 0; }

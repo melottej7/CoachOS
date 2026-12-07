@@ -3417,3 +3417,10 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - **Vérifié** : 897 tests (dont droits de la vue d’ensemble : autre espace vide, élève limité à lui-même), typecheck, construction ; parcours `calendrier-choix` (1440 et 390 px, élève refusé) et `course-calendrier`. **Non vérifié** : en ligne ; le sélecteur sur la page d’un groupe (pas de groupe dans les données fictives).
 - **Suite** : Google Agenda dans les deux sens (voir ETAT.md), sur le modèle de Strava (D-260).
 
+## D-282 · Téléphone : tout se resserre, le volume en tête de « Ta progression » · 2026-12-07
+
+- **Demande du fondateur** (7 décembre, capture de « Ta progression » sur iPhone) : « les choses prennent trop de place », « le graphique du volume en premier », et penser chaque page ainsi.
+- **Fait, toutes les pages** : sous 560 px, une seule règle dans `design/tokens.css` réduit les titres (44 → 32 px), les marges entre blocs et l’intérieur des cartes ; le texte courant et les cibles tactiles ne bougent pas. Chiffres clés plus serrés.
+- **Fait, « Ta progression »** : le graphique (titré « Ton volume ») passe en premier ; objectif et « Mes zones » deviennent deux lignes à toucher au lieu de deux cartes avec phrase et bouton ; plus de surtitre. Dossier élève du coach › Progression : le graphique avant le score.
+- **Non fait** : les boutons d’en-tête du dossier élève (cinq, empilés sur téléphone) ; écrans VMA et bibliothèque, en cours ailleurs.
+- **Vérifié** : 895 tests, typecheck, lint, construction ; parcours `progression-graphique`, `mes-zones`, `kilos-reels`, `retour-partout`, `accueil-compact` ; élève et coach vus à 390 px, élève à 1440 px, sans débordement. **Non vérifié** : la suite complète des parcours (jouée par GitHub sur la Pull Request), un vrai iPhone.
