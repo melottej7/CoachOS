@@ -43,7 +43,7 @@ Une ligne par sujet. Le détail de chaque décision est dans DECISIONS.md, à ch
 
 ## En cours et à suivre
 
-**Prochaine action** : (1) le fondateur fusionne la Pull Request du point A1 (D-279) ; (2) contrôler que « Parcours de bout en bout » est vert sur `main` ; (3) reprendre le Calendrier (D-274). Les demandes du fondateur passent avant.
+**Prochaine action** : (1) le fondateur fusionne la Pull Request du point A1 (D-280) ; (2) contrôler que « Parcours de bout en bout » est vert sur `main` ; (3) reprendre le Calendrier (D-274). Les demandes du fondateur passent avant.
 
 **Calendrier (D-274, demandé le 7 décembre, passé après « Ma méthode » à la demande du fondateur ; à reprendre ; décision pas encore écrite dans DECISIONS.md)** :
 1. **Choix d’entrée** : commencé sur la branche `claude/calendrier-choix` (poussée, sans Pull Request, sans tests) : onglet « Le mien » (`/calendar/moi` : rendez-vous, créneaux, échéances, séances publiées et courses de tous les élèves, jour par jour), sélecteur « Calendrier de » (moi, un élève, un groupe) sur les trois pages. Reste : test des droits de `coachWeekOverview`, parcours à 390 et 1440 px, photos, décision, Pull Request ; la branche part d’avant D-275 (à rebaser sur `main`).
@@ -61,7 +61,7 @@ Liste unique. Chaque point tient en une ligne ; la marche à suivre clic par cli
 
 **A. À fusionner**
 
-- A1. **Repères d’entraînement : planifier un test ou déduire la VMA, avec ou sans VMA (D-279) ; VMA estimée d’après le chrono du bilan dans « Mes zones » (D-280)** · 1 minute · sans migration. https://github.com/melottej7/CoachOS/pull/94 › **« Merge pull request »** › **« Confirm merge »**. À essayer : dossier d’un élève › Progression › Repères d’entraînement ; côté élève, Progression › Mes zones (si le bilan date d’avant D-262, remplir « Ton repère récent »).
+- A1. **VMA estimée d’après le chrono du bilan dans « Mes zones » (D-280)** · 1 minute · sans migration. https://github.com/melottej7/CoachOS/pull/95 › **« Merge pull request »** › **« Confirm merge »**. À essayer : côté élève, Progression › Mes zones (bilan rempli avant D-262 : compléter « Ton repère récent »). Déjà en ligne (Pull Request n° 94) : D-279, les façons de trouver la VMA dans Repères d’entraînement.
 
 **B. Réglages, une fois chacun**
 
