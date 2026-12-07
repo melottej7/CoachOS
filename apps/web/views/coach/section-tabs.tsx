@@ -26,7 +26,9 @@ export function CoachSectionTabs({ base, strength, simple = false, counts }: { b
   } else if (under('calendar') || under('group-sessions') || under('groups') || under('to-plan')) {
     label = 'Calendrier';
     items = [
-      { href: `${base}/calendar`, label: 'Semaine d’un élève', current: under('calendar') },
+      // D-274 : le calendrier du coach d’abord, puis celui d’un élève, d’un groupe.
+      { href: `${base}/calendar/moi`, label: 'Le mien', current: under('calendar/moi') },
+      { href: `${base}/calendar`, label: 'Élève', current: under('calendar') && !under('calendar/moi') },
       { href: `${base}/group-sessions`, label: 'Groupes', current: under('group-sessions') || under('groups') },
       { href: `${base}/to-plan`, label: 'À préparer', current: under('to-plan') },
     ];

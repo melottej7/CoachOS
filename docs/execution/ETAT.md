@@ -1,6 +1,6 @@
 # État d’exécution
 
-Dernière mise à jour : 2026-12-07 (D-277 : ce fichier a été raccourci ; décisions jusqu’à D-281). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
+Dernière mise à jour : 2026-12-07 (D-277 : ce fichier a été raccourci ; décisions : DECISIONS.md jusqu’à D-282, puis un fichier par décision dans [decisions/](decisions/README.md)). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
 
 **Tenue de ce fichier (D-277).** Il ne garde que l’état courant : ce qui est ouvert, ce qui attend le fondateur, la prochaine action. Une tranche en ligne se résume en une ligne dans « Fait et en ligne » ; son détail vit dans DECISIONS.md. Un point du fondateur fait ou essayé se retire. Viser moins de 25 Ko jusqu’à « Pour le fondateur » inclus ; au-delà, déplacer mot pour mot l’ancien texte dans HISTORIQUE.md.
 
@@ -20,7 +20,7 @@ Dernière mise à jour : 2026-12-07 (D-277 : ce fichier a été raccourci ; déc
 
 ## Fait et en ligne (index)
 
-Une ligne par sujet. Le détail de chaque décision est dans DECISIONS.md, à chercher par son numéro ; l’ancien texte de ce fichier est dans HISTORIQUE.md, « 7 décembre 2026 · déplacé d’ETAT.md ».
+Une ligne par sujet. Le détail de chaque décision est dans DECISIONS.md (numéros D-xxx) ou dans `decisions/` (nom de fichier) ; l’ancien texte de ce fichier est dans HISTORIQUE.md, « 7 décembre 2026 · déplacé d’ETAT.md ».
 
 - **Socle et confiance** : sécurité, droits vérifiés table par table, limitation des abus, sauvegarde et restauration, données personnelles, contrôles GitHub (D-115, D-116, D-125, D-127, D-161 à D-163, D-168, D-173, D-236).
 - **Refonte Chrono**, espaces élève et coach, clair et sombre, palette ⌘K (D-123, D-128 à D-160, D-198).
@@ -40,13 +40,14 @@ Une ligne par sujet. Le détail de chaque décision est dans DECISIONS.md, à ch
 - **Progression et repères** : graphique par sport, score d’endurance (D-220, D-224, D-238) ; bilan plus complet, « Mes zones », tests, VMA déduite et « Renseigner la VMA » (D-262, D-263, D-266, D-270) ; ses façons aussi dans Repères d’entraînement (D-279) ; VMA estimée d’après le chrono du bilan dans « Mes zones » (D-280).
 - **« Mon cycle »**, carnet gardé sur le téléphone de l’élève (D-213).
 - **Strava relié par l’élève**, « Séance faite ? » et « Depuis Strava » en tête de la séance ; rien de Strava vers l’IA (D-260, D-276).
+- **Conversations en parallèle** : une décision par fichier dans `decisions/`, ETAT.md mis à jour après fusion par une petite PR, fusion automatique ; `main` exige « Tests, types et construction » (2026-12-07-conflits-entre-conversations).
 
 ## En cours et à suivre
 
-**Prochaine action** : (1) le fondateur fusionne la Pull Request du point A1 ; (2) contrôler que « Parcours de bout en bout » est vert sur `main` ; (3) bibliothèque, tranche 2 : séances toutes prêtes vélo, natation, trail et triathlon ([BIBLIOTHEQUE.md](BIBLIOTHEQUE.md), D-281) ; (4) reprendre le Calendrier (D-274). Les demandes du fondateur passent avant.
+**Prochaine action** : (1) le fondateur fusionne la Pull Request du point A1 (D-274) ; (2) contrôler que « Parcours de bout en bout » est vert sur `main` ; (3) Google Agenda dans les deux sens (D-274, en cours) ; (4) bibliothèque, tranche 2 : séances toutes prêtes vélo, natation, trail et triathlon ([BIBLIOTHEQUE.md](BIBLIOTHEQUE.md), D-281). Les demandes du fondateur passent avant.
 
-**Calendrier (D-274, demandé le 7 décembre, passé après « Ma méthode » à la demande du fondateur ; à reprendre ; décision pas encore écrite dans DECISIONS.md)** :
-1. **Choix d’entrée** : commencé sur la branche `claude/calendrier-choix` (poussée, sans Pull Request, sans tests) : onglet « Le mien » (`/calendar/moi` : rendez-vous, créneaux, échéances, séances publiées et courses de tous les élèves, jour par jour), sélecteur « Calendrier de » (moi, un élève, un groupe) sur les trois pages. Reste : test des droits de `coachWeekOverview`, parcours à 390 et 1440 px, photos, décision, Pull Request ; la branche part d’avant D-275 (à rebaser sur `main`).
+**Calendrier (D-274)** :
+1. **Choix d’entrée** : fait, en attente de fusion (point A1).
 2. **Google Agenda dans les deux sens** (choix du fondateur : « le chantier long, c’est plus efficace »), côté coach et côté élève. À prévoir : application Google à créer par le fondateur (comme Strava) ; en mode « Testing », 100 testeurs au plus et autorisation à refaire tous les 7 jours ; pour la vraie vie, validation par Google (portée d’agenda dite sensible), qui demande un site, une page de confidentialité et un domaine vérifié. Code à écrire comme Strava (D-260) : jetons chiffrés et correspondance séance ↔ événement (migration additive), faux Google pour les parcours, interrupteur éteint tant que les clés manquent.
 
 **Plan en vigueur (D-200, validé par le fondateur le 28 novembre)** : utilisable d’abord, vendre ensuite. Étapes 1 à 3 faites côté code (IA réelle en ligne depuis le 28 novembre, boucle quotidienne et « Une idée, un souci ? », temps gagné mesuré). Étape 4 : Strava relié ; Garmin attend le choix du fondateur (point B10). Étape 5 : trois à cinq coachs testeurs gratuits. Étape 6, seulement ensuite : paiement, domaine, textes légaux, prix.
@@ -61,7 +62,7 @@ Liste unique. Chaque point tient en une ligne ; la marche à suivre clic par cli
 
 **A. À fusionner**
 
-- A1. **Fiche complète de chaque exercice de musculation (D-281)** · 1 minute · sans migration. https://github.com/melottej7/CoachOS/pull/97 › **« Merge pull request »** › **« Confirm merge »**. Ensuite, essaie : Bibliothèque › Exercices › « Squat barre » › « Voir la fiche de l’élève ».
+- A1. **Téléphone : pages resserrées, volume en tête de « Ta progression » (D-282)** · 1 minute · sans migration. https://github.com/melottej7/CoachOS/pull/99 › **« Merge pull request »** › **« Confirm merge »**. À essayer sur ton iPhone : Progression côté élève, puis n’importe quelle page. Suite possible : les cinq boutons d’en-tête du dossier élève, empilés sur téléphone.
 
 **B. Réglages, une fois chacun**
 

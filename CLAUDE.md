@@ -6,7 +6,7 @@ Construire une application d’endurance fluide pour deux personnes. Le coach pl
 
 ## Reprise et ordre de travail
 
-1. **Reprendre depuis docs/execution/ETAT.md, lu jusqu’à « Pour le fondateur » inclus.** Ce fichier et la mémoire suffisent pour repartir. Les autres documents (README, docs/16, COUVERTURE, docs/03_UX, docs/11_ROADMAP, docs/12_CLAUDE_CODE, DECISIONS) ne s’ouvrent que pour la section utile à la tranche en cours (recherche ciblée, extrait), jamais en entier.
+1. **Reprendre depuis docs/execution/ETAT.md, lu jusqu’à « Pour le fondateur » inclus.** Ce fichier et la mémoire suffisent pour repartir. Les autres documents (README, docs/16, COUVERTURE, docs/03_UX, docs/11_ROADMAP, docs/12_CLAUDE_CODE, DECISIONS et le dossier decisions/) ne s’ouvrent que pour la section utile à la tranche en cours (recherche ciblée, extrait), jamais en entier.
 2. **Priorités en vigueur**, à appliquer sans relire leurs décisions :
    - **D-120** (23 novembre 2026, prévaut sur les priorités antérieures) : produit professionnel vendable ; chantiers dans l’ordre Confiance, Coach inconnu, De quoi vendre ; avancer seul sur tout ce qui est réversible.
    - **D-200** (28 novembre 2026, précise l’ordre de D-120) : utilisable d’abord, vendre ensuite ; IA essayée sur de vrais usages, boucle quotidienne sans friction et bouton « Une idée, un souci ? », temps gagné mesuré, besoins manquants, coachs testeurs gratuits, puis seulement paiement, domaine, textes légaux et prix.
@@ -18,7 +18,12 @@ Construire une application d’endurance fluide pour deux personnes. Le coach pl
    - les droits sont testés ;
    - les deux rôles ont été vus au navigateur, à 1440 et 390 px.
    Distinguer « vérifié » et « non vérifié ». Les contrats SQL et OpenAPI sont tenus à jour.
-4. **À chaque fin de tranche** : une décision courte dans DECISIONS.md, l’état et la prochaine action dans ETAT.md, un commit. Les décisions documentées restent en vigueur sauf nouvelle preuve ou instruction du fondateur.
+4. **À chaque fin de tranche** (plusieurs conversations travaillent en parallèle : rien de commun ne s’écrit dans la PR) :
+   - une décision courte dans **un nouveau fichier** `docs/execution/decisions/AAAA-MM-JJ-sujet.md` (format dans `decisions/README.md`), avec sa section « Pour ETAT.md après la fusion » ; jamais d’ajout à DECISIONS.md (archive jusqu’à D-282) ni de numéro D-xxx ;
+   - **ne pas toucher à ETAT.md dans la PR de la tranche** ;
+   - un commit, la PR, puis, quand la tranche est faite, la **fusion automatique** : `gh api -X PUT repos/melottej7/coachos/pulls/<n>/ccr/auto_merge -f merge_method=merge`. Si GitHub répond « clean status » ou « unstable status », le contrôle exigé est déjà vert : fusionner directement (`gh api -X PUT repos/melottej7/coachos/pulls/<n>/merge -f merge_method=merge`). Pas de fusion automatique pour une PR en brouillon ni pour une PR qui attend une migration à appliquer en ligne ;
+   - **après « c’est fusionné »** : repartir de `main` à jour, reporter dans ETAT.md la section « Pour ETAT.md » du fichier de décision, dans une petite PR qui ne modifie qu’ETAT.md, avec fusion automatique.
+   Les décisions documentées restent en vigueur sauf nouvelle preuve ou instruction du fondateur.
 
 ## Économie de jetons
 

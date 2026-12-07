@@ -29,3 +29,8 @@
 .fact dt { font-size: var(--ds-text-sm); color: var(--ds-ink-2); }
 .fact dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 @media (min-width: 520px) { .fact { grid-template-columns: 180px minmax(0, 1fr); gap: var(--ds-3); align-items: baseline; } }
+/* D-282 · Téléphone : chiffres clés plus serrés. */
+@media (max-width: 559px) {
+  .kpi { gap: 4px; padding: var(--ds-3); }
+  .kpiValue { font-size: 26px; }
+}

@@ -337,14 +337,15 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
 
       {tab === 'progression' ? (
         <Stack gap={6}>
-          {score ? (
-            <Section id="score" title={scoreTitle(score.kind, false)} aside={<Text size="sm" muted>Visible par {first}</Text>}>
-              <EnduranceScoreCard data={score} you={false} />
-            </Section>
-          ) : null}
+          {/* D-282 : le volume d’abord, comme chez l’élève. */}
           {acts ? (
             <Section id="activite" title="Activité par sport">
               <ActivityChart acts={acts} today={goalToday} you={false} />
+            </Section>
+          ) : null}
+          {score ? (
+            <Section id="score" title={scoreTitle(score.kind, false)} aside={<Text size="sm" muted>Visible par {first}</Text>}>
+              <EnduranceScoreCard data={score} you={false} />
             </Section>
           ) : null}
           {stats ? (

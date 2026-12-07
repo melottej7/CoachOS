@@ -1,5 +1,7 @@
 # Décisions d’exécution
 
+> **Archive, plus d’ajout ici.** Depuis le 7 décembre 2026, chaque nouvelle décision a son propre fichier dans [decisions/](decisions/README.md), nommé par date et sujet, sans numéro, pour que plusieurs conversations n’écrivent plus au même endroit. Ce fichier garde D-001 à D-282.
+
 Décisions réversibles prises pendant l’implémentation. Les arbitrages D01 à D12 du README restent la référence. Chaque entrée : date, problème, options, décision, raison, condition de réexamen.
 
 ## D-001 · Monorepo npm workspaces · 2026-11-17
@@ -3410,7 +3412,22 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - **Écrans** : fiche de l’élève (séance, « Suivre »), aperçu du sélecteur et du catalogue, « Voir la fiche de l’élève » dans la bibliothèque du coach. Ni route, ni droit, ni contrat changés.
 - **Vérifié** : tests (domaine, dont 6 nouveaux), typecheck, build ; parcours `fiche-exercice` (deux rôles, 1440 et 390 px), `conseils-position`, `selecteur-exercices`, `vignettes`. **Non vérifié** : la suite complète (GitHub la joue) ; pas encore de dessin ni de vidéo pour les 28 nouveaux exercices.
 
-## D-281 · Parcours « Mes zones » indépendant de l’ordre (suite de D-280) · 2026-12-07
+## D-274 · Calendrier : choisir d’entrée le mien, celui d’un élève ou d’un groupe · 2026-12-07
+
+- **Demande du fondateur** (7 décembre) : pouvoir choisir d’entrée, dans le Calendrier, entre son calendrier de coach, celui d’un élève ou un autre ; puis le synchroniser avec Google Agenda dans les deux sens, côté coach et côté élève.
+- **Fait (première partie)** : un sélecteur « Calendrier de » (Moi, chaque élève, chaque groupe) en tête des trois pages du Calendrier, qui garde la semaine affichée ; un onglet « Le mien » (`/calendar/moi`) : rendez-vous, créneaux, échéances, puis séances publiées et courses de tous les élèves, jour par jour, chaque ligne menant à l’élève. Lecture sous l’identité du coach (droits en base) ; ni route d’API, ni contrat, ni migration.
+- **Vérifié** : 897 tests (dont droits de la vue d’ensemble : autre espace vide, élève limité à lui-même), typecheck, construction ; parcours `calendrier-choix` (1440 et 390 px, élève refusé) et `course-calendrier`. **Non vérifié** : en ligne ; le sélecteur sur la page d’un groupe (pas de groupe dans les données fictives).
+- **Suite** : Google Agenda dans les deux sens (voir ETAT.md), sur le modèle de Strava (D-260).
+
+## D-282 · Téléphone : tout se resserre, le volume en tête de « Ta progression » · 2026-12-07
+
+- **Demande du fondateur** (7 décembre, capture de « Ta progression » sur iPhone) : « les choses prennent trop de place », « le graphique du volume en premier », et penser chaque page ainsi.
+- **Fait, toutes les pages** : sous 560 px, une seule règle dans `design/tokens.css` réduit les titres (44 → 32 px), les marges entre blocs et l’intérieur des cartes ; le texte courant et les cibles tactiles ne bougent pas. Chiffres clés plus serrés.
+- **Fait, « Ta progression »** : le graphique (titré « Ton volume ») passe en premier ; objectif et « Mes zones » deviennent deux lignes à toucher au lieu de deux cartes avec phrase et bouton ; plus de surtitre. Dossier élève du coach › Progression : le graphique avant le score.
+- **Non fait** : les boutons d’en-tête du dossier élève (cinq, empilés sur téléphone) ; écrans VMA et bibliothèque, en cours ailleurs.
+- **Vérifié** : 895 tests, typecheck, lint, construction ; parcours `progression-graphique`, `mes-zones`, `kilos-reels`, `retour-partout`, `accueil-compact` ; élève et coach vus à 390 px, élève à 1440 px, sans débordement. **Non vérifié** : la suite complète des parcours (jouée par GitHub sur la Pull Request), un vrai iPhone.
+
+## D-283 · Parcours « Mes zones » indépendant de l’ordre (suite de D-280) · 2026-12-07
 
 - **Constat** : « Parcours de bout en bout » rouge sur `main` après D-280. `mes-zones` attendait « Pas encore de VMA » pour Léa ; dans la suite complète, `bilan-complet` lui a déjà donné un chrono, et « Mes zones » affiche donc sa VMA estimée. Le produit fait ce qu’il doit.
 - **Fait** : le parcours accepte les deux départs (sans chrono : le test qui donne la VMA ; avec : « VMA estimée » et « Refaire le test »). Tests seulement.

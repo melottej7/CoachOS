@@ -35,7 +35,7 @@ test('mes zones : sans repère le test, puis un test de 20 minutes validé d’u
   // Élève, au téléphone : sans repère, le test qui le donne.
   const lea = await as(browser, 'Léa Moreau', PHONE);
   await lea.goto(`/athlete/${WS_B}/progress`);
-  await lea.getByRole('link', { name: 'Voir mes zones' }).click();
+  await lea.getByRole('link', { name: /^Mes zones/ }).click();
   await lea.waitForURL(/\/zones$/);
   await expect(lea.getByRole('heading', { level: 1, name: 'Mes zones' })).toBeVisible();
   await expect(lea.getByText(/^5 zones, /)).toBeVisible();
