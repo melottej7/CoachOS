@@ -1,5 +1,7 @@
 # Décisions d’exécution
 
+> **Archive, plus d’ajout ici.** Depuis le 7 décembre 2026, chaque nouvelle décision a son propre fichier dans [decisions/](decisions/README.md), nommé par date et sujet, sans numéro, pour que plusieurs conversations n’écrivent plus au même endroit. Ce fichier garde D-001 à D-282.
+
 Décisions réversibles prises pendant l’implémentation. Les arbitrages D01 à D12 du README restent la référence. Chaque entrée : date, problème, options, décision, raison, condition de réexamen.
 
 ## D-001 · Monorepo npm workspaces · 2026-11-17
