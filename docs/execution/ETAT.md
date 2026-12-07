@@ -1,6 +1,6 @@
 # État d’exécution
 
-Dernière mise à jour : 2026-12-07 (D-277 : ce fichier a été raccourci ; décisions jusqu’à D-280). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
+Dernière mise à jour : 2026-12-07 (D-277 : ce fichier a été raccourci ; décisions jusqu’à D-282). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
 
 **Tenue de ce fichier (D-277).** Il ne garde que l’état courant : ce qui est ouvert, ce qui attend le fondateur, la prochaine action. Une tranche en ligne se résume en une ligne dans « Fait et en ligne » ; son détail vit dans DECISIONS.md. Un point du fondateur fait ou essayé se retire. Viser moins de 25 Ko jusqu’à « Pour le fondateur » inclus ; au-delà, déplacer mot pour mot l’ancien texte dans HISTORIQUE.md.
 
@@ -62,6 +62,7 @@ Liste unique. Chaque point tient en une ligne ; la marche à suivre clic par cli
 **A. À fusionner**
 
 - A1. **VMA estimée d’après le chrono du bilan dans « Mes zones » (D-280)** · 1 minute · sans migration. https://github.com/melottej7/CoachOS/pull/95 › **« Merge pull request »** › **« Confirm merge »**. À essayer : côté élève, Progression › Mes zones (bilan rempli avant D-262 : compléter « Ton repère récent »). Déjà en ligne (Pull Request n° 94) : D-279, les façons de trouver la VMA dans Repères d’entraînement.
+- A2. **Téléphone : pages resserrées, volume en tête de « Ta progression » (D-282)** · 1 minute · sans migration. Pull Request : PRLINK › **« Merge pull request »** › **« Confirm merge »**. À essayer sur ton iPhone : Progression côté élève, puis n’importe quelle page. Suite possible : les cinq boutons d’en-tête du dossier élève, empilés sur téléphone.
 
 **B. Réglages, une fois chacun**
 

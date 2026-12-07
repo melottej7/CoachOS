@@ -3400,3 +3400,12 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - **Fait** : sans VMA fixée, « Mes zones » prend la VMA déduite (résultat, bilan, sorties ; ordre de D-266), titrée « VMA estimée » avec sa source et « Ton coach la confirmera ou te proposera un test ». Côté coach, Repères d’entraînement rappelle « ≈ X km/h d’après son bilan ». Rien n’est enregistré sans le coach (D-270) ; ni route, ni contrat, ni migration.
 - **Non couvert** : un bilan rempli avant D-262 n’a pas de chrono structuré ; l’élève (ou le coach) le complète dans « Ton repère récent ».
 - **Vérifié** : 895 tests (dont marathon 3:26:00 → 15,1 km/h), typecheck, lint, construction, parcours `vma-renseigner` (élève 390 px, coach 1440 px), `mes-zones` et voisins. **Non vérifié** : en ligne, ni le profil test du fondateur.
+
+## D-282 · Téléphone : tout se resserre, le volume en tête de « Ta progression » · 2026-12-07
+
+- **Demande du fondateur** (7 décembre, capture de « Ta progression » sur iPhone) : « les choses prennent trop de place », « le graphique du volume en premier », et penser chaque page ainsi.
+- **Fait, toutes les pages** : sous 560 px, une seule règle dans `design/tokens.css` réduit les titres (44 → 32 px), les marges entre blocs et l’intérieur des cartes ; le texte courant et les cibles tactiles ne bougent pas. Chiffres clés plus serrés.
+- **Fait, « Ta progression »** : le graphique (titré « Ton volume ») passe en premier ; objectif et « Mes zones » deviennent deux lignes à toucher au lieu de deux cartes avec phrase et bouton ; plus de surtitre. Dossier élève du coach › Progression : le graphique avant le score.
+- **Non fait** : les boutons d’en-tête du dossier élève (cinq, empilés sur téléphone) ; écrans VMA et bibliothèque, en cours ailleurs.
+- **Vérifié** : 895 tests, typecheck, lint, construction ; parcours `progression-graphique`, `mes-zones`, `kilos-reels`, `retour-partout`, `accueil-compact` ; élève et coach vus à 390 px, élève à 1440 px, sans débordement. **Non vérifié** : la suite complète des parcours (jouée par GitHub sur la Pull Request), un vrai iPhone.
+- Numéro 282 : D-281 laissé libre pour un fil parallèle.
