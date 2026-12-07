@@ -7,6 +7,8 @@ import {
   PRACTICE_STATUSES, PRACTICE_STATUS_LABELS, RESUMED_SINCE, RESUMED_SINCE_LABELS, SPORTS, SPORT_LABELS, SPORT_WITH_ARTICLE,
   WEEKLY_HOURS, WEEKLY_HOURS_LABELS, WEEKLY_SESSIONS, WEEKLY_SESSIONS_LABELS, bilanCompletion, bilanSports, bilanSteps, deriveBilan, describeGoal, formatLongDate, resumeStep,
   STRENGTH_FOCUS, STRENGTH_FOCUS_LABELS, STRENGTH_LEVEL_HINTS, EQUIPMENT, HOME_EQUIPMENT, TRAINING_PLACES, TRAINING_PLACE_HINTS, TRAINING_PLACE_LABELS, type Equipment,
+  COMMITMENTS, COMMITMENT_HINTS, COMMITMENT_LABELS, describeReference, INTERVALS_TASTES, INTERVALS_TASTE_LABELS, RECENT_HOURS, RECENT_HOURS_LABELS,
+  WEEKEND_MINUTES, WEEKEND_MINUTES_LABELS,
   type BilanAnswers, type BilanStep, type Sport,
 } from '@coachos/domain';
 import { mutate, newKey } from '@/components/api-client';
@@ -16,6 +18,7 @@ import {
 } from '@/design';
 import { ErrorSummary } from './error-summary';
 import { GoalFields } from './goal-fields';
+import { ReferenceFields } from './bilan-reference-fields';
 import s from './bilan-flow.module.css';
 
 /**
@@ -218,6 +221,27 @@ export function BilanFlow({ wid, mode, initial, startAt, firstName, aid, expecte
       hint: 'En moyenne, ce qui a vraiment été fait. Pas avant, ni ce qui est souhaité.',
       body: single('weeklySessions', WEEKLY_SESSIONS, Object.fromEntries(WEEKLY_SESSIONS.map((x) => [x, `${WEEKLY_SESSIONS_LABELS[x]} fois`])) as Record<(typeof WEEKLY_SESSIONS)[number], string>),
     },
+    volume: {
+      // D-262 : le volume de départ du programme vient de ce qui est fait aujourd’hui.
+      title: you('Ces 4 dernières semaines, combien de temps par semaine en tout ?', 'Ces 4 dernières semaines, combien de temps par semaine en tout ?'),
+      hint: 'En moyenne, toutes les séances comprises. Ce qui a vraiment été fait.',
+      body: <>{single('recentHours', RECENT_HOURS, RECENT_HOURS_LABELS)}<Button variant="ghost" onClick={() => answer('recentHours', null)}>Je ne sais pas</Button></>,
+    },
+    reference: {
+      // D-262 : repère récent du sport principal (Foulée : chrono avec distance, temps et ancienneté, ou test de 6 minutes).
+      title: you('As-tu un repère récent ?', `${firstName} a-t-il ou elle un repère récent ?`),
+      hint: you('Facultatif. Il sert à calculer tes allures ; sans repère, le programme commence par un test.', 'Facultatif. Il sert à estimer ses zones ; sans repère, le programme commence par un test.'),
+      body: (
+        <>
+          <ReferenceFields a={a} sport={sport} self={!coach} onChange={(patch) => setA((x) => deriveBilan({ ...x, ...patch }))} />
+          {nextButton()}
+          <Button variant="ghost" onClick={() => {
+            const next = deriveBilan({ ...a, refRunDistance: null, refRunSeconds: null, refRunTestM: null, refFtpW: null, refSwim400S: null, refAge: null });
+            setA(next); nextStep(next);
+          }}>{you('Je n’ai pas de repère', 'Pas de repère')}</Button>
+        </>
+      ),
+    },
     longest: {
       title: you(`Ta plus longue ${sport === 'swimming' ? 'séance' : 'sortie'} de ces 4 dernières semaines ?`, `Sa plus longue ${sport === 'swimming' ? 'séance' : 'sortie'} de ces 4 dernières semaines ?`),
       hint: 'D’une traite. Aujourd’hui, pas le record d’avant.',
@@ -258,6 +282,17 @@ export function BilanFlow({ wid, mode, initial, startAt, firstName, aid, expecte
             <ChipChoice name="long-day" legend={you('Quel jour pour la séance la plus longue ?', 'Jour préféré pour la séance longue')}
               options={DAY_LABELS.flatMap((d, i) => (a.availableDays?.length && !a.availableDays.includes(i + 1) ? [] : [{ value: i + 1, label: d }]))}
               value={a.longDay ?? null} onChange={(v) => setA((x) => ({ ...x, longDay: v }))} />
+          )}
+          {/* D-262 : temps pour la séance longue du week-end et goût pour le fractionné (questionnaire de Foulée). */}
+          {strength ? null : (
+            <ChipChoice name="weekend-minutes" legend={you('Le week-end, combien de temps pour ta séance la plus longue ?', 'Temps le week-end pour la séance la plus longue')}
+              options={WEEKEND_MINUTES.map((v) => ({ value: v, label: WEEKEND_MINUTES_LABELS[v] }))} value={a.weekendMinutes ?? null}
+              onChange={(v) => setA((x) => ({ ...x, weekendMinutes: v }))} />
+          )}
+          {strength ? null : (
+            <ChipChoice name="intervals-taste" legend={you('Les séances rapides (fractionné), pour toi c’est…', 'Les séances rapides (fractionné)')}
+              options={INTERVALS_TASTES.map((v) => ({ value: v, label: INTERVALS_TASTE_LABELS[v] }))} value={a.intervalsTaste ?? null}
+              onChange={(v) => setA((x) => ({ ...x, intervalsTaste: v }))} />
           )}
           {nextButton()}
         </>
@@ -307,6 +342,11 @@ export function BilanFlow({ wid, mode, initial, startAt, firstName, aid, expecte
           {nextButton()}
         </>
       ),
+    },
+    commitment: {
+      title: you('Quel investissement pour les semaines à venir ?', `Quel investissement pour ${firstName} ?`),
+      hint: 'Facultatif. Le volume et le nombre de séances rapides en tiennent compte.',
+      body: <>{single('commitment', COMMITMENTS, COMMITMENT_LABELS, COMMITMENT_HINTS)}<Button variant="ghost" onClick={() => answer('commitment', null)}>Passer</Button></>,
     },
     recap: {
       title: you('Ton bilan, avant l’envoi', `Bilan de ${firstName} (entretien)`),
@@ -393,6 +433,9 @@ function recapRows(a: BilanAnswers): [BilanStep, string, string][] {
     if (st === 'break') rows.push([st, 'Durée de l’arrêt', a.breakLength ? BREAK_LENGTH_LABELS[a.breakLength] : DASH]);
     if (st === 'resumed') rows.push([st, 'Reprise', a.resumedSince ? RESUMED_SINCE_LABELS[a.resumedSince] : DASH]);
     if (st === 'sessions') rows.push([st, 'Séances par semaine', a.weeklySessions ? `${WEEKLY_SESSIONS_LABELS[a.weeklySessions]} fois` : DASH]);
+    if (st === 'volume') rows.push([st, 'Temps par semaine (4 dernières sem.)', a.recentHours ? RECENT_HOURS_LABELS[a.recentHours] : 'Non précisé']);
+    if (st === 'reference') rows.push([st, 'Repère récent', describeReference(a) ?? 'Aucun']);
+    if (st === 'commitment') rows.push([st, 'Investissement', a.commitment ? COMMITMENT_LABELS[a.commitment] : 'Non précisé']);
     if (st === 'longest') rows.push([st, 'Plus longue sortie', a.longestRecent ? LONGEST_RECENT_LABELS[a.longestRecent] : 'Non précisé']);
     if (st === 'level') rows.push([st, 'Niveau', a.level ? LEVEL_LABELS[a.level].label : DASH]);
     if (st === 'hours') rows.push([st, 'Heures par semaine', a.weeklyHours ? WEEKLY_HOURS_LABELS[a.weeklyHours] : 'Non précisé']);
@@ -401,6 +444,8 @@ function recapRows(a: BilanAnswers): [BilanStep, string, string][] {
       a.weekdayMinutes ? `${WEEKDAY_MINUTES_LABELS[a.weekdayMinutes]} en semaine` : null,
       a.preferredTime ? PREFERRED_TIME_LABELS[a.preferredTime].toLowerCase() : null,
       a.longDay ? `séance longue le ${(DAY_LABELS[a.longDay - 1] ?? '').toLowerCase()}` : null,
+      a.weekendMinutes ? `${WEEKEND_MINUTES_LABELS[a.weekendMinutes]} le week-end` : null,
+      a.intervalsTaste ? `fractionné : ${INTERVALS_TASTE_LABELS[a.intervalsTaste].toLowerCase()}` : null,
     ].filter(Boolean).join(' · ') || 'Non précisé']);
     if (st === 'equipment') rows.push([st, 'Matériel et contraintes', [
       a.equipment?.length ? a.equipment.map((e) => EQUIPMENT_LABELS[e]).join(', ') : null, a.practicalConstraints?.trim() || null,

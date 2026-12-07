@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import {
-  formatChrono, GOAL_DISTANCE_LABELS, GOAL_DISTANCES, GOAL_GENERAL_LABELS, GOAL_GENERALS, GOAL_KIND_HINTS, GOAL_KIND_LABELS, GOAL_KINDS,
+  formatChrono, GOAL_DISTANCE_LABELS, goalDistancesFor, GOAL_GENERAL_LABELS, GOAL_GENERALS, GOAL_KIND_HINTS, GOAL_KIND_LABELS, GOAL_KINDS,
   parseChrono, type GoalDistance, type GoalGeneral, type GoalKind, type Sport,
 } from '@coachos/domain';
 import { ChipChoice, ChoiceGroup, Field, Grid, Input, Stack, Text, Textarea } from '@/design';
@@ -30,7 +30,9 @@ export function GoalFields({ value, onChange, sport, self, idPrefix, errors = {}
 }) {
   const [chrono, setChrono] = useState(chronoText(value.goalTargetSeconds));
   const strength = sport === 'strength';
-  const distances = sport === 'running' || sport === 'trail';
+  // D-262 : épreuves propres à chaque sport (vélo, natation, triathlon, duathlon), pas en musculation.
+  const distances = sport !== null && !strength;
+  const running = sport === 'running' || sport === 'trail';
   const badChrono = chrono.trim() !== '' && parseChrono(chrono) === null;
   const id = (k: string) => `${idPrefix}-${k}`;
   return (
@@ -49,9 +51,9 @@ export function GoalFields({ value, onChange, sport, self, idPrefix, errors = {}
       {value.goalKind === 'dated' ? (
         <>
           {distances ? (
-            <ChipChoice legend="Quelle distance ?" hint="Facultatif" name={id('distance')} idPrefix={id('distance')}
+            <ChipChoice legend={running ? 'Quelle distance ?' : 'Quelle épreuve ?'} hint="Facultatif" name={id('distance')} idPrefix={id('distance')}
               value={value.goalDistance} onChange={(d) => onChange({ goalDistance: d })}
-              options={GOAL_DISTANCES.map((d) => ({ value: d, label: GOAL_DISTANCE_LABELS[d] }))} />
+              options={goalDistancesFor(sport, value.goalDistance).map((d) => ({ value: d, label: GOAL_DISTANCE_LABELS[d] }))} />
           ) : null}
           <Grid min={200} gap={4}>
             <Field id={id('event')} label={strength ? 'Échéance ou événement' : 'Nom de la course'} hint="Facultatif">

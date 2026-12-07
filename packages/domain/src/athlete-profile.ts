@@ -144,9 +144,78 @@ export const GOAL_GENERAL_LABELS: Record<GoalGeneral, string> = {
   fitness: 'Me remettre en forme', weight: 'Perdre du poids', regular: 'M’entraîner régulièrement', comeback: 'Reprendre après une pause',
   progress: 'Progresser, être plus performant', other: 'Autre',
 };
-export const GOAL_DISTANCES = ['5k', '10k', 'half', 'marathon', 'trail', 'other'] as const;
+/** D-262 : épreuves propres à chaque sport (vélo, natation, triathlon, duathlon) en plus des distances de course. */
+export const GOAL_DISTANCES = [
+  '5k', '10k', 'half', 'marathon', 'trail', 'cyclo', 'tt', 'swim_short', 'swim_open', 'tri_s', 'tri_m', 'tri_l', 'tri_xl', 'du_s', 'du_m', 'other',
+] as const;
 export type GoalDistance = (typeof GOAL_DISTANCES)[number];
-export const GOAL_DISTANCE_LABELS: Record<GoalDistance, string> = { '5k': '5 km', '10k': '10 km', half: 'Semi-marathon', marathon: 'Marathon', trail: 'Trail', other: 'Autre distance' };
+export const GOAL_DISTANCE_LABELS: Record<GoalDistance, string> = {
+  '5k': '5 km', '10k': '10 km', half: 'Semi-marathon', marathon: 'Marathon', trail: 'Trail',
+  cyclo: 'Cyclosportive ou longue sortie', tt: 'Contre-la-montre', swim_short: '1 500 m ou moins', swim_open: 'Eau libre, traversée',
+  tri_s: 'Triathlon S (sprint)', tri_m: 'Triathlon M (olympique)', tri_l: 'Triathlon L (70.3)', tri_xl: 'Triathlon XL (Ironman)',
+  du_s: 'Duathlon S', du_m: 'Duathlon M', other: 'Autre distance',
+};
+const GOAL_DISTANCES_BY_SPORT: Record<Sport, readonly GoalDistance[]> = {
+  running: ['5k', '10k', 'half', 'marathon', 'other'], trail: ['trail', '10k', 'half', 'other'], cycling: ['cyclo', 'tt', 'other'],
+  swimming: ['swim_short', 'swim_open', 'other'], triathlon: ['tri_s', 'tri_m', 'tri_l', 'tri_xl', 'other'], duathlon: ['du_s', 'du_m', 'other'],
+  strength: ['other'],
+};
+/** Épreuves proposées pour un sport ; une réponse déjà donnée reste proposée. Sans sport : celles de la course. */
+export function goalDistancesFor(sport: Sport | null | undefined, current?: GoalDistance | null): GoalDistance[] {
+  const list = [...GOAL_DISTANCES_BY_SPORT[sport ?? 'running']];
+  return current && !list.includes(current) ? [current, ...list] : list;
+}
+
+/**
+ * D-262 · Bilan plus complet (questionnaire de Foulée, adapté à chaque sport). Volume des 4 dernières semaines, repère
+ * récent (chrono en course, FTP en vélo, 400 m en natation), investissement, temps du week-end, goût pour le fractionné.
+ */
+export const RECENT_HOURS = ['lt1', '1to2', '2to4', '4to6', '6to10', 'gt10'] as const;
+export type RecentHours = (typeof RECENT_HOURS)[number];
+export const RECENT_HOURS_LABELS: Record<RecentHours, string> = {
+  lt1: 'Moins d’1 h', '1to2': '1 à 2 h', '2to4': '2 à 4 h', '4to6': '4 à 6 h', '6to10': '6 à 10 h', gt10: 'Plus de 10 h',
+};
+/** Minutes par semaine retenues pour chaque tranche (milieu de tranche, prudent aux extrêmes). */
+export const RECENT_HOURS_MIN: Record<RecentHours, number> = { lt1: 40, '1to2': 90, '2to4': 180, '4to6': 300, '6to10': 450, gt10: 660 };
+
+export const REF_RUN_DISTANCES = ['5k', '10k', 'half', 'marathon', 'test6'] as const;
+export type RefRunDistance = (typeof REF_RUN_DISTANCES)[number];
+export const REF_RUN_DISTANCE_LABELS: Record<RefRunDistance, string> = { '5k': '5 km', '10k': '10 km', half: 'Semi-marathon', marathon: 'Marathon', test6: 'Test de 6 minutes' };
+export const REF_RUN_METERS: Record<Exclude<RefRunDistance, 'test6'>, number> = { '5k': 5000, '10k': 10000, half: 21097, marathon: 42195 };
+export const REF_AGES = ['lt3m', '3to12m', 'gt1y'] as const;
+export type RefAge = (typeof REF_AGES)[number];
+export const REF_AGE_LABELS: Record<RefAge, string> = { lt3m: 'Moins de 3 mois', '3to12m': '3 à 12 mois', gt1y: 'Plus d’un an' };
+/** Repères demandés selon le sport principal : course, vélo, natation. */
+export type RefKind = 'run' | 'bike' | 'swim';
+const REF_KINDS: Record<Sport, RefKind[]> = {
+  running: ['run'], trail: ['run'], cycling: ['bike'], swimming: ['swim'], triathlon: ['swim', 'bike', 'run'], duathlon: ['run', 'bike'], strength: [],
+};
+export const refKindsFor = (sport: Sport | null | undefined): RefKind[] => (sport ? REF_KINDS[sport] : []);
+
+export const COMMITMENTS = ['relaxed', 'serious', 'all_in'] as const;
+export type Commitment = (typeof COMMITMENTS)[number];
+export const COMMITMENT_LABELS: Record<Commitment, string> = { relaxed: 'Tranquille', serious: 'Sérieux', all_in: 'À fond' };
+export const COMMITMENT_HINTS: Record<Commitment, string> = {
+  relaxed: 'M’entraîner avec plaisir, sans pression.', serious: 'Progresser avec régularité.', all_in: 'Tout donner pour mon objectif.',
+};
+export const WEEKEND_MINUTES = ['lt60', '60to90', '90to120', '120to180', 'gt180'] as const;
+export type WeekendMinutes = (typeof WEEKEND_MINUTES)[number];
+export const WEEKEND_MINUTES_LABELS: Record<WeekendMinutes, string> = {
+  lt60: 'Moins d’1 h', '60to90': '1 h à 1 h 30', '90to120': '1 h 30 à 2 h', '120to180': '2 à 3 h', gt180: 'Plus de 3 h',
+};
+/** Plafond de la séance la plus longue (null : pas de plafond). */
+export const WEEKEND_MINUTES_CAP: Record<WeekendMinutes, number | null> = { lt60: 60, '60to90': 90, '90to120': 120, '120to180': 180, gt180: null };
+export const INTERVALS_TASTES = ['like', 'ok', 'dislike'] as const;
+export type IntervalsTaste = (typeof INTERVALS_TASTES)[number];
+export const INTERVALS_TASTE_LABELS: Record<IntervalsTaste, string> = { like: 'J’aime', ok: 'Ça me va', dislike: 'Plutôt pas' };
+
+/** Temps écrit « 6:40 », « 6'40 » ou « 6 min 40 » (minutes et secondes, pour le 400 m nagé) ; null si illisible. */
+export function parseMinSec(text: string): number | null {
+  const t = text.trim().toLowerCase().replace(/\s+/g, '').replace(/[’′]/g, "'");
+  const m = t.match(/^(\d{1,2})(?::|'|min)(\d{2})(?:s|")?$/);
+  if (m) return Number(m[2]) < 60 ? Number(m[1]) * 60 + Number(m[2]) : null;
+  return null;
+}
 
 /**
  * Chrono visé écrit comme on le dit : « 3h20 », « 3:20:00 », « 45' », « 45 min », « 45:30 ». Deux nombres « a:b » :
@@ -210,6 +279,17 @@ export const athleteProfileSchema = z
     longDay: z.number().int().min(1).max(7).nullish().transform((v) => v ?? null),
     equipment: z.array(z.enum(EQUIPMENT)).max(EQUIPMENT.length).default([]).transform((e) => [...new Set(e)].sort()),
     practicalConstraints: optionalText(300),
+    /** D-262 : volume récent, repère récent par sport, investissement, temps du week-end, goût pour le fractionné. */
+    recentHours: optEnum(RECENT_HOURS),
+    refRunDistance: optEnum(REF_RUN_DISTANCES),
+    refRunSeconds: z.number().int().min(600, { message: 'Chrono trop court' }).max(36_000, { message: 'Chrono trop long' }).nullish().transform((v) => v ?? null),
+    refRunTestM: z.number().int().min(800, { message: 'Entre 800 et 2 600 m' }).max(2600, { message: 'Entre 800 et 2 600 m' }).nullish().transform((v) => v ?? null),
+    refFtpW: z.number().int().min(50, { message: 'FTP : entre 50 et 600 W' }).max(600, { message: 'FTP : entre 50 et 600 W' }).nullish().transform((v) => v ?? null),
+    refSwim400S: z.number().int().min(180, { message: 'Entre 3 et 20 minutes' }).max(1200, { message: 'Entre 3 et 20 minutes' }).nullish().transform((v) => v ?? null),
+    refAge: optEnum(REF_AGES),
+    commitment: optEnum(COMMITMENTS),
+    weekendMinutes: optEnum(WEEKEND_MINUTES),
+    intervalsTaste: optEnum(INTERVALS_TASTES),
   })
   .strict()
   .superRefine((v, ctx) => {
@@ -223,7 +303,14 @@ export const athleteProfileSchema = z
   // D-244 : seules les réponses du type d’objectif choisi sont gardées.
   .transform((v) => (v.goalKind === 'general'
     ? { ...v, goalDistance: null, goalTargetSeconds: null, nextEventName: null, nextEventDate: null }
-    : v.goalKind === 'dated' ? { ...v, goalGeneral: null } : v));
+    : v.goalKind === 'dated' ? { ...v, goalGeneral: null } : v))
+  // D-262 : un chrono va avec une course, une distance avec le test de 6 minutes ; sans repère, pas d’ancienneté.
+  .transform((v) => {
+    const run = v.refRunDistance;
+    const out = { ...v, refRunSeconds: run && run !== 'test6' ? v.refRunSeconds : null, refRunTestM: run === 'test6' ? v.refRunTestM : null };
+    const any = (out.refRunSeconds ?? out.refRunTestM ?? out.refFtpW ?? out.refSwim400S) !== null;
+    return { ...out, refRunDistance: out.refRunSeconds !== null || out.refRunTestM !== null ? run : null, refAge: any ? v.refAge : null };
+  });
 
 export type AthleteProfileInput = z.output<typeof athleteProfileSchema>;
 

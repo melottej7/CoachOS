@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import {
   athleteProfileSchema, BREAK_LENGTHS, EQUIPMENT, formatChrono, GOAL_DISTANCE_LABELS, GOAL_DISTANCES, GOAL_GENERAL_LABELS, GOAL_GENERALS, GOAL_KINDS, HOME_EQUIPMENT, STRENGTH_FOCUS, TRAINING_PLACES, EXPERIENCES, LEVELS, LONGEST_RECENT, PRACTICE_STATUSES, PREFERRED_TIMES, RESUMED_SINCE, WEEKDAY_MINUTES,
-  WEEKLY_HOURS, WEEKLY_SESSIONS,
+  WEEKLY_HOURS, WEEKLY_SESSIONS, COMMITMENTS, INTERVALS_TASTES, RECENT_HOURS, REF_AGES, REF_RUN_DISTANCES, WEEKEND_MINUTES, refKindsFor,
   type AthleteProfileInput, type PracticeStatus,
 } from './athlete-profile';
 import { formatLongDate, isLocalDate } from './dates';
@@ -16,8 +16,8 @@ import { SPORTS } from './workout';
  */
 
 export type BilanStep =
-  | 'sport' | 'mainSport' | 'status' | 'experience' | 'break' | 'resumed' | 'sessions' | 'longest' | 'level' | 'focus' | 'hours' | 'days' | 'time' | 'place' | 'equipment' | 'goal' | 'recap';
-const STEP_NAMES = ['sport', 'mainSport', 'status', 'experience', 'break', 'resumed', 'sessions', 'longest', 'level', 'focus', 'hours', 'days', 'time', 'place', 'equipment', 'goal', 'recap'] as const;
+  | 'sport' | 'mainSport' | 'status' | 'experience' | 'break' | 'resumed' | 'sessions' | 'volume' | 'longest' | 'level' | 'reference' | 'focus' | 'hours' | 'days' | 'time' | 'place' | 'equipment' | 'goal' | 'commitment' | 'recap';
+const STEP_NAMES = ['sport', 'mainSport', 'status', 'experience', 'break', 'resumed', 'sessions', 'volume', 'longest', 'level', 'reference', 'focus', 'hours', 'days', 'time', 'place', 'equipment', 'goal', 'commitment', 'recap'] as const;
 
 /** D-108 : sports choisis dans le bilan, le principal d’abord. */
 export function bilanSports(a: BilanAnswers): Sport[] {
@@ -45,14 +45,18 @@ export function bilanSteps(a: BilanAnswers): BilanStep[] {
   if (st === 'resumed' || st === 'stopped') s.push('break');
   if (st === 'resumed') s.push('resumed');
   if (st !== 'stopped') s.push('sessions');
+  // D-262 : temps des 4 dernières semaines, pour qui s’entraîne déjà (le volume de départ du programme en découle).
+  if (st === 'regular' || st === 'resumed') s.push('volume');
   // La « plus longue sortie » n’a pas de sens en musculation.
   if (st !== 'stopped' && a.sport !== 'strength') s.push('longest');
   if (st !== 'beginner') s.push('level');
+  // D-262 : repère récent du sport principal (chrono, FTP, 400 m), sauf débutant et musculation.
+  if (st !== 'beginner' && refKindsFor(a.sport).length) s.push('reference');
   if (wantsStrength(a)) s.push('focus');
   s.push('hours', 'days', 'time');
   // D-110 : en musculation, le lieu d’abord ; le matériel ensuite, selon le lieu.
   if (wantsStrength(a)) s.push('place');
-  s.push('equipment', 'goal', 'recap');
+  s.push('equipment', 'goal', 'commitment', 'recap');
   return s;
 }
 
@@ -61,7 +65,15 @@ export function deriveBilan(a: BilanAnswers): BilanAnswers {
   const out: BilanAnswers = { ...a };
   const st: PracticeStatus | null | undefined = a.practiceStatus;
   if (st === 'beginner') { out.experience = 'lt1'; out.level = 'beginner'; out.breakLength = null; out.resumedSince = null; }
-  if (st === 'stopped') { out.weeklySessions = '0to1'; out.longestRecent = null; out.resumedSince = null; }
+  if (st === 'stopped') { out.weeklySessions = '0to1'; out.longestRecent = null; out.resumedSince = null; out.recentHours = null; }
+  // D-262 : pas de volume récent ni de repère pour un débutant ; seuls les repères du sport principal sont gardés.
+  if (st === 'beginner') out.recentHours = null;
+  const kinds = st === 'beginner' ? [] : refKindsFor(out.sport);
+  if (!kinds.includes('run')) { out.refRunDistance = null; out.refRunSeconds = null; out.refRunTestM = null; }
+  if (!kinds.includes('bike')) out.refFtpW = null;
+  if (!kinds.includes('swim')) out.refSwim400S = null;
+  if (!(out.refRunSeconds ?? out.refRunTestM ?? out.refFtpW ?? out.refSwim400S)) out.refAge = null;
+  if (out.sport === 'strength') out.intervalsTaste = null;
   if (st === 'regular') { out.breakLength = null; out.resumedSince = null; }
   // D-108 : le principal n’est jamais répété dans les autres sports ; pas de séance longue ni de « sortie » en musculation.
   if (out.sport && out.otherSports?.includes(out.sport)) out.otherSports = out.otherSports.filter((x) => x !== out.sport);
@@ -128,6 +140,16 @@ export const bilanDraftSchema = z
         longDay: z.number().int().min(1).max(7).nullish(),
         equipment: z.array(z.enum(EQUIPMENT)).max(EQUIPMENT.length).nullish(),
         practicalConstraints: z.string().max(300).nullish(),
+        recentHours: z.enum(RECENT_HOURS).nullish(),
+        refRunDistance: z.enum(REF_RUN_DISTANCES).nullish(),
+        refRunSeconds: z.number().int().min(600).max(36_000).nullish(),
+        refRunTestM: z.number().int().min(800).max(2600).nullish(),
+        refFtpW: z.number().int().min(50).max(600).nullish(),
+        refSwim400S: z.number().int().min(180).max(1200).nullish(),
+        refAge: z.enum(REF_AGES).nullish(),
+        commitment: z.enum(COMMITMENTS).nullish(),
+        weekendMinutes: z.enum(WEEKEND_MINUTES).nullish(),
+        intervalsTaste: z.enum(INTERVALS_TASTES).nullish(),
       })
       .strict(),
   })
@@ -152,6 +174,7 @@ export const BILAN_STATUS_LABELS: Record<BilanStatus, string> = {
 export const BILAN_FIELDS = [
   'sport', 'otherSports', 'strengthFocus', 'trainingPlaces', 'practiceStatus', 'experience', 'breakLength', 'resumedSince', 'weeklySessions', 'longestRecent', 'level', 'weeklyHours',
   'availableDays', 'mainGoal', 'goalKind', 'goalGeneral', 'goalDistance', 'goalTargetSeconds', 'nextEventName', 'nextEventDate', 'weekdayMinutes', 'preferredTime', 'longDay', 'equipment', 'practicalConstraints',
+  'recentHours', 'refRunDistance', 'refRunSeconds', 'refRunTestM', 'refFtpW', 'refSwim400S', 'refAge', 'commitment', 'weekendMinutes', 'intervalsTaste',
 ] as const;
 export type BilanField = (typeof BILAN_FIELDS)[number];
 export const BILAN_FIELD_LABELS: Record<BilanField, string> = {
@@ -160,6 +183,8 @@ export const BILAN_FIELD_LABELS: Record<BilanField, string> = {
   availableDays: 'Jours disponibles', mainGoal: 'Objectif : précisions', goalKind: 'Type d’objectif', goalGeneral: 'Objectif général', goalDistance: 'Distance visée',
   goalTargetSeconds: 'Chrono visé', nextEventName: 'Prochaine course', nextEventDate: 'Date de la course',
   weekdayMinutes: 'Temps en semaine', preferredTime: 'Moment préféré', longDay: 'Jour de la séance longue', equipment: 'Matériel', practicalConstraints: 'Contraintes',
+  recentHours: 'Temps par semaine (4 dernières sem.)', refRunDistance: 'Repère en course', refRunSeconds: 'Chrono de référence', refRunTestM: 'Distance au test de 6 minutes',
+  refFtpW: 'FTP', refSwim400S: '400 m nagé', refAge: 'Ancienneté du repère', commitment: 'Investissement', weekendMinutes: 'Temps le week-end', intervalsTaste: 'Fractionné',
 };
 
 /** Provenance après une saisie : les champs modifiés prennent la nouvelle source, les autres gardent la leur. */

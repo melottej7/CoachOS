@@ -3221,6 +3221,37 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - **Règle** : à côté de « Nouvelle séance » et « Ajouter une course », « Nouveau programme » ouvre le point d’entrée unique de D-247 (`creer-programme` : à la main, bibliothèque ou IA, à partir de l’objectif). Au téléphone, les trois boutons tiennent sur deux lignes.
 - **Vérifié** : parcours `course-calendrier` (lien), vu à 390 px. Ensemble D-255 à D-259 : 790 tests, typecheck, lint, construction, 74 parcours verts (dont `journee-reelle`, une fois les champs de la course nommés « Date de la course » et « Sport de la course »).
 
+## D-261 · Méthode CoachOS pour l’IA de programme, tirée de Foulée · 2026-12-06
+
+- **Demande du fondateur** : donner à l’IA la méthode de Foulée. Plan validé (« Oui, lance ») avec une précision sur la hausse de volume : +10 % pour les débutants et les profils à risque seulement, beaucoup plus vite pour un ancien pratiquant.
+- **Règle** :
+  - **Squelette.** Pour un élève en endurance (course, trail, vélo, natation, triathlon, duathlon), le code calcule le cadre du programme : phases (tremplin de 3 semaines puis décharge, cycles 3 + 1, ou 2 + 1 pour un prudent en reprise, spécifique, affûtage d’une à trois semaines selon la distance, après l’objectif), volume visé, séance longue, séances de qualité, test. Sources : annexe H du dossier Foulée et METHODE_FONDATEUR.md.
+  - **Hausse selon le passé** : +10 % (débutant, longue coupure) ; +15 % ou +20 min ; ancien pratiquant (3 ans et plus) jusqu’à +25 % ou +30 min sous 80 % du volume visé.
+  - **Test et sources.** Repère inconnu : test en semaine 1 (en semaine 6 pour un débutant en course/marche), plus un test de fin sans objectif daté. Départ : minutes prévues des séances faites ces 4 semaines, jamais Strava.
+  - **L’IA** reçoit la méthode et le squelette (`program-v9`) et lit les résultats de l’élève, sans leur nom. La demande du coach et « Ma méthode » passent avant ; la musculation et les groupes gardent les règles générales.
+  - **Contrôles regroupés, jamais bloquants** : hausse au-delà du profil, moins de 75 % en endurance (65 % en spécifique semi et marathon), semaine allégée qui ne l’est pas, affûtage chargé, deux séances dures de suite, test oublié. L’écran du coach montre la phase et le volume visé de chaque semaine.
+- **Vérifié** : 795 tests (3 ignorés sans Docker), typecheck, lint, construction ; parcours `methode-programme` (élève à 390 et 1440 px, coach à 390 et 1440 px, photos vues) et `ia-programme` ; droits (autre coach, élève). **Non vérifié** : un vrai appel à Claude (IA simulée seulement), vélo et natation au navigateur.
+
+## D-262 · Bilan plus complet, inspiré de Foulée et adapté à chaque sport · 2026-12-06
+
+- **Demande du fondateur** : reprendre le questionnaire de Foulée, plus complet sur les objectifs et le passé, et l’adapter à tous les sports de CoachOS (Foulée ne faisait que la course).
+- **Règle** :
+  - **Questions ajoutées** : temps par semaine des 4 dernières semaines (pratiquants) ; repère récent du sport principal, avec son ancienneté (course : chrono sur 5 km à marathon ou test de 6 minutes ; vélo : FTP ; natation : 400 m ; triathlon et duathlon : chaque discipline ; ni débutant ni musculation) ; temps du week-end pour la séance longue ; goût pour le fractionné ; investissement (tranquille, sérieux, à fond). Objectifs datés propres à chaque sport (cyclosportive, contre-la-montre, 1 500 m, eau libre, triathlon S à XL, duathlon S et M). Tout est facultatif, aucune donnée de santé.
+  - **Repères estimés** : VMA d’après le chrono ou le test, FTP déclarée, CSS d’après le 400 m. Le coach les voit dans « Repères d’entraînement » et les garde d’un geste ; rien n’est fixé sans lui.
+  - **Méthode (D-261)** : départ d’après le temps déclaré (si aucune séance faite), repère de moins d’un an = pas de test de départ, tranquille = −15 % et une qualité par semaine, à fond = +10 %, fractionné pas aimé = une qualité (sauf chrono visé), séance longue plafonnée par le week-end, affûtage selon la durée de l’épreuve. L’IA lit ces réponses (`lireEleve`).
+  - Migration additive `20261206400000_bilan_complet.sql` (colonnes facultatives, liste des épreuves élargie).
+- **Vérifié** : 803 tests (3 ignorés sans Docker), typecheck, lint, construction ; parcours `bilan-complet` (élève à 390 et 1440 px, coach à 1440 et 390 px, photos vues) et `methode-programme` ; droits (un autre coach ne lit pas le profil, ne prépare rien). Suite complète : 66 parcours sur 69 ; `bilan-complet` et `methode-programme` corrigés puis verts, `journee-reelle` vert seul mais dépendant de l’ordre (déjà en échec avant cette tranche). **Non vérifié** : un vrai appel à Claude, la migration en ligne (geste du fondateur).
+
+## D-263 · « Mes zones » de l’élève et tests validés par le coach d’un clic · 2026-12-07
+
+- **Demande du fondateur** (T3 du plan D-261) : une page « Mes zones » pour l’élève, 5 zones pour débutant et intermédiaire, 7 pour confirmé, comme Foulée, et des tests qui les précisent, validés par le coach en un clic.
+- **Règle** :
+  - **« Mes zones »** (Progression › « Voir mes zones ») : par sport (course : VMA, vélo : FTP, natation : CSS ; les trois en triathlon), chaque zone avec son ressenti, son usage et sa cible (allure, watts, allure de nage). 5 zones (Z1-Z2, Z3, Z4, Z5-Z6, Z7) ou 7 selon le niveau confirmé par le coach, sinon celui du bilan ; les séances parlent toujours en Z1 à Z7. Sans repère : le test qui le donne, pas à pas.
+  - **Tests reconnus au titre** : « Test 6 minutes » (distance → VMA), « Test 5 km » (D-090), « Test 20 minutes (FTP) » (puissance moyenne × 0,95), « Test 400 m puis 200 m (CSS) » ((T400 − T200) / 2 ; 400 m seul : estimation). Le retour de l’élève demande la bonne mesure ; l’IA en simulation place le test propre au sport.
+  - **Validation** : « Mettre la FTP à 228 W » (ou VMA, CSS) dans le retour ; chaque repère garde son origine (fixé par le coach, estimé d’après le bilan, mesuré par un test) et sa date, lues par le coach et l’élève ; seul le repère qui change est redaté. L’élève ne fixe rien.
+  - Migration additive `20261207100000_zones_tests.sql` (mesures du test dans le retour, origine et date des repères).
+- **Vérifié** : 810 tests (3 ignorés sans Docker), typecheck, construction ; parcours `mes-zones` (élève à 390 et 1440 px, coach à 1440 et 390 px, photos vues) ; droits (un coach d’un autre espace ne fixe ni ne lit rien, l’élève ne valide pas, un coach n’a pas de page « Mes zones »). Suite complète : 67 parcours sur 70 ; les trois autres (`import-chez-eleve`, `installation`, `journee-reelle`) verts seuls, échecs liés à l’ordre ou à la durée de la suite. Migrations appliquées en ligne par le fondateur le 7 décembre. **Non vérifié** : les écrans en ligne après la fusion.
+
 ## D-260 · Strava relié par l’élève, comme dans Foulée ; la montre passera par Garmin Connect · 2026-12-06
 
 - Demande du fondateur : l’élève centralise ses informations et accepte de les partager ; la montre se règle depuis le téléphone, jamais avec un câble.

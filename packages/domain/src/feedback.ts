@@ -111,6 +111,12 @@ export const saveFeedbackSchema = z
     readiness: z.enum(READINESS).nullish().transform((v) => v ?? null),
     /** D-090 : chrono d’un test (« Test 5 km »), en secondes. */
     testSeconds: z.number().int().min(60, { message: 'Chrono trop court' }).max(86400).nullish().transform((v) => v ?? null),
+    /** D-263 : distance du test de 6 minutes, en mètres. */
+    testMeters: z.number().int().min(800, { message: '800 m au moins' }).max(2600, { message: '2 600 m au plus' }).nullish().transform((v) => v ?? null),
+    /** D-263 : puissance moyenne du test de 20 minutes, en watts. */
+    testWatts: z.number().int().min(50, { message: '50 W au moins' }).max(700, { message: '700 W au plus' }).nullish().transform((v) => v ?? null),
+    /** D-263 : temps du 200 m nagé après le 400 m (le 400 m va dans testSeconds), en secondes. */
+    testSeconds200: z.number().int().min(60, { message: '1:00 au moins' }).max(900, { message: '15:00 au plus' }).nullish().transform((v) => v ?? null),
     difficulties: z.array(z.enum(DIFFICULTIES)).max(7).default([]).transform((a) => [...new Set(a)]),
     changes: z.array(z.enum(CHANGES)).max(7).default([]).transform((a) => [...new Set(a)]),
     actualSport: z.enum(SPORTS).nullish().transform((v) => v ?? null),
@@ -135,7 +141,7 @@ export const saveFeedbackSchema = z
     if ((value.state === 'missed' || value.state === 'postponed') && (value.changes.length || value.actualSport !== null || value.repeatsDone.length || value.strengthLog.length)) {
       ctx.addIssue({ code: 'custom', path: ['changes'], message: 'Une séance non réalisée ou reportée ne décrit pas ce qui a changé' });
     }
-    if ((value.state === 'missed' || value.state === 'postponed') && value.testSeconds !== null) {
+    if ((value.state === 'missed' || value.state === 'postponed') && (value.testSeconds !== null || value.testMeters !== null || value.testWatts !== null || value.testSeconds200 !== null)) {
       ctx.addIssue({ code: 'custom', path: ['testSeconds'], message: 'Une séance non réalisée ou reportée n’a pas de chrono' });
     }
     if ((value.state === 'missed' || value.state === 'postponed') && value.activities.length) {

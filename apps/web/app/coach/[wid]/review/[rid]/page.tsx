@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import {
   matchesReviewFilter, parseReviewFilter, reviewFilterQuery, snoozeChoices, todayIn, CHANGE_LABELS, describeBlock, DIFFICULTY_LABELS, FEELING_LABELS,
   READINESS_LABELS, READINESS_QUESTION, readinessAlert, formatDistance, formatPace, formatDuration, formatLongDate, formatShortDate, weekStart,
-  RESULT_STATE_LABELS, sessionView, SPORT_LABELS, testDistanceOf, vmaFromRace, formatDuration2, strengthPlan,
+  RESULT_STATE_LABELS, sessionView, SPORT_LABELS, formatDuration2, strengthPlan, formatRef, testProposal, zoneTestOf, ZONE_REF_LABELS,
 } from '@coachos/domain';
 import { requireActor } from '@/server/auth/session';
 import { coachWorkout, openReviews, reviewItem, revisionByNumber } from '@/server/repo/coach';
@@ -78,11 +78,21 @@ export default async function ReviewDetail({ params, searchParams }: { params: P
   const snoozeAfter = from === 'calendar' ? calendarHref : `${base}/review${keep('notice=snoozed')}`;
   const done = fb.reviewedAt !== null;
   const view = observed ? sessionView(observed.intervals, observed.sport, refs, observed.durationSeconds) : null;
-  // D-090 : résultat d’un test (« Test 5 km »).
-  const testMeters = observed ? testDistanceOf(observed.title, observed.intervals) : null;
-  const test = testMeters && fb.testSeconds && (fb.state === 'completed' || fb.state === 'partial')
-    ? { meters: testMeters, seconds: fb.testSeconds, vma: observed && (observed.sport === 'running' || observed.sport === 'trail') ? vmaFromRace(testMeters, fb.testSeconds) : null } : null;
-  const kmh = (v: number) => `${String(v).replace('.', ',')} km/h`;
+  // D-090, D-263 : résultat d’un test (« Test 5 km », 6 minutes, 20 minutes à vélo, 400 m puis 200 m).
+  const zt = observed && (fb.state === 'completed' || fb.state === 'partial') ? zoneTestOf(observed.title, observed.sport, observed.intervals) : null;
+  const measured = zt?.kind === 'vma6' ? fb.testMeters : zt?.kind === 'ftp20' ? fb.testWatts : zt ? fb.testSeconds : null;
+  const proposal = zt && observed && measured ? testProposal(zt, observed.sport, { seconds: fb.testSeconds, meters: fb.testMeters, watts: fb.testWatts, seconds200: fb.testSeconds200 }) : null;
+  const nowRef = proposal ? (proposal.ref === 'vma' ? refs?.vmaKmh : proposal.ref === 'ftp' ? refs?.ftpW : refs?.cssSecPer100) ?? null : null;
+  const perf = !zt || !measured ? null
+    : zt.kind === 'vma6' ? { meters: fb.testMeters!, seconds: 360 }
+    : zt.kind === 'distance' ? { meters: zt.meters, seconds: fb.testSeconds! }
+    : zt.kind === 'css' ? { meters: 400, seconds: fb.testSeconds! } : null;
+  const TEST_WHY = {
+    vma6: 'La VMA est la vitesse tenue sur ces 6 minutes.',
+    distance: 'Estimation : la VMA se déduit du temps de ce test, selon sa durée.',
+    ftp20: 'La FTP vaut 95 % de la puissance tenue sur ces 20 minutes.',
+    css: 'La CSS est l’allure entre les deux efforts : (temps du 400 m − temps du 200 m) / 2.',
+  } as const;
 
   const facts: Fact[] = [
     { label: 'Séance', value: RESULT_STATE_LABELS[fb.state] },
@@ -134,15 +144,21 @@ export default async function ReviewDetail({ params, searchParams }: { params: P
         </Cluster>
       </Stack>
 
-      {test && observed ? (
+      {zt && measured && observed ? (
         <Card as="section" pad={5} tinted aria-labelledby="test-title">
           <Stack gap={3}>
             <Cluster between gap={2}><Heading level={2} size={4} id="test-title">Résultat du test</Heading><Text size="sm" muted>Saisi par {first}</Text></Cluster>
-            <Text size="md"><strong>{formatDuration2(test.seconds)}</strong> sur {formatDistance(test.meters)} · {formatPace(Math.round(test.seconds / (test.meters / 1000)))}
-              {test.vma ? <> · VMA estimée <strong>{kmh(test.vma)}</strong> {refs?.vmaKmh ? `(actuelle : ${kmh(refs.vmaKmh)})` : '(aucune VMA renseignée)'}</> : null}</Text>
-            {test.vma ? <Text size="sm" muted>Estimation : sur un test de cette durée, on tient environ {Math.round((test.meters / test.seconds) * 3.6 / test.vma * 100)} % de sa VMA. Les zones et les allures de {first} suivent la VMA que tu choisis.</Text> : null}
-            <TestResultActions wid={wid} aid={item.athleteId} sport={observed.sport} name={observed.title} meters={test.meters} seconds={test.seconds}
-              doneOn={observed.localDate} vmaKmh={test.vma} currentVma={refs?.vmaKmh ?? null} />
+            <Text size="md">
+              {zt.kind === 'vma6' ? <><strong>{fb.testMeters} m</strong> en 6 minutes · {formatPace(Math.round(360 / (fb.testMeters! / 1000)))}</> : null}
+              {zt.kind === 'distance' ? <><strong>{formatDuration2(fb.testSeconds!)}</strong> sur {formatDistance(zt.meters)} · {formatPace(Math.round(fb.testSeconds! / (zt.meters / 1000)))}</> : null}
+              {zt.kind === 'ftp20' ? <><strong>{fb.testWatts} W</strong> de moyenne sur 20 minutes</> : null}
+              {zt.kind === 'css' ? <>400 m en <strong>{formatDuration2(fb.testSeconds!)}</strong>{fb.testSeconds200 ? <> · 200 m en <strong>{formatDuration2(fb.testSeconds200)}</strong></> : null}</> : null}
+              {proposal ? <> · {ZONE_REF_LABELS[proposal.ref].name} estimée <strong>{formatRef(proposal.ref, proposal.value)}</strong>{' '}
+                {nowRef ? `(actuelle : ${formatRef(proposal.ref, nowRef)})` : `(aucune ${ZONE_REF_LABELS[proposal.ref].name} renseignée)`}</> : null}
+            </Text>
+            {proposal ? <Text size="sm" muted>{TEST_WHY[zt.kind]} Les zones de {first} suivent la {ZONE_REF_LABELS[proposal.ref].name} que tu choisis.</Text> : null}
+            <TestResultActions wid={wid} aid={item.athleteId} sport={observed.sport} name={observed.title} doneOn={observed.localDate}
+              perf={perf} proposal={proposal} current={refs} />
           </Stack>
         </Card>
       ) : null}
