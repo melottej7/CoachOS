@@ -77,7 +77,7 @@ describe('repères d’entraînement', () => {
     expect(e.ftp.source).toBe('coach');
     expect(e.ftp.on).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(e.css).toEqual({ source: null, on: null });
-    expect(e.vma).toEqual({ source: 'test', on: '2026-12-01' });
+    expect(e.vma).toEqual({ source: 'test', on: '2026-12-01', basis: null }); // D-270 : sans justification
     // Ni un autre élève, ni un coach d’un autre espace ; origine inconnue refusée ; l’élève ne valide pas lui-même.
     expect(await readAthleteReferenceDetails(USERS.noah, WORKSPACE_A, ATHLETES.camille)).toMatchObject({ vmaKmh: null, vma: { source: null } });
     expect(await readAthleteReferenceDetails(USERS.hugo, WORKSPACE_A, ATHLETES.camille)).toMatchObject({ vmaKmh: null });

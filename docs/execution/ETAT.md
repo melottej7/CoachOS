@@ -146,6 +146,8 @@ La notification d’arrivée par le lien est réglée par D-218.
 
 **Distance juste, VMA déduite (D-266, même branche `retour-distance`, sans migration)** : retour du fondateur sur la séance de Laura (« 1,6 km » pour 54 minutes de course). La VMA des estimations vient désormais de ce que l’élève a transmis : VMA du coach, sinon meilleur résultat de l’année, repère du bilan, allure de ses sorties réalisées ; sinon « au moins » au lieu d’un faux « environ ». La fiche du coach dit d’où vient le chiffre. Vérifié : voir D-266.
 
+**« Renseigner la VMA » de quatre façons (D-270, branche `claude/vma-renseigner`, partie de `retour-distance` ; migration additive `20261207900000_vma_sources.sql` à appliquer en ligne AVANT la fusion)** : demande du fondateur du 7 décembre (la tâche n’offrait que « Plus tard »). « Renseigner » sur la tâche (dossier de l’élève et Accueil) et dans « Repères d’entraînement » : prévoir un test (brouillon « Test 6 minutes » ou « Test 5 km » au premier jour libre, puis « Publier le test »), une course récente (VMA et formule, avis de l’IA sur cette seule course), ses entraînements (sorties transmises, calcul de D-266, rien vers l’IA), à la main. Rien sans « Mettre la VMA à … » ; la VMA garde origine, date et justification ; la tâche se ferme. Vérifié : voir D-270.
+
 ## Pour le fondateur
 
 Liste unique, dans l’ordre d’utilité. Pour chaque point : ce que c’est, pourquoi, ce que ça débloque, le temps, les clics. Tout le reste avance sans toi.
@@ -168,6 +170,12 @@ Liste unique, dans l’ordre d’utilité. Pour chaque point : ce que c’est, p
 00 quaterdecies. **« Retour » sur chaque écran (D-265), distance juste grâce à la VMA déduite (D-266), nom du bloc cardio rempli (D-267)** · 2 minutes · sans migration, rien à faire dans le Terminal.
    - Fusion : https://github.com/melottej7/CoachOS/pull/new/retour-distance › **« Create pull request »** › **« Merge pull request »** › **« Confirm merge »** (je pousse d’abord la branche).
    - À essayer sur ton téléphone : ouvre Élèves, puis un élève, puis Mon compte ; la flèche en haut à gauche te ramène pas à pas jusqu’à l’Accueil. Sur ordinateur, « Retour » est en haut de la barre de gauche. Puis rouvre la séance de Laura : si elle a un résultat, un bilan avec chrono ou des sorties avec distance, la durée et la distance comptent toute la séance, et la ligne sous les chiffres dit d’où vient sa VMA ; sinon « au moins ». Le plus juste reste de fixer sa VMA dans son dossier. Enfin, ajoute un bloc « Cardio » : le nom « Vélo elliptique » est déjà écrit, et suit la machine que tu choisis.
+
+00 quindecies. **« Renseigner la VMA » de quatre façons (D-270)** · 5 minutes · **après la fusion de `retour-distance` (point 00 quaterdecies) ; la migration d’abord, la fusion ensuite** (sinon enregistrer une VMA casse en ligne).
+   - Avant toi : je remets la branche `claude/vma-renseigner` à jour avec `main` une fois `retour-distance` fusionnée, puis je la pousse si tu me dis « pousse ».
+   - Migration (Terminal) : `cd ~/Downloads/CoachOS/.claude/worktrees/vma-renseigner && npx supabase db push --remote` ; seule `20261207900000_vma_sources.sql` doit être listée ; réponds `Y` ; attends « Finished supabase db push. ».
+   - Fusion : https://github.com/melottej7/CoachOS/pull/new/claude/vma-renseigner › **« Create pull request »** › **« Merge pull request »** › **« Confirm merge »**.
+   - À essayer : Accueil ou dossier d’Eva › « Renseigner la VMA · Eva delbecque » › **« Renseigner »** ; essaie « Course récente » (10 km en 45:00 donne 15,7 km/h et sa formule, « Demander l’avis de l’IA » en option), « Ses entraînements », « Prévoir un test » ou « À la main ». « Mettre la VMA à … » ferme la tâche ; Progression › Repères d’entraînement dit d’où vient le chiffre.
 
 00 undecies. **En ligne depuis le 7 décembre (Pull Request n° 77) : D-248, D-250 à D-252, D-254 à D-259** · 2 minutes sur ton téléphone · il ne reste qu’à essayer.
    - Une seule branche à publier : `dossier-semaine` (elle contient aussi `tache-faite`, `cartes-taches` et `seance-eleve`, devenues inutiles).

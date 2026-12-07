@@ -46,19 +46,23 @@ export async function saveAthleteReferences(
       const tz = await tx.query<{ time_zone: string }>('select time_zone from public.athletes where workspace_id = $1 and id = $2', [wid, aid]);
       const on = parsed.value.measuredOn ?? todayIn(tz.rows[0]?.time_zone ?? 'Europe/Brussels');
       const origin: ReferenceSource = parsed.value.origin ?? 'coach';
+      // D-270 : la justification suit la VMA (« 10 km en 45:00 le 1 déc. ») ; une VMA changée sans justification l’efface.
+      const basis = parsed.value.basis ?? null;
       const r = await tx.query<Row>(
         `insert into public.athlete_references(workspace_id, athlete_id, vma_kmh, ftp_w, css_sec_per_100, updated_by,
-           vma_source, vma_on, ftp_source, ftp_on, css_source, css_on)
+           vma_source, vma_on, ftp_source, ftp_on, css_source, css_on, vma_basis)
          values ($1, $2, $3::numeric, $5::smallint, $7::smallint, auth.uid(),
            case when $3::numeric is null then null else $8 end, case when $3::numeric is null then null else $9::date end,
            case when $5::smallint is null then null else $8 end, case when $5::smallint is null then null else $9::date end,
-           case when $7::smallint is null then null else $8 end, case when $7::smallint is null then null else $9::date end)
+           case when $7::smallint is null then null else $8 end, case when $7::smallint is null then null else $9::date end,
+           case when $3::numeric is null then null else $10::text end)
          on conflict (workspace_id, athlete_id) do update set
            vma_kmh = excluded.vma_kmh,
            ftp_w = case when $4::boolean then excluded.ftp_w else public.athlete_references.ftp_w end,
            css_sec_per_100 = case when $6::boolean then excluded.css_sec_per_100 else public.athlete_references.css_sec_per_100 end,
            vma_source = case when excluded.vma_kmh is not distinct from public.athlete_references.vma_kmh then public.athlete_references.vma_source else excluded.vma_source end,
            vma_on = case when excluded.vma_kmh is not distinct from public.athlete_references.vma_kmh then public.athlete_references.vma_on else excluded.vma_on end,
+           vma_basis = case when excluded.vma_kmh is not distinct from public.athlete_references.vma_kmh then public.athlete_references.vma_basis else excluded.vma_basis end,
            ftp_source = case when not $4::boolean or excluded.ftp_w is not distinct from public.athlete_references.ftp_w then public.athlete_references.ftp_source else excluded.ftp_source end,
            ftp_on = case when not $4::boolean or excluded.ftp_w is not distinct from public.athlete_references.ftp_w then public.athlete_references.ftp_on else excluded.ftp_on end,
            css_source = case when not $6::boolean or excluded.css_sec_per_100 is not distinct from public.athlete_references.css_sec_per_100 then public.athlete_references.css_source else excluded.css_source end,
@@ -66,7 +70,7 @@ export async function saveAthleteReferences(
            updated_by = excluded.updated_by,
            revision = public.athlete_references.revision + 1, updated_at = now()
          returning vma_kmh, ftp_w, css_sec_per_100, revision, updated_at`,
-        [wid, aid, parsed.value.vmaKmh, parsed.value.ftpW !== undefined, parsed.value.ftpW ?? null, parsed.value.cssSecPer100 !== undefined, parsed.value.cssSecPer100 ?? null, origin, on],
+        [wid, aid, parsed.value.vmaKmh, parsed.value.ftpW !== undefined, parsed.value.ftpW ?? null, parsed.value.cssSecPer100 !== undefined, parsed.value.cssSecPer100 ?? null, origin, on, basis],
       );
       await audit(tx, wid, meta.actorId, 'athlete.references', aid, meta.requestId);
       return { status: 200, body: { item: toRefs(r.rows[0]!) } };
@@ -88,8 +92,8 @@ export async function readAthleteReferences(userId: string, wid: string, aid: st
 export async function readAthleteReferenceDetails(userId: string, wid: string, aid: string): Promise<ReferenceDetails> {
   return readAs(userId, async (tx) => {
     const r = await tx.query<{ vma_kmh: string | number | null; ftp_w: number | null; css_sec_per_100: number | null;
-      vma_source: ReferenceSource | null; vma_on: string | null; ftp_source: ReferenceSource | null; ftp_on: string | null; css_source: ReferenceSource | null; css_on: string | null }>(
-      `select vma_kmh, ftp_w, css_sec_per_100, vma_source, to_char(vma_on, 'YYYY-MM-DD') as vma_on, ftp_source, to_char(ftp_on, 'YYYY-MM-DD') as ftp_on,
+      vma_source: ReferenceSource | null; vma_on: string | null; vma_basis: string | null; ftp_source: ReferenceSource | null; ftp_on: string | null; css_source: ReferenceSource | null; css_on: string | null }>(
+      `select vma_kmh, ftp_w, css_sec_per_100, vma_source, to_char(vma_on, 'YYYY-MM-DD') as vma_on, vma_basis, ftp_source, to_char(ftp_on, 'YYYY-MM-DD') as ftp_on,
               css_source, to_char(css_on, 'YYYY-MM-DD') as css_on
          from public.athlete_references where workspace_id = $1 and athlete_id = $2`, [wid, aid]);
     const x = r.rows[0];
@@ -97,7 +101,7 @@ export async function readAthleteReferenceDetails(userId: string, wid: string, a
     if (!x) return { vmaKmh: null, ftpW: null, cssSecPer100: null, vma: none, ftp: none, css: none };
     return {
       vmaKmh: x.vma_kmh === null ? null : Number(x.vma_kmh), ftpW: x.ftp_w === null ? null : Number(x.ftp_w), cssSecPer100: x.css_sec_per_100 === null ? null : Number(x.css_sec_per_100),
-      vma: { source: x.vma_source, on: x.vma_on }, ftp: { source: x.ftp_source, on: x.ftp_on }, css: { source: x.css_source, on: x.css_on },
+      vma: { source: x.vma_source, on: x.vma_on, basis: x.vma_basis }, ftp: { source: x.ftp_source, on: x.ftp_on }, css: { source: x.css_source, on: x.css_on },
     };
   });
 }
@@ -115,13 +119,13 @@ export async function readZoneLevel(userId: string, wid: string, aid: string): P
 }
 
 
-/** D-266 : sorties de course réalisées depuis 4 mois, avec durée et distance dites dans le retour (sous RLS). */
-async function readRunsDone(userId: string, wid: string, aid: string): Promise<{ runs: RunDone[]; today: LocalDate }> {
+/** D-266 : sorties de course réalisées depuis 4 mois, avec durée et distance dites dans le retour (sous RLS). D-270 : et leur titre. */
+export async function readRunsDone(userId: string, wid: string, aid: string): Promise<{ runs: RunDone[]; today: LocalDate }> {
   return readAs(userId, async (tx) => {
     const tz = await tx.query<{ time_zone: string }>('select time_zone from public.athletes where workspace_id = $1 and id = $2', [wid, aid]);
     const today = todayIn(tz.rows[0]?.time_zone ?? 'Europe/Brussels');
-    const r = await tx.query<{ m: number; s: number; day: string }>(
-      `select res.distance_m as m, res.duration_seconds as s, to_char(rv.local_date, 'YYYY-MM-DD') as day
+    const r = await tx.query<{ m: number; s: number; day: string; title: string }>(
+      `select res.distance_m as m, res.duration_seconds as s, to_char(rv.local_date, 'YYYY-MM-DD') as day, rv.title
          from public.workout_results res
          join public.workout_revisions rv on rv.workspace_id = res.workspace_id and rv.athlete_id = res.athlete_id
           and rv.workout_id = res.workout_id and rv.number = res.workout_revision
@@ -130,7 +134,7 @@ async function readRunsDone(userId: string, wid: string, aid: string): Promise<{
           and rv.sport_code in ('running', 'trail') and rv.local_date >= $3::date`,
       [wid, aid, addDays(today, -120)],
     );
-    return { runs: r.rows.map((x) => ({ meters: Number(x.m), seconds: Number(x.s), on: x.day })), today };
+    return { runs: r.rows.map((x) => ({ meters: Number(x.m), seconds: Number(x.s), on: x.day, title: x.title })), today };
   });
 }
 

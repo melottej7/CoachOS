@@ -60,7 +60,7 @@ export function ReferencesForm({ wid, aid, first, vmaKmh, ftpW, cssSecPer100, es
   }
   const originLine = origins ? ([['VMA', vmaKmh, origins.vma], ['FTP', ftpW, origins.ftp], ['CSS', cssSecPer100, origins.css]] as const)
     .filter(([, v, o]) => v != null && o.source)
-    .map(([n, , o]) => `${n} ${REFERENCE_SOURCE_LABELS[o.source!].coach}${o.on ? ` le ${formatLongDate(o.on).toLowerCase()}` : ''}`)
+    .map(([n, , o]) => `${n} ${REFERENCE_SOURCE_LABELS[o.source!].coach}${o.on ? ` le ${formatLongDate(o.on).toLowerCase()}` : ''}${o.basis ? ` (${o.basis})` : ''}`)
     .join(' · ') : '';
   const head = ['Zone', 'Usage', 'Sensation', ...(showVma ? ['Course'] : []), ...(showFtp ? ['Vélo'] : []), ...(showCss ? ['Natation'] : [])];
 

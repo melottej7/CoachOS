@@ -1,0 +1,9 @@
+/* D-270 · Renseigner la VMA : quatre façons, en grille de deux sur téléphone. */
+.panel { min-width: 0; }
+@media (max-width: 759px) { .ways fieldset { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.result { display: flex; flex-direction: column; gap: var(--ds-2); padding: var(--ds-3) var(--ds-4); border: 1px solid var(--ds-rule); border-radius: var(--ds-radius); }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--ds-3); }
+.unit { display: flex; align-items: center; gap: var(--ds-2); }
+.unit input { width: 110px; }
+.date { max-width: 190px; }
+.runs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
