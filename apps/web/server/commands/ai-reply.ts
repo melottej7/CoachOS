@@ -1,5 +1,5 @@
 import {
-  AI_REPLY_JSON_SCHEMA, AI_REPLY_PROMPT_VERSION, AI_REPLY_SYSTEM_PROMPT, cleanReply, parseWith, replyFacts, replyHasSubstance, replyOutputSchema,
+  AI_REPLY_JSON_SCHEMA, AI_REPLY_PROMPT_VERSION, AI_REPLY_SYSTEM_PROMPT, cleanReply, measuredFromStrava, parseWith, replyFacts, replyHasSubstance, replyOutputSchema,
   replyRequestSchema, replyUserMessage, simulateReply, type ReplyOutput,
 } from '@coachos/domain';
 import { z } from 'zod';
@@ -51,6 +51,7 @@ export async function proposeFeedbackReply(meta: Meta & { athleteId: string; wor
     feedback: {
       state: fb.state, overallFeeling: fb.overallFeeling, rpe: fb.rpe, readiness: fb.readiness, difficulties: fb.difficulties, changes: fb.changes,
       durationSeconds: fb.durationSeconds, distanceM: fb.distanceM, strengthLog: fb.strengthLog, comment: fb.comment,
+      fromStrava: measuredFromStrava(fb), // D-260 : rien de Strava vers l’IA
     },
   });
   // Un retour vide : rien à quoi répondre, aucun appel (aucun coût).

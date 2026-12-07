@@ -5,3 +5,8 @@
 .text { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
 .warn { color: var(--ds-warning); font-weight: 600; }
 .line { display: block; }
+/* D-260 · Liste des activités Strava à choisir. */
+.picker { display: flex; flex-direction: column; gap: var(--ds-3); padding: var(--ds-3) var(--ds-4); border-radius: var(--ds-radius); border: 1px solid var(--ds-rule); background: var(--ds-surface); }
+.choice { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--ds-3); align-items: center; padding-block: var(--ds-2); border-top: 1px solid var(--ds-rule); font-size: var(--ds-text-sm); }
+.choice:first-child { border-top: 0; padding-top: 0; }
+.meta { color: var(--ds-ink-2); }

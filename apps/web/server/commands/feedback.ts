@@ -166,9 +166,9 @@ async function syncActivities(tx: Tx, wid: string, aid: string, sid: string, lis
   await tx.query('delete from public.workout_activities where workspace_id = $1 and athlete_id = $2 and workout_id = $3 and not (fingerprint = any($4::text[]))', [wid, aid, sid, prints]);
   for (const [i, a] of list.entries()) {
     await tx.query(
-      `insert into public.workout_activities(workspace_id, athlete_id, workout_id, format, sport_code, started_at, duration_seconds, distance_m, fingerprint)
-       values ($1, $2, $3, $4, $5, $6::timestamptz, $7, $8, $9) on conflict (workspace_id, athlete_id, fingerprint) do nothing`,
-      [wid, aid, sid, a.format, a.sport, a.startedAt, a.seconds, a.distanceM, prints[i]],
+      `insert into public.workout_activities(workspace_id, athlete_id, workout_id, format, sport_code, started_at, duration_seconds, distance_m, fingerprint, external_id, elevation_m)
+       values ($1, $2, $3, $4, $5, $6::timestamptz, $7, $8, $9, $10, $11) on conflict (workspace_id, athlete_id, fingerprint) do nothing`,
+      [wid, aid, sid, a.format, a.sport, a.startedAt, a.seconds, a.distanceM, prints[i], a.externalId, a.elevationM],
     );
   }
 }
