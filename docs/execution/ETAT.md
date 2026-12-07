@@ -154,9 +154,9 @@ La notification d’arrivée par le lien est réglée par D-218.
 
 Liste unique, dans l’ordre d’utilité. Pour chaque point : ce que c’est, pourquoi, ce que ça débloque, le temps, les clics. Tout le reste avance sans toi.
 
-00 septdecies. **« Renseigner la VMA » de quatre façons (D-270)** · 5 minutes · **la migration d’abord, la fusion ensuite** (sinon enregistrer une VMA casse en ligne).
+00 septdecies. **« Renseigner la VMA » de quatre façons (D-270)** · 1 minute · migration faite, il ne reste qu’à fusionner.
    - Avant toi : la branche `claude/vma-renseigner` (Pull Request n° 84) contient `main`, donc « Publier les brouillons » (n° 83) et « Retour » (n° 85) ; poussée le 7 décembre, sans conflit.
-   - Migration (Terminal) : `cd ~/Downloads/CoachOS/.claude/worktrees/vma-renseigner && npx supabase db push --remote --yes` ; seule `20261207900000_vma_sources.sql` doit être listée ; attends « Finished supabase db push. ».
+   - Migration : **faite le 7 décembre** (`20261207900000_vma_sources.sql`, « Finished supabase db push. » lu dans le Terminal). Elle a aussi appliqué `20261207800000_coach_time.sql`, qui n’était pas encore passée en ligne (point 00 quaterdecies).
    - Fusion : https://github.com/melottej7/CoachOS/pull/84 › **« Merge pull request »** › **« Confirm merge »**.
    - À essayer : Accueil ou dossier d’Eva › « Renseigner la VMA · Eva delbecque » › **« Renseigner »** ; essaie « Course récente » (10 km en 45:00 donne 15,7 km/h et sa formule, « Demander l’avis de l’IA » en option), « Ses entraînements », « Prévoir un test » ou « À la main ». « Mettre la VMA à … » ferme la tâche ; Progression › Repères d’entraînement dit d’où vient le chiffre.
 
@@ -170,7 +170,7 @@ Liste unique, dans l’ordre d’utilité. Pour chaque point : ce que c’est, p
    - Entre les flèches de semaine, tu lis maintenant la semaine affichée (« 28 déc. – 3 janv. 2027 · Dans 3 semaines ») ; le bouton s’appelle **« Revenir à cette semaine »**.
 
 00 quaterdecies. **En ligne depuis le 7 décembre (Pull Request n° 82) : « Mon temps », le temps que CoachOS te fait gagner (D-264)** · 2 minutes · il ne reste qu’à essayer.
-   - Migration : **faite le 7 décembre** (`20261207800000_coach_time.sql`, « Finished supabase db push. » lu dans le Terminal).
+   - Migration : **faite le 7 décembre**, en réalité avec celle de D-270 (le premier essai n’avait rien appliqué : la table de « Mon temps » a été créée à ce moment-là).
    - Fusion : **faite le 7 décembre** (Pull Request n° 82).
    - À essayer en ligne : écris une séance, traite un retour, puis Paramètres › **Mon temps** › pour chaque geste, ton temps sans CoachOS en minutes › « Enregistrer ». Le temps gagné du mois s’affiche. Sur `/fondateur`, en bas : « Temps des coachs ».
 
