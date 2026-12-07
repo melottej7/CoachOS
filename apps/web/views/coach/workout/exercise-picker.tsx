@@ -195,7 +195,7 @@ export function ExercisePicker({ wid, mode, mine, gym, onGym, inSession, last = 
         {info === rk ? (
           <div className={s.preview}>
             <ExerciseMedia wid={wid} exercise={media} coach />
-            <MachineSteps exercise={{ starterKey: media.starterKey, instructions: i.catalog?.instructions ?? o?.instructions ?? null, tips: o?.tips }} />
+            <MachineSteps coach exercise={{ starterKey: media.starterKey, instructions: i.catalog?.instructions ?? o?.instructions ?? null, tips: o?.tips }} />
             {empty ? <Text size="sm" muted>Pas encore de consignes ni de vidéo. Tu les ajoutes quand tu veux dans Bibliothèque › Exercices.</Text> : null}
           </div>
         ) : null}

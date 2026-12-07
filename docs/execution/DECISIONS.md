@@ -3385,3 +3385,12 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - **Vérifié** : `aa-fluidite`, `import-chez-eleve` et `journee-reelle` joués dans cet ordre, 12 parcours sur 12 ; typecheck. **Non vérifié** : la suite complète, que GitHub joue sur la Pull Request.
 - **Laissé tel quel** : `theme` et `vocal-lecture`, instables, passent au second essai.
 
+
+## D-279 · Bibliothèque refondue, tranche 1 : fiche complète de chaque exercice de musculation · 2026-12-07
+
+- **Demande du fondateur** (7 décembre) : repenser la bibliothèque, complète pour tous les sports ; en musculation, chaque exercice donné doit dire à l’élève tout ce qu’il faut pour bien le faire. Plan en trois tranches dans [BIBLIOTHEQUE.md](BIBLIOTHEQUE.md) : 1 musculation, 2 séances toutes prêtes vélo, natation, trail et triathlon, 3 éducatifs techniques par sport.
+- **Fait** : `exercise-guide.ts`, une fiche pour chacun des 112 exercices du catalogue hors machines : le mouvement en 3 ou 4 étapes, où sentir l’effort, 1 à 3 erreurs fréquentes avec leur correction, une version plus facile et une plus difficile, un repère de dosage montré au coach seulement. Les 68 exercices sur machine gardent leur fiche (réglages, consignes, erreur, alternative).
+- **28 exercices aux charges libres ajoutés** (squat barre et avant, soulevé de terre, développé couché barre, rowing barre, dips, tractions avec élastique et négatives, marche du fermier, turkish get-up…) et 4 de prévention pour coureurs (nordic, Copenhague, descente de marche, relevés de pointes), chacun avec conseils de position.
+- **Règles** : dans le code, par `starter_key`, sans migration ; les consignes réécrites par le coach remplacent les étapes, le reste de la fiche demeure ; les étapes ne répètent pas les conseils de position (test). Consignes générales, sans avis médical.
+- **Écrans** : fiche de l’élève (séance, « Suivre »), aperçu du sélecteur et du catalogue, « Voir la fiche de l’élève » dans la bibliothèque du coach. Ni route, ni droit, ni contrat changés.
+- **Vérifié** : tests (domaine, dont 6 nouveaux), typecheck, build ; parcours `fiche-exercice` (deux rôles, 1440 et 390 px), `conseils-position`, `selecteur-exercices`, `vignettes`. **Non vérifié** : la suite complète (GitHub la joue) ; pas encore de dessin ni de vidéo pour les 28 nouveaux exercices.
