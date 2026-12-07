@@ -224,7 +224,7 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
             </Cluster>
           </Stack>
         </Cluster>
-        {/* D-283 : sur téléphone, trois boutons courts sur une ligne (le nom complet reste lu par les lecteurs d’écran). */}
+        {/* décision 2026-12-07-telephone-dossier-eleve : sur téléphone, trois boutons courts sur une ligne (le nom complet reste lu par les lecteurs d’écran). */}
         <Cluster gap={2} className={s.headActions}>
           {/* D-247 : un seul point d’entrée pour créer le programme (à la main, bibliothèque ou IA), à partir de l’objectif. */}
           <LinkButton href={`${base}/athletes/${aid}/creer-programme`} variant="primary" icon="plus"><span className="ds-hide-narrow">Créer son programme</span><span className="ds-only-narrow" aria-hidden="true">Programme</span></LinkButton>
