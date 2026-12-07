@@ -156,7 +156,7 @@ La notification d’arrivée par le lien est réglée par D-218.
 
 **Vocal lisible sur iPhone, réponses et IA sous le retour (D-273, en ligne par la Pull Request n° 88, 7 décembre, sans migration)** : la route du vocal répond aux plages d’octets (Safari l’exige) ; le lecteur dit quand il ne peut pas lire ; « Répondre » sous un retour ouvre les phrases toutes faites, la réponse de l’IA et le texte libre. Non vérifié : lecture sur un vrai iPhone ; suite complète des parcours.
 
-**Ma méthode, du général au particulier (D-275, branche `claude/methode-niveaux`, Pull Request à fusionner, sans migration)** : méthode générale et grands principes, puis les quatre niveaux, puis les sports ; « Partir d’un exemple » ; l’IA les lit. Non vérifié : suite complète des parcours, effet avec la vraie IA.
+**Ma méthode, du général au particulier (D-275, branche `claude/methode-niveaux`, Pull Request n° 89 à fusionner, sans migration)** : méthode générale et grands principes, puis les quatre niveaux, puis les sports ; « Partir d’un exemple » ; l’IA les lit. Non vérifié : suite complète des parcours, effet avec la vraie IA.
 
 **Calendrier (D-274, demandé le 7 décembre, passé après « Ma méthode » à la demande du fondateur ; à reprendre)** :
 1. **Choix d’entrée** : commencé sur la branche `claude/calendrier-choix` (poussée, sans Pull Request, sans tests) : onglet « Le mien » (`/calendar/moi` : rendez-vous, créneaux, échéances, séances publiées et courses de tous les élèves, jour par jour), sélecteur « Calendrier de » (moi, un élève, un groupe) sur les trois pages. Reste : test des droits de `coachWeekOverview`, parcours à 390 et 1440 px, photos, décision, Pull Request ; la branche part d’avant D-275 (à rebaser sur `main`).
@@ -167,7 +167,7 @@ La notification d’arrivée par le lien est réglée par D-218.
 Liste unique, dans l’ordre d’utilité. Pour chaque point : ce que c’est, pourquoi, ce que ça débloque, le temps, les clics. Tout le reste avance sans toi.
 
 00 unvicies. **Ma méthode, du général au particulier (D-275)** · 5 minutes · sans migration, rien à faire dans le Terminal.
-   - Fusion : PR_URL › **« Merge pull request »** › **« Confirm merge »**.
+   - Fusion : https://github.com/melottej7/CoachOS/pull/89 › **« Merge pull request »** › **« Confirm merge »**.
    - À essayer : Bibliothèque › Ma méthode › **« Partir d’un exemple »** › corrige la phrase, les principes et les quatre niveaux avec tes mots › ajoute tes sports › **« Enregistrer »**.
    - Dis-moi si tu veux aussi le détail niveau par niveau pour chaque sport (un tableau niveau × sport), ou si niveau d’un côté et sport de l’autre te suffit.
 
