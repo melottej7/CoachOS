@@ -3285,3 +3285,12 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - **Retour du fondateur** (photo du champ « Nom (facultatif) » d’un bloc cardio) : « il y a un nom proposé mais pas possible de le choisir ». « Vélo elliptique » n’était qu’un texte grisé.
 - **Règle** : un nouveau bloc cardio porte d’office le nom de sa machine, comme valeur que le coach garde ou change ; changer de machine change le nom tant que le coach ne l’a pas modifié. Champ vidé : le texte grisé dit « Vélo elliptique (par défaut) » et la liste du champ le propose. Plus d’invitation « Ranger dans ma bibliothèque » sous un bloc cardio (ce n’est pas un exercice).
 - **Vérifié** : 845 tests, typecheck ; parcours `cardio-paliers` (nom rempli, suit la machine, rien sur la bibliothèque) et `boutons-plus-moins` ; vu au navigateur à 1440 et 390 px. Affichage élève inchangé (le nom par défaut était déjà celui de la machine). Sans migration.
+
+## D-268 · IA : une réponse un peu longue est coupée, plus rejetée ; la dictée choisit quand le coach le lui demande · 2026-12-07
+
+- **Retour du fondateur** (photo) : « J’ai déjà mis l’échauffement, là tu peux ajouter 4 machines pour les jambes et 2 exos abdos en gainage pour finir » → « La réponse de l’IA n’a pas le format attendu ». « Quel est le souci ? »
+- **Cause, reproduite avec sa phrase** : l’IA avait rendu 6 lignes, mais sa remarque faisait 312 caractères pour 300 permis ; le format imposé à l’IA ne borne pas les longueurs, et CoachOS rejetait tout. Et la consigne « n’invente ni exercice, ni dose » lui faisait écrire des noms sans séries et « gainage » deux fois.
+- **Règle** :
+  - `aiText` / `aiList` (domaine) : texte libre trop long coupé au dernier mot avec « … », liste gardée en tête. Appliqué à la dictée, l’assistant, l’import, la fiche d’exercice et la réponse aux retours. Les vraies erreurs de format restent refusées.
+  - Dictée (`dictation-v5`) : quand le coach laisse choisir, l’IA prend des exercices différents (sa bibliothèque, puis les machines, sinon planche…), dose simple (sa méthode, sinon 3×12 et 3×30", récupération 1'30), jamais de kilos non dits, et dit ce qu’elle a choisi. Pas d’échauffement s’il dit l’avoir mis. Le coach relit et insère, comme avant.
+- **Vérifié** : la même phrase, nouvelle consigne : 6 lignes toutes lisibles (presse à cuisses, leg extension, leg curl assis, mollets, Pallof press, planche), remarque de 209 caractères. 846 tests, typecheck, construction ; parcours `ia-dictee`, `ia-reponse`. Pas de changement d’écran. Sans migration.

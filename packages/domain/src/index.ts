@@ -46,6 +46,7 @@ export * from './relances';
 export * from './program-blocks';
 export * from './ai-coach';
 export * from './ai-dictation';
+export * from './ai-text';
 export * from './ai-method';
 export * from './ai-program';
 export * from './program-method';
