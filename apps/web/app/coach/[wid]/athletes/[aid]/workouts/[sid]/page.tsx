@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import { formatDistance, formatDuration, formatLongDate, RESULT_STATE_LABELS, sessionView, SPORT_LABELS, usesVma, VMA_ORIGIN_LABELS, weekStart, WORKOUT_STATUS_LABELS, type References, type VmaDeduction } from '@coachos/domain';
+import { formatDistance, formatDuration, formatLongDate, RESULT_STATE_LABELS, sessionView, SPORT_LABELS, usesVma, VMA_ORIGIN_LABELS, weekStart, WORKOUT_STATUS_LABELS, type Block, type References, type VmaDeduction } from '@coachos/domain';
 import { requireActor } from '@/server/auth/session';
 import { coachWorkout, type RevisionView } from '@/server/repo/coach';
 import { readEstimateReferences } from '@/server/commands/athlete-references';
@@ -9,6 +9,7 @@ import {
   AnchorButton, Badge, Banner, Card, Cluster, Eyebrow, Heading, LinkButton, SessionRows, SessionStats, SessionStrip, Stack, Text, type Tone,
 } from '@/design';
 import { ExerciseHowTo } from '@/views/athlete/exercise-howto';
+import { SessionDrills } from '@/views/shared/drill-sheet';
 import { PublishButton, SaveToLibrary } from '@/views/coach/workout/workout-actions';
 import s from '@/views/coach/review/review.module.css';
 import { AthleteLink } from '@/views/coach/athlete-link';
@@ -60,6 +61,8 @@ function Prescription({ r, refs, est, wid, exercises }: { r: RevisionView; refs:
           <SessionRows view={view} extra={(row) => row.exerciseIds.length ? (
             <Stack gap={1}>{row.exerciseIds.map((id) => exercises[id] ? <ExerciseHowTo key={id} wid={wid} exercise={exercises[id]} /> : null)}</Stack>
           ) : null} />
+          {/* Bibliothèque, tranche 3 : les éducatifs nommés dans les notes, avec leur fiche. */}
+          <SessionDrills blocks={r.intervals as Block[]} coach />
         </Stack>
       ) : null}
       {r.instructions || !r.intervals.length ? (

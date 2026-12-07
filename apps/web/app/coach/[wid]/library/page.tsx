@@ -9,7 +9,8 @@ import { Cluster, Heading, LinkButton, Stack, Text } from '@/design';
 import { ActionButton } from '@/views/coach/action-button';
 import { FouleeButton, LibraryBrowser, StarterButton } from '@/views/coach/library/library-browser';
 import { CoachosCatalog } from '@/views/coach/library/coachos-catalog';
-import { coachosCountFor } from '@coachos/domain';
+import { DrillCatalog } from '@/views/coach/library/drill-catalog';
+import { coachosCountFor, DRILL_SPORTS, DRILLS } from '@coachos/domain';
 import { WeekTemplateList } from '@/views/coach/library/week-templates';
 import s from '@/views/coach/library/library.module.css';
 
@@ -55,6 +56,7 @@ export default async function Library({ params, searchParams }: { params: Promis
         <Cluster gap={2}>
           <LinkButton size="sm" variant="ghost" href="#seances">Séances types · {items.length}</LinkButton>
           <LinkButton size="sm" variant="ghost" href="#coachos">Séances CoachOS · {coachosCountFor(ctx.modules)}</LinkButton>
+          {ctx.modules.endurance ? <LinkButton size="sm" variant="ghost" href="#educatifs">Éducatifs · {DRILLS.length}</LinkButton> : null}
           <LinkButton size="sm" variant="ghost" href="#semaines">Semaines types · {weeks.length}</LinkButton>
           <LinkButton size="sm" variant="ghost" href="#blocs">Mes blocs · {myBlocks.length}</LinkButton>
         </Cluster>
@@ -69,6 +71,12 @@ export default async function Library({ params, searchParams }: { params: Promis
       <Stack as="section" gap={3} aria-labelledby="coachos-title" id="coachos">
         <CoachosCatalog wid={wid} athletes={athletes} copies={copies} modules={ctx.modules} />
       </Stack>
+
+      {ctx.modules.endurance ? (
+        <Stack as="section" gap={3} aria-labelledby="educatifs-title" id="educatifs">
+          <DrillCatalog sports={DRILL_SPORTS} />
+        </Stack>
+      ) : null}
 
       <Stack as="section" gap={3} aria-labelledby="weeks-title" id="semaines">
         <Stack gap={1}>

@@ -27,15 +27,15 @@ test('séances types par niveau : séances CoachOS copiées ou utilisées, séan
 
   // Bibliothèque : les séances CoachOS, à part des miennes, filtrées par niveau et par méthode.
   await coach.goto(`/coach/${WS_A}/library`);
-  await coach.getByRole('link', { name: /Séances CoachOS · 98/ }).click();
+  await coach.getByRole('link', { name: /Séances CoachOS · 100/ }).click();
   const cos = coach.getByRole('region', { name: /Séances CoachOS/ });
-  await expect(cos.getByRole('status')).toHaveText('98 séances');
+  await expect(cos.getByRole('status')).toHaveText('100 séances');
   // Bibliothèque, tranche 2 : le sport d’abord, puis la méthode.
   await cos.getByRole('group', { name: 'Sport' }).getByRole('radio', { name: /^Musculation · 50/ }).check();
-  await expect(cos.getByRole('status')).toHaveText('50 sur 98');
+  await expect(cos.getByRole('status')).toHaveText('50 sur 100');
   await cos.getByRole('group', { name: 'Niveau' }).getByRole('radio', { name: 'Débutant', exact: true }).check();
   await cos.getByRole('group', { name: 'Méthode' }).getByRole('radio', { name: 'Full body', exact: true }).check();
-  await expect(cos.getByRole('status')).toHaveText('5 sur 98');
+  await expect(cos.getByRole('status')).toHaveText('5 sur 100');
   await expect(cos.getByText('Tout le corps à chaque séance')).toBeVisible();
   const card = cos.getByRole('listitem').filter({ has: coach.getByRole('heading', { name: 'Full body machines A' }) });
   await expect(card).toContainText('CoachOS');
@@ -63,7 +63,7 @@ test('séances types par niveau : séances CoachOS copiées ou utilisées, séan
   await coach.locator('#sport').selectOption('strength');
   await coach.getByRole('button', { name: 'Partir d’une séance type' }).click();
   const sheet = coach.getByRole('dialog', { name: 'Partir d’une séance type' });
-  await sheet.getByRole('radio', { name: /^Séances CoachOS · 98/ }).click();
+  await sheet.getByRole('radio', { name: /^Séances CoachOS · 100/ }).click();
   await sheet.getByRole('radio', { name: 'Intermédiaire', exact: true }).click();
   await sheet.getByRole('radio', { name: 'Push-pull-legs', exact: true }).click();
   await expect(sheet.getByRole('region', { name: 'Séances CoachOS' }).getByRole('button')).toHaveCount(3);
