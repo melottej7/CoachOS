@@ -62,7 +62,7 @@ Liste unique. Chaque point tient en une ligne ; la marche à suivre clic par cli
 **A. À fusionner**
 
 - A1. **VMA estimée d’après le chrono du bilan dans « Mes zones » (D-280)** · 1 minute · sans migration. https://github.com/melottej7/CoachOS/pull/95 › **« Merge pull request »** › **« Confirm merge »**. À essayer : côté élève, Progression › Mes zones (bilan rempli avant D-262 : compléter « Ton repère récent »). Déjà en ligne (Pull Request n° 94) : D-279, les façons de trouver la VMA dans Repères d’entraînement.
-- A2. **Téléphone : pages resserrées, volume en tête de « Ta progression » (D-282)** · 1 minute · sans migration. Pull Request : PRLINK › **« Merge pull request »** › **« Confirm merge »**. À essayer sur ton iPhone : Progression côté élève, puis n’importe quelle page. Suite possible : les cinq boutons d’en-tête du dossier élève, empilés sur téléphone.
+- A2. **Téléphone : pages resserrées, volume en tête de « Ta progression » (D-282)** · 1 minute · sans migration. https://github.com/melottej7/CoachOS/pull/99 › **« Merge pull request »** › **« Confirm merge »**. À essayer sur ton iPhone : Progression côté élève, puis n’importe quelle page. Suite possible : les cinq boutons d’en-tête du dossier élève, empilés sur téléphone.
 
 **B. Réglages, une fois chacun**
 
