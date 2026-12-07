@@ -12,7 +12,7 @@ import { athleteFileTab,
 } from '@coachos/domain';
 import { readAthleteProfile, readBilanDraft, readBilanVersions } from '@/server/commands/athlete-profile';
 import { goalsAwaitingProgram } from '@/server/commands/programs';
-import { readAthleteReferences } from '@/server/commands/athlete-references';
+import { readAthleteReferenceDetails } from '@/server/commands/athlete-references';
 import { latestInvitation } from '@/server/commands/invitations';
 import { pendingErasure } from '@/server/commands/privacy';
 import { coachContext } from '@/server/repo/context';
@@ -110,7 +110,7 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
     strengthHistory(actor.userId, wid, aid),
     readPerformances(actor.userId, wid, aid),
     active ? readGoalDecisions(actor.userId, wid, aid) : Promise.resolve([]),
-    readAthleteReferences(actor.userId, wid, aid),
+    readAthleteReferenceDetails(actor.userId, wid, aid),
     goalsAwaitingProgram(actor.userId, wid, aid),
     // Suivi de l’entraînement (D-037) : semaines du fuseau de l’élève.
     active ? athleteStats(actor.userId, wid, aid, addDays(weekStart(goalToday), -7 * (weeks - 1)), addDays(weekStart(goalToday), 6), goalToday) : Promise.resolve(null),
@@ -381,9 +381,10 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
             </Section>
           ) : null}
 
-          <Section id="refs" title="Repères d’entraînement" aside={<Badge>Fixés par toi</Badge>}>
+          <Section id="refs" title="Repères d’entraînement" aside={<Badge>Validés par toi</Badge>}>
             <ReferencesForm wid={wid} aid={aid} first={first} vmaKmh={refs.vmaKmh} ftpW={refs.ftpW} cssSecPer100={refs.cssSecPer100}
-              estimate={profile ? bilanEstimates(profile) : null} estimateFrom={profile ? describeReference(profile) : null} />
+              estimate={profile ? bilanEstimates(profile) : null} estimateFrom={profile ? describeReference(profile) : null}
+              origins={{ vma: refs.vma, ftp: refs.ftp, css: refs.css }} />
           </Section>
           <Section id="resultats" title="Résultats de référence" aside={<Badge>Saisis par toi</Badge>}>
             <PerformancesPanel wid={wid} aid={aid} first={first} sport={a.sport} items={performances} today={goalToday} vmaKmh={refs.vmaKmh} />

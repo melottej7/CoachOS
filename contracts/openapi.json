@@ -580,6 +580,45 @@
             ],
             "description": "D-090 : chrono d’un test (« Test 5 km »), en secondes."
           },
+          "testMeters": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 800,
+                "maximum": 2600
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "D-263 : distance du test de 6 minutes, en mètres."
+          },
+          "testWatts": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 50,
+                "maximum": 700
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "D-263 : puissance moyenne du test de 20 minutes, en watts."
+          },
+          "testSeconds200": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 60,
+                "maximum": 900
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "D-263 : temps du 200 m nagé après le 400 m (le 400 m va dans testSeconds), en secondes."
+          },
           "strengthLog": {
             "$ref": "#/components/schemas/strengthLog"
           }
@@ -9353,6 +9392,45 @@
                       }
                     ],
                     "description": "D-090 : chrono d’un test (« Test 5 km »), en secondes."
+                  },
+                  "testMeters": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 800,
+                        "maximum": 2600
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "D-263 : distance du test de 6 minutes, en mètres."
+                  },
+                  "testWatts": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 50,
+                        "maximum": 700
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "D-263 : puissance moyenne du test de 20 minutes, en watts."
+                  },
+                  "testSeconds200": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 60,
+                        "maximum": 900
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "D-263 : temps du 200 m nagé après le 400 m (le 400 m va dans testSeconds), en secondes."
                   },
                   "strengthLog": {
                     "$ref": "#/components/schemas/strengthLog"
@@ -18400,6 +18478,27 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "origin": {
+                    "type": "string",
+                    "enum": [
+                      "coach",
+                      "bilan",
+                      "test"
+                    ],
+                    "description": "D-263 : origine des repères qui changent (coach par défaut ; bilan = estimation gardée ; test = résultat validé)."
+                  },
+                  "measuredOn": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "D-263 : date de la mesure des repères qui changent (aujourd’hui par défaut ; date de la séance pour un test)."
                   }
                 }
               }

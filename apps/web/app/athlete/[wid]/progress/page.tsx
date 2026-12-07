@@ -73,6 +73,16 @@ export default async function Progress({ params, searchParams }: { params: Promi
         </Card>
       )}
 
+      <Card pad={5} as="section" aria-labelledby="mes-zones">
+        <Cluster between gap={3}>
+          <Stack gap={1}>
+            <Heading level={2} size={4} id="mes-zones">Mes zones</Heading>
+            <Text size="sm" muted>Tes allures, puissances et allures de nage zone par zone, et les tests qui les précisent.</Text>
+          </Stack>
+          <LinkButton href={`/athlete/${wid}/zones`} icon="chevronRight">Voir mes zones</LinkButton>
+        </Cluster>
+      </Card>
+
       {score ? (
         <Card pad={5} as="section" aria-labelledby="mon-score">
           <EnduranceScoreCard data={score} you headingId="mon-score" />

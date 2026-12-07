@@ -29,6 +29,7 @@ export * from './bilan-references';
 export * from './week-proposals';
 export * from './feasibility';
 export * from './performances';
+export * from './zone-tests';
 export * from './program';
 export * from './program-regen';
 export * from './library-import';

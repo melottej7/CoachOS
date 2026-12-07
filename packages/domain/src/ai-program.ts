@@ -276,6 +276,12 @@ export interface ProgramSimInput {
 }
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+/** D-263 : séance de test propre au sport (6 minutes en course, 20 minutes à vélo, 400 m puis 200 m en natation). */
+const SIM_TEST = (sport: Sport): { titre: string; lignes: string[] } => (sport === 'cycling'
+  ? { titre: 'Test 20 minutes (FTP)', lignes: ["15' Z2", "5' Z5", "5' Z1", "20' Z5 « test : la plus haute puissance tenable, régulière »", "10' Z1"] }
+  : sport === 'swimming'
+    ? { titre: 'Test 400 m puis 200 m (CSS)', lignes: ["10' Z2", "400m Z6 « test : le plus vite possible »", "5' Z1", "200m Z6 « test : le plus vite possible »", "5' Z1"] }
+    : { titre: 'Test 6 minutes', lignes: ["15' Z2", "6' Z6 « test : le plus vite possible, régulier »", "10' Z1"] });
 const SIM_DAYS: Record<number, number[]> = { 1: [3], 2: [2, 6], 3: [2, 4, 7], 4: [2, 4, 6, 7], 5: [1, 2, 4, 6, 7], 6: [1, 2, 3, 4, 6, 7] };
 /** D-261 : simulation qui suit le squelette semaine par semaine (volume, séance longue, qualité, test). */
 function simulateFromSkeleton(sk: MethodSkeleton, sport: Sport, chunk: ProgramChunk | null | undefined, weeks: number): ProgramDraft {
@@ -295,9 +301,9 @@ function simulateFromSkeleton(sk: MethodSkeleton, sport: Sport, chunk: ProgramCh
       const test = w.test && d === quality[0];
       const reps = clamp(Math.floor((share - 25) / 7), 2, 4);
       seances.push(test
-        ? { jour: d, sport, titre: 'Test 6 minutes', lignes: ["15' Z2", "6' Z6 « test : le plus vite possible, régulier »", "10' Z1"] }
+        ? { jour: d, sport, ...SIM_TEST(sport) }
         : { jour: d, sport, titre: w.phase === 'affutage' ? 'Rappel d’allure' : 'Seuil', lignes: ["15' Z2", w.phase === 'affutage' ? "4×(3' Z4 + R1')" : `${reps}×(5' Z4 + R2')`, "10' Z1"] });
-      left -= test ? 31 : w.phase === 'affutage' ? 41 : 25 + 7 * reps;
+      left -= test ? (sport === 'cycling' ? 55 : 31) : w.phase === 'affutage' ? 41 : 25 + 7 * reps;
     }
     const easy = others.filter((d) => !quality.includes(d));
     for (const d of easy) seances.push({ jour: d, sport, titre: 'Footing', lignes: [`${Math.max(20, Math.round(left / Math.max(1, easy.length) / 5) * 5)}' Z2 « footing »`] });

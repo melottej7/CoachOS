@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { formatPace, parseSwimPace, ZONE_GUIDE, ZONE_NAMES, zonePace, zonePower, zoneSwimPace, ZONES, type BilanEstimates } from '@coachos/domain';
+import { formatLongDate, formatPace, parseSwimPace, REFERENCE_SOURCE_LABELS, ZONE_GUIDE, ZONE_NAMES, zonePace, zonePower, zoneSwimPace, ZONES, type BilanEstimates, type ReferenceOrigin } from '@coachos/domain';
 import { useIntent } from '@/components/use-intent';
 import { Button, Cluster, DataTable, Field, Input, Stack, Text } from '@/design';
 import s from './fiche.module.css';
@@ -13,10 +13,12 @@ const mmss = (x: number) => `${Math.floor(x / 60)}:${String(x % 60).padStart(2, 
  * Repères d’entraînement fixés par le coach (CE-B-03, D-029, D-055), refonte Chrono (D-151) : VMA (course), FTP (vélo),
  * CSS (natation). Chacun traduit les 7 zones pour cet élève ; il sert aussi aux estimations et au fichier FIT.
  */
-export function ReferencesForm({ wid, aid, first, vmaKmh, ftpW, cssSecPer100, estimate = null, estimateFrom = null }: {
+export function ReferencesForm({ wid, aid, first, vmaKmh, ftpW, cssSecPer100, estimate = null, estimateFrom = null, origins = null }: {
   wid: string; aid: string; first: string; vmaKmh: number | null; ftpW?: number | null; cssSecPer100?: number | null;
   /** D-262 : repères estimés d’après le bilan (chrono, FTP, 400 m déclarés) et leur source en une ligne. */
   estimate?: BilanEstimates | null; estimateFrom?: string | null;
+  /** D-263 : d’où vient chaque repère (fixé par le coach, estimé d’après le bilan, mesuré par un test) et sa date. */
+  origins?: { vma: ReferenceOrigin; ftp: ReferenceOrigin; css: ReferenceOrigin } | null;
 }) {
   const router = useRouter();
   const { run, pending, error } = useIntent<unknown>();
@@ -47,7 +49,7 @@ export function ReferencesForm({ wid, aid, first, vmaKmh, ftpW, cssSecPer100, es
     fill.vmaKmh ? `VMA ${String(fill.vmaKmh).replace('.', ',')} km/h` : null, fill.ftpW ? `FTP ${fill.ftpW} W` : null, fill.cssSecPer100 ? `CSS ${mmss(fill.cssSecPer100)} /100 m` : null,
   ].filter(Boolean).join(' · ');
   async function keepEstimate() {
-    const body = { vmaKmh: vmaKmh ?? fill.vmaKmh, ftpW: ftpW ?? fill.ftpW, cssSecPer100: cssSecPer100 ?? fill.cssSecPer100 };
+    const body = { vmaKmh: vmaKmh ?? fill.vmaKmh, ftpW: ftpW ?? fill.ftpW, cssSecPer100: cssSecPer100 ?? fill.cssSecPer100, origin: 'bilan' };
     const r = await run('PUT', `/api/v1/workspaces/${wid}/athletes/${aid}/references`, body);
     if (r) {
       setVma(body.vmaKmh === null ? '' : String(body.vmaKmh).replace('.', ','));
@@ -56,6 +58,10 @@ export function ReferencesForm({ wid, aid, first, vmaKmh, ftpW, cssSecPer100, es
       setSaved(true); router.refresh();
     }
   }
+  const originLine = origins ? ([['VMA', vmaKmh, origins.vma], ['FTP', ftpW, origins.ftp], ['CSS', cssSecPer100, origins.css]] as const)
+    .filter(([, v, o]) => v != null && o.source)
+    .map(([n, , o]) => `${n} ${REFERENCE_SOURCE_LABELS[o.source!].coach}${o.on ? ` le ${formatLongDate(o.on).toLowerCase()}` : ''}`)
+    .join(' · ') : '';
   const head = ['Zone', 'Usage', 'Sensation', ...(showVma ? ['Course'] : []), ...(showFtp ? ['Vélo'] : []), ...(showCss ? ['Natation'] : [])];
 
   return (
@@ -86,6 +92,7 @@ export function ReferencesForm({ wid, aid, first, vmaKmh, ftpW, cssSecPer100, es
             <span className={s.unit}><Input id="css" inputMode="text" placeholder="1:45" value={cssText} invalid={!!errs.css} hasHint onChange={(e) => { setCss(e.target.value); touch(); }} /> /100 m</span>
           </Field>
         </div>
+        {originLine ? <Text size="sm" muted>{originLine}.</Text> : null}
         <Cluster gap={2}>
           <Button type="submit" size="sm" variant="primary" loading={pending} disabled={!valid}>Enregistrer les repères</Button>
           {saved ? <Text as="span" size="sm" tone="success" role="status">Enregistré.</Text> : null}
