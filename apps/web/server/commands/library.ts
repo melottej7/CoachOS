@@ -1,6 +1,6 @@
 import {
   addDays, applyWeekSchema, importLibrarySchema, type ImportLibraryInput, importProgramSchema, type ImportProgramInput, importProgramToAthleteSchema, type ImportProgramToAthleteInput, createBlockTemplateSchema, createTemplateSchema, favoriteSchema, fouleeLibrary, type FouleeMeta, parseWith, starterLibrary, updateTemplateSchema, updateWeekTemplateSchema, weekFromAthleteSchema, weekStart,
-  coachosSession, copyCoachosSchema, linkCatalogExercises, templateFromWorkoutSchema,
+  coachosMethodCategory, coachosSession, copyCoachosSchema, linkCatalogExercises, templateFromWorkoutSchema,
   type Block, type BlockTemplatePayload, type CoachosMeta, type LibraryCategory, type LibraryWorkout, type TemplateLevel, type WeekDay, type WeekTemplatePayload,
 } from '@coachos/domain';
 import { commandAs, type Tx } from '../db/client';
@@ -259,7 +259,7 @@ export async function copyCoachosSession(meta: Meta, body: unknown): Promise<Sto
       if (have.rows[0]) return { status: 200, body: { ...have.rows[0], existing: true } };
       const { items } = await ensureCatalogExercises(tx, wid, s.keys);
       const intervals = linkCatalogExercises(s.workout.intervals as Block[], new Map(items.map((i) => [i.key, i]))) as LibraryWorkout['intervals'];
-      const t = await insertTemplate(tx, wid, 'strength', { ...s.workout, intervals }, { source: 'coachos', session: s.id }, s.level);
+      const t = await insertTemplate(tx, wid, coachosMethodCategory(s.method), { ...s.workout, intervals }, { source: 'coachos', session: s.id }, s.level);
       await audit(tx, wid, meta.actorId, 'template.coachos', t.id, meta.requestId);
       return { status: 201, body: { ...t, existing: false } };
     });

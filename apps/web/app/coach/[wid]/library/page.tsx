@@ -9,7 +9,7 @@ import { Cluster, Heading, LinkButton, Stack, Text } from '@/design';
 import { ActionButton } from '@/views/coach/action-button';
 import { FouleeButton, LibraryBrowser, StarterButton } from '@/views/coach/library/library-browser';
 import { CoachosCatalog } from '@/views/coach/library/coachos-catalog';
-import { coachosSessions } from '@coachos/domain';
+import { coachosCountFor } from '@coachos/domain';
 import { WeekTemplateList } from '@/views/coach/library/week-templates';
 import s from '@/views/coach/library/library.module.css';
 
@@ -54,7 +54,7 @@ export default async function Library({ params, searchParams }: { params: Promis
       <nav aria-label="Sur cette page">
         <Cluster gap={2}>
           <LinkButton size="sm" variant="ghost" href="#seances">Séances types · {items.length}</LinkButton>
-          {ctx.modules.strength ? <LinkButton size="sm" variant="ghost" href="#coachos">Séances CoachOS · {coachosSessions().length}</LinkButton> : null}
+          <LinkButton size="sm" variant="ghost" href="#coachos">Séances CoachOS · {coachosCountFor(ctx.modules)}</LinkButton>
           <LinkButton size="sm" variant="ghost" href="#semaines">Semaines types · {weeks.length}</LinkButton>
           <LinkButton size="sm" variant="ghost" href="#blocs">Mes blocs · {myBlocks.length}</LinkButton>
         </Cluster>
@@ -66,11 +66,9 @@ export default async function Library({ params, searchParams }: { params: Promis
           items={items.map((i) => ({ id: i.id, revision: i.revision, category: i.category, workout: i.workout, meta: fouleeMeta(i.meta), favorite: i.favorite, level: i.level, coachos: i.meta?.source === 'coachos', mine: i.mine }))} />
       </Stack>
 
-      {ctx.modules.strength ? (
-        <Stack as="section" gap={3} aria-labelledby="coachos-title" id="coachos">
-          <CoachosCatalog wid={wid} athletes={athletes} copies={copies} />
-        </Stack>
-      ) : null}
+      <Stack as="section" gap={3} aria-labelledby="coachos-title" id="coachos">
+        <CoachosCatalog wid={wid} athletes={athletes} copies={copies} modules={ctx.modules} />
+      </Stack>
 
       <Stack as="section" gap={3} aria-labelledby="weeks-title" id="semaines">
         <Stack gap={1}>
