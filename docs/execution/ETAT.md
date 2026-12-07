@@ -152,14 +152,14 @@ La notification d’arrivée par le lien est réglée par D-218.
 
 **Accueil du coach en tuiles (D-271, en ligne par la Pull Request n° 86, 7 décembre, sans migration)** : le brief en tuiles chiffrées, « Ajouter » en une rangée de quatre tuiles au téléphone, « Demander à CoachOS » en barre, Relances vide sur une ligne. Avis du fondateur : « c’est top ».
 
-**Messages et retours dans la même boîte (D-272, branche `claude/messages-retours`, Pull Request à fusionner, sans migration)** : demande du fondateur du 7 décembre. Navigation « Messages » (plus « Retours ») ; l’élève dont un retour attend en tête de la liste ; dans sa conversation, « Répondre » (qui traite), « Traité », « Détail » sous chaque retour non traité ; la file reste par « Traiter les retours à la suite » ; une seule tuile « Messages » sur l’Accueil. Vérifié : 888 tests (3 ignorés sans Docker), typecheck, lint, les 61 fichiers de parcours en trois lots : 86 passés, 1 échec passager (`messagerie`, passé ensuite trois fois, dont une dans le même lot rejoué). Non vérifié : construction (Vercel). Prochaine action : le fondateur fusionne et essaie avec un vrai retour ; suite possible, sur demande : filtre « À traiter » dans la liste, réponses rapides et réponse de l’IA directement dans la conversation.
+**Messages et retours dans la même boîte (D-272, branche `claude/messages-retours`, Pull Request n° 87 à fusionner, sans migration)** : demande du fondateur du 7 décembre. Navigation « Messages » (plus « Retours ») ; l’élève dont un retour attend en tête de la liste ; dans sa conversation, « Répondre » (qui traite), « Traité », « Détail » sous chaque retour non traité ; la file reste par « Traiter les retours à la suite » ; une seule tuile « Messages » sur l’Accueil. Vérifié : 888 tests (3 ignorés sans Docker), typecheck, lint, les 61 fichiers de parcours en trois lots : 86 passés, 1 échec passager (`messagerie`, passé ensuite trois fois, dont une dans le même lot rejoué). Non vérifié : construction (Vercel). Prochaine action : le fondateur fusionne et essaie avec un vrai retour ; suite possible, sur demande : filtre « À traiter » dans la liste, réponses rapides et réponse de l’IA directement dans la conversation.
 
 ## Pour le fondateur
 
 Liste unique, dans l’ordre d’utilité. Pour chaque point : ce que c’est, pourquoi, ce que ça débloque, le temps, les clics. Tout le reste avance sans toi.
 
 00 novodecies. **Messages et retours dans la même boîte (D-272)** · 3 minutes · sans migration, rien à faire dans le Terminal.
-   - Fusion : PR_URL › **« Merge pull request »** › **« Confirm merge »**.
+   - Fusion : https://github.com/melottej7/CoachOS/pull/87 › **« Merge pull request »** › **« Confirm merge »**.
    - À essayer sur ton téléphone : en bas, « Messages » a remplacé « Retours ». L’élève dont un retour attend est en tête ; ouvre sa conversation : sous le retour, **« Répondre »** (ta réponse le marque traité), **« Traité »** (sans message) ou **« Détail »**.
    - Beaucoup de retours d’un coup : **« Traiter les retours à la suite »**, en haut de Messages.
    - Dis-moi si tu veux aussi les réponses rapides et la réponse proposée par l’IA directement dans la conversation (aujourd’hui : dans « Détail »).
