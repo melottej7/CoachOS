@@ -1,6 +1,6 @@
 # État d’exécution
 
-Dernière mise à jour : 2026-12-07 (D-277 : ce fichier a été raccourci ; décisions jusqu’à D-282). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
+Dernière mise à jour : 2026-12-07 (D-277 : ce fichier a été raccourci ; décisions : DECISIONS.md jusqu’à D-282, puis un fichier par décision dans [decisions/](decisions/README.md)). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
 
 **Tenue de ce fichier (D-277).** Il ne garde que l’état courant : ce qui est ouvert, ce qui attend le fondateur, la prochaine action. Une tranche en ligne se résume en une ligne dans « Fait et en ligne » ; son détail vit dans DECISIONS.md. Un point du fondateur fait ou essayé se retire. Viser moins de 25 Ko jusqu’à « Pour le fondateur » inclus ; au-delà, déplacer mot pour mot l’ancien texte dans HISTORIQUE.md.
 
@@ -20,7 +20,7 @@ Dernière mise à jour : 2026-12-07 (D-277 : ce fichier a été raccourci ; déc
 
 ## Fait et en ligne (index)
 
-Une ligne par sujet. Le détail de chaque décision est dans DECISIONS.md, à chercher par son numéro ; l’ancien texte de ce fichier est dans HISTORIQUE.md, « 7 décembre 2026 · déplacé d’ETAT.md ».
+Une ligne par sujet. Le détail de chaque décision est dans DECISIONS.md (numéros D-xxx) ou dans `decisions/` (nom de fichier) ; l’ancien texte de ce fichier est dans HISTORIQUE.md, « 7 décembre 2026 · déplacé d’ETAT.md ».
 
 - **Socle et confiance** : sécurité, droits vérifiés table par table, limitation des abus, sauvegarde et restauration, données personnelles, contrôles GitHub (D-115, D-116, D-125, D-127, D-161 à D-163, D-168, D-173, D-236).
 - **Refonte Chrono**, espaces élève et coach, clair et sombre, palette ⌘K (D-123, D-128 à D-160, D-198).
@@ -40,6 +40,7 @@ Une ligne par sujet. Le détail de chaque décision est dans DECISIONS.md, à ch
 - **Progression et repères** : graphique par sport, score d’endurance (D-220, D-224, D-238) ; bilan plus complet, « Mes zones », tests, VMA déduite et « Renseigner la VMA » (D-262, D-263, D-266, D-270) ; ses façons aussi dans Repères d’entraînement (D-279) ; VMA estimée d’après le chrono du bilan dans « Mes zones » (D-280).
 - **« Mon cycle »**, carnet gardé sur le téléphone de l’élève (D-213).
 - **Strava relié par l’élève**, « Séance faite ? » et « Depuis Strava » en tête de la séance ; rien de Strava vers l’IA (D-260, D-276).
+- **Conversations en parallèle** : une décision par fichier dans `decisions/`, ETAT.md mis à jour après fusion par une petite PR, fusion automatique ; `main` exige « Tests, types et construction » (2026-12-07-conflits-entre-conversations).
 
 ## En cours et à suivre
 
