@@ -7,3 +7,9 @@
 - Sans migration.
 - **Vérifié** : 913 tests, typecheck, lint, construction ; parcours `seances-endurance` (nouveau) et `seances-coachos` ; coach à 1440 et 390 px, élève à 390 et 1440 px ; copie refusée à l’élève et à un autre espace. **Non vérifié** : l’écran en ligne.
 - **Constaté, non corrigé** : une cible écrite en % de FTP ne s’affiche pas sur l’écran de séance (modèle rapide « Vélo 3 × 10 min seuil »).
+
+## Pour ETAT.md après la fusion
+
+- Fait et en ligne : « Bibliothèque » : séances CoachOS d’endurance, vélo, natation, trail, triathlon et duathlon (décision 2026-12-07-seances-coachos-endurance).
+- En cours et à suivre : bibliothèque, tranche 3 (éducatifs techniques).
+- Pour le fondateur : relire les repères d’entraînement des séances CoachOS d’endurance (zones, durées).
