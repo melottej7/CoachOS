@@ -3368,3 +3368,11 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - Écran seulement : ni route, ni contrat, ni migration.
 - **Vérifié** : typecheck, lint ; parcours `strava` passé par ce raccourci (élève à 390 px, faux Strava), `boucle` rejoué ; photo vue à 390 px. **Non vérifié** : avec le vrai Strava du fondateur ; tests unitaires et suite complète des parcours non relancés (aucun code serveur modifié) ; construction ici (Vercel la fait).
 
+## D-277 · ETAT.md raccourci, ancien texte dans HISTORIQUE.md · 2026-12-07
+
+- **Demande du fondateur** (7 décembre) : dépenser moins de jetons au démarrage de chaque conversation. ETAT.md pesait 85 Ko, dont 80 Ko lus à chaque reprise (jusqu’à « Pour le fondateur » inclus).
+- **Fait** : l’ancien texte est déplacé mot pour mot dans HISTORIQUE.md (« 7 décembre 2026 · déplacé d’ETAT.md »). ETAT.md garde l’état en ligne, un index « Fait et en ligne » d’une ligne par sujet avec ses numéros de décision, ce qui est en cours, et une liste « Pour le fondateur » d’une ligne par point, rangée en A (fusionner), B (réglages), C (contenus), D (questions), E (à essayer). Les marches à suivre clic par clic se relisent dans l’archive, à l’« ancien point » cité.
+- **Règle de tenue** : ETAT.md ne garde que l’état courant ; viser moins de 25 Ko jusqu’à « Pour le fondateur » inclus.
+- **Remis à jour au passage, d’après GitHub et `/api/health`** : Pull Requests n° 1 à 89 toutes fusionnées ; `"ai":"claude"`, `"strava":"live"`, `"errors":false` ; « Parcours de bout en bout » en échec sur `main` le 7 décembre (cause non cherchée).
+- Documentation seulement : ni code, ni contrat, ni migration.
+- **Vérifié** : chaque ligne retirée d’ETAT.md se retrouve dans HISTORIQUE.md (comparaison automatique). **Non vérifié** : les points du fondateur déjà faits ou essayés sans que le journal le dise ; ils restent listés.
