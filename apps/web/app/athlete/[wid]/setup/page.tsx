@@ -143,6 +143,10 @@ export default async function AthleteSetup({ params, searchParams }: { params: P
                   practiceStatus: profile.practiceStatus, breakLength: profile.breakLength, resumedSince: profile.resumedSince, longestRecent: profile.longestRecent,
                   weekdayMinutes: profile.weekdayMinutes, preferredTime: profile.preferredTime, longDay: profile.longDay, equipment: profile.equipment,
                   practicalConstraints: profile.practicalConstraints,
+                  otherSports: profile.otherSports, strengthFocus: profile.strengthFocus, trainingPlaces: profile.trainingPlaces,
+                  recentHours: profile.recentHours, refRunDistance: profile.refRunDistance, refRunSeconds: profile.refRunSeconds, refRunTestM: profile.refRunTestM,
+                  refFtpW: profile.refFtpW, refSwim400S: profile.refSwim400S, refAge: profile.refAge, commitment: profile.commitment,
+                  weekendMinutes: profile.weekendMinutes, intervalsTaste: profile.intervalsTaste,
                 },
               },
             }} />

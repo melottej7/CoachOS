@@ -8,6 +8,8 @@
 .list > li:first-child { border-top: 0; padding-top: 0; }
 .grow { flex: 1 1 220px; min-width: 0; }
 .refs { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: var(--ds-4); }
+/* D-262 : repères estimés d’après le bilan, à garder d’un geste. */
+.estimate { display: flex; flex-direction: column; gap: var(--ds-2); padding: var(--ds-3) var(--ds-4); border: 1px solid var(--ds-rule); border-radius: var(--ds-radius); }
 .unit { display: flex; align-items: center; gap: var(--ds-2); }
 .unit input { width: 110px; }
 .zoneDot { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 50%; background: var(--z, var(--ds-rule-strong)); vertical-align: middle; }

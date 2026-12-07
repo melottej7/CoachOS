@@ -178,6 +178,8 @@ export interface FeedbackView {
   readiness: Readiness | null;
   /** D-090 : chrono du test saisi par l’élève. */
   testSeconds: number | null;
+  /** D-263 : distance du test de 6 minutes, puissance du test de 20 minutes, temps du 200 m après le 400 m. */
+  testMeters: number | null; testWatts: number | null; testSeconds200: number | null;
   difficulties: Difficulty[];
   changes: Change[];
   actualSport: Sport | null;
@@ -245,10 +247,11 @@ export async function readFeedback(
     id: string; revision: number; workout_revision: number; state: ResultState; duration_seconds: number | null;
     distance_m: number | null; rpe: number | null; comment: string | null; reviewed_at: Date | null; created_at: Date;
     overall_feeling: number | null; difficulties: Difficulty[] | null; readiness: Readiness | null; test_seconds: number | null;
+    test_meters: number | null; test_watts: number | null; test_seconds_200: number | null;
     changes: Change[] | null; actual_sport: Sport | null; repeats_done: number[] | null; measure_file: 'fit' | 'tcx' | 'gpx' | null; strength_log: StrengthEntry[] | null;
   }>(
     `select f.id, f.revision, res.workout_revision, res.state, res.duration_seconds, res.distance_m, f.rpe, f.comment,
-            f.reviewed_at, f.created_at, f.overall_feeling, f.difficulties, f.changes, f.actual_sport, f.repeats_done, res.measure_file, f.readiness, f.test_seconds, f.strength_log
+            f.reviewed_at, f.created_at, f.overall_feeling, f.difficulties, f.changes, f.actual_sport, f.repeats_done, res.measure_file, f.readiness, f.test_seconds, f.test_meters, f.test_watts, f.test_seconds_200, f.strength_log
      from public.workout_results res
      join public.feedbacks f on f.workspace_id = res.workspace_id and f.athlete_id = res.athlete_id and f.result_id = res.id
      where res.workspace_id = $1 and res.athlete_id = $2 and res.workout_id = $3`,
@@ -276,6 +279,7 @@ export async function readFeedback(
     overallFeeling: x.overall_feeling,
     readiness: x.readiness,
     testSeconds: x.test_seconds,
+    testMeters: x.test_meters, testWatts: x.test_watts, testSeconds200: x.test_seconds_200,
     difficulties: x.difficulties ?? [],
     changes: x.changes ?? [],
     actualSport: x.actual_sport,
