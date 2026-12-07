@@ -45,7 +45,7 @@ export function BodyCatalog({ wid, have, haveNames, q, muscle = null, collapsed 
     const r = await mutate<{ added: number; skipped: number }>('POST', `/api/v1/workspaces/${wid}/exercises/machines`, { keys: picked }, newKey());
     setBusy(false);
     if (!r.ok) { setNote({ ok: false, text: 'Ajout impossible. Réessaie.' }); return; }
-    setNote({ ok: true, text: `${r.data.added} exercice${r.data.added > 1 ? 's' : ''} ajouté${r.data.added > 1 ? 's' : ''} à ta bibliothèque, avec leurs conseils de position.` });
+    setNote({ ok: true, text: `${r.data.added} exercice${r.data.added > 1 ? 's' : ''} ajouté${r.data.added > 1 ? 's' : ''} à ta bibliothèque, avec leur fiche complète.` });
     setPicked([]);
     router.refresh();
   }
@@ -54,8 +54,8 @@ export function BodyCatalog({ wid, have, haveNames, q, muscle = null, collapsed 
     <section aria-labelledby="catalogue" className={s.wrap}>
       <Stack gap={4}>
         <Stack gap={1}>
-          <Heading level={2} size={3} id="catalogue">Gainage, poids du corps et petit matériel</Heading>
-          <Text muted>{missing.length} exercices CoachOS pas encore dans ta bibliothèque (planches, pompes, fentes, hollow…), avec muscles, niveau, consignes et conseils de position. Coche ceux dont tes élèves ont besoin.</Text>
+          <Heading level={2} size={3} id="catalogue">Poids du corps, haltères et barre</Heading>
+          <Text muted>{missing.length} exercices CoachOS pas encore dans ta bibliothèque (planches, pompes, squat barre, soulevé de terre…). Chacun arrive avec sa fiche complète : le mouvement étape par étape, la position, les erreurs fréquentes et une version plus facile ou plus difficile. Coche ceux dont tes élèves ont besoin.</Text>
         </Stack>
         {note ? <Banner tone={note.ok ? 'success' : 'danger'}>{note.text}</Banner> : null}
         {folded ? (
@@ -77,7 +77,7 @@ export function BodyCatalog({ wid, have, haveNames, q, muscle = null, collapsed 
                           onChange={(v) => setPicked((p) => (v ? [...p, e.key] : p.filter((x) => x !== e.key)))} />
                       </span>
                       <Disclosure summary="Voir la fiche">
-                        <MachineSteps exercise={{ starterKey: e.key, instructions: e.instructions }} />
+                        <MachineSteps coach exercise={{ starterKey: e.key, instructions: e.instructions }} />
                       </Disclosure>
                     </li>
                   ))}

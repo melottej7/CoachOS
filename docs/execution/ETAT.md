@@ -1,6 +1,6 @@
 # État d’exécution
 
-Dernière mise à jour : 2026-12-07 (D-277 : ce fichier a été raccourci ; décisions jusqu’à D-280). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
+Dernière mise à jour : 2026-12-07 (D-277 : ce fichier a été raccourci ; décisions jusqu’à D-281). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
 
 **Tenue de ce fichier (D-277).** Il ne garde que l’état courant : ce qui est ouvert, ce qui attend le fondateur, la prochaine action. Une tranche en ligne se résume en une ligne dans « Fait et en ligne » ; son détail vit dans DECISIONS.md. Un point du fondateur fait ou essayé se retire. Viser moins de 25 Ko jusqu’à « Pour le fondateur » inclus ; au-delà, déplacer mot pour mot l’ancien texte dans HISTORIQUE.md.
 
@@ -43,7 +43,7 @@ Une ligne par sujet. Le détail de chaque décision est dans DECISIONS.md, à ch
 
 ## En cours et à suivre
 
-**Prochaine action** : (1) contrôler que « Parcours de bout en bout » est vert sur `main` ; (2) reprendre le Calendrier (D-274). Les demandes du fondateur passent avant.
+**Prochaine action** : (1) le fondateur fusionne la Pull Request du point A1 ; (2) contrôler que « Parcours de bout en bout » est vert sur `main` ; (3) bibliothèque, tranche 2 : séances toutes prêtes vélo, natation, trail et triathlon ([BIBLIOTHEQUE.md](BIBLIOTHEQUE.md), D-281) ; (4) reprendre le Calendrier (D-274). Les demandes du fondateur passent avant.
 
 **Calendrier (D-274, demandé le 7 décembre, passé après « Ma méthode » à la demande du fondateur ; à reprendre ; décision pas encore écrite dans DECISIONS.md)** :
 1. **Choix d’entrée** : commencé sur la branche `claude/calendrier-choix` (poussée, sans Pull Request, sans tests) : onglet « Le mien » (`/calendar/moi` : rendez-vous, créneaux, échéances, séances publiées et courses de tous les élèves, jour par jour), sélecteur « Calendrier de » (moi, un élève, un groupe) sur les trois pages. Reste : test des droits de `coachWeekOverview`, parcours à 390 et 1440 px, photos, décision, Pull Request ; la branche part d’avant D-275 (à rebaser sur `main`).
@@ -61,7 +61,7 @@ Liste unique. Chaque point tient en une ligne ; la marche à suivre clic par cli
 
 **A. À fusionner**
 
-- Rien à fusionner : les Pull Requests n° 94 (D-279) et n° 95 (D-280) sont en ligne depuis le 7 décembre.
+- A1. **Fiche complète de chaque exercice de musculation (D-281)** · 1 minute · sans migration. https://github.com/melottej7/CoachOS/pull/97 › **« Merge pull request »** › **« Confirm merge »**. Ensuite, essaie : Bibliothèque › Exercices › « Squat barre » › « Voir la fiche de l’élève ».
 
 **B. Réglages, une fois chacun**
 

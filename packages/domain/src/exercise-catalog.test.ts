@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  BODYWEIGHT_EXERCISES, CATALOG_EXERCISES, catalogExercise, defaultTips, POSITION_TIPS, shownTips, STARTER_CATALOG, storedTips, tipsCoverage,
+  BODYWEIGHT_EXERCISES, CATALOG_EXERCISES, catalogExercise, FREE_WEIGHT_EXERCISES, defaultTips, POSITION_TIPS, shownTips, STARTER_CATALOG, storedTips, tipsCoverage,
 } from './exercise-catalog';
 import { exerciseInputSchema, STARTER_EXERCISES, starterKey } from './exercises';
 import { foldText, pickerItems, searchPicker } from './exercise-picker';
@@ -11,7 +11,7 @@ import { MACHINE_EXERCISES, machineInstructions } from './gym-machines';
 describe('conseils de position (D-209)', () => {
   it('deux ou trois conseils courts pour chaque exercice du catalogue, départ, poids du corps et machines, et seulement eux', () => {
     const cov = tipsCoverage();
-    expect(cov.length).toBe(STARTER_EXERCISES.length + BODYWEIGHT_EXERCISES.length + MACHINE_EXERCISES.length);
+    expect(cov.length).toBe(STARTER_EXERCISES.length + BODYWEIGHT_EXERCISES.length + FREE_WEIGHT_EXERCISES.length + MACHINE_EXERCISES.length);
     expect(cov.filter((c) => c.count < 2 || c.count > 3)).toEqual([]);
     expect(Object.keys(POSITION_TIPS).filter((k) => !cov.some((c) => c.key === k))).toEqual([]);
     for (const [k, tips] of Object.entries(POSITION_TIPS)) {

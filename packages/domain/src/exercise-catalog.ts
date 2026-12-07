@@ -103,6 +103,47 @@ const toCatalog = ([name, muscle, equipment, level, muscles, instructions, also]
 
 export const BODYWEIGHT_EXERCISES: CatalogExercise[] = BODYWEIGHT.map(toCatalog);
 
+/**
+ * Refonte de la bibliothèque (D-281) · Charges libres : les bases de la salle qui manquaient au catalogue (barre,
+ * haltères, kettlebell), et quelques exercices de prévention utiles aux coureurs (nordic, Copenhague, tibial).
+ */
+const FREE: Entry[] = [
+  // ---------- Jambes ----------
+  ['Squat barre', 'legs', ['barbell'], 2, 'Quadriceps, fessiers, adducteurs', 'Barre posée sur le haut du dos, pas sur la nuque. Descends en poussant les fesses en arrière et les genoux vers l’avant, au moins jusqu’aux cuisses parallèles, puis remonte en poussant le sol.', 'back squat barre arriere'],
+  ['Squat avant barre', 'legs', ['barbell'], 3, 'Quadriceps, fessiers, haut du dos', 'Barre posée sur l’avant des épaules, coudes hauts devant toi. Descends buste droit, puis remonte en gardant les coudes hauts.', 'front squat'],
+  ['Soulevé de terre', 'legs', ['barbell'], 2, 'Fessiers, ischio-jambiers, dos', 'Barre au-dessus du milieu des pieds. Attrape-la bras tendus, dos plat, puis pousse le sol avec les jambes jusqu’à te tenir droit. Redescends la barre le long des jambes.', 'deadlift souleve de terre classique'],
+  ['Soulevé de terre une jambe', 'legs', ['dumbbells', 'kettlebell'], 2, 'Fessiers, ischio-jambiers, équilibre', 'Debout sur une jambe, charge dans la main opposée. Bascule le buste vers l’avant en tendant l’autre jambe derrière toi, puis remonte. Toutes les répétitions d’un côté, puis l’autre.', 'single leg deadlift rdl unilateral'],
+  ['Good morning', 'legs', ['barbell'], 2, 'Ischio-jambiers, fessiers, lombaires', 'Barre sur le haut du dos, genoux légèrement fléchis. Penche le buste vers l’avant en poussant les fesses en arrière, dos plat, puis remonte.', 'bonjour charniere hanche'],
+  ['Fentes marchées haltères', 'legs', ['dumbbells'], 2, 'Quadriceps, fessiers', 'Un haltère dans chaque main, bras le long du corps. Avance en fentes, le pied arrière vient devant à chaque pas.', 'walking lunges halteres'],
+  ['Nordic curl', 'legs', ['mat', 'bodyweight'], 3, 'Ischio-jambiers', 'À genoux, chevilles bloquées par un partenaire ou sous un meuble. Laisse-toi tomber vers l’avant le plus lentement possible, corps droit, rattrape-toi avec les mains, puis reviens.', 'nordic hamstring ischios prevention'],
+  ['Planche Copenhague', 'legs', ['bench', 'mat'], 3, 'Adducteurs, obliques', 'En planche latérale sur l’avant-bras, la jambe du dessus posée sur un banc. Monte le bassin et tiens, la jambe du dessous en l’air. Version facile : genou sur le banc.', 'copenhagen adducteurs prevention'],
+  ['Descente de marche', 'legs', ['bench', 'bodyweight'], 1, 'Quadriceps, fessiers', 'Debout sur une marche, sur une jambe. Descends lentement l’autre talon vers le sol, frôle-le, puis remonte. Toutes les répétitions d’un côté, puis l’autre.', 'step down excentrique genou'],
+  ['Relevés de pointes de pieds', 'legs', ['bodyweight'], 1, 'Muscles du tibia (jambier antérieur)', 'Dos contre un mur, talons à une trentaine de centimètres. Relève les pointes de pieds le plus haut possible, puis redescends lentement.', 'tibialis raise tibial periostite'],
+  // ---------- Poussée ----------
+  ['Développé couché barre', 'push', ['barbell', 'bench'], 2, 'Pectoraux, triceps, épaules', 'Allongé, yeux sous la barre. Décroche-la bras tendus, descends-la jusqu’au bas de la poitrine, puis pousse-la vers le haut.', 'bench press developpe couche'],
+  ['Développé incliné haltères', 'push', ['dumbbells', 'bench'], 1, 'Haut des pectoraux, épaules, triceps', 'Banc incliné à 30°. Pousse les haltères au-dessus du haut de la poitrine, puis redescends-les sur les côtés.', 'incline dumbbell press'],
+  ['Écarté haltères', 'push', ['dumbbells', 'bench'], 1, 'Pectoraux', 'Allongé sur le banc, haltères au-dessus de la poitrine, coudes légèrement fléchis. Ouvre les bras en arc de cercle, puis referme comme pour enlacer un arbre.', 'dumbbell fly ecarte couche'],
+  ['Développé Arnold', 'push', ['dumbbells', 'bench'], 2, 'Épaules, triceps', 'Assis, haltères devant le visage, paumes vers toi. Pousse-les au-dessus de la tête en tournant les paumes vers l’avant, puis reviens.', 'arnold press epaules'],
+  ['Dips aux barres parallèles', 'push', ['bodyweight'], 3, 'Pectoraux (bas), triceps, épaules', 'En appui bras tendus sur les barres. Descends en pliant les coudes jusqu’à environ 90°, buste légèrement penché, puis remonte.', 'dips barres paralleles'],
+  ['Extension triceps haltère au-dessus de la tête', 'push', ['dumbbells'], 1, 'Triceps', 'Assis ou debout, un haltère tenu à deux mains au-dessus de la tête. Descends-le derrière la nuque en pliant les coudes, puis tends les bras.', 'overhead triceps extension'],
+  ['Barre au front', 'push', ['barbell', 'dumbbells', 'bench'], 2, 'Triceps', 'Allongé, charge au-dessus du front, bras tendus. Plie seulement les coudes pour descendre la charge vers le front, puis tends les bras.', 'skull crusher triceps couche'],
+  // ---------- Tirage ----------
+  ['Rowing barre', 'pull', ['barbell'], 2, 'Dos, arrière des épaules, biceps', 'Debout, buste penché à environ 45°, dos plat, barre bras tendus. Tire la barre vers le bas du ventre, puis redescends-la.', 'bent over row rowing buste penche'],
+  ['Pull-over haltère', 'pull', ['dumbbells', 'bench'], 2, 'Grand dorsal, pectoraux', 'Allongé, un haltère tenu à deux mains au-dessus de la poitrine. Descends-le derrière la tête bras presque tendus, puis ramène-le.', 'pullover'],
+  ['Oiseau haltères', 'pull', ['dumbbells'], 1, 'Arrière des épaules, haut du dos', 'Buste penché vers l’avant, dos plat, haltères sous les épaules. Ouvre les bras sur les côtés, coudes légèrement fléchis, puis redescends.', 'rear delt fly oiseau buste penche'],
+  ['Curl marteau', 'pull', ['dumbbells'], 1, 'Biceps, avant-bras', 'Comme un curl, paumes face à face. Monte les haltères en pliant les coudes, puis redescends lentement.', 'hammer curl'],
+  ['Haussements d’épaules', 'pull', ['dumbbells', 'barbell'], 1, 'Trapèzes', 'Debout, charges le long du corps. Monte les épaules vers les oreilles, marque une pause, puis relâche.', 'shrug trapezes'],
+  ['Tractions avec élastique', 'pull', ['pullup_bar', 'bands'], 1, 'Grand dorsal, biceps', 'Élastique accroché à la barre, un genou ou un pied dedans. Tire la poitrine vers la barre, puis redescends bras tendus.', 'tractions assistees elastique'],
+  ['Tractions négatives', 'pull', ['pullup_bar'], 2, 'Grand dorsal, biceps', 'Monte menton au-dessus de la barre en t’aidant d’un banc, puis redescends le plus lentement possible jusqu’aux bras tendus.', 'tractions excentriques negatives'],
+  // ---------- Gainage et corps entier ----------
+  ['Pallof press à l’élastique', 'core', ['bands'], 1, 'Obliques, abdominaux', 'Élastique accroché sur le côté à hauteur de poitrine. Tiens-le contre le sternum, pousse les mains droit devant toi sans laisser le buste tourner, puis ramène-les.', 'anti rotation gainage pallof'],
+  ['Roulette abdominale', 'core', ['mat'], 3, 'Abdominaux, épaules', 'À genoux, mains sur la roulette. Roule vers l’avant en gardant le dos plat aussi loin que tu le contrôles, puis reviens.', 'ab wheel rollout'],
+  ['Marche du fermier', 'full', ['dumbbells', 'kettlebell'], 1, 'Avant-bras, trapèzes, gainage', 'Une charge lourde dans chaque main, bras le long du corps. Marche à pas courts et réguliers sur la distance ou le temps prévus.', 'farmer walk porte'],
+  ['Turkish get-up', 'full', ['kettlebell', 'mat'], 3, 'Épaules, gainage, hanches', 'Allongé, la charge tenue bras tendu vers le plafond. Relève-toi jusqu’à la position debout étape par étape, sans quitter la charge des yeux, puis redescends.', 'releve turc tgu'],
+];
+
+export const FREE_WEIGHT_EXERCISES: CatalogExercise[] = FREE.map(toCatalog);
+
 /** Niveau et muscles des exercices de départ (D-096), qui n’avaient que leur groupe. */
 const STARTER_DETAILS: Readonly<Record<string, [ExerciseLevel, string, string?]>> = {
   squat: [1, 'Quadriceps, fessiers'],
@@ -147,8 +188,8 @@ export const STARTER_CATALOG: CatalogExercise[] = STARTER_EXERCISES.map(([name, 
   return { key, name, muscle, equipment, instructions, level, muscles, ...(also ? { also } : {}) };
 });
 
-/** Tout le catalogue hors machines : départ, puis gainage et poids du corps. */
-export const CATALOG_EXERCISES: CatalogExercise[] = [...STARTER_CATALOG, ...BODYWEIGHT_EXERCISES];
+/** Tout le catalogue hors machines : départ, gainage et poids du corps, puis charges libres (D-281). */
+export const CATALOG_EXERCISES: CatalogExercise[] = [...STARTER_CATALOG, ...BODYWEIGHT_EXERCISES, ...FREE_WEIGHT_EXERCISES];
 const CATALOG_BY_KEY: ReadonlyMap<string, CatalogExercise> = new Map(CATALOG_EXERCISES.map((e) => [e.key, e]));
 export const catalogExercise = (key: string | null | undefined): CatalogExercise | null => (key ? CATALOG_BY_KEY.get(key) ?? null : null);
 
@@ -316,6 +357,35 @@ export const POSITION_TIPS: Readonly<Record<string, readonly string[]>> = {
   'escalier-ex': ['Ne te penche pas sur les rampes', 'Genoux dans l’axe des pieds', 'Épaules relâchées'],
   'velo-air-ex': ['Dos droit, ventre serré', 'Genoux dans l’axe des pédales', 'Épaules relâchées'],
   'skierg-ex': ['Genoux souples', 'Ventre serré en tirant', 'Expire en tirant'],
+  // Charges libres (D-281)
+  'squat-barre': ['Mains serrées sur la barre, coudes sous la barre', 'Inspire et serre le ventre avant de descendre', 'Genoux dans l’axe des pieds'],
+  'squat-avant-barre': ['Barre au creux des épaules, doigts juste posés', 'Talons au sol, poids sur tout le pied', 'Expire en remontant'],
+  'souleve-de-terre': ['Épaules juste devant la barre au départ', 'Bras tendus comme des cordes', 'Inspire et serre le ventre avant de tirer'],
+  'souleve-de-terre-une-jambe': ['Hanches parallèles au sol', 'Genou d’appui souple', 'Regard au sol à deux mètres'],
+  'good-morning': ['Mains serrées, coudes vers le bas', 'Nuque dans l’alignement du dos', 'Expire en remontant'],
+  'fentes-marchees-halteres': ['Épaules basses, poitrine haute', 'Genou avant dans l’axe du pied', 'Expire en poussant'],
+  'nordic-curl': ['Hanches tendues, corps droit des genoux à la tête', 'Coussin sous les genoux', 'Expire en descendant'],
+  'planche-copenhague': ['Coude sous l’épaule', 'Corps aligné de la tête aux pieds', 'Respire calmement'],
+  'descente-de-marche': ['Bassin horizontal, hanches à niveau', 'Genou d’appui dans l’axe du pied', 'Main au mur si besoin'],
+  'releves-de-pointes-de-pieds': ['Fesses et dos contre le mur', 'Jambes tendues', 'Mouvement lent en descente'],
+  'developpe-couche-barre': ['Omoplates serrées, poitrine haute', 'Pieds à plat, bien ancrés', 'Poignets droits au-dessus des coudes'],
+  'developpe-incline-halteres': ['Omoplates serrées contre le banc', 'Coudes à 45° du corps', 'Expire en poussant'],
+  'ecarte-halteres': ['Omoplates serrées contre le banc', 'Angle des coudes fixe', 'Expire en refermant'],
+  'developpe-arnold': ['Dos collé au dossier, ventre serré', 'Poignets droits', 'Expire en poussant'],
+  'dips-aux-barres-paralleles': ['Épaules basses, loin des oreilles', 'Coudes vers l’arrière', 'Expire en remontant'],
+  'extension-triceps-haltere-au-dessus-de-la-tete': ['Coudes pointés vers le plafond', 'Ventre serré, sans cambrer', 'Expire en tendant les bras'],
+  'barre-au-front': ['Bras légèrement inclinés vers la tête', 'Coudes serrés, pointés vers le plafond', 'Expire en tendant les bras'],
+  'rowing-barre': ['Genoux fléchis, ventre serré', 'Nuque dans l’alignement du dos', 'Expire en tirant'],
+  'pull-over-haltere': ['Bas du dos posé, côtes basses', 'Coudes légèrement fléchis', 'Inspire en descendant'],
+  'oiseau-halteres': ['Nuque dans l’alignement du dos', 'Épaules basses', 'Expire en ouvrant'],
+  'curl-marteau': ['Coudes collés au corps', 'Poignets droits', 'Expire en montant'],
+  'haussements-d-epaules': ['Bras tendus et relâchés', 'Monte droit, sans rouler les épaules', 'Expire en montant'],
+  'tractions-avec-elastique': ['Épaules basses avant de tirer', 'Ventre serré, jambes immobiles', 'Expire en montant'],
+  'tractions-negatives': ['Épaules basses, loin des oreilles', 'Ventre serré', 'Compte cinq secondes en descente'],
+  'pallof-press-a-l-elastique': ['Pieds largeur d’épaules, genoux souples', 'Hanches et épaules face à l’avant', 'Respire normalement'],
+  'roulette-abdominale': ['Fessiers serrés, bassin rentré', 'Bras tendus', 'Expire en revenant'],
+  'marche-du-fermier': ['Épaules basses, poitrine haute', 'Ventre serré', 'Regard droit devant'],
+  'turkish-get-up': ['Bras chargé tendu, poignet droit', 'Épaule basse et solide', 'Respire à chaque étape'],
 };
 
 /** Conseils de position de CoachOS pour un exercice du catalogue, ou aucun. */
