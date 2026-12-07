@@ -11,3 +11,17 @@
 .tipsTitle { margin: 0 0 2px; font-size: var(--ds-text-xs); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--ds-ink-2); }
 .tipList { margin: 0; padding-left: 1.1em; list-style: disc; font-size: var(--ds-text-sm); line-height: 1.45; color: var(--ds-ink); }
 .tipList li + li { margin-top: 2px; }
+/* D-281 · Fiche complète d’un exercice du catalogue. */
+.sheet { display: grid; gap: var(--ds-3); }
+.part { display: grid; gap: var(--ds-1); }
+.partTitle { margin: 0; font-size: var(--ds-text-xs); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--ds-ink-2); }
+.sheet .cues { font-size: var(--ds-text-sm); line-height: 1.5; color: var(--ds-ink); }
+.mistakes { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--ds-2); font-size: var(--ds-text-sm); line-height: 1.45; }
+.mistakes li { display: grid; gap: 2px; padding-left: var(--ds-3); border-left: 2px solid var(--ds-danger-soft); }
+.err { color: var(--ds-ink); }
+.err::before { content: '✕ '; color: var(--ds-danger); font-weight: 600; }
+.fix { color: var(--ds-ink-2); }
+.fix::before { content: '✓ '; color: var(--ds-success); font-weight: 600; }
+.variants { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: var(--ds-2); font-size: var(--ds-text-sm); }
+.variants li { display: inline-flex; gap: var(--ds-2); align-items: baseline; padding: var(--ds-1) var(--ds-3); border-radius: 999px; background: var(--ds-surface-2); color: var(--ds-ink); }
+.variantLabel { font-size: var(--ds-text-xs); color: var(--ds-ink-2); }

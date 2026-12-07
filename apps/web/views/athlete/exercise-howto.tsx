@@ -1,6 +1,8 @@
 import {
-  alternativeName, athleteMotion, BASE_VIDEO_SOURCE_LABELS, chainLabel, exerciseMotion, gymMachine, MACHINE_LEVEL_LABELS, machineHowTo, motionStatus, shownTips, shownVideo, videoEmbed, type Exercise,
+  alternativeName, athleteMotion, BASE_VIDEO_SOURCE_LABELS, catalogExercise, chainLabel, EXERCISE_LEVEL_LABELS, exerciseMotion, guideFor, gymMachine, MACHINE_LEVEL_LABELS,
+  machineHowTo, motionStatus, shownTips, shownVideo, variantName, videoEmbed, type Exercise,
 } from '@coachos/domain';
+import type { ReactNode } from 'react';
 import { AnchorButton, Disclosure, MediaVideo, Stack, Text } from '@/design';
 import { MachineMotion } from '@/views/shared/machine-motion';
 import s from './exercise-howto.module.css';
@@ -49,21 +51,71 @@ export function PositionTips({ exercise }: { exercise: TipsFields }) {
 
 /** Y a-t-il quelque chose à lire sous l’exercice : consignes ou conseils de position ? */
 export const hasSteps = (e: (TipsFields & Pick<Exercise, 'instructions'>) | null | undefined): boolean =>
-  Boolean(e && (e.instructions || shownTips(e).length));
+  Boolean(e && (e.instructions || shownTips(e).length || guideFor(e)));
 
 /**
- * Réglages, trois consignes, erreur fréquente et alternative d’un exercice sur machine ; sinon le texte du coach.
- * D-209 : les conseils de position en tête, sauf `tips={false}` quand ils sont déjà montrés à côté (mode « Suivre »).
+ * D-281 · Fiche complète d’un exercice du catalogue hors machines : muscles et niveau, le mouvement étape par étape
+ * (ou les consignes du coach s’il les a réécrites), où sentir l’effort, erreurs fréquentes et leur correction,
+ * version plus facile et plus difficile ; le repère de dosage pour le coach seulement.
  */
-export function MachineSteps({ exercise, tips = true }: { exercise: TipsFields & Pick<Exercise, 'instructions'>; tips?: boolean }) {
+function GuideSheet({ exercise, position, coach }: { exercise: TipsFields & Pick<Exercise, 'instructions'>; position: ReactNode; coach: boolean }) {
+  const found = guideFor(exercise)!;
+  const { guide } = found;
+  const cat = catalogExercise(exercise.starterKey);
+  const easier = variantName(guide.easier);
+  const harder = variantName(guide.harder);
+  return (
+    <div className={s.sheet}>
+      {cat ? <Text size="sm" muted>{cat.muscles} · {EXERCISE_LEVEL_LABELS[cat.level]}</Text> : null}
+      <section className={s.part}>
+        <p className={s.partTitle}>Le mouvement</p>
+        {found.steps
+          ? <ol className={s.cues}>{guide.steps.map((c) => <li key={c}>{c}</li>)}</ol>
+          : <Text prose size="sm">{exercise.instructions}</Text>}
+      </section>
+      {position}
+      <section className={s.part}>
+        <p className={s.partTitle}>Tu dois le sentir</p>
+        <Text size="sm">{guide.feel}</Text>
+      </section>
+      <section className={s.part}>
+        <p className={s.partTitle}>Erreurs fréquentes</p>
+        <ul className={s.mistakes}>
+          {guide.mistakes.map(([err, fix]) => (
+            <li key={err}><span className={s.err}>{err}</span><span className={s.fix}>{fix}</span></li>
+          ))}
+        </ul>
+      </section>
+      {easier || harder ? (
+        <section className={s.part}>
+          <p className={s.partTitle}>Adapter</p>
+          <ul className={s.variants}>
+            {easier ? <li><span className={s.variantLabel}>Plus facile</span><span>{easier}</span></li> : null}
+            {harder ? <li><span className={s.variantLabel}>Plus difficile</span><span>{harder}</span></li> : null}
+          </ul>
+        </section>
+      ) : null}
+      {coach ? <Text size="sm" muted>Repère CoachOS : {guide.dose}</Text> : null}
+    </div>
+  );
+}
+
+/**
+ * Réglages, trois consignes, erreur fréquente et alternative d’un exercice sur machine ; fiche complète d’un exercice
+ * du catalogue (D-281) ; sinon le texte du coach.
+ * D-209 : les conseils de position en tête, sauf `tips={false}` quand ils sont déjà montrés à côté (mode « Suivre »).
+ * `coach` : ajoute le repère de dosage, utile au coach qui compose la séance.
+ */
+export function MachineSteps({ exercise, tips = true, coach = false }: { exercise: TipsFields & Pick<Exercise, 'instructions'>; tips?: boolean; coach?: boolean }) {
   const how = machineHowTo(exercise);
   const position = tips ? <PositionTips exercise={exercise} /> : null;
+  if (!how && guideFor(exercise)) return <GuideSheet exercise={exercise} position={position} coach={coach} />;
   if (!how) {
     const text = exercise.instructions ? <Text prose size="sm" muted>{exercise.instructions}</Text> : null;
     return position && text ? <Stack gap={2}>{position}{text}</Stack> : position ?? text;
   }
   const m = how.machine;
-  const alt = alternativeName(m.alternative);
+  const alt = alternativeName(m.alternative) ?? variantName(m.alternative);
   return (
     <Stack gap={2}>
       {position}

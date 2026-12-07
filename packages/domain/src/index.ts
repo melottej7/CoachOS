@@ -66,6 +66,7 @@ export * from './roster-import';
 export * from './gym-machines';
 export * from './exercise-picker';
 export * from './exercise-catalog';
+export * from './exercise-guide';
 export * from './template-picker';
 export * from './coachos-sessions';
 export * from './ai-feedback-reply';

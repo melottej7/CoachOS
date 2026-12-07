@@ -3401,6 +3401,22 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - **Non couvert** : un bilan rempli avant D-262 n’a pas de chrono structuré ; l’élève (ou le coach) le complète dans « Ton repère récent ».
 - **Vérifié** : 895 tests (dont marathon 3:26:00 → 15,1 km/h), typecheck, lint, construction, parcours `vma-renseigner` (élève 390 px, coach 1440 px), `mes-zones` et voisins. **Non vérifié** : en ligne, ni le profil test du fondateur.
 
+## D-281 · Bibliothèque refondue, tranche 1 : fiche complète de chaque exercice de musculation · 2026-12-07
+
+- **Demande du fondateur** (7 décembre) : repenser la bibliothèque, complète pour tous les sports ; en musculation, chaque exercice donné doit dire à l’élève tout ce qu’il faut pour bien le faire. Plan en trois tranches dans [BIBLIOTHEQUE.md](BIBLIOTHEQUE.md) : 1 musculation, 2 séances toutes prêtes vélo, natation, trail et triathlon, 3 éducatifs techniques par sport.
+- **Fait** : `exercise-guide.ts`, une fiche pour chacun des 112 exercices du catalogue hors machines : le mouvement en 3 ou 4 étapes, où sentir l’effort, 1 à 3 erreurs fréquentes avec leur correction, une version plus facile et une plus difficile, un repère de dosage montré au coach seulement. Les 68 exercices sur machine gardent leur fiche (réglages, consignes, erreur, alternative).
+- **28 exercices aux charges libres ajoutés** (squat barre et avant, soulevé de terre, développé couché barre, rowing barre, dips, tractions avec élastique et négatives, marche du fermier, turkish get-up…) et 4 de prévention pour coureurs (nordic, Copenhague, descente de marche, relevés de pointes), chacun avec conseils de position.
+- **Règles** : dans le code, par `starter_key`, sans migration ; les consignes réécrites par le coach remplacent les étapes, le reste de la fiche demeure ; les étapes ne répètent pas les conseils de position (test). Consignes générales, sans avis médical.
+- **Écrans** : fiche de l’élève (séance, « Suivre »), aperçu du sélecteur et du catalogue, « Voir la fiche de l’élève » dans la bibliothèque du coach. Ni route, ni droit, ni contrat changés.
+- **Vérifié** : tests (domaine, dont 6 nouveaux), typecheck, build ; parcours `fiche-exercice` (deux rôles, 1440 et 390 px), `conseils-position`, `selecteur-exercices`, `vignettes`. **Non vérifié** : la suite complète (GitHub la joue) ; pas encore de dessin ni de vidéo pour les 28 nouveaux exercices.
+
+## D-274 · Calendrier : choisir d’entrée le mien, celui d’un élève ou d’un groupe · 2026-12-07
+
+- **Demande du fondateur** (7 décembre) : pouvoir choisir d’entrée, dans le Calendrier, entre son calendrier de coach, celui d’un élève ou un autre ; puis le synchroniser avec Google Agenda dans les deux sens, côté coach et côté élève.
+- **Fait (première partie)** : un sélecteur « Calendrier de » (Moi, chaque élève, chaque groupe) en tête des trois pages du Calendrier, qui garde la semaine affichée ; un onglet « Le mien » (`/calendar/moi`) : rendez-vous, créneaux, échéances, puis séances publiées et courses de tous les élèves, jour par jour, chaque ligne menant à l’élève. Lecture sous l’identité du coach (droits en base) ; ni route d’API, ni contrat, ni migration.
+- **Vérifié** : 897 tests (dont droits de la vue d’ensemble : autre espace vide, élève limité à lui-même), typecheck, construction ; parcours `calendrier-choix` (1440 et 390 px, élève refusé) et `course-calendrier`. **Non vérifié** : en ligne ; le sélecteur sur la page d’un groupe (pas de groupe dans les données fictives).
+- **Suite** : Google Agenda dans les deux sens (voir ETAT.md), sur le modèle de Strava (D-260).
+
 ## D-282 · Téléphone : tout se resserre, le volume en tête de « Ta progression » · 2026-12-07
 
 - **Demande du fondateur** (7 décembre, capture de « Ta progression » sur iPhone) : « les choses prennent trop de place », « le graphique du volume en premier », et penser chaque page ainsi.
@@ -3408,4 +3424,3 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - **Fait, « Ta progression »** : le graphique (titré « Ton volume ») passe en premier ; objectif et « Mes zones » deviennent deux lignes à toucher au lieu de deux cartes avec phrase et bouton ; plus de surtitre. Dossier élève du coach › Progression : le graphique avant le score.
 - **Non fait** : les boutons d’en-tête du dossier élève (cinq, empilés sur téléphone) ; écrans VMA et bibliothèque, en cours ailleurs.
 - **Vérifié** : 895 tests, typecheck, lint, construction ; parcours `progression-graphique`, `mes-zones`, `kilos-reels`, `retour-partout`, `accueil-compact` ; élève et coach vus à 390 px, élève à 1440 px, sans débordement. **Non vérifié** : la suite complète des parcours (jouée par GitHub sur la Pull Request), un vrai iPhone.
-- Numéro 282 : D-281 laissé libre pour un fil parallèle.
