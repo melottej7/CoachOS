@@ -61,7 +61,7 @@ Liste unique. Chaque point tient en une ligne ; la marche à suivre clic par cli
 
 **A. À fusionner**
 
-- A1. **Repères d’entraînement : planifier un test ou déduire la VMA, avec ou sans VMA (D-279)** · 1 minute · sans migration. Pull Request de la branche `claude/project-thread-284ynk` › **« Merge pull request »** › **« Confirm merge »**. À essayer : dossier d’un élève › Progression › Repères d’entraînement.
+- A1. **Repères d’entraînement : planifier un test ou déduire la VMA, avec ou sans VMA (D-279)** · 1 minute · sans migration. https://github.com/melottej7/CoachOS/pull/94 › **« Merge pull request »** › **« Confirm merge »**. À essayer : dossier d’un élève › Progression › Repères d’entraînement.
 
 **B. Réglages, une fois chacun**
 
