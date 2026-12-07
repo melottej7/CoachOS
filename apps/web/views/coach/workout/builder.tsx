@@ -132,8 +132,9 @@ const newCircuit = (): ERepeat => ({
 const blankStage = (seconds: number, from?: Stage): Stage => ({
   seconds, level: null, speedKmh: null, inclinePct: null, cadence: null, watts: null, split500: null, rpe: null, note: null, ...(from ? { ...from, seconds } : {}),
 });
+/** D-267 : le nom est rempli d’office avec la machine (« Vélo elliptique »), pour de vrai : le coach le garde ou le change. */
 const newCardioStep = (phase: Phase, machine: Machine = 'elliptical'): EStep => ({
-  ...newStep(phase), cardio: { machine, stages: [blankStage(600)] }, measure: { kind: 'time', seconds: 600 },
+  ...newStep(phase), exercise: { id: null, name: MACHINE_LABELS[machine] }, cardio: { machine, stages: [blankStage(600)] }, measure: { kind: 'time', seconds: 600 },
 });
 /** Machine devinée d’après le nom d’un exercice déjà écrit (« Marche rapide » → tapis). */
 function guessMachine(name: string | undefined): Machine {
@@ -671,8 +672,10 @@ function StepEditor({ step, sport, index, refs, onChange, head, tools, series }:
           <div className={cx(s.field, s.exField)}>
             <label className={s.label} htmlFor={`${id}-ex`}>{step.cardio ? 'Nom (facultatif)' : 'Exercice'}</label>
             {chosen && !step.cardio ? <ExerciseThumb motionKey={chosen.starterKey} muscle={chosen.muscle} size="sm" /> : null}
+            {/* D-267 : le nom de la machine, grisé, semblait proposé sans pouvoir être pris. Il est rempli d’office ; effacé, le
+                texte grisé dit que c’est le nom par défaut et la liste du champ le propose. */}
             <input id={`${id}-ex`} className={cx(s.control, s.exName)} list={`${id}-exl`} maxLength={80} value={step.exercise?.name ?? ''}
-              placeholder={step.cardio ? MACHINE_LABELS[step.cardio.machine] : exercises.length ? 'Choisis ou écris un exercice' : 'Ex. Squat goblet'}
+              placeholder={step.cardio ? `${MACHINE_LABELS[step.cardio.machine]} (par défaut)` : exercises.length ? 'Choisis ou écris un exercice' : 'Ex. Squat goblet'}
               onChange={(e) => {
                 const name = e.target.value;
                 const hit = exercises.find((x) => x.name.toLowerCase() === name.trim().toLowerCase());
@@ -693,18 +696,21 @@ function StepEditor({ step, sport, index, refs, onChange, head, tools, series }:
                 if (series && (x.sets !== null || x.restSeconds !== null)) series.onWhole(x.sets ?? series.sets, x.restSeconds ?? series.rest, w);
                 else onChange(w);
               }} />
-            <datalist id={`${id}-exl`}>{exercises.map((x) => <option key={x.id} value={x.name} label={fit(x) === false ? 'matériel absent' : undefined} />)}</datalist>
+            <datalist id={`${id}-exl`}>{step.cardio
+              ? <option value={MACHINE_LABELS[step.cardio.machine]} />
+              : exercises.map((x) => <option key={x.id} value={x.name} label={fit(x) === false ? 'matériel absent' : undefined} />)}</datalist>
             {/* D-205 : changer d’exercice d’un geste, juste à côté du nom. */}
             {pickOne && !step.cardio ? (
               <Button size="sm" icon="list" aria-label="Choisir dans ma bibliothèque" title="Choisir dans tes exercices et les machines de salle"
                 onClick={() => pickOne((x) => { setShelf('closed'); onChange({ ...step, exercise: { id: x.id, name: x.name } }); })}><span className={s.changeText}>{step.exercise ? 'Changer' : 'Choisir'}</span></Button>
             ) : null}
-            {step.exercise && !step.exercise.id && (exercises.length || create) ? (
+            {/* D-267 : un bloc cardio n’est pas un exercice de la bibliothèque. */}
+            {!step.cardio && step.exercise && !step.exercise.id && (exercises.length || create) ? (
               <span className={s.hint}>Pas dans ta bibliothèque : l’élève verra le nom, sans vidéo.
                 {create && (shelf === 'closed' || (typeof shelf === 'object' && 'failed' in shelf)) ? <Button size="sm" variant="ghost" icon="plus" onClick={() => setShelf('open')}>Ranger dans ma bibliothèque</Button> : null}
               </span>
             ) : null}
-            {create && step.exercise && !step.exercise.id && (shelf === 'open' || shelf === 'busy') ? (
+            {create && !step.cardio && step.exercise && !step.exercise.id && (shelf === 'open' || shelf === 'busy') ? (
               <span className={s.shelf} role="group" aria-label={`Ranger « ${step.exercise.name.trim()} » dans quel groupe`}>
                 <span className={s.muted}>Dans quel groupe ?</span>
                 {MUSCLES.map((m) => (
@@ -729,7 +735,12 @@ function StepEditor({ step, sport, index, refs, onChange, head, tools, series }:
           </div>
         ) : null}
         {step.cardio ? (
-          <CardioEditor id={id} cardio={step.cardio} onChange={(c) => onChange(withCardio(step, c))} />
+          <CardioEditor id={id} cardio={step.cardio} onChange={(c) => {
+            // D-267 : le nom donné d’office suit la machine tant que le coach ne l’a pas changé.
+            const was = step.cardio?.machine;
+            const auto = was !== undefined && was !== c.machine && step.exercise?.name === MACHINE_LABELS[was];
+            onChange(withCardio(auto ? { ...step, exercise: { id: null, name: MACHINE_LABELS[c.machine] } } : step, c));
+          }} />
         ) : (
           <>
             {series ? (

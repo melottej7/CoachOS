@@ -44,6 +44,14 @@ test('le coach programme un cardio en paliers ; l’élève le lit et le suit pa
 
   await coach.getByRole('button', { name: 'Cardio', exact: true }).click();
   await expect(coach.getByLabel('Machine')).toHaveValue('elliptical');
+  // D-267 : le nom proposé est rempli pour de vrai, suit la machine, et rien n’invite à le ranger dans la bibliothèque.
+  const name = coach.getByLabel('Nom (facultatif)');
+  await expect(name).toHaveValue('Vélo elliptique');
+  await coach.getByLabel('Machine').selectOption('treadmill');
+  await expect(name).toHaveValue('Tapis de course');
+  await coach.getByLabel('Machine').selectOption('elliptical');
+  await expect(name).toHaveValue('Vélo elliptique');
+  await expect(coach.getByText(/Pas dans ta bibliothèque/)).toHaveCount(0);
   await stage(coach, 1, 5, 1);
   for (const [n, minutes, level] of [[2, 7, 2], [3, 5, 3], [4, 2, 1]] as const) {
     await coach.getByRole('button', { name: 'Palier', exact: true }).click();
