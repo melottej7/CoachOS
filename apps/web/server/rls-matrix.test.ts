@@ -75,6 +75,9 @@ const RULES: Record<string, (who: Who, r: Row) => boolean> = {
   auto_task_states: (w, r) => coachOf(w, r) && s(r.coach_id) === w.id,
   coach_dna: (w, r) => coachOf(w, r) && s(r.coach_id) === w.id,
   relance_templates: (w, r) => coachOf(w, r) && s(r.coach_id) === w.id,
+  // D-264 : « Mon temps » : chaque coach relit ses propres mesures, aucune autre personne (ni coach, ni élève).
+  coach_time_samples: (w, r) => coachOf(w, r) && s(r.coach_id) === w.id,
+  coach_time_references: (w, r) => coachOf(w, r) && s(r.coach_id) === w.id,
   coach_tasks: (w, r) => coachOf(w, r) && (s(r.assignee_id) === w.id || s(r.created_by) === w.id) && (r.athlete_id == null || suivi(w, r)),
   // Bibliothèque : les coachs de l’espace ; une séance type privée reste à son auteur.
   templates: (w, r) => coachOf(w, r) && (r.shared === true || s(r.owner_id) === w.id),
@@ -134,6 +137,8 @@ function plan(): Record<string, Row[]> {
   p.workout_revisions = ATH.flatMap((f) => [1, 2].map((n) => ({ workspace_id: f.w, athlete_id: f.a, workout_id: f.workout, number: n })));
   p.read_receipts = [...ATH.map((f) => ({ workspace_id: f.w, athlete_id: f.a, user_id: f.user })), { workspace_id: A, athlete_id: ATHLETES.camille, user_id: USERS.marine }];
   for (const t of ['auto_rule_settings', 'auto_task_states', 'coach_dna', 'relance_templates']) p[t] = COACHES.map((c) => ({ workspace_id: c.w, coach_id: c.coach }));
+  p.coach_time_samples = [...COACHES, { w: A, coach: YANN }].map((c) => ({ workspace_id: c.w, coach_id: c.coach, gesture: 'session', method: 'hand', seconds: 240 }));
+  p.coach_time_references = [...COACHES, { w: A, coach: YANN }].map((c) => ({ workspace_id: c.w, coach_id: c.coach, gesture: 'session', minutes: 15 }));
   p.exercises = COACHES.map((c) => ({ workspace_id: c.w, owner_id: c.coach, name: `Exercice de ${NAMES[c.coach]}` }));
   p.templates = [
     { workspace_id: A, owner_id: USERS.marine, shared: false }, { workspace_id: A, owner_id: ZOE, shared: true },
@@ -351,7 +356,7 @@ describe('droits en base, au comportement : chaque table, chaque profil (D-161)'
   it('le travail du coach reste invisible à l’élève : notes, plans, décisions, propositions, file des retours, rendez-vous', () => {
     const coachOnly = ['ai_suggestions', 'appointments', 'coach_notes', 'dna_candidates', 'goal_decisions', 'plan_blocks', 'plans',
       'review_items', 'coach_tasks', 'coach_dna', 'auto_rule_settings', 'auto_task_states', 'relance_templates', 'templates',
-      'group_sessions', 'invoices', 'subscriptions', 'coach_assignments', 'workouts', 'team_athletes'];
+      'coach_time_samples', 'coach_time_references', 'group_sessions', 'invoices', 'subscriptions', 'coach_assignments', 'workouts', 'team_athletes'];
     for (const who of WHO.filter((x) => x.own.length)) {
       expect(coachOnly.filter((t) => visible(who, t).length > 0)).toEqual([]);
     }

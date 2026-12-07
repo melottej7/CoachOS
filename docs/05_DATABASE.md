@@ -931,6 +931,32 @@ Effacement. Avec le dossier de la personne dans l’espace (catalogue `PERSON_ER
 
 Supprimer les dépendants de manière ordonnée quand une demande validée le requiert. Le rôle d’effacement fixe le paramètre transactionnel uniquement dans la procédure contrôlée. La sauvegarde suit sa propre rétention et les suppressions rejouées après restauration. Les FK composées et index uniques couvrent les chemins décrits. Mesurer les plans des requêtes de revue, calendrier et messagerie sur le jeu S27.
 
+### `coach_time_samples` et `coach_time_references`
+
+D-264 · « Mon temps » : temps actif du coach par geste et temps que ce geste lui prenait sans CoachOS (migration `20261207800000_coach_time.sql`).
+
+```sql
+-- coach_time_samples
+id uuid primary key default gen_random_uuid(),
+workspace_id uuid not null references public.workspaces(id) on delete cascade,
+coach_id uuid not null references public.users(id) on delete cascade,
+gesture text not null check (gesture in ('session','review','program')),
+method text not null check (method in ('hand','template','ai','import','method')),
+seconds integer not null check (seconds between 1 and 10800),
+created_at timestamptz not null default now()
+-- coach_time_references
+workspace_id uuid not null references public.workspaces(id) on delete cascade,
+coach_id uuid not null references public.users(id) on delete cascade,
+gesture text not null check (gesture in ('session','review','program')),
+minutes integer not null check (minutes between 1 and 600),
+updated_at timestamptz not null default now(),
+primary key (workspace_id, coach_id, gesture)
+```
+
+Aucune colonne d’élève ni de contenu. Index secondaires. `(workspace_id, coach_id, created_at desc)` ; `created_at desc`.
+RLS SELECT pour `authenticated` : ses propres lignes, tant qu’il est coach de l’espace. Aucune écriture exposée : le serveur insère après vérification du rôle de coach (`POST /workspaces/{wid}/coach-time`, `PUT /workspaces/{wid}/coach-time/references`) ; le fondateur lit des médianes sans nom par le serveur.
+Export. Avec les données du coach (`COACH_TABLES`). Effacement. Avec son compte ou l’espace (cascade).
+
 ### `athlete_day_flags`
 
 D-213 · Jours « Pas de grosse séance » signalés par l’élève à son coach, **sans raison** (migration `20261201200000_athlete_day_flags.sql`). Le carnet « Mon cycle » reste dans le navigateur du téléphone et n’arrive jamais ici : seules des dates, les mêmes qu’un déplacement ou un examen.

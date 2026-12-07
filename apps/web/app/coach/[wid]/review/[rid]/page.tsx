@@ -14,6 +14,7 @@ import {
 } from '@/design';
 import { StrengthLog } from '@/views/athlete/strength-log';
 import { MarkReviewed, QuickReply, ReviewKeys, SnoozeReview, TestResultActions } from '@/views/coach/review-actions';
+import { GestureClock } from '@/components/gesture-clock';
 import s from '@/views/coach/review/review.module.css';
 import { AthleteLink } from '@/views/coach/athlete-link';
 import { aiEnabled } from '@/server/ai/settings';
@@ -219,6 +220,8 @@ export default async function ReviewDetail({ params, searchParams }: { params: P
             <Text>Traité le {new Intl.DateTimeFormat('fr-BE', { dateStyle: 'long', timeStyle: 'short', timeZone: w.athlete.timeZone }).format(new Date(fb.reviewedAt!))}.</Text>
           ) : (
             <Stack gap={3}>
+              {/* D-264 : temps actif pour traiter ce retour (« Mon temps »), sans élève ni contenu. */}
+              <GestureClock key={rid} wid={wid} gesture="review" initial="hand" />
               <Text size="sm" muted>Marquer comme traité ferme ce cas dans la file. Aucun message n’est envoyé à {first}.</Text>
               <MarkReviewed wid={wid} aid={item.athleteId} sid={w.id} expectedRevision={fb.revision} after={after} />
               {item.snoozedUntil ? <Text size="sm" muted>Reporté : il reviendra dans la file à la date choisie.</Text>

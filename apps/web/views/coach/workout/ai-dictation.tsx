@@ -6,6 +6,7 @@ import { useIntent } from '@/components/use-intent';
 import { Badge, Button, Cluster, Icon, Stack, Text } from '@/design';
 import { cx } from '@/design/cx';
 import s from './builder.module.css';
+import { noteGestureMethod } from '@/components/gesture-clock';
 
 /**
  * IA-1 (D-189) · « Dicter ou écrire avec l’IA » : le coach écrit ou dicte sa séance en langage courant (micro du clavier
@@ -77,6 +78,7 @@ export function AiDictation({ wid, sport, athleteId, hasBlocks, onApply }: {
   const unread = answer?.lines.filter((l) => l.error) ?? [];
   const insert = (mode: 'replace' | 'append') => {
     onApply(parsed.blocks, mode);
+    noteGestureMethod('ai'); // D-264 : la séance est écrite avec l’IA (« Mon temps »)
     setAnswer(null); setDraft(''); setText(''); setDone(true);
   };
 

@@ -3261,3 +3261,12 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - Interrupteur : éteint tant que `STRAVA_CLIENT_ID` et `STRAVA_CLIENT_SECRET` manquent ; faux Strava en démonstration ; `/api/health` donne `strava`. Confidentialité v5.
 - Règles de Strava (1er juin 2026 : données montrées au seul utilisateur, 7 jours, pas de service payant qui en dépend) : accord écrit de Strava avant 10 élèves reliés ou la vente ; e-mail prêt pour le fondateur.
 - Montre : la voie retenue est Garmin Connect (Training API : la séance arrive sur la montre par Bluetooth), dès l’accord de Garmin (organisation, site, page de confidentialité) ; plan B, une app Connect IQ. Le fichier FIT par câble reste pour l’ordinateur.
+
+## D-264 · « Mon temps » : le temps du coach mesuré geste par geste · 2026-12-07
+
+- **Plan D-200, étape 3** : montrer aux coachs testeurs le temps gagné, sans identité d’élève. Le journal d’audit ne dit que « quelle action, quand » : aucune durée n’en sort. Le travail en pause du 2 décembre (comptes du journal × minutes devinées par le coach) est abandonné.
+- **Règle** : un chronomètre dans le navigateur mesure le **temps actif** de trois gestes (onglet visible, pause après 2 min sans geste) : écrire une nouvelle séance (à la main, séance type, IA), traiter un retour depuis sa page (à la main, réponse IA envoyée), créer un programme (IA, import, selon la méthode). À l’enregistrement, il envoie geste, façon et secondes (`POST /coach-time`, 3 s à 3 h). Le coach donne une fois son temps « sans CoachOS » par geste (`PUT /coach-time/references`). Temps gagné = fois × référence − temps mesuré, affiché « Pas de gain » s’il est négatif.
+- **Écran** : Paramètres › Mon temps (et ⌘K) : gagné ce mois, temps passé, puis un encadré par geste (fois, temps passé, médiane, façons sur 90 jours, référence). `/fondateur` : médianes sur 30 jours par geste et façon, tous coachs réunis, sans nom.
+- **Données** : migration additive `20261207800000_coach_time.sql` (deux tables, sans colonne d’élève ni contenu ; lecture de ses propres lignes, écriture par le serveur) ; exportées avec les données du coach ; politique v6. Rien n’est envoyé à l’IA.
+- **Pas mesuré** : séance modifiée, retour traité depuis la file, temps hors CoachOS.
+- **Vérifié** : 809 tests, typecheck, lint, construction, droits, parcours `mon-temps` (coach à 1440 et 390 px), suite complète 74 sur 75 (`journee-reelle` vert seul, hors tranche).

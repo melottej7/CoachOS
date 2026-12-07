@@ -13,6 +13,7 @@ import { decodeText, fileKind, htmlText, officeText, rtfText, zipEntries } from 
 import { errText, firstOf, GivenBanner, pl, StartField } from './give-program';
 import { ImportDrop } from './import-drop';
 import s from './library.module.css';
+import { useGestureClock } from '@/components/gesture-clock';
 
 // D-079 (séances) et D-085 (programme entier), refonte Chrono (D-154) : lecture et vérification dans le navigateur, aperçu
 // ligne par ligne ou semaine par semaine, puis enregistrement des seules séances cochées. Rien n’est écrasé. D-234 : un programme peut aller
@@ -202,6 +203,8 @@ export function ProgramImport({ wid, ai = false, athletes = [], target = null }:
   const router = useRouter();
   const { run, pending, error } = useIntent<{ id: string; sessions: number; weeks: number }>();
   const give = useIntent<{ created: { workoutId: string; localDate: string }[]; templateId: string | null }>();
+  // D-264 : temps actif pour importer ce programme (« Mon temps »), du dépôt des fichiers à l’enregistrement.
+  const clock = useGestureClock(wid, 'program', 'import');
   const [text, setText] = useState('');
   const [sport, setSport] = useState<Sport>('running');
   const [zones, setZones] = useState<Zones>('auto');
@@ -377,7 +380,7 @@ export function ProgramImport({ wid, ai = false, athletes = [], target = null }:
                             onClick={async () => {
                               if (!toAthlete || !monday) return;
                               const r = await give.run('POST', `/api/v1/workspaces/${wid}/athletes/${target.id}/programs/import`, { ...payload(), monday, keep: keep && !saved });
-                              if (r) { setGiven({ aid: target.id, first: firstName, monday, ids: r.created.map((c) => c.workoutId) }); if (r.templateId) setSaved(true); router.refresh(); }
+                              if (r) { clock.done(); setGiven({ aid: target.id, first: firstName, monday, ids: r.created.map((c) => c.workoutId) }); if (r.templateId) setSaved(true); router.refresh(); }
                             }}>
                             {toAthlete ? `Ajouter ${pl(chosen.length, 'brouillon')} chez ${firstName}` : `Ajouter ${pl(chosen.length, 'brouillon')}`}
                           </Button>
@@ -385,7 +388,7 @@ export function ProgramImport({ wid, ai = false, athletes = [], target = null }:
                           <Button variant="primary" icon="check" loading={pending} disabled={!chosen.length || !name || span > WEEK_TEMPLATE_MAX_WEEKS || saved}
                             onClick={async () => {
                               const r = await run('POST', `/api/v1/workspaces/${wid}/templates/import-program`, payload());
-                              if (r) { setDone(r); setSaved(true); router.refresh(); }
+                              if (r) { clock.done(); setDone(r); setSaved(true); router.refresh(); }
                             }}>
                             Enregistrer le programme type
                           </Button>
