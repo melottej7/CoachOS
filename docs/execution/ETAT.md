@@ -154,7 +154,7 @@ La notification d’arrivée par le lien est réglée par D-218.
 
 **Messages et retours dans la même boîte (D-272, en ligne par la Pull Request n° 87, 7 décembre, sans migration)** : demande du fondateur du 7 décembre. Navigation « Messages » (plus « Retours ») ; l’élève dont un retour attend en tête de la liste ; dans sa conversation, « Répondre » (qui traite), « Traité », « Détail » sous chaque retour non traité ; la file reste par « Traiter les retours à la suite » ; une seule tuile « Messages » sur l’Accueil. Vérifié : 888 tests (3 ignorés sans Docker), typecheck, lint, les 61 fichiers de parcours en trois lots : 86 passés, 1 échec passager (`messagerie`, passé ensuite trois fois, dont une dans le même lot rejoué). Non vérifié : construction (Vercel). Prochaine action : le fondateur fusionne et essaie avec un vrai retour ; suite possible, sur demande : filtre « À traiter » dans la liste, réponses rapides et réponse de l’IA directement dans la conversation.
 
-**Vocal lisible sur iPhone, réponses et IA sous le retour (D-273, branche `claude/vocal-reponses`, Pull Request à fusionner, sans migration)** : la route du vocal répond aux plages d’octets (Safari l’exige) ; le lecteur dit quand il ne peut pas lire ; « Répondre » sous un retour ouvre les phrases toutes faites, la réponse de l’IA et le texte libre. Non vérifié : lecture sur un vrai iPhone ; suite complète des parcours.
+**Vocal lisible sur iPhone, réponses et IA sous le retour (D-273, branche `claude/vocal-reponses`, Pull Request n° 88 à fusionner, sans migration)** : la route du vocal répond aux plages d’octets (Safari l’exige) ; le lecteur dit quand il ne peut pas lire ; « Répondre » sous un retour ouvre les phrases toutes faites, la réponse de l’IA et le texte libre. Non vérifié : lecture sur un vrai iPhone ; suite complète des parcours.
 
 **Demandes du fondateur en attente (7 décembre), dans l’ordre reçu, une tranche chacune** :
 1. **Calendrier** : choisir d’entrée entre « mon calendrier de coach », celui d’un élève, ou un autre (groupe) ; et pouvoir le synchroniser avec son agenda Google, côté coach comme côté élève. Piste proposée pour la synchronisation : un lien d’abonnement privé (format iCalendar) que Google Agenda, Apple et Outlook lisent, sans compte Google à créer ni validation par Google ; la vraie synchronisation dans les deux sens demanderait une application Google à créer par le fondateur (comme Strava). Demande une migration (jeton du lien).
@@ -165,7 +165,7 @@ La notification d’arrivée par le lien est réglée par D-218.
 Liste unique, dans l’ordre d’utilité. Pour chaque point : ce que c’est, pourquoi, ce que ça débloque, le temps, les clics. Tout le reste avance sans toi.
 
 00 vicies. **Vocal lisible sur iPhone, réponses et IA sous le retour (D-273)** · 3 minutes · sans migration, rien à faire dans le Terminal.
-   - Fusion : PR_URL › **« Merge pull request »** › **« Confirm merge »**.
+   - Fusion : https://github.com/melottej7/CoachOS/pull/88 › **« Merge pull request »** › **« Confirm merge »**.
    - À essayer sur ton iPhone, deux minutes après la fusion : la conversation d’Eva › le vocal de 0:42. S’il ne joue toujours pas, le lecteur l’écrit dessous : dis-le-moi, avec le téléphone d’Eva (iPhone ou Android).
    - Puis, sous un retour non traité : **« Répondre »** › une phrase toute faite, **« Proposer une réponse (IA) »** ou ton texte › « Envoyer ».
 
