@@ -24,23 +24,27 @@ export function Relances({ wid, items }: { wid: string; items: RelanceItem[] }) 
   const waiting = items.filter((i) => i.relance && i.relance !== 'bravo' && i.waitingSince);
   const bravo = items.filter((i) => i.relance === 'bravo' && !i.waitingSince);
   return (
-    <Card as="section" pad={5} aria-labelledby="relances-title">
-      <Stack gap={4}>
-        <Stack gap={1}>
+    <Card as="section" pad={5} id="relances" className={s.anchor} aria-labelledby="relances-title">
+      <Stack gap={todo.length ? 4 : 2}>
+        <Cluster between gap={2}>
           <Cluster gap={2}>
             <Heading level={2} size={4} id="relances-title">Relances</Heading>
             {todo.length ? <Badge tone="signal">{todo.length} à faire</Badge> : null}
           </Cluster>
-          <Text size="sm" muted>Message prêt : tu le relis, tu l’ajustes et tu l’envoies. <Link href={`/coach/${wid}/settings?onglet=relances`}>Mes modèles</Link></Text>
-        </Stack>
+          <Text size="sm" muted><Link href={`/coach/${wid}/settings?onglet=relances`}>Mes modèles</Link></Text>
+        </Cluster>
+        {/* D-271 : l’explication ne s’affiche que s’il y a un message à relire ; sinon une ligne suffit. */}
         {todo.length ? (
-          <ul className={s.relances}>{todo.map((i) => <RelanceRow key={i.athleteId} wid={wid} item={i} />)}</ul>
+          <>
+            <Text size="sm" muted>Message prêt : tu le relis, tu l’ajustes et tu l’envoies.</Text>
+            <ul className={s.relances}>{todo.map((i) => <RelanceRow key={i.athleteId} wid={wid} item={i} />)}</ul>
+          </>
         ) : (
-          <Text muted>{!items.length ? 'Pas encore d’élève actif.' : waiting.length ? 'Rien d’autre à relancer aujourd’hui.' : 'Personne à relancer aujourd’hui : tout le monde donne des nouvelles.'}</Text>
+          <Text size="sm" muted>{!items.length ? 'Pas encore d’élève actif.' : 'Personne à relancer aujourd’hui.'}</Text>
         )}
         {waiting.length ? (
           <Text size="sm" muted>
-            En attente de réponse : {waiting.map((i, k) => <span key={i.athleteId}>{k ? ', ' : ''}<Link href={`/coach/${wid}/messages/${i.athleteId}`}>{i.first}</Link></span>)} (relancé{waiting.length > 1 ? 's' : ''} ces 3 derniers jours).
+            En attente de réponse : {waiting.map((i, k) => <span key={i.athleteId}>{k ? ', ' : ''}<Link href={`/coach/${wid}/messages/${i.athleteId}`}>{i.first}</Link></span>)}.
           </Text>
         ) : null}
         {bravo.length ? (

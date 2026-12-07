@@ -8,7 +8,7 @@ import s from './home.module.css';
 /** Ma semaine (CE-H-05) : rendez-vous, créneaux de travail, échéances et séances publiées, jour par jour. */
 export function Agenda({ base, week, monday, today, timeZone, href }: { base: string; week: AgendaDay[]; monday: string; today: string; timeZone: string; href: (week: string) => string }) {
   return (
-    <Card as="section" pad={5} aria-labelledby="agenda-title" data-tour="planning-agenda">
+    <Card as="section" pad={5} id="semaine" className={s.anchor} aria-labelledby="agenda-title" data-tour="planning-agenda">
       <Stack gap={4}>
         <Cluster between gap={2}>
           <Heading level={2} size={4} id="agenda-title">Semaine du {formatWeekRange(monday)}</Heading>

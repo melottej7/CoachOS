@@ -1,6 +1,6 @@
 # État d’exécution
 
-Dernière mise à jour : 2026-12-07 (D-161 à D-264, D-269 ; D-249 et D-253 = messagerie, en ligne). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
+Dernière mise à jour : 2026-12-07 (D-161 à D-271 ; D-249 et D-253 = messagerie, en ligne). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
 
 ## Où en est CoachOS
 
@@ -150,14 +150,21 @@ La notification d’arrivée par le lien est réglée par D-218.
 
 **« Renseigner la VMA » de quatre façons (D-270, branche `claude/vma-renseigner`, qui contient `retour-distance` et `main` ; migration additive `20261207900000_vma_sources.sql` à appliquer en ligne AVANT la fusion)** : demande du fondateur du 7 décembre (la tâche n’offrait que « Plus tard »). « Renseigner » sur la tâche (dossier de l’élève et Accueil) et dans « Repères d’entraînement » : prévoir un test (brouillon « Test 6 minutes » ou « Test 5 km » au premier jour libre, puis « Publier le test »), une course récente (VMA et formule, avis de l’IA sur cette seule course), ses entraînements (sorties transmises, calcul de D-266, rien vers l’IA), à la main. Rien sans « Mettre la VMA à … » ; la VMA garde origine, date et justification ; la tâche se ferme. Vérifié : voir D-270.
 
+**Accueil du coach en tuiles (D-271, branche `claude/accueil-tuiles`, Pull Request à fusionner, écran seulement, sans migration)** : demande du fondateur du 7 décembre (trop de texte sur l’Accueil). Le brief devient des tuiles chiffrées (retours, messages, tâches, rendez-vous, relances, sans séance, invitations, nouveaux) ; « Ajouter » en une rangée de quatre tuiles au téléphone, « Demander à CoachOS » en barre ; Relances vide sur une ligne. Vérifié : 887 tests (3 ignorés sans Docker), typecheck, lint, les 60 fichiers de parcours vus verts en trois lots (le serveur de test s’arrête ici après une dizaine de minutes), photos à 390 et 1440 px. Non vérifié : construction (Vercel). Prochaine action : le fondateur fusionne et dit si l’Accueil lui convient ; suite possible, sur demande : même traitement pour l’Aujourd’hui de l’élève et la fiche d’un élève.
+
 ## Pour le fondateur
 
 Liste unique, dans l’ordre d’utilité. Pour chaque point : ce que c’est, pourquoi, ce que ça débloque, le temps, les clics. Tout le reste avance sans toi.
 
+00 octodecies. **Accueil du coach en tuiles (D-271)** · 2 minutes · sans migration, rien à faire dans le Terminal.
+   - Fusion : PR_URL › **« Merge pull request »** › **« Confirm merge »**.
+   - À essayer sur ton téléphone : l’Accueil. En haut, une tuile par chose à traiter (touche-la pour y aller) ; sous « Ajouter », Élève, Séance, Tâche, RDV ; puis la barre « Demander à CoachOS ».
+   - Dis-moi si une tuile manque ou est de trop, et si « RDV » te convient au téléphone (le mot entier ne tenait pas dans la rangée).
+
 00 septdecies. **« Renseigner la VMA » de quatre façons (D-270), qui fait passer aussi « Retour » et la distance juste (D-265 à D-268, point 00 sexdecies)** · 5 minutes · **la migration d’abord, la fusion ensuite** (sinon enregistrer une VMA casse en ligne).
    - Avant toi : la branche `claude/vma-renseigner` (Pull Request n° 84) contient `retour-distance` en entier (Pull Request n° 85) et `main` (donc « Publier les brouillons », n° 83) ; conflits levés et poussée le 7 décembre.
    - Migration (Terminal) : `cd ~/Downloads/CoachOS/.claude/worktrees/vma-renseigner && npx supabase db push --remote --yes` ; seule `20261207900000_vma_sources.sql` doit être listée ; attends « Finished supabase db push. ».
-   - Fusion : https://github.com/melottej7/CoachOS/pull/84 › **« Merge pull request »** › **« Confirm merge »**. Elle fait passer D-265 à D-268 en même temps.
+   - Fusion : **faite le 7 décembre** (Pull Request n° 84, lue dans `main` ; elle a fait passer D-265 à D-268 en même temps).
    - Ensuite : la Pull Request n° 85 (`retour-distance`) n’a plus rien à apporter. GitHub la marque normalement fusionnée d’elle-même ; sinon, ouvre-la › **« Close pull request »**.
    - À essayer : Accueil ou dossier d’Eva › « Renseigner la VMA · Eva delbecque » › **« Renseigner »** ; essaie « Course récente » (10 km en 45:00 donne 15,7 km/h et sa formule, « Demander l’avis de l’IA » en option), « Ses entraînements », « Prévoir un test » ou « À la main ». « Mettre la VMA à … » ferme la tâche ; Progression › Repères d’entraînement dit d’où vient le chiffre.
 
