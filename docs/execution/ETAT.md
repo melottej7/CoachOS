@@ -142,10 +142,11 @@ La notification d’arrivée par le lien est réglée par D-218.
 
 Liste unique, dans l’ordre d’utilité. Pour chaque point : ce que c’est, pourquoi, ce que ça débloque, le temps, les clics. Tout le reste avance sans toi.
 
-00 undecies. **Séance ajoutée par l’élève, semaine dans le dossier, courses, glisser côté élève, nouveau programme (D-255 à D-259)** · 5 minutes · **la migration d’abord, la fusion ensuite** (sinon le calendrier du coach casse en ligne).
-   - D’abord fusionner `cartes-taches` (sans migration).
-   - Migration : branche `dossier-semaine` publiée, dossier du projet sur cette branche, puis dans le Terminal `npx supabase db push --remote` ; attends « Finished supabase db push. » (deux migrations d’une colonne chacune : `20261206200000_athlete_added_sessions.sql` et `20261206210000_athlete_moved_sessions.sql`).
-   - Ensuite seulement : fusionne la Pull Request de la branche `dossier-semaine` (elle contient D-255 à D-259 : séance ajoutée par l’élève, semaine dans le dossier, courses, élève qui déplace ses séances, « Nouveau programme ») ; `seance-eleve` n’est plus utile.
+00 undecies. **Tout depuis le 6 décembre en une seule fusion : D-248, D-250 à D-252, D-254 à D-259** · 10 minutes · **la migration d’abord, la fusion ensuite** (sinon le calendrier du coach casse en ligne).
+   - Une seule branche à publier : `dossier-semaine` (elle contient aussi `tache-faite`, `cartes-taches` et `seance-eleve`, devenues inutiles).
+   - Migration : dossier du projet sur `dossier-semaine`, puis dans le Terminal `npx supabase db push --remote` ; la liste doit montrer exactement `20261206200000_athlete_added_sessions.sql` et `20261206210000_athlete_moved_sessions.sql` (une colonne chacune) ; réponds `Y`, attends « Finished supabase db push. ».
+   - Ensuite seulement : Pull Request de `dossier-semaine`, puis fusion.
+   - À essayer en ligne : Accueil (cartes de tâches), dossier d’un élève (sa semaine), calendrier (« Ajouter une course », « Nouveau programme »), côté élève Programme (glisser une séance), un programme IA de 20 semaines.
 
 00 decies. **Messagerie comme Messenger (D-249)** · 5 minutes · **la migration d’abord, la fusion ensuite** (sinon les conversations cassent en ligne).
    - Migration : **faite le 6 décembre** (`20261206100000_message_replies_reactions.sql`, « Finished supabase db push. » lu dans le Terminal).
