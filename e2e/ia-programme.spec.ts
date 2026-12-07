@@ -51,7 +51,12 @@ test('programme avec l’IA : relu, corrigé, enregistré en brouillon', async (
   await shot(coach, 'programme-ia-version-2-390');
   await coach.getByRole('button', { name: /Enregistrer en brouillon \(6 séances\)/ }).click();
   await expect(coach.getByText('6 séances enregistrées en brouillon')).toBeVisible();
-  await expect(coach.getByText('Rien n’est publié.')).toBeVisible();
+  // D-252 : le programme reste affiché ; « Publier » d’un geste.
+  await expect(coach.getByText('Pas encore publiées : Camille ne les voit pas.')).toBeVisible();
+  await expect(coach.getByText(/^Semaine 1 ·/)).toBeVisible();
+  await coach.getByRole('button', { name: 'Publier les 6 séances' }).click();
+  await expect(coach.getByText('6 séances publiées : Camille les voit')).toBeVisible();
+  expect(await overflow(coach)).toBe(0);
 
   // Groupe, sur ordinateur : le coach crée un groupe avec Camille (API), puis prépare son programme.
   const desk = await as(browser, 'Marine Roy', { width: 1440, height: 900 });
@@ -65,7 +70,8 @@ test('programme avec l’IA : relu, corrigé, enregistré en brouillon', async (
   await desk.goto(`/coach/${WS_A}/groups/${tid}/week`);
   await desk.getByRole('link', { name: 'Programme avec l’IA' }).click();
   await desk.getByLabel(/Ta demande pour le groupe/).fill('Endurance, 2 séances par semaine');
-  await desk.getByLabel('Semaines').fill('4');
+  // D-250 : 14 semaines, écrites en deux tranches (12 puis 2) sans geste du coach.
+  await desk.getByLabel('Semaines').fill('14');
   await desk.getByRole('button', { name: 'Préparer le programme' }).click();
   await expect(desk.getByText(/^Semaine 1 ·/)).toBeVisible();
   // D-243 : volume par semaine coloré par intensité, avec légende et pourcentages écrits.
@@ -74,6 +80,10 @@ test('programme avec l’IA : relu, corrigé, enregistré en brouillon', async (
   await expect(desk.getByText(/^Endurance \d+ %/).first()).toBeVisible();
   expect(await overflow(desk)).toBe(0);
   await shot(desk, 'programme-ia-groupe-1440');
-  await desk.getByRole('button', { name: /Enregistrer en brouillon \(8 séances\)/ }).click();
-  await expect(desk.getByText('8 séances enregistrées en brouillon')).toBeVisible();
+  await expect(desk.getByText('14 semaines · 28 séances', { exact: false })).toBeVisible({ timeout: 30_000 });
+  await expect(desk.getByText(/^Semaine 14 ·/)).toBeVisible();
+  await desk.getByRole('button', { name: /Enregistrer en brouillon \(28 séances\)/ }).click();
+  await expect(desk.getByText('28 séances enregistrées en brouillon')).toBeVisible();
+  await desk.getByRole('button', { name: 'Publier les 28 séances' }).click();
+  await expect(desk.getByText('28 séances publiées : le groupe les voit')).toBeVisible();
 });

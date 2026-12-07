@@ -8409,12 +8409,12 @@
                   "weeks": {
                     "type": "integer",
                     "minimum": 1,
-                    "maximum": 12
+                    "maximum": 52
                   },
                   "days": {
                     "type": "array",
                     "minItems": 1,
-                    "maxItems": 200,
+                    "maxItems": 364,
                     "items": {
                       "type": "object",
                       "additionalProperties": false,
@@ -8426,7 +8426,7 @@
                         "offset": {
                           "type": "integer",
                           "minimum": 0,
-                          "maximum": 83,
+                          "maximum": 363,
                           "description": "Jour depuis le premier lundi (0 = lundi de la semaine 1)."
                         },
                         "workout": {
@@ -22974,7 +22974,7 @@
                   "weeks": {
                     "type": "integer",
                     "minimum": 1,
-                    "maximum": 12
+                    "maximum": 52
                   },
                   "startMonday": {
                     "type": "string",
@@ -23023,7 +23023,9 @@
                     "program",
                     "read",
                     "version",
-                    "changes"
+                    "changes",
+                    "weeks",
+                    "written"
                   ],
                   "properties": {
                     "suggestionId": {
@@ -23225,6 +23227,16 @@
                       "items": {
                         "type": "string"
                       }
+                    },
+                    "weeks": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 52
+                    },
+                    "written": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 52
                     }
                   }
                 }
@@ -23372,7 +23384,7 @@
                   },
                   "edits": {
                     "type": "array",
-                    "maxItems": 72,
+                    "maxItems": 120,
                     "items": {
                       "type": "object",
                       "additionalProperties": false,
@@ -23385,7 +23397,7 @@
                         "semaine": {
                           "type": "integer",
                           "minimum": 1,
-                          "maximum": 12
+                          "maximum": 52
                         },
                         "index": {
                           "type": "integer",
@@ -23421,7 +23433,9 @@
                     "program",
                     "read",
                     "version",
-                    "changes"
+                    "changes",
+                    "weeks",
+                    "written"
                   ],
                   "properties": {
                     "suggestionId": {
@@ -23623,6 +23637,391 @@
                       "items": {
                         "type": "string"
                       }
+                    },
+                    "weeks": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 52
+                    },
+                    "written": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 52
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "MALFORMED_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "AUTH_REQUIRED_OR_INVALID_SIGNATURE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "ACTION_FORBIDDEN_OR_FEATURE_DISABLED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RESOURCE_NOT_VISIBLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "CONFLICT_OR_QUOTA",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INVALID_FIELDS",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "TEMPORARILY_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/workspaces/{wid}/ai-program/continue": {
+      "post": {
+        "operationId": "continueProgramDraft",
+        "summary": "Programme long : l’agent écrit la tranche suivante (12 semaines au plus) en repartant des semaines déjà écrites et, pendant une modification, du programme relu ; rien n’est créé (D-250).",
+        "tags": [
+          "ai"
+        ],
+        "x-release": "MVP",
+        "x-role": "C",
+        "x-requests-per-minute": 10,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wid",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "suggestionId"
+                ],
+                "properties": {
+                  "suggestionId": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Résultat",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "suggestionId",
+                    "source",
+                    "status",
+                    "intention",
+                    "note",
+                    "program",
+                    "read",
+                    "version",
+                    "changes",
+                    "weeks",
+                    "written"
+                  ],
+                  "properties": {
+                    "suggestionId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "source": {
+                      "type": "string",
+                      "enum": [
+                        "simulation",
+                        "claude"
+                      ]
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "ready",
+                        "abstain"
+                      ]
+                    },
+                    "intention": {
+                      "type": "string"
+                    },
+                    "note": {
+                      "type": "string"
+                    },
+                    "program": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "weeks",
+                        "risks",
+                        "ok"
+                      ],
+                      "properties": {
+                        "ok": {
+                          "type": "boolean"
+                        },
+                        "risks": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                              "level",
+                              "text"
+                            ],
+                            "properties": {
+                              "level": {
+                                "type": "string",
+                                "enum": [
+                                  "watch",
+                                  "risk",
+                                  "block"
+                                ]
+                              },
+                              "text": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        },
+                        "weeks": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                              "number",
+                              "monday",
+                              "intention",
+                              "minutes",
+                              "sessions"
+                            ],
+                            "properties": {
+                              "number": {
+                                "type": "integer"
+                              },
+                              "monday": {
+                                "type": "string",
+                                "format": "date"
+                              },
+                              "intention": {
+                                "type": "string"
+                              },
+                              "minutes": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "sessions": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "additionalProperties": false,
+                                  "required": [
+                                    "date",
+                                    "day",
+                                    "sport",
+                                    "title",
+                                    "notation",
+                                    "lines",
+                                    "minutes",
+                                    "ok"
+                                  ],
+                                  "properties": {
+                                    "date": {
+                                      "type": "string",
+                                      "format": "date"
+                                    },
+                                    "day": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 7
+                                    },
+                                    "sport": {
+                                      "type": "string",
+                                      "enum": [
+                                        "running",
+                                        "trail",
+                                        "cycling",
+                                        "swimming",
+                                        "triathlon",
+                                        "duathlon",
+                                        "strength"
+                                      ]
+                                    },
+                                    "title": {
+                                      "type": "string"
+                                    },
+                                    "notation": {
+                                      "type": "string"
+                                    },
+                                    "lines": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "additionalProperties": false,
+                                        "required": [
+                                          "text",
+                                          "error"
+                                        ],
+                                        "properties": {
+                                          "text": {
+                                            "type": "string"
+                                          },
+                                          "error": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string"
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          }
+                                        }
+                                      }
+                                    },
+                                    "minutes": {
+                                      "type": "integer",
+                                      "minimum": 0
+                                    },
+                                    "ok": {
+                                      "type": "boolean"
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "read": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "name",
+                          "ok"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "ok": {
+                            "type": "boolean"
+                          }
+                        }
+                      }
+                    },
+                    "version": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "changes": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "weeks": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 52
+                    },
+                    "written": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 52
                     }
                   }
                 }
@@ -23842,7 +24241,7 @@
                         "semaines": {
                           "type": "integer",
                           "minimum": 1,
-                          "maximum": 12
+                          "maximum": 52
                         },
                         "seancesParSemaine": {
                           "type": "integer",
@@ -24008,7 +24407,7 @@
                   "sessions": {
                     "type": "array",
                     "minItems": 1,
-                    "maxItems": 72,
+                    "maxItems": 312,
                     "items": {
                       "type": "object",
                       "additionalProperties": false,
@@ -24076,6 +24475,165 @@
                         "athlete",
                         "team"
                       ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "MALFORMED_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "AUTH_REQUIRED_OR_INVALID_SIGNATURE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "ACTION_FORBIDDEN_OR_FEATURE_DISABLED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RESOURCE_NOT_VISIBLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "CONFLICT_OR_QUOTA",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INVALID_FIELDS",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "TEMPORARILY_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/workspaces/{wid}/ai-program/publish": {
+      "post": {
+        "operationId": "publishAiProgram",
+        "summary": "Publie d’un geste les séances enregistrées en brouillon depuis un programme proposé par l’IA (version de travail du moment) ; chaque élève est prévenu (D-252).",
+        "tags": [
+          "ai"
+        ],
+        "x-release": "MVP",
+        "x-role": "C",
+        "x-requests-per-minute": 10,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wid",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "suggestionId"
+                ],
+                "properties": {
+                  "suggestionId": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Résultat",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "published"
+                  ],
+                  "properties": {
+                    "published": {
+                      "type": "integer",
+                      "minimum": 0
                     }
                   }
                 }
@@ -25468,7 +26026,7 @@
                   "weeks": {
                     "type": "integer",
                     "minimum": 1,
-                    "maximum": 12,
+                    "maximum": 52,
                     "default": 1,
                     "description": "D-083 : nombre de semaines gardées depuis ce lundi (bloc ou programme type)."
                   }
@@ -30543,12 +31101,12 @@
                   "weeks": {
                     "type": "integer",
                     "minimum": 1,
-                    "maximum": 12
+                    "maximum": 52
                   },
                   "days": {
                     "type": "array",
                     "minItems": 1,
-                    "maxItems": 200,
+                    "maxItems": 364,
                     "items": {
                       "type": "object",
                       "additionalProperties": false,
@@ -30560,7 +31118,7 @@
                         "offset": {
                           "type": "integer",
                           "minimum": 0,
-                          "maximum": 83,
+                          "maximum": 363,
                           "description": "Jour depuis le premier lundi (0 = lundi de la semaine 1)."
                         },
                         "workout": {
@@ -30616,7 +31174,7 @@
                     "weeks": {
                       "type": "integer",
                       "minimum": 1,
-                      "maximum": 12
+                      "maximum": 52
                     }
                   }
                 }
@@ -35057,6 +35615,389 @@
                     ],
                     "description": "Emoji de la réaction ; null la retire. Une réaction par personne et par message."
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/workspaces/{wid}/athlete-sessions": {
+      "post": {
+        "operationId": "addAthleteSession",
+        "summary": "L’élève ajoute une séance faite hors programme (sport, jour, durée, distance, un mot) : séance publiée à son nom, marquée « ajoutée par l’élève », avec son retour « Faite » (D-255).",
+        "tags": [
+          "feedback"
+        ],
+        "x-release": "MVP",
+        "x-role": "A",
+        "x-requests-per-minute": 10,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wid",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "localDate",
+                  "sport",
+                  "durationMinutes"
+                ],
+                "properties": {
+                  "localDate": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "sport": {
+                    "type": "string",
+                    "enum": [
+                      "running",
+                      "trail",
+                      "cycling",
+                      "swimming",
+                      "triathlon",
+                      "duathlon",
+                      "strength"
+                    ]
+                  },
+                  "title": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 120
+                  },
+                  "durationMinutes": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 1440
+                  },
+                  "distanceKm": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "minimum": 0.01,
+                    "maximum": 1000
+                  },
+                  "comment": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 1000
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Créé",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "id"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "MALFORMED_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "AUTH_REQUIRED_OR_INVALID_SIGNATURE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "ACTION_FORBIDDEN_OR_FEATURE_DISABLED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RESOURCE_NOT_VISIBLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "CONFLICT_OR_QUOTA",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INVALID_FIELDS",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "TEMPORARILY_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/workspaces/{wid}/athlete-sessions/{sid}/move": {
+      "post": {
+        "operationId": "moveMyWorkout",
+        "summary": "L’élève déplace une de ses séances publiées (sans retour, sans changement du coach en attente) à un autre jour, de 7 jours en arrière à 60 jours devant : nouvelle version publiée à son nom, « Déplacée par l’élève » chez le coach (D-258).",
+        "tags": [
+          "feedback"
+        ],
+        "x-release": "MVP",
+        "x-role": "A",
+        "x-requests-per-minute": 30,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wid",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "path",
+            "name": "sid",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "publishedRevision",
+                  "localDate"
+                ],
+                "properties": {
+                  "publishedRevision": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "localDate": {
+                    "type": "string",
+                    "format": "date"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Déplacée",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "id",
+                    "publishedRevision",
+                    "previousDate"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "publishedRevision": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "previousDate": {
+                      "type": "string",
+                      "format": "date"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "MALFORMED_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "AUTH_REQUIRED_OR_INVALID_SIGNATURE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "ACTION_FORBIDDEN_OR_FEATURE_DISABLED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RESOURCE_NOT_VISIBLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "CONFLICT_OR_QUOTA",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INVALID_FIELDS",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "TEMPORARILY_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }

@@ -1,9 +1,9 @@
 import { createHash } from 'node:crypto';
 import {
-  addDays, AI_PROGRAM_HISTORY_MAX, AI_PROGRAM_JSON_SCHEMA, AI_PROGRAM_MAX_REVISIONS, AI_PROGRAM_PROMPT_VERSION, AI_PROGRAM_SYSTEM_PROMPT, applyProgramEdits,
+  addDays, AI_PROGRAM_HISTORY_MAX, AI_PROGRAM_JSON_SCHEMA, AI_PROGRAM_MAX_REVISIONS, AI_PROGRAM_MAX_SESSIONS, mergeProgramChunk, programChunk, programContinueSchema, writtenWeeks, AI_PROGRAM_PROMPT_VERSION, AI_PROGRAM_SYSTEM_PROMPT, applyProgramEdits,
   checkProgramDraft, isLocalDate, parseNotation, parseWith, programDraftSchema, programRequestSchema, programRevisionMessage, programRevisionSchema,
   programUserMessage, redactNames, simulateProgram, SPORTS, writesInWords,
-  type CheckedProgram, type ProgramDraft, type ProgramFacts, type ProgramRequest, type ProgramRevision, type Sport,
+  type CheckedProgram, type ProgramChunk, type ProgramDraft, type ProgramFacts, type ProgramRequest, type ProgramRevision, type Sport,
 } from '@coachos/domain';
 import { z } from 'zod';
 import { AI_COULD_NOT, evidenceHash, recordSuggestion, runWithTools } from '../ai/call';
@@ -14,7 +14,7 @@ import { audit, idempotent, type StoredResponse } from './idempotency';
 import { readCoachMethod } from './coach-method';
 import { createGroupSession } from './group-sessions';
 import { requireAssigned } from './portfolio';
-import { createWorkout } from './workouts';
+import { createWorkout, publishInTx, requireAssignedCoach } from './workouts';
 
 /**
  * IA-3 (D-191) · « Préparer un programme avec l’IA » pour un élève ou un groupe. L’agent lit nos données avec les droits
@@ -66,6 +66,8 @@ export interface ProgramProposalResponse {
   suggestionId: string; source: 'simulation' | 'claude'; status: 'ready' | 'abstain'; intention: string; note: string;
   /** D-240 : 1 pour la proposition, puis une de plus par modification ; `changes` : les modifications demandées, dans l’ordre. */
   version: number; changes: string[];
+  /** D-250 : semaines demandées et semaines déjà écrites ; moins que demandé = « Écrire la suite ». */
+  weeks: number; written: number;
   program: { weeks: { number: number; monday: string; intention: string; minutes: number; sessions: { date: string; day: number; sport: Sport; title: string; notation: string; lines: { text: string; error: string | null }[]; minutes: number; ok: boolean }[] }[]; risks: { level: string; text: string }[]; ok: boolean };
   read: { name: string; ok: boolean }[];
 }
@@ -76,10 +78,18 @@ const publicProgram = (c: CheckedProgram): ProgramProposalResponse['program'] =>
 });
 
 /** Ce que garde le journal ai_suggestions d’un programme (lu pour une modification). */
-interface StoredProgram { request: string; changes?: string[]; target: ProgramRequest['target']; weeks: number; startMonday: string; draft: ProgramDraft }
+interface StoredProgram {
+  request: string; changes?: string[]; target: ProgramRequest['target']; weeks: number; startMonday: string; draft: ProgramDraft;
+  /** D-250 : programme relu par le coach que la modification en cours réécrit tranche par tranche. */
+  basis?: ProgramDraft | null;
+}
 
 /** Une proposition (sans programme actuel) ou une modification (programme relu par le coach et modifications). */
-interface Round { target: ProgramRequest['target']; weeks: number; startMonday: string; request: string; changes: string[]; current: ProgramDraft | null; revisionOf: string | null }
+interface Round {
+  target: ProgramRequest['target']; weeks: number; startMonday: string; request: string; changes: string[]; current: ProgramDraft | null; revisionOf: string | null;
+  /** D-250 : programme long. Tranche à écrire, semaines déjà écrites, programme relu en cours de modification. */
+  chunk?: ProgramChunk | null; before?: ProgramDraft | null; basis?: ProgramDraft | null;
+}
 
 /** Rédaction par l’agent, relecture serveur, journal ai_suggestions ; rien n’est créé ni publié. */
 async function draftProgram(meta: Meta, round: Round, idem: { action: string; body: unknown }): Promise<StoredResponse> {
@@ -90,6 +100,7 @@ async function draftProgram(meta: Meta, round: Round, idem: { action: string; bo
   const facts: ProgramFacts = {
     cible: { type: target.kind === 'athlete' ? 'eleve' : 'groupe', refs: target.members.map((m) => refs.ref(m.id)), groupe: target.kind === 'team' ? target.name : null },
     sport: target.sport, semaines: round.weeks, premierLundi: round.startMonday, ecriture: target.words ? 'mots' : 'zones',
+    ...(round.chunk ? { tranche: round.chunk } : {}),
   };
   const names = target.members.map((m) => m.name);
   const text = redactNames(round.request, names);
@@ -107,14 +118,19 @@ async function draftProgram(meta: Meta, round: Round, idem: { action: string; bo
       const charges = await call('lireChargesRecentes', { eleve: facts.cible.refs[0], exercice: null }) as { exercices?: { exercice: string; seances: { series: { kg: number | null }[] }[] }[] };
       for (const e of charges.exercices ?? []) { const kg = e.seances[0]?.series.at(-1)?.kg; if (kg) loads[e.exercice.toLowerCase()] = kg; }
       return simulateProgram({
-        text: [text, ...changes].join('\n'), weeks: round.weeks, sport: target.sport,
+        text: [text, ...changes].join('\n'), weeks: round.weeks, sport: target.sport, chunk: round.chunk,
         exercises: [...ex.machines.filter((m) => m.niveau === 1).map((m) => ({ nom: m.nom, muscle: m.muscle, machine: true })), ...ex.bibliotheque.map((b) => ({ nom: b.nom, muscle: b.muscle, machine: false }))],
         loads,
       });
     },
   });
-  const draft: ProgramDraft = answer.output ?? { status: 'abstain', intention: '', semaines: [], remarque: `${AI_COULD_NOT} ${MANUAL}.` };
-  const checked = checkProgramDraft(draft, round.startMonday, round.weeks, { words: target.words });
+  const written: ProgramDraft = answer.output ?? { status: 'abstain', intention: '', semaines: [], remarque: `${AI_COULD_NOT} ${MANUAL}.` };
+  // D-250 : programme long, la tranche écrite rejoint les semaines déjà écrites ; une tranche refusée laisse le programme tel quel.
+  const draft = round.chunk
+    ? mergeProgramChunk(round.before ?? null, written.status === 'ready' ? written : { ...written, semaines: [] }, round.chunk)
+    : written;
+  const done = round.chunk ? writtenWeeks(draft) : round.weeks;
+  const checked = checkProgramDraft(draft, round.startMonday, round.weeks, { words: target.words, expected: round.chunk && done < round.weeks ? round.chunk.a : round.weeks });
   const hash = evidenceHash({ facts, text, changes, current, v: AI_PROGRAM_PROMPT_VERSION });
   const read = answer.toolCalls.map((t: ToolCallTrace) => ({ name: t.name, ok: t.ok }));
 
@@ -123,7 +139,7 @@ async function draftProgram(meta: Meta, round: Round, idem: { action: string; bo
       workspaceId: wid, athleteId: target.kind === 'athlete' ? target.id : null, module: 'program', model: answer.model, promptVersion: AI_PROGRAM_PROMPT_VERSION, hash,
       output: {
         request: text, changes, revisionOf: round.revisionOf, target: round.target, weeks: round.weeks, startMonday: round.startMonday, facts, source: answer.source,
-        draft, risks: checked.risks, usage: answer.usage, declined: answer.declined, toolCalls: answer.toolCalls,
+        draft, basis: round.basis ?? null, risks: checked.risks, usage: answer.usage, declined: answer.declined, toolCalls: answer.toolCalls,
       },
     });
     // La version précédente reste lisible et enregistrable ; elle est seulement marquée remplacée.
@@ -131,7 +147,7 @@ async function draftProgram(meta: Meta, round: Round, idem: { action: string; bo
     await audit(tx, wid, meta.actorId, idem.action, id, meta.requestId);
     const resp: ProgramProposalResponse = {
       suggestionId: id, source: answer.source, status: draft.status === 'ready' && checked.weeks.length ? 'ready' : 'abstain',
-      intention: draft.intention, note: draft.remarque, version: changes.length + 1, changes, program: publicProgram(checked), read,
+      intention: draft.intention, note: draft.remarque, version: changes.length + 1, changes, weeks: round.weeks, written: done, program: publicProgram(checked), read,
     };
     return { status: 200, body: resp };
   }));
@@ -142,7 +158,9 @@ export async function proposeProgramDraft(meta: Meta, body: unknown): Promise<St
   const p = parseWith(programRequestSchema, body);
   if (!p.ok) throw invalid(p.fields);
   const v = p.value as ProgramRequest;
-  return draftProgram(meta, { target: v.target, weeks: v.weeks, startMonday: v.startMonday, request: v.text, changes: [], current: null, revisionOf: null }, { action: 'ai.program', body: v });
+  return draftProgram(meta, {
+    target: v.target, weeks: v.weeks, startMonday: v.startMonday, request: v.text, changes: [], current: null, revisionOf: null, chunk: programChunk(0, v.weeks),
+  }, { action: 'ai.program', body: v });
 }
 
 /**
@@ -164,9 +182,36 @@ export async function reviseProgramDraft(meta: Meta, body: unknown): Promise<Sto
   if (total > AI_PROGRAM_HISTORY_MAX) throw invalid([{ path: 'text', rule: 'Demande et modifications trop longues au total : relance une nouvelle demande complète' }]);
   const applied = applyProgramEdits(o.draft, v.edits);
   if (applied.unknown.length) throw invalid([{ path: 'edits', rule: 'Séance retouchée introuvable : recharge la page' }]);
+  // D-250 : programme long, la modification réécrit la première tranche ; la suite repart du programme relu.
+  const chunk = programChunk(0, o.weeks);
   return draftProgram(meta, {
     target: o.target, weeks: o.weeks, startMonday: o.startMonday, request: o.request, changes: [...before, v.text], current: applied.draft, revisionOf: v.suggestionId,
+    chunk, basis: chunk ? applied.draft : null,
   }, { action: 'ai.program.revise', body: v });
+}
+
+/**
+ * continueProgramDraft · C (D-250) : programme long, l’IA écrit la tranche suivante (12 semaines au plus) en repartant
+ * des semaines déjà écrites et, pendant une modification, du programme relu. Rien n’est créé ni publié.
+ */
+export async function continueProgramDraft(meta: Meta, body: unknown): Promise<StoredResponse> {
+  const p = parseWith(programContinueSchema, body);
+  if (!p.ok) throw invalid(p.fields);
+  const v = p.value as { suggestionId: string };
+  const prev = await commandAs(meta.actorId, async (tx) => (await tx.query<{ state: string; output: StoredProgram }>(
+    `select state, output from public.ai_suggestions where workspace_id = $1 and id = $2 and module = 'program' and coach_id = auth.uid()`, [meta.workspaceId, v.suggestionId])).rows[0]);
+  if (!prev) throw notVisible();
+  const o = prev.output;
+  const done = writtenWeeks(o.draft);
+  const chunk = programChunk(done, o.weeks);
+  if (!chunk || done >= o.weeks || o.draft.status !== 'ready' || prev.state !== 'ready') throw invalid([{ path: 'suggestionId', rule: 'Ce programme est déjà complet : recharge la page' }]);
+  const basis = o.basis ?? null;
+  // Ce que l’IA relit : les semaines écrites, puis celles du programme relu qu’elle doit encore réécrire.
+  const current = mergeProgramChunk(o.draft, basis ?? { ...o.draft, semaines: [] }, { de: chunk.de, a: o.weeks }, null);
+  return draftProgram(meta, {
+    target: o.target, weeks: o.weeks, startMonday: o.startMonday, request: o.request, changes: o.changes ?? [], current, revisionOf: v.suggestionId,
+    chunk, before: o.draft, basis,
+  }, { action: 'ai.program.continue', body: v });
 }
 
 const saveSchema = z.object({
@@ -176,7 +221,7 @@ const saveSchema = z.object({
     sport: z.enum(SPORTS),
     title: z.string().trim().min(1, { message: 'Saisir un titre' }).max(120),
     notation: z.string().trim().min(1, { message: 'Séance vide' }).max(700, { message: '700 caractères au plus' }),
-  }).strict()).min(1, { message: 'Aucune séance à enregistrer' }).max(72), // 12 semaines × 6 séances ; reste sous la taille de requête (64 Kio)
+  }).strict()).min(1, { message: 'Aucune séance à enregistrer' }).max(AI_PROGRAM_MAX_SESSIONS), // D-250 : 52 semaines × 6 séances (route à 512 Kio)
 }).strict();
 
 /** Clé d’idempotence dérivée (une par séance) : reprendre l’enregistrement ne crée pas de doublon. */
@@ -209,16 +254,57 @@ export async function saveAiProgram(meta: Meta, body: unknown): Promise<StoredRe
   if (fields.length) throw invalid(fields);
 
   let created = 0;
+  // D-252 : les séances créées sont gardées avec la proposition, pour « Publier » juste après.
+  const saved: { athleteId: string; workoutId: string }[] = [];
   for (const [i, s] of parsed.entries()) {
     const workout = { sport: s.sport, title: s.title, durationSeconds: null, instructions: null, intervals: s.blocks };
     const m = { actorId: meta.actorId, workspaceId: wid, idempotencyKey: derivedKey(meta.idempotencyKey, i), requestId: meta.requestId };
-    if (target.kind === 'athlete') await createWorkout({ ...m, athleteId: target.id }, { data: { ...workout, localDate: s.date, timeZone: target.timeZone } });
-    else await createGroupSession(m, { teamId: target.id, localDate: s.date, workout, athleteIds: target.members.map((x) => x.id) });
+    if (target.kind === 'athlete') {
+      const r = await createWorkout({ ...m, athleteId: target.id }, { data: { ...workout, localDate: s.date, timeZone: target.timeZone } });
+      saved.push({ athleteId: target.id, workoutId: (r.body as { id: string }).id });
+    } else {
+      const r = await createGroupSession(m, { teamId: target.id, localDate: s.date, workout, athleteIds: target.members.map((x) => x.id) });
+      saved.push(...(r.body as { items: { athleteId: string; workoutId: string }[] }).items);
+    }
     created++;
   }
   await commandAs(meta.actorId, async (tx) => {
-    await tx.query(`update public.ai_suggestions set state = 'accepted' where workspace_id = $1 and id = $2 and coach_id = auth.uid()`, [wid, v.suggestionId]);
+    await tx.query(`update public.ai_suggestions set state = 'accepted', output = output || jsonb_build_object('saved', $3::jsonb) where workspace_id = $1 and id = $2 and coach_id = auth.uid()`,
+      [wid, v.suggestionId, JSON.stringify(saved)]);
     await audit(tx, wid, meta.actorId, 'ai.program.save', v.suggestionId, meta.requestId);
   });
   return { status: 201, body: { created, kind: target.kind } };
 }
+
+/**
+ * publishAiProgram · C (D-252) : publie d’un geste les séances que le coach vient d’enregistrer depuis ce programme
+ * (version de travail du moment ; une séance retirée depuis est passée). Une publication par élève, qui le prévient.
+ * Publier reste un geste explicite : rien ne part à l’enregistrement.
+ */
+export async function publishAiProgram(meta: Meta, body: unknown): Promise<StoredResponse> {
+  const p = parseWith(programContinueSchema, body);
+  if (!p.ok) throw invalid(p.fields);
+  const v = p.value as { suggestionId: string };
+  const wid = meta.workspaceId;
+  return commandAs(meta.actorId, async (tx) => {
+    const sug = (await tx.query<{ state: string; output: { saved?: { athleteId: string; workoutId: string }[] } }>(
+      `select state, output from public.ai_suggestions where workspace_id = $1 and id = $2 and module = 'program' and coach_id = auth.uid()`, [wid, v.suggestionId])).rows[0];
+    if (!sug) throw notVisible();
+    const saved = sug.output.saved ?? [];
+    if (sug.state !== 'accepted' || !saved.length) throw invalid([{ path: 'suggestionId', rule: 'Enregistre d’abord le programme en brouillon' }]);
+    return idempotent(tx, { workspaceId: wid, actorId: meta.actorId, action: 'ai.program.publish', key: meta.idempotencyKey, body: v }, async () => {
+      const byAthlete = new Map<string, string[]>();
+      for (const x of saved) byAthlete.set(x.athleteId, [...(byAthlete.get(x.athleteId) ?? []), x.workoutId]);
+      let published = 0;
+      for (const [aid, ids] of byAthlete) {
+        await requireAssignedCoach(tx, wid, aid);
+        const cur = await tx.query<{ id: string; working_revision: number }>(
+          'select id, working_revision from public.workouts where workspace_id = $1 and athlete_id = $2 and id = any($3::uuid[])', [wid, aid, ids]);
+        if (cur.rows.length) published += await publishInTx(tx, { workspaceId: wid, athleteId: aid, actorId: meta.actorId, requestId: meta.requestId }, cur.rows.map((r) => ({ id: r.id, revision: r.working_revision })));
+      }
+      await audit(tx, wid, meta.actorId, 'ai.program.publish', v.suggestionId, meta.requestId);
+      return { status: 200, body: { published } };
+    });
+  });
+}
+

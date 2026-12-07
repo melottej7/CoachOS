@@ -34,7 +34,8 @@ import { setVideoStore } from './storage/video-store';
 import { setWorkspaceAi } from './ai/settings';
 import { dictateWorkout } from './commands/ai-dictation';
 import { proposeMethod } from './commands/ai-method';
-import { proposeProgramDraft, reviseProgramDraft, saveAiProgram } from './commands/ai-program';
+import { addAthleteSession, moveMyWorkout } from './commands/athlete-session';
+import { continueProgramDraft, proposeProgramDraft, publishAiProgram, reviseProgramDraft, saveAiProgram } from './commands/ai-program';
 import { analyzeGoal } from './commands/ai-goal';
 import { askAssistant } from './commands/ai-assistant';
 import { proposeExerciseCues, transcribeProgramDocument } from './commands/ai-library';
@@ -265,6 +266,10 @@ describe('réponses conformes au contrat OpenAPI', () => {
     check('/workspaces/{wid}/ai-program', 'post', aiProg.status, aiProg.body);
     const aiRev = await reviseProgramDraft(m(), { suggestionId: (aiProg.body as { suggestionId: string }).suggestionId, text: 'Ajoute du gainage', edits: [] });
     check('/workspaces/{wid}/ai-program/revise', 'post', aiRev.status, aiRev.body);
+    // D-250 : programme long, la tranche suivante.
+    const aiLong = await proposeProgramDraft(m(), { text: 'Endurance, 2 séances par semaine', weeks: 14, startMonday: '2026-11-30', target: { kind: 'athlete', id: ATHLETES.noah } });
+    const aiCont = await continueProgramDraft(m(), { suggestionId: (aiLong.body as { suggestionId: string }).suggestionId });
+    check('/workspaces/{wid}/ai-program/continue', 'post', aiCont.status, aiCont.body);
     await commandAs(USERS.marine, (tx) => tx.query(`update public.athlete_profiles set goal_kind = 'dated', goal_distance = '10k', next_event_date = '2027-03-07', goal_target_seconds = 3000
       where workspace_id = $1 and athlete_id = $2`, [WORKSPACE_A, ATHLETES.noah]));
     const goalAnalysis = await analyzeGoal({ ...m(), athleteId: ATHLETES.noah }, {});
@@ -272,6 +277,18 @@ describe('réponses conformes au contrat OpenAPI', () => {
     const pb = aiProg.body as { suggestionId: string; program: { weeks: { sessions: { date: string; sport: string; title: string; notation: string }[] }[] } };
     const progSaved = await saveAiProgram(m(), { suggestionId: pb.suggestionId, sessions: pb.program.weeks[0]!.sessions.map((x) => ({ date: x.date, sport: x.sport, title: x.title, notation: x.notation })) });
     check('/workspaces/{wid}/ai-program/save', 'post', progSaved.status, progSaved.body);
+    const progPub = await publishAiProgram(m(), { suggestionId: pb.suggestionId });
+    check('/workspaces/{wid}/ai-program/publish', 'post', progPub.status, progPub.body);
+    // D-255 : séance ajoutée par l’élève.
+    const added = await addAthleteSession({ ...meta(USERS.camille), workspaceId: WORKSPACE_A }, { localDate: todayIn(TIME_ZONE), sport: 'cycling', durationMinutes: 45, distanceKm: 18 });
+    check('/workspaces/{wid}/athlete-sessions', 'post', added.status, added.body);
+    // D-258 : l’élève déplace une séance publiée.
+    const cm = { ...meta(USERS.marine), workspaceId: WORKSPACE_A, athleteId: ATHLETES.camille };
+    const toMove = await createWorkout(cm, { data: { localDate: addDays(todayIn(TIME_ZONE), 2), timeZone: TIME_ZONE, sport: 'running', title: 'À déplacer', durationSeconds: 1800, instructions: null, intervals: [] } });
+    const moveId = ((toMove.body as { item?: { id: string }; id?: string }).item?.id ?? (toMove.body as { id: string }).id);
+    await publishWorkouts({ ...cm, idempotencyKey: randomUUID() }, { changes: [{ id: moveId, revision: 1 }] });
+    const moved = await moveMyWorkout({ ...meta(USERS.camille), workspaceId: WORKSPACE_A, workoutId: moveId }, { publishedRevision: 1, localDate: addDays(todayIn(TIME_ZONE), 3) });
+    check('/workspaces/{wid}/athlete-sessions/{sid}/move', 'post', moved.status, moved.body);
     for (const q of ['Qui n’a pas fait ses séances cette semaine ?', 'Prépare une réponse au retour de Noah', 'Crée une tâche : appeler Noah']) {
       const aiAsk = await askAssistant(m(), { text: q });
       check('/workspaces/{wid}/ai-assistant', 'post', aiAsk.status, aiAsk.body);

@@ -44,6 +44,8 @@ export async function handleMutation(
   params: Record<string, string>,
   module: string,
   run: (ctx: MutationContext) => Promise<StoredResponse>,
+  /** D-250 : taille de requête plus grande pour une route qui enregistre beaucoup d’un coup (programme d’un an). */
+  opts: { maxBody?: number } = {},
 ): Promise<NextResponse> {
   const requestId = randomUUID();
   const started = Date.now();
@@ -62,7 +64,7 @@ export async function handleMutation(
     const key = req.headers.get('idempotency-key') ?? '';
     if (!isUuid(key)) throw new AppError('MALFORMED_REQUEST', 'En-tête Idempotency-Key manquant ou invalide.');
     const text = await req.text();
-    if (text.length > MAX_BODY) throw new AppError('MALFORMED_REQUEST', 'Requête trop volumineuse.');
+    if (text.length > (opts.maxBody ?? MAX_BODY)) throw new AppError('MALFORMED_REQUEST', 'Requête trop volumineuse.');
     let body: unknown;
     try {
       body = text ? JSON.parse(text) : {};

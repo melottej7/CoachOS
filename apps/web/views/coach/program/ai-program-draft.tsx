@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import {
-  AI_PROGRAM_MAX_WEEKS, AI_PROGRAM_REQUEST_MAX, describeBlock, formatDuration, formatShortDate, formatWeekday, INTENSITY_BAND_LABELS, INTENSITY_BANDS, intensityMix, parseNotation,
+  AI_PROGRAM_CHUNK_WEEKS, AI_PROGRAM_MAX_WEEKS, AI_PROGRAM_REQUEST_MAX, describeBlock, formatDuration, formatShortDate, formatWeekday, INTENSITY_BAND_LABELS, INTENSITY_BANDS, intensityMix, parseNotation,
   SPORT_LABELS, structureTotals, type IntensityBand, type Sport,
 } from '@coachos/domain';
 import { appendSaid, DictateButton } from '@/components/dictate-button';
@@ -17,12 +17,14 @@ import v from './ai-program-draft.module.css';
  * brouillon » : rien n’est publié, la publication reste la commande habituelle. D-240 : sous le brouillon, le coach
  * ajoute des informations ou demande des changements ; l’IA repart du programme relu, retouches comprises. D-241 : vue
  * d’ensemble d’abord (volume par semaine, une ligne par séance : jour, titre, durée) ; le détail s’ouvre sur la séance.
+ * D-250 : jusqu’à 52 semaines ; au-delà de 12, l’IA écrit par tranches de 12, enchaînées sans geste du coach.
  */
 
 type Session = { date: string; day: number; sport: Sport; title: string; notation: string; lines: { text: string; error: string | null }[]; minutes: number; ok: boolean };
 interface Answer {
   suggestionId: string; source: 'simulation' | 'claude'; status: 'ready' | 'abstain'; intention: string; note: string;
   version: number; changes: string[];
+  weeks: number; written: number;
   program: { weeks: { number: number; monday: string; intention: string; minutes: number; sessions: Session[] }[]; risks: { level: string; text: string }[]; ok: boolean };
   read: { name: string; ok: boolean }[];
 }
@@ -51,7 +53,13 @@ export function AiProgramDraft({ wid, target, targetLabel, defaultMonday, calend
   const [change, setChange] = useState('');
   const ask = useIntent<Answer>();
   const save = useIntent<{ created: number }>();
+  /** D-252 : publier d’un geste ce qui vient d’être enregistré. */
+  const pub = useIntent<{ published: number }>();
+  const [published, setPublished] = useState<number | null>(null);
   const revise = useIntent<Answer>();
+  const more = useIntent<Answer>();
+  /** D-250 : tour d’écriture en cours ; une nouvelle demande, une modification ou « Écarter » arrêtent la suite. */
+  const round = useRef(0);
   const top = useRef<HTMLDivElement>(null);
   // Nouvelle version : retour en haut du brouillon pour voir ce qui a changé.
   useEffect(() => { if (answer && answer.version > 1) top.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, [answer]);
@@ -87,10 +95,22 @@ export function AiProgramDraft({ wid, target, targetLabel, defaultMonday, calend
   const errors = all.filter((a) => { const r = parseNotation(a.notation, a.x.sport); return !a.notation.trim() || r.errors.length > 0 || !r.blocks.length; });
   const blocked = answer?.program.risks.some((r) => r.level === 'block') ?? false;
 
+  /** D-250 : programme long, l’IA écrit la suite tranche après tranche ; s’arrête si une tranche n’avance pas. */
+  async function writeRest(first: Answer, id: number) {
+    let cur = first;
+    while (cur.status === 'ready' && cur.written < cur.weeks && round.current === id) {
+      const r = await more.run('POST', `/api/v1/workspaces/${wid}/ai-program/continue`, { suggestionId: cur.suggestionId });
+      if (!r || round.current !== id) return;
+      setAnswer(r);
+      if (r.written <= cur.written) return;
+      cur = r;
+    }
+  }
   async function propose() {
-    setSaved(null);
+    setSaved(null); setPublished(null);
+    const id = ++round.current;
     const r = await ask.run('POST', `/api/v1/workspaces/${wid}/ai-program`, { text, weeks, startMonday: monday, target });
-    if (r) { setAnswer(r); setEdits({}); }
+    if (r && round.current === id) { setAnswer(r); setEdits({}); void writeRest(r, id); }
   }
   async function modify() {
     if (!answer) return;
@@ -99,15 +119,22 @@ export function AiProgramDraft({ wid, target, targetLabel, defaultMonday, calend
       const v = edits[key(w.number, i)];
       return v !== undefined && v.trim() !== x.notation.trim() ? [{ semaine: w.number, index: i, notation: v.trim() }] : [];
     }));
+    const id = ++round.current;
     const r = await revise.run('POST', `/api/v1/workspaces/${wid}/ai-program/revise`, { suggestionId: answer.suggestionId, text: change, edits: changed });
-    if (r) { setAnswer(r); setEdits({}); setChange(''); }
+    if (r && round.current === id) { setAnswer(r); setEdits({}); setChange(''); void writeRest(r, id); }
   }
   async function keep() {
     if (!answer) return;
     const r = await save.run('POST', `/api/v1/workspaces/${wid}/ai-program/save`, {
       suggestionId: answer.suggestionId, sessions: all.map((a) => ({ date: a.x.date, sport: a.x.sport, title: a.x.title, notation: a.notation })),
     });
-    if (r) { setSaved(r.created); setAnswer(null); }
+    // D-252 : le programme reste sous les yeux, avec « Publier » tout de suite.
+    if (r) { setSaved(r.created); setPublished(null); }
+  }
+  async function publishAll() {
+    if (!answer) return;
+    const r = await pub.run('POST', `/api/v1/workspaces/${wid}/ai-program/publish`, { suggestionId: answer.suggestionId });
+    if (r) setPublished(r.published);
   }
 
   return (
@@ -128,20 +155,17 @@ export function AiProgramDraft({ wid, target, targetLabel, defaultMonday, calend
             </Field>
           </Cluster>
           <Cluster gap={3}>
-            <Button variant="primary" icon="bolt" loading={ask.pending} disabled={text.trim().length < 3 || revise.pending} onClick={() => void propose()}>Préparer le programme</Button>
+            <Button variant="primary" icon="bolt" loading={ask.pending} disabled={text.trim().length < 3 || revise.pending || more.pending} onClick={() => void propose()}>Préparer le programme</Button>
             {/* D-246 : dicter la demande, avec autant de détails qu’on veut. */}
             <DictateButton onSaid={(said) => setText((t) => appendSaid(t, said, AI_PROGRAM_REQUEST_MAX))} />
-            {ask.pending ? <Text as="span" size="sm" muted role="status">L’IA lit les données et rédige ; jusqu’à deux minutes.</Text> : null}
+            {ask.pending ? <Text as="span" size="sm" muted role="status">{weeks > AI_PROGRAM_CHUNK_WEEKS
+              ? `L’IA lit les données et rédige les ${AI_PROGRAM_CHUNK_WEEKS} premières semaines ; jusqu’à deux minutes, puis la suite s’écrit toute seule.`
+              : 'L’IA lit les données et rédige ; jusqu’à deux minutes.'}</Text> : null}
           </Cluster>
           {ask.error ? <Text size="sm" tone="danger" role="alert">{ask.error.kind === 'error' ? (ask.error.fields?.[0]?.rule ?? ask.error.message) : 'Pas de connexion : réessaie.'}</Text> : null}
         </Stack>
       </Card>
 
-      {saved !== null ? (
-        <Banner tone="success" title={`${saved} séance${saved > 1 ? 's' : ''} enregistrée${saved > 1 ? 's' : ''} en brouillon`}>
-          Rien n’est publié. <LinkButton href={calendarHref} size="sm" variant="ghost" icon="calendar">Voir le calendrier</LinkButton>
-        </Banner>
-      ) : null}
 
       {answer ? (
         <Stack gap={4} aria-live="polite">
@@ -162,6 +186,17 @@ export function AiProgramDraft({ wid, target, targetLabel, defaultMonday, calend
           {answer.note ? (answer.note.length > 220 && answer.program.weeks.length
             ? <Disclosure summary="Remarque de l’IA"><Text size="sm" prose>{answer.note}</Text></Disclosure>
             : <Text size="sm">{answer.note}</Text>) : null}
+          {answer.status === 'ready' && answer.written < answer.weeks ? (
+            <Banner tone={more.pending ? 'info' : 'warning'} title={`Semaines 1 à ${answer.written} prêtes sur ${answer.weeks}`}>
+              {more.pending
+                ? <Text as="span" size="sm" role="status">L’IA écrit les semaines {answer.written + 1} à {Math.min(answer.written + AI_PROGRAM_CHUNK_WEEKS, answer.weeks)} ; jusqu’à deux minutes. Tu peux déjà relire et retoucher les semaines prêtes.</Text>
+                : <Cluster gap={3}>
+                  <Text as="span" size="sm">La suite ne s’est pas écrite.</Text>
+                  <Button size="sm" icon="bolt" onClick={() => { const id = ++round.current; void writeRest(answer, id); }}>Écrire la suite</Button>
+                </Cluster>}
+              {more.error ? <Text size="sm" tone="danger" role="alert">{more.error.kind === 'error' ? (more.error.fields?.[0]?.rule ?? more.error.message) : 'Pas de connexion : réessaie.'}</Text> : null}
+            </Banner>
+          ) : null}
           {answer.program.risks.length ? (
             <ul className={s.qnErrors} aria-label="Points à vérifier">{answer.program.risks.map((r, k) => <li key={k}>{r.text}</li>)}</ul>
           ) : null}
@@ -220,7 +255,7 @@ export function AiProgramDraft({ wid, target, targetLabel, defaultMonday, calend
                           <Stack gap={1}>
                             <label htmlFor={id} className={s.label}>{formatWeekday(x.date)} {formatShortDate(x.date)} · {SPORT_LABELS[x.sport]}</label>
                             <textarea id={id} className={`${s.control} ${s.qnText}`} rows={Math.min(5, Math.max(2, Math.ceil(value.length / 55)))} spellCheck={false} autoCapitalize="off"
-                              value={value} onChange={(e) => setEdits((m) => ({ ...m, [key(w.number, i)]: e.target.value }))} aria-invalid={bad ? true : undefined} />
+                              value={value} readOnly={saved !== null} onChange={(e) => setEdits((m) => ({ ...m, [key(w.number, i)]: e.target.value }))} aria-invalid={bad ? true : undefined} />
                             {r.errors.length ? <Text size="sm" tone="danger">{r.errors[0]!.message}</Text>
                               : value.trim() ? <Text size="sm" muted>{r.blocks.map((b) => describeBlock(b, x.sport)).join(' · ')}</Text> : <Text size="sm" tone="danger">Séance vide</Text>}
                           </Stack>
@@ -233,27 +268,41 @@ export function AiProgramDraft({ wid, target, targetLabel, defaultMonday, calend
             </Card>
           ))}
           {answer.read.length ? <Text size="sm" muted>L’IA a lu : {[...new Set(answer.read.filter((r) => r.ok).map((r) => READ_LABELS[r.name] ?? r.name))].join(', ')}.</Text> : null}
-          {answer.status === 'ready' && all.length ? (
+          {saved !== null ? (
+            <Banner tone="success" title={published !== null
+              ? `${saved} séance${saved > 1 ? 's' : ''} publiée${saved > 1 ? 's' : ''} : ${target.kind === 'team' ? 'le groupe les voit' : `${targetLabel} les voit`}`
+              : `${saved} séance${saved > 1 ? 's' : ''} enregistrée${saved > 1 ? 's' : ''} en brouillon`}>
+              <Cluster gap={3}>
+                {published === null ? <>
+                  <Text as="span" size="sm">Pas encore publiées : {target.kind === 'team' ? 'le groupe ne les voit' : `${targetLabel} ne les voit`} pas.</Text>
+                  <Button size="sm" variant="primary" icon="send" loading={pub.pending} onClick={() => void publishAll()}>Publier les {saved} séance{saved > 1 ? 's' : ''}</Button>
+                </> : null}
+                <LinkButton href={calendarHref} size="sm" variant="ghost" icon="calendar">Voir le calendrier</LinkButton>
+              </Cluster>
+              {pub.error ? <Text size="sm" tone="danger" role="alert">{pub.error.kind === 'error' ? (pub.error.fields?.[0]?.rule ?? pub.error.message) : 'Pas de connexion : réessaie.'}</Text> : null}
+            </Banner>
+          ) : null}
+          {answer.status === 'ready' && all.length && saved === null ? (
             <Cluster gap={3}>
-              <Button variant="primary" icon="check" loading={save.pending} disabled={errors.length > 0 || blocked} onClick={() => void keep()}>Enregistrer en brouillon ({all.length} séance{all.length > 1 ? 's' : ''})</Button>
-              <Button variant="ghost" onClick={() => setAnswer(null)}>Écarter</Button>
+              <Button variant="primary" icon="check" loading={save.pending} disabled={errors.length > 0 || blocked || more.pending} onClick={() => void keep()}>Enregistrer en brouillon ({all.length} séance{all.length > 1 ? 's' : ''})</Button>
+              <Button variant="ghost" onClick={() => { round.current++; setAnswer(null); }}>Écarter</Button>
               {errors.length ? <Text as="span" size="sm" tone="danger">{errors.length} séance{errors.length > 1 ? 's' : ''} à corriger avant d’enregistrer.</Text> : blocked ? <Text as="span" size="sm" tone="danger">Corrige les points bloquants (demande un autre programme).</Text> : null}
             </Cluster>
           ) : null}
           {save.error ? <Text size="sm" tone="danger" role="alert">{save.error.kind === 'error' ? (save.error.fields?.[0]?.rule ?? save.error.message) : 'Pas de connexion : réessaie.'}</Text> : null}
-          <Card pad={5}>
+          {saved === null ? <Card pad={5}>
             <Stack gap={4}>
               <Field id="aip-change" label="Modifier avec l’IA" hint="Ajoute des informations ou demande des changements : « course de 10 km le 20 décembre », « remplace le fractionné du jeudi par du seuil », « moins de volume en semaine 3 ». Tes retouches ci-dessus sont gardées.">
                 <Textarea id="aip-change" rows={Math.min(12, Math.max(3, Math.ceil(change.length / 45) + 1))} maxLength={AI_PROGRAM_REQUEST_MAX} value={change} onChange={(e) => setChange(e.target.value)} hasHint />
               </Field>
               <Cluster gap={3}>
-                <Button variant="primary" icon="bolt" loading={revise.pending} disabled={change.trim().length < 3 || ask.pending} onClick={() => void modify()}>Modifier le programme</Button>
+                <Button variant="primary" icon="bolt" loading={revise.pending} disabled={change.trim().length < 3 || ask.pending || more.pending} onClick={() => void modify()}>Modifier le programme</Button>
                 <DictateButton onSaid={(said) => setChange((t) => appendSaid(t, said, AI_PROGRAM_REQUEST_MAX))} />
                 {revise.pending ? <Text as="span" size="sm" muted role="status">L’IA reprend le programme ; jusqu’à deux minutes.</Text> : null}
               </Cluster>
               {revise.error ? <Text size="sm" tone="danger" role="alert">{revise.error.kind === 'error' ? (revise.error.fields?.[0]?.rule ?? revise.error.message) : 'Pas de connexion : réessaie.'}</Text> : null}
             </Stack>
-          </Card>
+          </Card> : null}
         </Stack>
       ) : null}
     </Stack>

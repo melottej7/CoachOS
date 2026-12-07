@@ -11,7 +11,7 @@ import type { Sport } from './sports';
  * Jamais d’avis médical ni de chiffre de poids.
  */
 
-export const AI_GOAL_PROMPT_VERSION = 'goal-v1';
+export const AI_GOAL_PROMPT_VERSION = 'goal-v2'; // v2 (D-250) : durée conseillée jusqu’à 52 semaines
 
 export interface GoalInput {
   goalKind: GoalKind | null; goalGeneral: GoalGeneral | null; goalDistance: GoalDistance | null; goalTargetSeconds: number | null;
