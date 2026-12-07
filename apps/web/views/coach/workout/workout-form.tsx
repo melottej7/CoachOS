@@ -12,6 +12,7 @@ import { fieldError, useIntent } from '@/components/use-intent';
 import { AnchorButton, Banner, Button, Checkbox, Cluster, Field, Grid, Input, Select, Stack, Text, Textarea } from '@/design';
 import { ErrorSummary } from '@/views/error-summary';
 import { TemplatePicker } from './template-picker';
+import { useGestureClock } from '@/components/gesture-clock';
 
 export interface WorkoutFormValues {
   title: string;
@@ -53,13 +54,17 @@ interface Props {
   flagged?: string[];
   /** D-214 : niveau de l’élève par sport (filtre des séances types, niveau proposé à l’enregistrement). */
   levels?: { bySport: Partial<Record<Sport, TemplateLevel>>; fallback: TemplateLevel | null };
+  /** D-264 : façon dont la nouvelle séance commence, pour « Mon temps » (une séance modifiée n’est pas mesurée). */
+  startedFrom?: 'hand' | 'template' | 'ai';
 }
 
 /** D-214 : catégorie proposée pour une séance enregistrée comme séance type. */
 const categoryFor = (sport: Sport): LibraryCategory => (sport === 'strength' ? 'strength' : 'endurance');
 
-export function WorkoutForm({ wid, aid, athleteName, timeZone, initial, edit, cancelHref, refs, returnTo, savedBlocks, exercises, modules, gear, lastDone, ai, templates, flagged = [], levels }: Props) {
+export function WorkoutForm({ wid, aid, athleteName, timeZone, initial, edit, cancelHref, refs, returnTo, savedBlocks, exercises, modules, gear, lastDone, ai, templates, flagged = [], levels, startedFrom = 'hand' }: Props) {
   const router = useRouter();
+  // D-264 : temps actif pour écrire une nouvelle séance (« Mon temps »), sans élève ni contenu.
+  const clock = useGestureClock(wid, 'session', startedFrom, !edit);
   const [values, setValues] = useState(initial);
   const [blocks, setBlocks] = useState<EBlock[]>(() => toEditor(initial.intervals ?? [], 'i'));
   const { run, pending, error } = useIntent<{ id: string; workingRevision: number }>();
@@ -98,6 +103,7 @@ export function WorkoutForm({ wid, aid, athleteName, timeZone, initial, edit, ca
       ? await run('PATCH', `${base}/${edit.sid}`, { expectedRevision: edit.expectedRevision, data })
       : await run('POST', base, { data });
     if (!result) { setPublishing(false); return; }
+    if (!edit) clock.done();
     let notice = 'saved';
     if (publish) {
       setFinishing(true);

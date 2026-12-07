@@ -73,7 +73,7 @@ export default async function NewWorkout({ params, searchParams }: { params: Pro
         <Cluster gap={2}><Text muted>Une course ce jour-là ?</Text><AddRace wid={wid} aid={aid} sport={defaultSport} date={localDate} after={back} /></Cluster>
       )}
       {/* D-201 : choisir une séance type recharge la page ; la clé repart d’un formulaire neuf, prérempli. */}
-      <WorkoutForm flagged={flagged} key={fromId ?? 'vide'} templates={library.map(templateOption)} levels={levels} ai={await aiEnabled(actor.userId, wid)} modules={modules} exercises={exercises.map(toExerciseOption)} gear={gear} lastDone={lastDoneByExercise(loadProgress(history))}
+      <WorkoutForm flagged={flagged} key={fromId ?? 'vide'} startedFrom={fromId ? 'template' : fromAi ? 'ai' : 'hand'} templates={library.map(templateOption)} levels={levels} ai={await aiEnabled(actor.userId, wid)} modules={modules} exercises={exercises.map(toExerciseOption)} gear={gear} lastDone={lastDoneByExercise(loadProgress(history))}
         savedBlocks={savedBlocks} refs={refs} wid={wid} aid={aid} athleteName={athlete.displayName} timeZone={athlete.timeZone} cancelHref={back}
         initial={w
           ? { title: w.title, localDate, sport: w.sport, minutes: w.durationSeconds ? String(Math.round(w.durationSeconds / 60)) : '', instructions: w.instructions ?? '', intervals: w.intervals }

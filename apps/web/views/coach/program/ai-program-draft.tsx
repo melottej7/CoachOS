@@ -10,6 +10,7 @@ import { useIntent } from '@/components/use-intent';
 import { Badge, Banner, Button, Card, Cluster, Disclosure, Field, Input, LinkButton, Stack, Text, Textarea, WeekBars, type ChartSeries } from '@/design';
 import s from '@/views/coach/workout/builder.module.css';
 import v from './ai-program-draft.module.css';
+import { useGestureClock } from '@/components/gesture-clock';
 
 /**
  * IA-3 (D-191) · « Préparer un programme avec l’IA ». Le coach écrit sa demande ; l’IA rend un brouillon semaine par
@@ -44,6 +45,8 @@ export function AiProgramDraft({ wid, target, targetLabel, defaultMonday, calend
   /** D-245 : demande et durée reprises de l’analyse de l’objectif. */
   defaultText?: string; defaultWeeks?: number;
 }) {
+  // D-264 : temps actif pour créer ce programme avec l’IA (« Mon temps »), de la demande à l’enregistrement.
+  const clock = useGestureClock(wid, 'program', 'ai');
   const [text, setText] = useState(defaultText.slice(0, AI_PROGRAM_REQUEST_MAX));
   const [weeks, setWeeks] = useState(Math.max(1, Math.min(AI_PROGRAM_MAX_WEEKS, defaultWeeks)));
   const [monday, setMonday] = useState(defaultMonday);
@@ -129,7 +132,7 @@ export function AiProgramDraft({ wid, target, targetLabel, defaultMonday, calend
       suggestionId: answer.suggestionId, sessions: all.map((a) => ({ date: a.x.date, sport: a.x.sport, title: a.x.title, notation: a.notation })),
     });
     // D-252 : le programme reste sous les yeux, avec « Publier » tout de suite.
-    if (r) { setSaved(r.created); setPublished(null); }
+    if (r) { clock.done(); setSaved(r.created); setPublished(null); }
   }
   async function publishAll() {
     if (!answer) return;

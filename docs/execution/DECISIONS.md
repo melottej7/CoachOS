@@ -3220,3 +3220,12 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - **Retour du fondateur** : « il faut pouvoir créer une nouvelle séance ou un nouveau programme sur cette page » (Semaine de l’élève).
 - **Règle** : à côté de « Nouvelle séance » et « Ajouter une course », « Nouveau programme » ouvre le point d’entrée unique de D-247 (`creer-programme` : à la main, bibliothèque ou IA, à partir de l’objectif). Au téléphone, les trois boutons tiennent sur deux lignes.
 - **Vérifié** : parcours `course-calendrier` (lien), vu à 390 px. Ensemble D-255 à D-259 : 790 tests, typecheck, lint, construction, 74 parcours verts (dont `journee-reelle`, une fois les champs de la course nommés « Date de la course » et « Sport de la course »).
+
+## D-264 · « Mon temps » : le temps du coach mesuré geste par geste · 2026-12-07
+
+- **Plan D-200, étape 3** : montrer aux coachs testeurs le temps gagné, sans identité d’élève. Le journal d’audit ne dit que « quelle action, quand » : aucune durée n’en sort. Le travail en pause du 2 décembre (comptes du journal × minutes devinées par le coach) est abandonné.
+- **Règle** : un chronomètre dans le navigateur mesure le **temps actif** de trois gestes (onglet visible, pause après 2 min sans geste) : écrire une nouvelle séance (à la main, séance type, IA), traiter un retour depuis sa page (à la main, réponse IA envoyée), créer un programme (IA, import, selon la méthode). À l’enregistrement, il envoie geste, façon et secondes (`POST /coach-time`, 3 s à 3 h). Le coach donne une fois son temps « sans CoachOS » par geste (`PUT /coach-time/references`). Temps gagné = fois × référence − temps mesuré, affiché « Pas de gain » s’il est négatif.
+- **Écran** : Paramètres › Mon temps (et ⌘K) : gagné ce mois, temps passé, puis un encadré par geste (fois, temps passé, médiane, façons sur 90 jours, référence). `/fondateur` : médianes sur 30 jours par geste et façon, tous coachs réunis, sans nom.
+- **Données** : migration additive `20261207800000_coach_time.sql` (deux tables, sans colonne d’élève ni contenu ; lecture de ses propres lignes, écriture par le serveur) ; exportées avec les données du coach ; politique v5. Rien n’est envoyé à l’IA.
+- **Pas mesuré** : séance modifiée, retour traité depuis la file, temps hors CoachOS.
+- **Vérifié** : 809 tests, typecheck, lint, construction, droits, parcours `mon-temps` (coach à 1440 et 390 px), suite complète 74 sur 75 (`journee-reelle` vert seul, hors tranche).

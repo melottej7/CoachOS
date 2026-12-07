@@ -10,6 +10,7 @@ import { Badge, Button, Cluster, Input, Kbd, Stack, Text, Textarea } from '@/des
 import { ErrorSummary } from '@/views/error-summary';
 import { useAction } from '@/views/coach/use-action';
 import s from '@/views/coach/review/review.module.css';
+import { noteGestureDone, noteGestureMethod } from '@/components/gesture-clock';
 
 /** Marque la version courante du retour comme traitée et clôt le cas. Aucun message envoyé (X11). */
 export function MarkReviewed({ wid, aid, sid, expectedRevision, after }: { wid: string; aid: string; sid: string; expectedRevision: number; after: string }) {
@@ -17,7 +18,7 @@ export function MarkReviewed({ wid, aid, sid, expectedRevision, after }: { wid: 
   const { run, pending, error } = useIntent<{ reviewedAt: string }>();
   async function review() {
     const done = await run('POST', `/api/v1/workspaces/${wid}/athletes/${aid}/workouts/${sid}/feedback/review`, { expectedRevision });
-    if (done) { router.replace(after); router.refresh(); }
+    if (done) { noteGestureDone(); router.replace(after); router.refresh(); }
   }
   const stale = error?.kind === 'error' && error.code === 'CONFLICT_OR_QUOTA';
   return (
@@ -104,11 +105,16 @@ export function QuickReply({ wid, athleteId, first, workoutId, review, ai = fals
     const c = await mutate<{ id: string }>('POST', `/api/v1/workspaces/${wid}/athletes/${athleteId}/conversations`, {}, newKey());
     const r = c.ok ? await mutate('POST', `/api/v1/workspaces/${wid}/conversations/${c.data.id}/messages`, { body, workoutId: workoutId ?? null }, newKey()) : null;
     if (!r?.ok) { setBusy(false); setError('Envoi impossible. Ton texte est gardé : réessaie.'); return; }
-    if (draft) { settle(body === text && body.trim() === draft.text.trim() ? 'sent' : body === text ? 'edited' : 'dismissed'); setDraft(null); }
+    if (draft) {
+      const outcome = body === text && body.trim() === draft.text.trim() ? 'sent' : body === text ? 'edited' : 'dismissed';
+      settle(outcome);
+      if (outcome !== 'dismissed') noteGestureMethod('ai'); // D-264 : réponse écrite avec l’IA (« Mon temps »)
+      setDraft(null);
+    }
     setSent(body); setText('');
     if (review) {
       const done = await mutate('POST', `/api/v1/workspaces/${wid}/athletes/${athleteId}/workouts/${review.sid}/feedback/review`, { expectedRevision: review.expectedRevision }, newKey());
-      if (done.ok) { router.replace(review.after); router.refresh(); return; }
+      if (done.ok) { noteGestureDone(); router.replace(review.after); router.refresh(); return; }
       setError('Message envoyé. Le retour a changé entre-temps : relis-le, puis marque-le traité.');
       router.refresh();
     }

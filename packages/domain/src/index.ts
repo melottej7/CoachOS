@@ -67,3 +67,4 @@ export * from './machine-motion';
 export * from './cycle';
 export * from './voice-clips';
 export * from './exercise-match';
+export * from './coach-time';
