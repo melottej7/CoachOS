@@ -2,7 +2,7 @@ import { catalogExercise } from './exercise-catalog';
 import { machineExercise } from './gym-machines';
 
 /**
- * D-279 · Fiche complète d’un exercice du catalogue CoachOS (hors machines, qui ont déjà la leur : réglages, consignes,
+ * D-281 · Fiche complète d’un exercice du catalogue CoachOS (hors machines, qui ont déjà la leur : réglages, consignes,
  * erreur, alternative). Le regard d’un coach de salle : ce que l’élève doit faire, étape par étape ; où il doit sentir
  * l’effort ; les erreurs les plus fréquentes avec leur correction ; une version plus facile et une plus difficile ;
  * un repère de dosage pour le coach (l’élève suit la prescription de son coach, pas ce repère).
@@ -292,7 +292,7 @@ export const EXERCISE_GUIDES: ReadonlyMap<string, ExerciseGuide> = new Map([
   g('squat-pistol-assiste', ['Debout sur une jambe, l’autre tendue devant.', 'Tiens un poteau ou le cadre d’une porte.', 'Descends le plus bas possible sur la jambe d’appui.', 'Remonte en t’aidant le moins possible des bras.'],
     'Avant de la cuisse et fessier ; équilibre.', [['Le talon décolle', 'Descends moins bas'], ['Le genou rentre', 'Genou dans l’axe du pied']],
     'fente-bulgare', '', '3 × 5 par jambe · repos 1 min 30'),
-  // ---------- Charges libres (D-279) ----------
+  // ---------- Charges libres (D-281) ----------
   g('squat-barre', ['Barre au support à hauteur de poitrine ; passe dessous et pose-la sur le haut du dos.', 'Décroche-la, recule de deux pas, pieds largeur d’épaules.', 'Inspire, serre le ventre, descends au moins jusqu’aux cuisses parallèles.', 'Remonte en poussant le sol, expire en haut.'],
     'Avant des cuisses, fessiers et intérieur des cuisses.', [['Les genoux rentrent en remontant', 'Pousse les genoux vers l’extérieur'], ['Le buste plonge vers l’avant', 'Poitrine haute, charge moins lourde'], ['Barre sur la nuque', 'Pose-la plus bas, sur le muscle du haut du dos']],
     'squat-goblet', 'squat-avant-barre', '4 × 5 à 8 · repos 2 à 3 min · toujours avec les sécurités du rack'),

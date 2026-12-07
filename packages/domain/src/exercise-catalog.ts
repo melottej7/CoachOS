@@ -104,7 +104,7 @@ const toCatalog = ([name, muscle, equipment, level, muscles, instructions, also]
 export const BODYWEIGHT_EXERCISES: CatalogExercise[] = BODYWEIGHT.map(toCatalog);
 
 /**
- * Refonte de la bibliothèque (D-279) · Charges libres : les bases de la salle qui manquaient au catalogue (barre,
+ * Refonte de la bibliothèque (D-281) · Charges libres : les bases de la salle qui manquaient au catalogue (barre,
  * haltères, kettlebell), et quelques exercices de prévention utiles aux coureurs (nordic, Copenhague, tibial).
  */
 const FREE: Entry[] = [
@@ -188,7 +188,7 @@ export const STARTER_CATALOG: CatalogExercise[] = STARTER_EXERCISES.map(([name, 
   return { key, name, muscle, equipment, instructions, level, muscles, ...(also ? { also } : {}) };
 });
 
-/** Tout le catalogue hors machines : départ, gainage et poids du corps, puis charges libres (D-279). */
+/** Tout le catalogue hors machines : départ, gainage et poids du corps, puis charges libres (D-281). */
 export const CATALOG_EXERCISES: CatalogExercise[] = [...STARTER_CATALOG, ...BODYWEIGHT_EXERCISES, ...FREE_WEIGHT_EXERCISES];
 const CATALOG_BY_KEY: ReadonlyMap<string, CatalogExercise> = new Map(CATALOG_EXERCISES.map((e) => [e.key, e]));
 export const catalogExercise = (key: string | null | undefined): CatalogExercise | null => (key ? CATALOG_BY_KEY.get(key) ?? null : null);
@@ -357,7 +357,7 @@ export const POSITION_TIPS: Readonly<Record<string, readonly string[]>> = {
   'escalier-ex': ['Ne te penche pas sur les rampes', 'Genoux dans l’axe des pieds', 'Épaules relâchées'],
   'velo-air-ex': ['Dos droit, ventre serré', 'Genoux dans l’axe des pédales', 'Épaules relâchées'],
   'skierg-ex': ['Genoux souples', 'Ventre serré en tirant', 'Expire en tirant'],
-  // Charges libres (D-279)
+  // Charges libres (D-281)
   'squat-barre': ['Mains serrées sur la barre, coudes sous la barre', 'Inspire et serre le ventre avant de descendre', 'Genoux dans l’axe des pieds'],
   'squat-avant-barre': ['Barre au creux des épaules, doigts juste posés', 'Talons au sol, poids sur tout le pied', 'Expire en remontant'],
   'souleve-de-terre': ['Épaules juste devant la barre au départ', 'Bras tendus comme des cordes', 'Inspire et serre le ventre avant de tirer'],

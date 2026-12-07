@@ -54,7 +54,7 @@ export const hasSteps = (e: (TipsFields & Pick<Exercise, 'instructions'>) | null
   Boolean(e && (e.instructions || shownTips(e).length || guideFor(e)));
 
 /**
- * D-279 · Fiche complète d’un exercice du catalogue hors machines : muscles et niveau, le mouvement étape par étape
+ * D-281 · Fiche complète d’un exercice du catalogue hors machines : muscles et niveau, le mouvement étape par étape
  * (ou les consignes du coach s’il les a réécrites), où sentir l’effort, erreurs fréquentes et leur correction,
  * version plus facile et plus difficile ; le repère de dosage pour le coach seulement.
  */
@@ -102,7 +102,7 @@ function GuideSheet({ exercise, position, coach }: { exercise: TipsFields & Pick
 
 /**
  * Réglages, trois consignes, erreur fréquente et alternative d’un exercice sur machine ; fiche complète d’un exercice
- * du catalogue (D-279) ; sinon le texte du coach.
+ * du catalogue (D-281) ; sinon le texte du coach.
  * D-209 : les conseils de position en tête, sauf `tips={false}` quand ils sont déjà montrés à côté (mode « Suivre »).
  * `coach` : ajoute le repère de dosage, utile au coach qui compose la séance.
  */

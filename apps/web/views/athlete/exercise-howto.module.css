@@ -11,7 +11,7 @@
 .tipsTitle { margin: 0 0 2px; font-size: var(--ds-text-xs); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--ds-ink-2); }
 .tipList { margin: 0; padding-left: 1.1em; list-style: disc; font-size: var(--ds-text-sm); line-height: 1.45; color: var(--ds-ink); }
 .tipList li + li { margin-top: 2px; }
-/* D-279 · Fiche complète d’un exercice du catalogue. */
+/* D-281 · Fiche complète d’un exercice du catalogue. */
 .sheet { display: grid; gap: var(--ds-3); }
 .part { display: grid; gap: var(--ds-1); }
 .partTitle { margin: 0; font-size: var(--ds-text-xs); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--ds-ink-2); }

@@ -3,9 +3,9 @@ import { CATALOG_EXERCISES, defaultTips, FREE_WEIGHT_EXERCISES } from './exercis
 import { EXERCISE_GUIDES, exerciseGuide, guideFor, variantName } from './exercise-guide';
 import { foldText } from './exercise-picker';
 
-// D-279 : fiche complète de chaque exercice du catalogue hors machines.
+// D-281 : fiche complète de chaque exercice du catalogue hors machines.
 
-describe('fiche complète d’un exercice (D-279)', () => {
+describe('fiche complète d’un exercice (D-281)', () => {
   it('chaque exercice du catalogue a sa fiche, et seulement eux', () => {
     const keys = CATALOG_EXERCISES.map((e) => e.key);
     expect(keys.filter((k) => !EXERCISE_GUIDES.has(k))).toEqual([]);

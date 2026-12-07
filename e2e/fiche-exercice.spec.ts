@@ -2,7 +2,7 @@ import { expect, test, type Browser, type Page } from './contextes';
 import { picker } from './exercices';
 
 /**
- * D-279 · Fiche complète d’un exercice. Le coach (1440 px) trouve « Squat barre », nouveau au catalogue, voit sa fiche
+ * D-281 · Fiche complète d’un exercice. Le coach (1440 px) trouve « Squat barre », nouveau au catalogue, voit sa fiche
  * dans l’aperçu (erreurs, variantes, repère CoachOS), l’ajoute et publie. Dans sa bibliothèque, « Voir la fiche de
  * l’élève ». L’élève (390 px) lit le mouvement, où sentir l’effort, les erreurs et les variantes, sans le repère du coach.
  */

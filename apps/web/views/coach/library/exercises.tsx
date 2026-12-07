@@ -283,7 +283,7 @@ function ExerciseForm({ wid, ai = false, initial, exercise, onDone }: { wid: str
             ) : <Text size="sm" muted>{exercise?.starterKey ? 'Pas encore de vidéo CoachOS pour cet exercice : ajoute la tienne, ou elle arrivera bientôt.' : 'Ajoute ta vidéo (lien ou fichier) : c’est toi que tes élèves verront.'}</Text>}
         </Stack>
         {own || ((base || motion) && d.useBaseVideo) ? <div className={s.media}><ExerciseMedia wid={wid} exercise={preview} coach /></div> : null}
-        {/* D-279 : la fiche que l’élève lit, avec ce que le coach vient d’écrire. */}
+        {/* D-281 : la fiche que l’élève lit, avec ce que le coach vient d’écrire. */}
         {exercise?.starterKey && exerciseGuide(exercise.starterKey) ? (
           <Disclosure summary="Voir la fiche de l’élève">
             <MachineSteps coach exercise={{ starterKey: exercise.starterKey, instructions: d.instructions.trim() || null, tips: d.tips }} />
