@@ -140,3 +140,4 @@ a.myLine:hover .myText { text-decoration: underline; text-decoration-color: var(
 .myAppt { padding-left: var(--ds-2); border-left: 3px solid var(--ds-coach); }
 .myRace svg { color: var(--ds-signal-text); }
 .myDot { flex: none; inline-size: 8px; block-size: 8px; border-radius: 50%; background: var(--ds-coach); }
+.myBusy { color: var(--ds-ink-2); font-size: var(--ds-text-sm); }
