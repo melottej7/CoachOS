@@ -21,7 +21,7 @@ Construire une application d’endurance fluide pour deux personnes. Le coach pl
 4. **À chaque fin de tranche** (plusieurs conversations travaillent en parallèle : rien de commun ne s’écrit dans la PR) :
    - une décision courte dans **un nouveau fichier** `docs/execution/decisions/AAAA-MM-JJ-sujet.md` (format dans `decisions/README.md`), avec sa section « Pour ETAT.md après la fusion » ; jamais d’ajout à DECISIONS.md (archive jusqu’à D-282) ni de numéro D-xxx ;
    - **ne pas toucher à ETAT.md dans la PR de la tranche** ;
-   - un commit, la PR, puis, quand la tranche est faite, la **fusion automatique** : `gh api -X PUT repos/melottej7/coachos/pulls/<n>/ccr/auto_merge -f merge_method=merge`. Pas de fusion automatique pour une PR en brouillon ni pour une PR qui attend une migration à appliquer en ligne ;
+   - un commit, la PR, puis, quand la tranche est faite, la **fusion automatique** : `gh api -X PUT repos/melottej7/coachos/pulls/<n>/ccr/auto_merge -f merge_method=merge`. Si GitHub répond « clean status » ou « unstable status », le contrôle exigé est déjà vert : fusionner directement (`gh api -X PUT repos/melottej7/coachos/pulls/<n>/merge -f merge_method=merge`). Pas de fusion automatique pour une PR en brouillon ni pour une PR qui attend une migration à appliquer en ligne ;
    - **après « c’est fusionné »** : repartir de `main` à jour, reporter dans ETAT.md la section « Pour ETAT.md » du fichier de décision, dans une petite PR qui ne modifie qu’ETAT.md, avec fusion automatique.
    Les décisions documentées restent en vigueur sauf nouvelle preuve ou instruction du fondateur.
 
