@@ -142,7 +142,9 @@ La notification d’arrivée par le lien est réglée par D-218.
 
 **Bibliothèque et calendrier plus directs (D-221, branche `claude/biblio-calendrier-31b2c8`, sans migration, Pull Request n° 53 ouverte, construction Vercel verte)** : clic sur une séance de la bibliothèque → aperçu lisible, « Renommer » sur place, exercices réordonnés à la poignée (doigt, souris, clavier) ; calendrier : glisser au doigt (appui d’un instant), « Déplacer au… » en un toucher, « Publier » juste après le déplacement d’une séance publiée. Prochaine action : le fondateur fusionne la Pull Request n° 53, puis contrôle `/api/health`.
 
-**« Retour » à tout moment (D-265, branche `retour-partout`, sans migration)** : demande du fondateur du 7 décembre. La flèche « Retour » est désormais sur chaque écran des deux espaces, pages principales comprises ; côté coach sur ordinateur, « Retour » se tient en tête de la barre latérale ; Mon compte et les textes légaux l’ont dès qu’on vient de CoachOS. Elle suit le chemin parcouru dans l’application, et sans chemin (notification, page rechargée) monte à la page parente. Vérifié : voir D-265. Prochaine action : fusion par le fondateur (point 00 quaterdecies), après celle de « Mon temps » si elle passe d’abord (je remets alors la branche à jour).
+**« Retour » à tout moment (D-265, branche `retour-distance`, sans migration)** : demande du fondateur du 7 décembre. La flèche « Retour » est désormais sur chaque écran des deux espaces, pages principales comprises ; côté coach sur ordinateur, « Retour » se tient en tête de la barre latérale ; Mon compte et les textes légaux l’ont dès qu’on vient de CoachOS. Elle suit le chemin parcouru dans l’application, et sans chemin (notification, page rechargée) monte à la page parente. Vérifié : voir D-265. Prochaine action : fusion par le fondateur (point 00 quaterdecies), après celle de « Mon temps » si elle passe d’abord (je remets alors la branche à jour).
+
+**Distance juste, VMA déduite (D-266, même branche `retour-distance`, sans migration)** : retour du fondateur sur la séance de Laura (« 1,6 km » pour 54 minutes de course). La VMA des estimations vient désormais de ce que l’élève a transmis : VMA du coach, sinon meilleur résultat de l’année, repère du bilan, allure de ses sorties réalisées ; sinon « au moins » au lieu d’un faux « environ ». La fiche du coach dit d’où vient le chiffre. Vérifié : voir D-266.
 
 ## Pour le fondateur
 
@@ -163,9 +165,9 @@ Liste unique, dans l’ordre d’utilité. Pour chaque point : ce que c’est, p
    - À essayer (zones) : un élève › Progression › « Voir mes zones ». Puis crée-lui une séance de vélo titrée « Test 20 minutes (FTP) » (ou « Test 6 minutes », « Test 400 m puis 200 m (CSS) ») ; il note sa mesure dans son retour, et dans Retours tu cliques « Mettre la FTP à … ».
    - Dis-moi si la hausse te paraît juste pour tes élèves, quelles alertes « Méthode · … » te semblent utiles ou de trop, et si 5 zones pour les débutants te conviennent.
 
-00 quaterdecies. **« Retour » sur chaque écran (D-265)** · 2 minutes · sans migration, rien à faire dans le Terminal.
-   - Fusion : https://github.com/melottej7/CoachOS/pull/new/retour-partout › **« Create pull request »** › **« Merge pull request »** › **« Confirm merge »** (je pousse d’abord la branche).
-   - À essayer sur ton téléphone : ouvre Élèves, puis un élève, puis Mon compte ; la flèche en haut à gauche te ramène pas à pas jusqu’à l’Accueil. Sur ordinateur, « Retour » est en haut de la barre de gauche.
+00 quaterdecies. **« Retour » sur chaque écran (D-265) et distance juste grâce à la VMA déduite (D-266)** · 2 minutes · sans migration, rien à faire dans le Terminal.
+   - Fusion : https://github.com/melottej7/CoachOS/pull/new/retour-distance › **« Create pull request »** › **« Merge pull request »** › **« Confirm merge »** (je pousse d’abord la branche).
+   - À essayer sur ton téléphone : ouvre Élèves, puis un élève, puis Mon compte ; la flèche en haut à gauche te ramène pas à pas jusqu’à l’Accueil. Sur ordinateur, « Retour » est en haut de la barre de gauche. Puis rouvre la séance de Laura : si elle a un résultat, un bilan avec chrono ou des sorties avec distance, la durée et la distance comptent toute la séance, et la ligne sous les chiffres dit d’où vient sa VMA ; sinon « au moins ». Le plus juste reste de fixer sa VMA dans son dossier.
 
 00 undecies. **En ligne depuis le 7 décembre (Pull Request n° 77) : D-248, D-250 à D-252, D-254 à D-259** · 2 minutes sur ton téléphone · il ne reste qu’à essayer.
    - Une seule branche à publier : `dossier-semaine` (elle contient aussi `tache-faite`, `cartes-taches` et `seance-eleve`, devenues inutiles).

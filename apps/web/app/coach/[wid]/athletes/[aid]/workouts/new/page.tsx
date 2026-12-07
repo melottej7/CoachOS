@@ -4,7 +4,7 @@ import { requireActor } from '@/server/auth/session';
 import { listAssignedAthletes, usualSport } from '@/server/repo/coach';
 import { dayFlags } from '@/server/commands/day-flags';
 import { athleteLevels, listBlockTemplates, readTemplate, listLibrary } from '@/server/repo/library';
-import { readAthleteReferences } from '@/server/commands/athlete-references';
+import { readEstimateReferences } from '@/server/commands/athlete-references';
 import { coachContext, isUuid } from '@/server/repo/context';
 import { listExercises } from '@/server/repo/exercises';
 import { athleteGear, readAthleteProfile } from '@/server/commands/athlete-profile';
@@ -27,7 +27,7 @@ export default async function NewWorkout({ params, searchParams }: { params: Pro
   if (!athlete) notFound();
   const localDate = date && isLocalDate(date) ? date : todayIn(athlete.timeZone);
   const back = `/coach/${wid}/calendar?athlete=${aid}&week=${weekStart(localDate)}`;
-  const [t, ctx, profile, exercises, gear, history, savedBlocks, refs, library, usual, flagged, levels] = await Promise.all([
+  const [t, ctx, profile, exercises, gear, history, savedBlocks, est, library, usual, flagged, levels] = await Promise.all([
     // Depuis la bibliothèque : la séance part du modèle choisi, modifiable avant enregistrement.
     template && isUuid(template) ? readTemplate(actor.userId, wid, template) : Promise.resolve(null),
     coachContext(actor.userId, wid),
@@ -36,7 +36,7 @@ export default async function NewWorkout({ params, searchParams }: { params: Pro
     athleteGear(actor.userId, wid, aid),
     strengthHistory(actor.userId, wid, aid),
     listBlockTemplates(actor.userId, wid),
-    readAthleteReferences(actor.userId, wid, aid),
+    readEstimateReferences(actor.userId, wid, aid), // D-266
     listLibrary(actor.userId, wid),
     usualSport(actor.userId, wid, aid),
     dayFlags(actor.userId, wid, aid, addDays(localDate, -60), addDays(localDate, 120)), // D-213
@@ -74,7 +74,7 @@ export default async function NewWorkout({ params, searchParams }: { params: Pro
       )}
       {/* D-201 : choisir une séance type recharge la page ; la clé repart d’un formulaire neuf, prérempli. */}
       <WorkoutForm flagged={flagged} key={fromId ?? 'vide'} templates={library.map(templateOption)} levels={levels} ai={await aiEnabled(actor.userId, wid)} modules={modules} exercises={exercises.map(toExerciseOption)} gear={gear} lastDone={lastDoneByExercise(loadProgress(history))}
-        savedBlocks={savedBlocks} refs={refs} wid={wid} aid={aid} athleteName={athlete.displayName} timeZone={athlete.timeZone} cancelHref={back}
+        savedBlocks={savedBlocks} refs={est.refs} estimate={est.estimate} wid={wid} aid={aid} athleteName={athlete.displayName} timeZone={athlete.timeZone} cancelHref={back}
         initial={w
           ? { title: w.title, localDate, sport: w.sport, minutes: w.durationSeconds ? String(Math.round(w.durationSeconds / 60)) : '', instructions: w.instructions ?? '', intervals: w.intervals }
           : fromAi ? { title: fromAi.title, localDate, sport: fromAi.sport, minutes: '', instructions: '', intervals: fromAi.intervals }

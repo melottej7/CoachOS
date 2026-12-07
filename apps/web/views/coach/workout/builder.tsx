@@ -977,7 +977,7 @@ function BlockList({ blocks, sport, depth, prefix, parent, refs, dnd, onChange }
 type Indicator = { top: number; left: number; width: number };
 
 /** Constructeur complet, contrôlé par le formulaire de séance. */
-export function WorkoutBuilder({ wid, sport, value, onChange, refs, athleteFirst, vmaHref, library, exercises: listed = [], strengthOn = true, gear, lastDone, dictation, words }: {
+export function WorkoutBuilder({ wid, sport, value, onChange, refs, estimate, athleteFirst, vmaHref, library, exercises: listed = [], strengthOn = true, gear, lastDone, dictation, words }: {
   /** D-181 : espace du coach, pour ajouter des exercices de machine à sa bibliothèque depuis la séance. */
   wid?: string;
   /** IA-1 (D-189) : « Dicter ou écrire avec l’IA », quand l’IA est allumée pour l’espace ; élève visé ou null. */
@@ -985,6 +985,8 @@ export function WorkoutBuilder({ wid, sport, value, onChange, refs, athleteFirst
   /** D-233 : élève ou séance type de niveau débutant, la séance en texte s’écrit en mots (« 15' facile »). */
   words?: boolean;
   sport: Sport; value: EBlock[]; onChange: (b: EBlock[]) => void; refs?: References; athleteFirst?: string; vmaHref?: string;
+  /** D-266 : repères pour la durée et la distance totales (VMA déduite de ce que l’élève a transmis). */
+  estimate?: References;
   /** D-074 : blocs réutilisables du coach (insérer, garder). Absent : seulement les modèles rapides. */
   library?: { wid: string; blocks: SavedBlock[] };
   /** D-096 : exercices de la bibliothèque, proposés dans les blocs de musculation. */
@@ -1021,7 +1023,7 @@ export function WorkoutBuilder({ wid, sport, value, onChange, refs, athleteFirst
   const [ready, setReady] = useState(false);
   const usable = mine.filter((b) => !b.sport || b.sport === sport);
   const blocks = fromEditor(value);
-  const totals = structureTotals(blocks, { sport, refs });
+  const totals = structureTotals(blocks, { sport, refs: estimate ?? refs });
   const defaultSport = MULTISPORT.includes(sport) ? (MULTI_STEP_SPORTS[sport]?.[0] ?? null) : null;
   const root = useRef<HTMLElement>(null);
   const [drag, setDrag] = useState<{ key: string; label: string; x: number; y: number; active: boolean } | null>(null);
@@ -1176,7 +1178,7 @@ export function WorkoutBuilder({ wid, sport, value, onChange, refs, athleteFirst
 
   const runSport = usesVma(sport) || MULTISPORT.includes(sport);
   const strength = sport === 'strength';
-  const view = value.length ? sessionView(blocks, sport, refs) : null;
+  const view = value.length ? sessionView(blocks, sport, refs, undefined, estimate) : null;
   return (
     <ExercisesCtx.Provider value={exercises}>
     <PickOneCtx.Provider value={pickOne}>

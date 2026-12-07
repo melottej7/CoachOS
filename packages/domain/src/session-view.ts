@@ -39,8 +39,12 @@ export interface SessionView {
   sets: number;
   minutes: number | null;
   minutesApprox: boolean;
+  /** D-266 : une partie de la séance n’a pas de durée connue (distance sans allure) : « au moins ». */
+  minutesAtLeast: boolean;
   km: string | null;
   kmApprox: boolean;
+  /** D-266 : une partie de la séance n’a pas de distance connue (minutes sans VMA) : « au moins », jamais « environ ». */
+  kmAtLeast: boolean;
   /** Bande : une entrée par étape dépliée, zone 0 si inconnue. */
   segments: { zone: number; seconds: number }[];
   rows: SessionRow[];
@@ -125,10 +129,15 @@ function strengthRow(b: Extract<Block, { type: 'repeat' }>): SessionRow {
 /** Cardio dans une série : « 2 min · 1:55 /500 m » ou « 6 min en 3 paliers ». */
 const describeStep1 = (x: Step) => (x.cardio!.stages.length === 1 ? describeStage(x.cardio!.stages[0]!, x.cardio!.machine) : `${formatClock(x.cardio!.stages.reduce((n, y) => n + y.seconds, 0))} en ${x.cardio!.stages.length} paliers`);
 
-export function sessionView(blocks: Block[], sport: Sport, refs?: References, declaredSeconds?: number | null): SessionView {
-  const totals = structureTotals(blocks, { sport, refs });
+/**
+ * `estimate` (D-266) : repères pour estimer durée et distance, VMA déduite comprise ; les allures cibles affichées
+ * restent celles de `refs` (VMA fixée par le coach).
+ */
+export function sessionView(blocks: Block[], sport: Sport, refs?: References, declaredSeconds?: number | null, estimate?: References): SessionView {
+  const est = estimate ?? refs;
+  const totals = structureTotals(blocks, { sport, refs: est });
   const seconds = totals.seconds || declaredSeconds || 0;
-  const bars = blocks.length ? sessionProfile(blocks, sport, refs) : [];
+  const bars = blocks.length ? sessionProfile(blocks, sport, est) : [];
   const rows = blocks.map((b): SessionRow => {
     if (b.type === 'step') return stepRow(b, sport, refs);
     if (hasExercise(b)) return strengthRow(b);
@@ -159,8 +168,10 @@ export function sessionView(blocks: Block[], sport: Sport, refs?: References, de
     sets,
     minutes: seconds ? Math.round(roundEstimate({ ...totals, seconds }) / 60) : null,
     minutesApprox: totals.estimated || totals.unknownTime,
+    minutesAtLeast: totals.unknownTime && totals.seconds > 0,
     km: totals.totalMeters ? formatKm(totals.totalMeters) : null,
     kmApprox: totals.distanceEstimated || totals.unknownDistance,
+    kmAtLeast: totals.unknownDistance,
     segments: bars.map((x) => ({ zone: x.levelKnown ? x.level : 0, seconds: x.seconds })),
     rows,
     keyZone: Math.max(0, ...blocks.map(maxZone)),

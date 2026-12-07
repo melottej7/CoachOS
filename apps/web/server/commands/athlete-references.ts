@@ -1,7 +1,9 @@
-import { athleteReferencesSchema, parseWith, todayIn, type Level, type ReferenceDetails, type ReferenceSource, type References, type Sport } from '@coachos/domain';
+import { addDays, athleteReferencesSchema, deduceVma, parseWith, todayIn, type Level, type LocalDate, type ReferenceDetails, type ReferenceSource, type References, type RunDone, type Sport, type VmaDeduction } from '@coachos/domain';
 import { commandAs, readAs, type Tx } from '../db/client';
 import { invalid, notVisible } from '../errors';
+import { readAthleteProfile } from './athlete-profile';
 import { audit, idempotent, type StoredResponse } from './idempotency';
+import { readPerformances } from './performances';
 
 // Repères d’entraînement (CE-B-03, D-029) : le coach affecté les fixe, l’athlète les lit.
 
@@ -112,3 +114,39 @@ export async function readZoneLevel(userId: string, wid: string, aid: string): P
   });
 }
 
+
+/** D-266 : sorties de course réalisées depuis 4 mois, avec durée et distance dites dans le retour (sous RLS). */
+async function readRunsDone(userId: string, wid: string, aid: string): Promise<{ runs: RunDone[]; today: LocalDate }> {
+  return readAs(userId, async (tx) => {
+    const tz = await tx.query<{ time_zone: string }>('select time_zone from public.athletes where workspace_id = $1 and id = $2', [wid, aid]);
+    const today = todayIn(tz.rows[0]?.time_zone ?? 'Europe/Brussels');
+    const r = await tx.query<{ m: number; s: number; day: string }>(
+      `select res.distance_m as m, res.duration_seconds as s, to_char(rv.local_date, 'YYYY-MM-DD') as day
+         from public.workout_results res
+         join public.workout_revisions rv on rv.workspace_id = res.workspace_id and rv.athlete_id = res.athlete_id
+          and rv.workout_id = res.workout_id and rv.number = res.workout_revision
+        where res.workspace_id = $1 and res.athlete_id = $2 and res.state in ('completed', 'partial')
+          and res.distance_m is not null and res.duration_seconds is not null
+          and rv.sport_code in ('running', 'trail') and rv.local_date >= $3::date`,
+      [wid, aid, addDays(today, -120)],
+    );
+    return { runs: r.rows.map((x) => ({ meters: Number(x.m), seconds: Number(x.s), on: x.day })), today };
+  });
+}
+
+/**
+ * D-266 · Repères pour estimer durée et distance d’une séance : la VMA fixée, sinon déduite de ce que l’élève a transmis
+ * (résultat, bilan, sorties réalisées). `refs` reste la référence des allures cibles. Jamais envoyé à l’IA (les sorties
+ * peuvent venir de Strava).
+ */
+export async function readEstimateReferences(userId: string, wid: string, aid: string): Promise<{ refs: References; estimate: References; vma: VmaDeduction | null }> {
+  const none: References = { vmaKmh: null, ftpW: null, cssSecPer100: null };
+  const [refs, profile, perfs, done] = await Promise.all([
+    readAthleteReferences(userId, wid, aid).catch(() => none),
+    readAthleteProfile(userId, wid, aid).catch(() => null),
+    readPerformances(userId, wid, aid).catch(() => []),
+    readRunsDone(userId, wid, aid).catch(() => ({ runs: [], today: todayIn('Europe/Brussels') })),
+  ]);
+  const vma = deduceVma({ fixed: refs.vmaKmh, performances: perfs, bilan: profile, runs: done.runs, today: done.today });
+  return { refs, estimate: { ...refs, vmaKmh: vma?.vmaKmh ?? null }, vma };
+}

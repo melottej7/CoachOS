@@ -37,6 +37,8 @@ interface Props {
   returnTo?: string;
   /** Repères de l’athlète (VMA) : allures des zones et kilomètres estimés. */
   refs?: References;
+  /** D-266 : repères pour estimer durée et distance (VMA déduite). */
+  estimate?: References;
   /** D-074 : blocs réutilisables du coach. */
   savedBlocks?: SavedBlock[];
   /** D-096 : exercices de la bibliothèque (séances de musculation). */
@@ -58,7 +60,7 @@ interface Props {
 /** D-214 : catégorie proposée pour une séance enregistrée comme séance type. */
 const categoryFor = (sport: Sport): LibraryCategory => (sport === 'strength' ? 'strength' : 'endurance');
 
-export function WorkoutForm({ wid, aid, athleteName, timeZone, initial, edit, cancelHref, refs, returnTo, savedBlocks, exercises, modules, gear, lastDone, ai, templates, flagged = [], levels }: Props) {
+export function WorkoutForm({ wid, aid, athleteName, timeZone, initial, edit, cancelHref, refs, estimate, returnTo, savedBlocks, exercises, modules, gear, lastDone, ai, templates, flagged = [], levels }: Props) {
   const router = useRouter();
   const [values, setValues] = useState(initial);
   const [blocks, setBlocks] = useState<EBlock[]>(() => toEditor(initial.intervals ?? [], 'i'));
@@ -157,7 +159,7 @@ export function WorkoutForm({ wid, aid, athleteName, timeZone, initial, edit, ca
             </Select>
           </Field>
         </Grid>
-        <WorkoutBuilder wid={wid} strengthOn={modules?.strength ?? true} sport={values.sport} value={blocks} onChange={setBlocks} refs={refs} athleteFirst={athleteName.split(' ')[0] ?? athleteName} vmaHref={athleteFileHref(wid, aid, 'refs-title')}
+        <WorkoutBuilder wid={wid} strengthOn={modules?.strength ?? true} sport={values.sport} value={blocks} onChange={setBlocks} refs={refs} estimate={estimate} athleteFirst={athleteName.split(' ')[0] ?? athleteName} vmaHref={athleteFileHref(wid, aid, 'refs-title')}
           library={savedBlocks ? { wid, blocks: savedBlocks } : undefined} exercises={exercises} gear={gear} lastDone={lastDone} words={writesInWords(athleteLevel)} dictation={ai ? { athleteId: aid } : undefined} />
         {blocks.length ? null : (
           <Field id="duration" label="Durée en minutes" hint="Facultatif" error={err('data.durationSeconds')}>
