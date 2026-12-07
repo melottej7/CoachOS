@@ -3392,3 +3392,11 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - **Constat** : les quatre façons de D-270 n’étaient qu’à deux endroits complets (la tâche, sur l’Accueil et le dossier). Dans Repères d’entraînement, où mène le lien « Renseigner la VMA » de l’éditeur de séance, elles étaient repliées sous le champ à la main, et absentes dès qu’une VMA existait.
 - **Fait** : sans VMA, « Comment trouver la VMA ? » (prévoir un test, course récente, ses entraînements, à la main) s’affiche ouvert en tête de Repères d’entraînement ; avec une VMA, « Mettre à jour la VMA : planifier un test ou la déduire de ses performances », replié, ouvre le même panneau. Rien n’est enregistré sans le coach, comme en D-270. Écran seulement : ni route, ni contrat, ni migration.
 - **Vérifié** : 893 tests, typecheck, lint, construction ; parcours `vma-renseigner` (coach à 1440 px avec VMA, à 390 px sans VMA) et cinq parcours voisins du dossier. **Non vérifié** : en ligne.
+
+## D-280 · Un chrono déclaré au bilan donne une VMA estimée, visible par l’élève · 2026-12-07
+
+- **Demande du fondateur** (7 décembre) : « j’avais fait un marathon en 3h26 dans le questionnaire et ma VMA n’a pas été déduite… il faut déduire une VMA dans ces cas-là ».
+- **Constat** : la VMA du bilan (D-262, marathon ramené au semi) servait déjà aux durées et distances (D-266) et au bouton « garder » du coach, mais « Mes zones » de l’élève ne lisait que la VMA fixée : « Pas encore de VMA ».
+- **Fait** : sans VMA fixée, « Mes zones » prend la VMA déduite (résultat, bilan, sorties ; ordre de D-266), titrée « VMA estimée » avec sa source et « Ton coach la confirmera ou te proposera un test ». Côté coach, Repères d’entraînement rappelle « ≈ X km/h d’après son bilan ». Rien n’est enregistré sans le coach (D-270) ; ni route, ni contrat, ni migration.
+- **Non couvert** : un bilan rempli avant D-262 n’a pas de chrono structuré ; l’élève (ou le coach) le complète dans « Ton repère récent ».
+- **Vérifié** : 895 tests (dont marathon 3:26:00 → 15,1 km/h), typecheck, lint, construction, parcours `vma-renseigner` (élève 390 px, coach 1440 px), `mes-zones` et voisins. **Non vérifié** : en ligne, ni le profil test du fondateur.

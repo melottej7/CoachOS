@@ -1,6 +1,6 @@
 # État d’exécution
 
-Dernière mise à jour : 2026-12-07 (D-277 : ce fichier a été raccourci ; décisions jusqu’à D-279). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
+Dernière mise à jour : 2026-12-07 (D-277 : ce fichier a été raccourci ; décisions jusqu’à D-280). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
 
 **Tenue de ce fichier (D-277).** Il ne garde que l’état courant : ce qui est ouvert, ce qui attend le fondateur, la prochaine action. Une tranche en ligne se résume en une ligne dans « Fait et en ligne » ; son détail vit dans DECISIONS.md. Un point du fondateur fait ou essayé se retire. Viser moins de 25 Ko jusqu’à « Pour le fondateur » inclus ; au-delà, déplacer mot pour mot l’ancien texte dans HISTORIQUE.md.
 
@@ -61,7 +61,7 @@ Liste unique. Chaque point tient en une ligne ; la marche à suivre clic par cli
 
 **A. À fusionner**
 
-- A1. **Repères d’entraînement : planifier un test ou déduire la VMA, avec ou sans VMA (D-279)** · 1 minute · sans migration. https://github.com/melottej7/CoachOS/pull/94 › **« Merge pull request »** › **« Confirm merge »**. À essayer : dossier d’un élève › Progression › Repères d’entraînement.
+- A1. **Repères d’entraînement : planifier un test ou déduire la VMA, avec ou sans VMA (D-279) ; VMA estimée d’après le chrono du bilan dans « Mes zones » (D-280)** · 1 minute · sans migration. https://github.com/melottej7/CoachOS/pull/94 › **« Merge pull request »** › **« Confirm merge »**. À essayer : dossier d’un élève › Progression › Repères d’entraînement ; côté élève, Progression › Mes zones (si le bilan date d’avant D-262, remplir « Ton repère récent »).
 
 **B. Réglages, une fois chacun**
 
