@@ -5,9 +5,10 @@ import { requireActor } from '@/server/auth/session';
 import { coachContext, isUuid } from '@/server/repo/context';
 import { teamWeek, type TeamWeekItem } from '@/server/repo/group-sessions';
 import { aiEnabled } from '@/server/ai/settings';
-import { Cluster, EmptyState, Eyebrow, Heading, Icon, IconLinkButton, LinkButton, Stack, Text } from '@/design';
+import { Cluster, EmptyState, Eyebrow, Heading, Icon, LinkButton, Stack, Text } from '@/design';
 import { cx } from '@/design/cx';
 import s from '@/views/coach/calendar/calendar.module.css';
+import { WeekNav } from '@/views/coach/calendar/week-nav';
 
 export const metadata = { title: 'Semaine du groupe' };
 
@@ -59,9 +60,8 @@ export default async function TeamWeek({ params, searchParams }: { params: Promi
         </Cluster>
       </Cluster>
       <Cluster gap={2}>
-        <IconLinkButton href={`${here}?semaine=${addDays(monday, -7)}`} icon="chevronLeft" label="Semaine précédente" />
-        <LinkButton href={here} variant={monday === weekStart(today) ? 'ghost' : 'secondary'}>Cette semaine</LinkButton>
-        <IconLinkButton href={`${here}?semaine=${addDays(monday, 7)}`} icon="chevronRight" label="Semaine suivante" />
+        {/* D-269 : la semaine affichée entre les flèches ; « Revenir à cette semaine » à part. */}
+        <WeekNav monday={monday} today={today} href={(m) => (m === weekStart(today) ? here : `${here}?semaine=${m}`)} />
       </Cluster>
       {w.members.length ? (
         <div className={s.tableFrame} tabIndex={0} role="region" aria-label={`Séances du groupe ${w.name}`}>

@@ -63,12 +63,15 @@ export const copyWorkoutSchema = z
 /** D-158 · Retirer un brouillon jamais publié, ou le rétablir (annulation du retrait). */
 export const revisionOnlySchema = z.object({ expectedRevision: z.number().int().min(1) }).strict();
 
+/** D-269 : tout le programme d’un élève en une fois (52 semaines × 7 séances, avec de la marge). */
+export const PUBLISH_BATCH_MAX = 400;
+
 export const publishSchema = z
   .object({
     changes: z
       .array(z.object({ id: z.uuid(), revision: z.number().int().min(1) }).strict())
       .min(1)
-      .max(50),
+      .max(PUBLISH_BATCH_MAX),
   })
   .strict();
 

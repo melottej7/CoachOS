@@ -1,6 +1,6 @@
 # État d’exécution
 
-Dernière mise à jour : 2026-12-07 (D-161 à D-263 ; D-249 et D-253 = messagerie, en ligne). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
+Dernière mise à jour : 2026-12-07 (D-161 à D-264, D-269 ; D-249 et D-253 = messagerie, en ligne). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
 
 ## Où en est CoachOS
 
@@ -142,9 +142,16 @@ La notification d’arrivée par le lien est réglée par D-218.
 
 **Bibliothèque et calendrier plus directs (D-221, branche `claude/biblio-calendrier-31b2c8`, sans migration, Pull Request n° 53 ouverte, construction Vercel verte)** : clic sur une séance de la bibliothèque → aperçu lisible, « Renommer » sur place, exercices réordonnés à la poignée (doigt, souris, clavier) ; calendrier : glisser au doigt (appui d’un instant), « Déplacer au… » en un toucher, « Publier » juste après le déplacement d’une séance publiée. Prochaine action : le fondateur fusionne la Pull Request n° 53, puis contrôle `/api/health`.
 
+**Publier les brouillons : une séance, la semaine, tout le programme (D-269, branche `claude/publier-brouillons`, sans migration)** : retours du fondateur du 7 décembre (fiche d’Eva, calendrier). Sur la fiche (vue d’ensemble) comme au calendrier, au-dessus de la semaine : « Publier la semaine (N brouillons) » et « Publier tout le programme (N brouillons) », chacun avec une confirmation (combien, pour qui, quelles dates, liste par jour ou par semaine) ; une séance seule par ⋯ › « Publier pour … ». L’élève reçoit une seule notification par lot ; la route `publishBatch` accepte 400 séances au lieu de 50. Entre les flèches de semaine, la semaine affichée est écrite (« Dans 3 semaines ») et « Revenir à cette semaine » vient à part (calendrier, fiche, semaine d’un groupe). Vérifié : 859 tests, typecheck, lint, construction, droits, parcours `publier-brouillons` (coach à 390 et 1440 px, élève à 390 px) et neuf parcours voisins. Non vérifié : en ligne. Prochaine action : le fondateur fusionne (point 00 quindecies).
+
 ## Pour le fondateur
 
 Liste unique, dans l’ordre d’utilité. Pour chaque point : ce que c’est, pourquoi, ce que ça débloque, le temps, les clics. Tout le reste avance sans toi.
+
+00 quindecies. **Publier les brouillons d’un élève d’un coup (D-269)** · 2 minutes · sans migration, rien à faire dans le Terminal.
+   - Fusion : je pousse la branche sur ta demande (« pousse publier-brouillons »), puis https://github.com/melottej7/CoachOS/pull/new/claude/publier-brouillons › **« Create pull request »** › **« Merge pull request »** › **« Confirm merge »**.
+   - À essayer en ligne : la fiche d’Eva › Vue d’ensemble › au-dessus de sa semaine, **« Publier la semaine (4 brouillons) »** › relis la liste › **« Publier 4 séances »**. Puis **« Publier tout le programme »** pour le reste. Pour une seule séance : ⋯ sur la séance › **« Publier pour Eva… »** › **« Publier »**.
+   - Entre les flèches de semaine, tu lis maintenant la semaine affichée (« 28 déc. – 3 janv. 2027 · Dans 3 semaines ») ; le bouton s’appelle **« Revenir à cette semaine »**.
 
 00 quaterdecies. **« Mon temps » : le temps que CoachOS te fait gagner (D-264)** · 2 minutes · il ne reste qu’à fusionner.
    - Migration : **faite le 7 décembre** (`20261207800000_coach_time.sql`, « Finished supabase db push. » lu dans le Terminal).
