@@ -407,9 +407,12 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
           ) : null}
 
           <Section id="refs" title="Repères d’entraînement" aside={<Badge>Validés par toi</Badge>}>
-            {/* D-270 : sans VMA, les quatre façons de la trouver (test, course récente, entraînements, à la main). */}
-            {refs.vmaKmh === null && active && usesVma(a.sport) ? (
-              <Disclosure summary={`Pas encore de VMA : la trouver avec un test, une course récente ou ses entraînements`}>
+            {/* D-270, D-279 : les quatre façons de trouver la VMA (test, course récente, entraînements, à la main),
+                ouvertes d’office sans VMA (le lien « Renseigner la VMA » de l’éditeur de séance arrive ici), repliées sinon. */}
+            {active && usesVma(a.sport) ? (
+              <Disclosure open={refs.vmaKmh === null}
+                summary={refs.vmaKmh === null ? 'Pas encore de VMA : planifier un test ou la déduire de ses performances'
+                  : 'Mettre à jour la VMA : planifier un test ou la déduire de ses performances'}>
                 <VmaPanel wid={wid} aid={aid} first={first} />
               </Disclosure>
             ) : null}

@@ -3385,3 +3385,10 @@ Reçue le 23 novembre 2026, après D-120 qu’elle précise et prolonge ; relue 
 - **Vérifié** : `aa-fluidite`, `import-chez-eleve` et `journee-reelle` joués dans cet ordre, 12 parcours sur 12 ; typecheck. **Non vérifié** : la suite complète, que GitHub joue sur la Pull Request.
 - **Laissé tel quel** : `theme` et `vocal-lecture`, instables, passent au second essai.
 
+
+## D-279 · Repères d’entraînement : planifier un test ou déduire la VMA, avec ou sans VMA · 2026-12-07
+
+- **Demande du fondateur** (7 décembre) : « Dans renseigner VMA il faudrait aussi pouvoir choisir planifier un test ou déduire des performances actuelles ».
+- **Constat** : les quatre façons de D-270 n’étaient qu’à deux endroits complets (la tâche, sur l’Accueil et le dossier). Dans Repères d’entraînement, où mène le lien « Renseigner la VMA » de l’éditeur de séance, elles étaient repliées sous le champ à la main, et absentes dès qu’une VMA existait.
+- **Fait** : sans VMA, « Comment trouver la VMA ? » (prévoir un test, course récente, ses entraînements, à la main) s’affiche ouvert en tête de Repères d’entraînement ; avec une VMA, « Mettre à jour la VMA : planifier un test ou la déduire de ses performances », replié, ouvre le même panneau. Rien n’est enregistré sans le coach, comme en D-270. Écran seulement : ni route, ni contrat, ni migration.
+- **Vérifié** : 893 tests, typecheck, lint, construction ; parcours `vma-renseigner` (coach à 1440 px avec VMA, à 390 px sans VMA) et cinq parcours voisins du dossier. **Non vérifié** : en ligne.
