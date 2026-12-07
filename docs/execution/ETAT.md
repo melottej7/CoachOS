@@ -142,10 +142,10 @@ La notification d’arrivée par le lien est réglée par D-218.
 
 Liste unique, dans l’ordre d’utilité. Pour chaque point : ce que c’est, pourquoi, ce que ça débloque, le temps, les clics. Tout le reste avance sans toi.
 
-00 undecies. **Tout depuis le 6 décembre en une seule fusion : D-248, D-250 à D-252, D-254 à D-259** · 10 minutes · **la migration d’abord, la fusion ensuite** (sinon le calendrier du coach casse en ligne).
+00 undecies. **En ligne depuis le 7 décembre (Pull Request n° 77) : D-248, D-250 à D-252, D-254 à D-259** · 2 minutes sur ton téléphone · il ne reste qu’à essayer.
    - Une seule branche à publier : `dossier-semaine` (elle contient aussi `tache-faite`, `cartes-taches` et `seance-eleve`, devenues inutiles).
-   - Migration : dossier du projet sur `dossier-semaine`, puis dans le Terminal `npx supabase db push --remote` ; la liste doit montrer exactement `20261206200000_athlete_added_sessions.sql` et `20261206210000_athlete_moved_sessions.sql` (une colonne chacune) ; réponds `Y`, attends « Finished supabase db push. ».
-   - Ensuite seulement : Pull Request de `dossier-semaine`, puis fusion.
+   - Migration : **faite le 7 décembre** (`20261206200000` et `20261206210000` listées puis « Finished supabase db push. » ; relancée depuis `dossier-semaine` : « Remote database is up to date. »).
+   - Fusion : **faite le 7 décembre** (Pull Request n° 77) ; les branches `tache-faite`, `cartes-taches`, `seance-eleve` et `dossier-semaine` peuvent être supprimées.
    - À essayer en ligne : Accueil (cartes de tâches), dossier d’un élève (sa semaine), calendrier (« Ajouter une course », « Nouveau programme »), côté élève Programme (glisser une séance), un programme IA de 20 semaines.
 
 00 decies. **Messagerie comme Messenger (D-249)** · 5 minutes · **la migration d’abord, la fusion ensuite** (sinon les conversations cassent en ligne).
