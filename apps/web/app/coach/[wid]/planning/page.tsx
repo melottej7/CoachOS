@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import type { ReactNode } from 'react';
 import {
   addDays, BUCKET_LABELS, BUCKETS, bucketOf, dayLoad, formatEstimate, formatLongDate, formatShortDate, formatWeekday, isLocalDate,
   PRIORITY_LABELS, TASK_KIND_LABELS, TASK_KINDS, TASK_RECURRENCE_LABELS, todayIn, weekStart, workDate, type Priority, type TaskKind,
@@ -16,8 +15,9 @@ import { pageOrigin } from '@/server/page-origin';
 import { countMyPushDevices } from '@/server/commands/push';
 import { isSimpleMode } from '@/server/simple-mode';
 import { FirstSteps } from '@/views/coach/home/first-steps';
-import { Button, Card, Cluster, Disclosure, EmptyState, Eyebrow, Heading, LinkButton, Select, Stack, Text } from '@/design';
+import { Button, Card, Cluster, Disclosure, EmptyState, Eyebrow, Heading, Icon, LinkButton, Select, Stack, Text } from '@/design';
 import { Agenda } from '@/views/coach/home/agenda';
+import { BriefTiles, type BriefTile } from '@/views/coach/home/brief-tiles';
 import { HomeActions } from '@/views/coach/home/home-actions';
 import { Relances } from '@/views/coach/home/relances';
 import { TaskItem } from '@/views/coach/home/task-item';
@@ -30,14 +30,8 @@ export const metadata = { title: 'Accueil' };
 type Search = { week?: string; athlete?: string; team?: string; kind?: string; priority?: string };
 
 
-/** « une tâche », « un rendez-vous », « 3 élèves » : le nombre en lettres pour un, accordé au genre. */
-const n = (k: number, one: string, many: string, fem = false) => `${k === 1 ? (fem ? 'une' : 'un') : k} ${k > 1 ? many : one}`;
-/** D-202 : en tête de phrase, la majuscule (« Un élève n’a pas… »). */
-const N = (k: number, one: string, many: string) => { const t = n(k, one, many); return t[0]!.toUpperCase() + t.slice(1); };
-const list = (parts: ReactNode[]) => parts.flatMap((p, i) => (i === 0 ? [p] : [i === parts.length - 1 ? ' et ' : ', ', p]));
-
 /**
- * Accueil du coach (CE-H-01, CE-H-05), refonte Chrono (D-144) : le brief du jour en une phrase, puis qui a besoin de moi
+ * Accueil du coach (CE-H-01, CE-H-05), refonte Chrono (D-144) : le brief du jour en tuiles (D-271), puis qui a besoin de moi
  * (relances, à faire avec leur raison et leur échéance) et ma semaine. Toutes les fonctions du Planning sont gardées.
  */
 export default async function CoachHome({ params, searchParams }: { params: Promise<{ wid: string }>; searchParams: Promise<Search> }) {
@@ -84,30 +78,29 @@ export default async function CoachHome({ params, searchParams }: { params: Prom
   const load = dayLoad(data.tasks, today);
   const apptMin = appts.reduce((m, a) => m + a.durationMin, 0);
   const invited = data.roster.filter((a) => a.state === 'invited').length;
-  const parts: ReactNode[] = [];
-  if (pendingReviews) parts.push(<Link key="r" href={`${base}/review`}>{n(pendingReviews, 'retour', 'retours')} à traiter</Link>);
-  if (unread) parts.push(<Link key="m" href={`${base}/messages`}>{n(unread, 'message non lu', 'messages non lus')}</Link>);
-  if (dueToday + overdue) parts.push(`${n(dueToday + overdue, 'tâche', 'tâches', true)}${overdue ? ` (dont ${overdue} en retard)` : ''}`);
-  if (appts.length) parts.push(`${n(appts.length, 'rendez-vous', 'rendez-vous')} (${appts.map((a) => a.localTime).join(', ')})`);
-  if (toRelance) parts.push(`${n(toRelance, 'élève', 'élèves')} à relancer`);
-  // D-217 : élèves arrivés d’eux-mêmes par le lien d’invitation cette semaine, chacun vers son dossier.
-  const shown = joins.slice(0, 3).map((j) => <Link key={j.athleteId} href={`${base}/athletes/${j.athleteId}`}>{j.name}</Link>);
-  const more = joins.length - shown.length;
-  const arrived = joins.length ? (
-    <> {more ? [...shown.flatMap((x, i) => (i ? [', ', x] : [x])), ` et ${more} autre${more > 1 ? 's' : ''}`] : list(shown)}
-      {' '}{joins.length > 1 ? 'ont' : 'a'} rejoint ton espace par ton lien d’invitation cette semaine.</>
-  ) : null;
-  const brief = data.roster.length
-    ? (
-      <>
-        {parts.length ? <>Aujourd’hui, tu as {list(parts)}.</> : 'Rien d’urgent aujourd’hui : tout le monde est en rythme.'}
-        {toPlan ? <> <Link href={`${base}/to-plan`}>{N(toPlan, 'élève n’a', 'élèves n’ont')} pas de séance publiée</Link> sur les 7 prochains jours.</> : null}
-        {arrived}
-        {invited ? <> <Link href={`${base}/athletes?status=invited`}>{N(invited, 'élève n’a', 'élèves n’ont')} pas encore rejoint ton espace</Link>.</> : null}
-        {!simple && load.minutes + apptMin ? <> Environ {formatEstimate(load.minutes + apptMin)} de travail prévu.</> : null}
-      </>
-    )
-    : 'Ajoute tes élèves : chaque jour, cet écran te dira ensuite qui a besoin de toi.';
+  // D-271 : le brief en tuiles (un chiffre, deux mots, un lien), de la plus urgente à la moins urgente.
+  const plural = (k: number, one: string, many: string) => (k > 1 ? many : one);
+  const tiles: BriefTile[] = [];
+  if (pendingReviews) tiles.push({ key: 'reviews', count: pendingReviews, label: plural(pendingReviews, 'Retour', 'Retours'), sub: 'à traiter', href: `${base}/review`, tone: 'urgent',
+    full: `${pendingReviews} ${plural(pendingReviews, 'retour', 'retours')} à traiter` });
+  if (unread) tiles.push({ key: 'messages', count: unread, label: plural(unread, 'Message', 'Messages'), sub: plural(unread, 'non lu', 'non lus'), href: `${base}/messages`, tone: 'urgent',
+    full: `${unread} ${plural(unread, 'message non lu', 'messages non lus')}` });
+  const due = dueToday + overdue;
+  if (due) tiles.push({ key: 'tasks', count: due, label: plural(due, 'Tâche', 'Tâches'), sub: !overdue ? 'aujourd’hui' : overdue === due ? 'en retard' : `dont ${overdue} en retard`, href: '#a-faire',
+    tone: overdue ? 'urgent' : undefined, full: `${due} ${plural(due, 'tâche', 'tâches')} ${!overdue ? 'aujourd’hui' : overdue === due ? 'en retard' : `aujourd’hui, dont ${overdue} en retard`}` });
+  if (appts.length) tiles.push({ key: 'appointments', count: appts.length, label: 'Rendez-vous', sub: appts.map((a) => a.localTime).join(', '), href: '#semaine',
+    full: `${appts.length} rendez-vous aujourd’hui (${appts.map((a) => a.localTime).join(', ')})` });
+  if (toRelance) tiles.push({ key: 'relances', count: toRelance, label: plural(toRelance, 'Relance', 'Relances'), sub: 'à envoyer', href: '#relances',
+    full: `${toRelance} ${plural(toRelance, 'relance', 'relances')} à envoyer` });
+  if (toPlan) tiles.push({ key: 'to-plan', count: toPlan, label: 'Sans séance', sub: 'sur 7 jours', href: `${base}/to-plan`,
+    full: `${toPlan} ${plural(toPlan, 'élève', 'élèves')} sans séance publiée sur 7 jours` });
+  if (invited) tiles.push({ key: 'invited', count: invited, label: plural(invited, 'Invitation', 'Invitations'), sub: 'en attente', href: `${base}/athletes?status=invited`,
+    full: `${invited} ${plural(invited, 'invitation', 'invitations')} en attente : ${plural(invited, 'élève qui n’a', 'élèves qui n’ont')} pas encore rejoint ton espace` });
+  // D-217 : élèves arrivés d’eux-mêmes par le lien d’invitation cette semaine ; un seul : son dossier, plusieurs : la liste.
+  if (joins.length) tiles.push({ key: 'joins', count: joins.length, label: plural(joins.length, 'Nouveau', 'Nouveaux'), sub: joins.map((j) => j.name).join(', '), tone: 'quiet',
+    href: joins.length === 1 ? `${base}/athletes/${joins[0]!.athleteId}` : `${base}/athletes`,
+    full: `${joins.length} ${plural(joins.length, 'nouveau', 'nouveaux')} cette semaine par ton lien d’invitation : ${joins.map((j) => j.name).join(', ')}` });
+  const workMin = simple ? 0 : load.minutes + apptMin;
   const stepsState = { athletes: data.roster.length, teams: data.teams.length, published: steps.published, joined: data.roster.some((a) => a.state === 'active'), reviewed: steps.reviewed };
   const showSteps = owner && !(stepsState.athletes && stepsState.published && stepsState.joined && stepsState.reviewed);
 
@@ -117,10 +110,14 @@ export default async function CoachHome({ params, searchParams }: { params: Prom
   return (
     <Stack gap={8}>
       <Stack gap={5}>
-        <Stack gap={2}>
-          <Eyebrow tone="coach">{formatLongDate(today)}</Eyebrow>
-          <Heading level={1} size={1}>Bonjour {first}</Heading>
-          <Text className={s.brief}>{brief}</Text>
+        <Stack gap={4}>
+          <Stack gap={2}>
+            <Eyebrow tone="coach">{formatLongDate(today)}{workMin ? ` · environ ${formatEstimate(workMin)} de travail` : ''}</Eyebrow>
+            <Heading level={1} size={1}>Bonjour {first}</Heading>
+          </Stack>
+          {!data.roster.length ? <Text className={s.brief}>Ajoute tes élèves : chaque jour, cet écran te dira ensuite qui a besoin de toi.</Text>
+            : tiles.length ? <BriefTiles items={tiles} />
+              : <p className={s.calm}><Icon name="check" size={18} /> Rien d’urgent aujourd’hui.</p>}
         </Stack>
         <HomeActions wid={wid} athletes={athletes} teams={data.teams} today={today} timeZone={tz} work={!simple}
           join={owner ? { link: joinLink, coachFirstName: first, pushDevices } : null} ask={Boolean(data.roster.length && ai)} />
@@ -137,7 +134,7 @@ export default async function CoachHome({ params, searchParams }: { params: Prom
           ) : null}
 
           {data.roster.length || data.tasks.length ? (
-          <Card as="section" pad={5} aria-labelledby="todo-title" data-tour="planning-todo">
+          <Card as="section" pad={5} id="a-faire" className={s.anchor} aria-labelledby="todo-title" data-tour="planning-todo">
             <Stack gap={5}>
               <Cluster between gap={2}>
                 <Heading level={2} size={4} id="todo-title">À faire</Heading>
@@ -195,7 +192,6 @@ export default async function CoachHome({ params, searchParams }: { params: Prom
                   {filtered ? 'Change ou efface les filtres.' : 'Tes élèves sont à jour.'}
                 </EmptyState>
               )}
-              <Text size="sm" muted>Touche une ligne pour son détail. Les suivis automatiques se ferment seuls quand c’est réglé.</Text>
             </Stack>
           </Card>
           ) : null}

@@ -73,7 +73,7 @@ test('le coach copie son lien ; une élève s’inscrit seule sur téléphone et
 
   // 4. Le coach la voit arriver : Accueil, liste (une seule fiche, étiquetée), compteur du lien.
   await coach.goto(`/coach/${WS_A}/planning`);
-  await expect(coach.getByText(/rejoint ton espace par ton lien d’invitation cette semaine/)).toBeVisible();
+  await expect(coach.getByRole('list', { name: 'Aujourd’hui' }).getByRole('link', { name: /cette semaine par ton lien d’invitation : .*Jade Lien/ })).toBeVisible();
   await coach.goto(`/coach/${WS_A}/athletes?q=Jade`);
   const rows = coach.locator('li', { has: coach.getByRole('link', { name: 'Jade Lien', exact: true }) });
   await expect(rows).toHaveCount(1);

@@ -23,6 +23,19 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
     const p = await as(browser, 'Marine Roy', viewport);
     await p.goto(`/coach/${WS_A}/planning`);
 
+    // D-271 : le brief en tuiles (un chiffre, deux mots, un lien), sans phrase à lire ; les gestes rapides sous « Ajouter ».
+    const brief = p.getByRole('list', { name: 'Aujourd’hui' });
+    await expect(brief.getByRole('link').first()).toBeVisible();
+    await expect(p.getByText(/Aujourd’hui, tu as/)).toHaveCount(0);
+    const quick = p.getByRole('group', { name: 'Ajouter' });
+    for (const name of ['Ajouter un élève', 'Nouvelle séance', 'Tâche', 'Rendez-vous']) await expect(quick.getByRole('button', { name, exact: true })).toBeVisible();
+    if (viewport.width < 760) {
+      // Au téléphone : une seule rangée de tuiles égales.
+      const boxes = await Promise.all((await quick.getByRole('button').all()).map((b) => b.boundingBox()));
+      expect(new Set(boxes.map((b) => Math.round(b!.y))).size).toBe(1);
+      expect(Math.max(...boxes.map((b) => b!.width)) - Math.min(...boxes.map((b) => b!.width))).toBeLessThan(2);
+    }
+
     // L’IA ne prend pas de place tant qu’on ne l’ouvre pas.
     await expect(p.getByLabel('Demander à CoachOS')).toHaveCount(0);
     await expect(p.getByRole('button', { name: 'Demander à CoachOS' })).toBeVisible();
@@ -36,6 +49,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
     expect(height).toBeLessThan(110); // D-254 : au téléphone, le titre tient sur deux lignes
     expect(await overflow(p)).toBe(0);
     await shot(p, `accueil-compact-${viewport.width}`);
+    if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/accueil-page-${viewport.width}.png`, fullPage: true });
 
     // « Ajouter un élève » : le lien d’invitation prêt à copier, et les autres façons d’ajouter.
     await p.getByRole('button', { name: 'Ajouter un élève' }).click();
