@@ -2,8 +2,8 @@ import { expect, test, type Browser, type Page } from './contextes';
 
 /**
  * D-212 · Journée réelle (plan D-200, étape 2) : un « En partie » ou un « Pas faite » dit pourquoi en un toucher,
- * le coach le lit dès la file et ne se voit plus proposer « Bravo ! » ; la nouvelle séance d’un cycliste sans bilan
- * part sur le cyclisme. Élève sur téléphone (390 px), coach sur ordinateur (1440 px).
+ * le coach le lit dès la file et ne se voit plus proposer « Bravo ! ». Élève sur téléphone (390 px), coach sur
+ * ordinateur (1440 px). Le sport habituel proposé pour une nouvelle séance se vérifie dans aa-fluidite (D-278).
  */
 const WS_A = '10000000-0000-4000-8000-00000000000a';
 const NOAH = '20000000-0000-4000-8000-000000000002';
@@ -43,7 +43,7 @@ test('élève : « Pas faite » attend quand on touche une raison, « En partie 
   await expect(n.getByText('En partie', { exact: true })).toBeVisible();
 });
 
-test('coach : la raison se lit dans la file, les réponses rapides suivent l’état, le sport habituel est proposé', async ({ browser }) => {
+test('coach : la raison se lit dans la file, les réponses rapides suivent l’état', async ({ browser }) => {
   const c = await as(browser, /Marine Roy/, DESKTOP);
   await c.goto(`/coach/${WS_A}/review`);
   const row = c.getByRole('link', { name: /Noah Dubois · Sortie souple/ });
@@ -55,10 +55,6 @@ test('coach : la raison se lit dans la file, les réponses rapides suivent l’�
   await expect(c.getByRole('button', { name: /^Qu’est-ce qui/ })).toHaveCount(0);
   await c.getByRole('button', { name: 'Pas de souci, j’adapte la suite.' }).click();
   await expect(c.getByText(/voici le suivant|plus aucun retour à traiter/)).toBeVisible();
-
-  // Noah n’a pas rempli son bilan : sa nouvelle séance part sur le cyclisme, son sport habituel.
-  await c.goto(`/coach/${WS_A}/athletes/${NOAH}/workouts/new`);
-  await expect(c.getByLabel('Sport', { exact: true })).toHaveValue('cycling');
 
   // L’élève lit la réponse dans ses échanges.
   const n = await as(browser, /Noah Dubois/, PHONE);

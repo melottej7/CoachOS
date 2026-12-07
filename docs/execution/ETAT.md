@@ -1,6 +1,6 @@
 # État d’exécution
 
-Dernière mise à jour : 2026-12-07 (D-277 : ce fichier a été raccourci ; décisions jusqu’à D-277). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
+Dernière mise à jour : 2026-12-07 (D-277 : ce fichier a été raccourci ; décisions jusqu’à D-278). Reprendre ici : ce fichier suffit pour repartir ; n’ouvrir les autres documents (DECISIONS, COUVERTURE, docs/16…) que pour la section utile à la tranche en cours. Historique : [HISTORIQUE.md](HISTORIQUE.md).
 
 **Tenue de ce fichier (D-277).** Il ne garde que l’état courant : ce qui est ouvert, ce qui attend le fondateur, la prochaine action. Une tranche en ligne se résume en une ligne dans « Fait et en ligne » ; son détail vit dans DECISIONS.md. Un point du fondateur fait ou essayé se retire. Viser moins de 25 Ko jusqu’à « Pour le fondateur » inclus ; au-delà, déplacer mot pour mot l’ancien texte dans HISTORIQUE.md.
 
@@ -8,9 +8,9 @@ Dernière mise à jour : 2026-12-07 (D-277 : ce fichier a été raccourci ; déc
 
 **En ligne** : https://coach-os-xi-kohl.vercel.app (Vercel, fonctions à Dublin ; base Supabase « CoachOS » en Irlande). Compte coach du fondateur en ligne ; d’après ses retours du 7 décembre, de vrais élèves y ont leurs séances. `GET /api/health` répond, le 7 décembre au soir : `{"ok":true,"db":"ok","services":{"email":"resend","push":true,"ai":"claude","contact":false,"errors":false,"strava":"live"}}`. Donc : l’IA réelle répond, Strava est relié (application créée par le fondateur), le suivi des erreurs (Sentry) est encore éteint.
 
-**Code** : les Pull Requests n° 1 à 89 sont fusionnées dans `main`. 63 fichiers dans `supabase/migrations/` ; la dernière, `20261207900000_vma_sources.sql`, est notée appliquée en ligne le 7 décembre (commit resté sur le Mac, non vérifié ici).
+**Code** : les Pull Requests n° 1 à 91 sont fusionnées dans `main`. 63 fichiers dans `supabase/migrations/` ; la dernière, `20261207900000_vma_sources.sql`, est notée appliquée en ligne le 7 décembre (commit resté sur le Mac, non vérifié ici).
 
-**Contrôles GitHub : à regarder.** Sur `main`, « Tests, types et construction » est vert, mais « Parcours de bout en bout » est en échec sur toutes les exécutions du 7 décembre (cinq échecs, trois annulations sur les huit dernières), et aussi sur la Pull Request n° 90. Cause non cherchée.
+**Contrôles GitHub** : sur `main`, « Parcours de bout en bout » échouait à chaque exécution du 7 décembre à cause d’un seul parcours, `journee-reelle` (« sport habituel » de Noah faussé par les séances que d’autres parcours lui ajoutent avant). Corrigé par D-278 (Pull Request du point A1) : à contrôler au vert sur `main` après la fusion. Restent deux parcours instables, qui passent au second essai et ne font pas échouer le contrôle : `theme` (« Mode sombre ») et `vocal-lecture`.
 
 **Derniers chiffres relevés** : 893 tests, typecheck et lint (D-275, 7 décembre) ; 63 fichiers de parcours dans `e2e/` ; dernière suite complète jouée en local : 86 passés et 1 échec passager, rejoué vert (D-272). Revue de sécurité du 23 novembre sans faille haute ou moyenne (D-115).
 
@@ -39,13 +39,11 @@ Une ligne par sujet. Le détail de chaque décision est dans DECISIONS.md, à ch
 - **Messages et retours** dans la même boîte, façon Messenger, vocal, réponses rapides (D-202, D-212, D-249, D-253, D-272, D-273).
 - **Progression et repères** : graphique par sport, score d’endurance (D-220, D-224, D-238) ; bilan plus complet, « Mes zones », tests, VMA déduite et « Renseigner la VMA » (D-262, D-263, D-266, D-270).
 - **« Mon cycle »**, carnet gardé sur le téléphone de l’élève (D-213).
-- **Strava relié par l’élève** ; rien de Strava vers l’IA (D-260).
+- **Strava relié par l’élève**, « Séance faite ? » et « Depuis Strava » en tête de la séance ; rien de Strava vers l’IA (D-260, D-276).
 
 ## En cours et à suivre
 
-**Prochaine action** : (1) le fondateur fusionne la Pull Request de ce raccourcissement (point A1) ; (2) regarder pourquoi « Parcours de bout en bout » échoue sur `main` ; (3) reprendre le Calendrier (D-274). Les demandes du fondateur passent avant.
-
-**Élève, « Séance faite ? » et Strava en un geste (D-276, branche `claude/retour-strava-visible`, Pull Request n° 90, écran seulement)** : sous la durée de la séance, « Depuis Strava » (si relié) et « J’ai fait ma séance » ; « Depuis Strava » ouvre le retour sur « Faite » avec la liste des sorties. Contenue dans la Pull Request du point A1.
+**Prochaine action** : (1) le fondateur fusionne la Pull Request du point A1 ; (2) contrôler que « Parcours de bout en bout » repasse au vert sur `main` ; (3) reprendre le Calendrier (D-274). Les demandes du fondateur passent avant.
 
 **Calendrier (D-274, demandé le 7 décembre, passé après « Ma méthode » à la demande du fondateur ; à reprendre ; décision pas encore écrite dans DECISIONS.md)** :
 1. **Choix d’entrée** : commencé sur la branche `claude/calendrier-choix` (poussée, sans Pull Request, sans tests) : onglet « Le mien » (`/calendar/moi` : rendez-vous, créneaux, échéances, séances publiées et courses de tous les élèves, jour par jour), sélecteur « Calendrier de » (moi, un élève, un groupe) sur les trois pages. Reste : test des droits de `coachWeekOverview`, parcours à 390 et 1440 px, photos, décision, Pull Request ; la branche part d’avant D-275 (à rebaser sur `main`).
@@ -63,7 +61,7 @@ Liste unique. Chaque point tient en une ligne ; la marche à suivre clic par cli
 
 **A. À fusionner**
 
-- A1. **Ce fichier raccourci (D-277), avec « Séance faite ? » et Strava en un geste (D-276)** · 2 minutes · sans migration. https://github.com/melottej7/CoachOS/pull/91 › **« Merge pull request »** › **« Confirm merge »**. Elle contient la Pull Request n° 90, que GitHub marquera fusionnée d’elle-même. À essayer ensuite avec ton compte élève de test : la séance du jour › sous la durée, **« Depuis Strava »** › choisis ta sortie › « Envoyer ».
+- A1. **Parcours de bout en bout réparé (D-278)** · 1 minute · tests seulement, rien ne change dans l’application, sans migration. https://github.com/melottej7/CoachOS/pull/92 › **« Merge pull request »** › **« Confirm merge »**.
 
 **B. Réglages, une fois chacun**
 
@@ -102,7 +100,7 @@ Liste unique. Chaque point tient en une ligne ; la marche à suivre clic par cli
 
 Dis-moi ce qui accroche, avec une photo d’écran ; un point essayé se retire de cette liste.
 
-- **Du 7 décembre** : Messages et retours dans la même boîte (D-272, D-249) ; Accueil en tuiles (D-271) ; « Renseigner la VMA » de quatre façons (D-270) ; « Retour » sur chaque écran et distance juste (D-265 à D-268) ; publier la semaine ou tout le programme (D-269) ; bilan plus complet, programme par phases et « Mes zones » (D-261 à D-263) ; cartes de tâches, semaine du dossier, course au calendrier, élève qui glisse une séance, programme IA de 20 semaines (D-248 à D-259).
+- **Du 7 décembre** : « Séance faite ? » puis « Depuis Strava » sous la durée de la séance, avec ton compte élève de test (D-276) ; Messages et retours dans la même boîte (D-272, D-249) ; Accueil en tuiles (D-271) ; « Renseigner la VMA » de quatre façons (D-270) ; « Retour » sur chaque écran et distance juste (D-265 à D-268) ; publier la semaine ou tout le programme (D-269) ; bilan plus complet, programme par phases et « Mes zones » (D-261 à D-263) ; cartes de tâches, semaine du dossier, course au calendrier, élève qui glisse une séance, programme IA de 20 semaines (D-248 à D-259).
 - **Plus anciens** : l’IA sur tes vrais usages : dictée, programme, import en photo ou PDF (ancien point 0) ; objectif de l’élève et « Créer son programme » (D-244 à D-247) ; lien d’invitation avec une autre adresse (D-217) ; aperçu de la bibliothèque et glisser au doigt (D-221) ; graphique de progression par sport (D-220, D-224) ; visite et guide iPhone (D-222) ; audit d’usage et « Machine prise ? » (D-225 à D-230) ; « Mon cycle » (D-213) ; « Une idée, un souci ? » (D-211) ; « Suivre la séance » et le repos entre deux séries (D-172, D-210) ; installation guidée (D-171) ; vidéo filmée au téléphone (D-173).
 
 ## Lancer en local
