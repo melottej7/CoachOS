@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { coachosProgram, coachosProgramProblems, coachosPrograms, coachosProgramsFor, copyCoachosProgramSchema, describePerWeek, isCoachosProgramId } from './coachos-programs';
+import { coachosProgram, coachosProgramProblems, coachosPrograms, coachosProgramsFor, copyCoachosProgramSchema, describePerWeek, isCoachosProgramId, sportsOf } from './coachos-programs';
 import { coachosSession } from './coachos-sessions';
 import { libraryWorkoutSchema, TEMPLATE_LEVELS } from './library';
-import { isHybrid, modulesOf } from './sports';
+import { isHybrid, isStrength, modulesOf } from './sports';
 
 describe('programmes CoachOS (décision 2026-12-08-programmes-coachos)', () => {
   const all = coachosPrograms();
@@ -13,14 +13,14 @@ describe('programmes CoachOS (décision 2026-12-08-programmes-coachos)', () => {
     for (const p of all) {
       expect(p.days.length).toBe(p.plan.reduce((n, w) => n + w.sessions.length, 0));
       for (const d of p.days) expect([p.id, d.offset, libraryWorkoutSchema.safeParse(d.workout).success]).toEqual([p.id, d.offset, true]);
-      expect(p.days.every((d) => d.workout.sport === p.sport)).toBe(true);
+      expect([p.id, p.days.every((d) => sportsOf(p.sport).includes(d.workout.sport))]).toEqual([p.id, true]);
       expect(p.notes.length).toBeGreaterThan(60);
       expect(p.notes.length).toBeLessThanOrEqual(400);
     }
   });
 
   it('chaque spécialité a un programme débutant et un plus avancé ; une semaine plus légère dans chacun', () => {
-    for (const sp of ['fitness', 'hyrox', 'crossfit'] as const) {
+    for (const sp of ['strength', 'fitness', 'hyrox', 'crossfit', 'running'] as const) {
       const of = all.filter((p) => p.sport === sp);
       expect([sp, of.some((p) => p.level === 'beginner'), of.some((p) => p.level !== 'beginner')]).toEqual([sp, true, true]);
     }
@@ -50,9 +50,12 @@ describe('programmes CoachOS (décision 2026-12-08-programmes-coachos)', () => {
   });
 
   it('suit les sports de l’espace ; identifiants vérifiés', () => {
-    expect(coachosProgramsFor(modulesOf(['running']))).toEqual([]);
-    // Comme les séances : un espace hybride voit les trois spécialités hybrides, jamais la course.
-    expect(coachosProgramsFor(modulesOf(['hyrox'])).every((p) => isHybrid(p.sport))).toBe(true);
+    // Un espace d’endurance voit la course, le vélo et le triathlon, jamais la musculation ni les spécialités hybrides.
+    const endurance = coachosProgramsFor(modulesOf(['running']));
+    expect(endurance.some((p) => p.sport === 'running') && endurance.every((p) => !isStrength(p.sport) && !isHybrid(p.sport))).toBe(true);
+    expect(coachosProgramsFor(modulesOf(['strength'])).every((p) => p.sport === 'strength')).toBe(true);
+    // Comme les séances : un espace hybride voit les trois spécialités hybrides et la musculation, jamais la course.
+    expect(coachosProgramsFor(modulesOf(['hyrox'])).every((p) => isStrength(p.sport))).toBe(true);
     expect(coachosProgramsFor(modulesOf(['hyrox'])).some((p) => p.sport === 'hyrox')).toBe(true);
     expect(coachosProgramsFor({ endurance: true, strength: true })).toHaveLength(all.length);
     expect(isCoachosProgramId('coachos-prog-cf-debuter-6')).toBe(true);
@@ -61,5 +64,22 @@ describe('programmes CoachOS (décision 2026-12-08-programmes-coachos)', () => {
     expect(copyCoachosProgramSchema.safeParse({ programId: '../templates' }).success).toBe(false);
     expect(describePerWeek({ perWeek: { min: 3, max: 3 } })).toBe('3 séances par semaine');
     expect(describePerWeek(coachosProgram('coachos-prog-hyrox-premier-10')!)).toBe('3 à 4 séances par semaine');
+  });
+
+  it('course : test de VMA au départ, affûtage avant la course ; 30 minutes au bout du programme débutant', () => {
+    for (const id of ['coachos-prog-course-10k-8', 'coachos-prog-course-semi-10', 'coachos-prog-course-marathon-12']) {
+      const p = coachosProgram(id)!;
+      expect(p.plan[0]!.sessions[0]!.sessionId).toBe('coachos-course-test-vma');
+      const last = p.plan[p.plan.length - 1]!;
+      expect(last.sessions.length).toBeLessThan(Math.max(...p.plan.map((w) => w.sessions.length)));
+      expect(last.sessions.at(-1)!.sessionId).toBe('coachos-course-veille');
+    }
+    const debut = coachosProgram('coachos-prog-course-debuter-8')!;
+    expect(debut.plan.at(-1)!.sessions.some((x) => x.sessionId === 'coachos-course-30-min')).toBe(true);
+    expect(debut.plan.flatMap((w) => w.sessions).every((x) => coachosSession(x.sessionId)!.level === 'beginner')).toBe(true);
+    // Le triathlon prend les séances des trois sports et des enchaînements.
+    const tri = coachosProgram('coachos-prog-tri-sprint-10')!;
+    expect(new Set(tri.days.map((d) => d.workout.sport))).toEqual(new Set(['swimming', 'cycling', 'running', 'triathlon']));
+    expect(describePerWeek(coachosProgram('coachos-prog-renfo-coureur-8')!)).toBe('2 séances par semaine');
   });
 });
