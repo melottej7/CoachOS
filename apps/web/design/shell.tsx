@@ -51,7 +51,7 @@ const BRAND_MARK = <><rect width="100" height="100" rx="22" fill="#0E1116" /><re
 
 /**
  * Portail d’entrée (connexion, inscription, mot de passe) : un décor de sport plein écran, la marque, une seule carte
- * centrée. Le décor fond quatre photos libres (course, vélo, natation, musculation ; sources dans public/entree/SOURCES.md),
+ * centrée. Le décor fond cinq photos libres (musculation, course, vélo, natation, musculation ; sources dans public/entree/SOURCES.md),
  * une image large et une image haute pour le téléphone ; les lignes de piste restent visibles pendant le chargement.
  */
 export function EntryShell({ children, home = '/login' }: { children: ReactNode; home?: string }) {
