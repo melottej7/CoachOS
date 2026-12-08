@@ -53,6 +53,7 @@ Une ligne par sujet. Le détail de chaque décision est dans DECISIONS.md (numé
 - **« + » toujours visible** sur le calendrier du coach au téléphone : « Nouvelle séance » devient un bouton rond collé au-dessus des onglets (décision 2026-12-08-plus-calendrier).
 - **« Notifications et rappels »** dans le menu du compte du coach et la palette, même en mode simple, pour activer les rappels sur le téléphone (décision 2026-12-08-notifications-coach-trouvables).
 - **Rappels** : le bouton d’activation explique chaque échec (demande fermée, appli pas prête, abonnement refusé) au lieu de rester muet (décision 2026-12-08-rappels-bouton-clair).
+- **Rappels push et e-mails** : envoyés avec `after()` après chaque commande, pour qu’ils partent vraiment sur Vercel (décision 2026-12-08-rappels-apres-reponse).
 - **Parcours de bout en bout** en quatre morceaux parallèles (5 à 8 min chacun), verts sur 118 parcours ; une fusion n’annule plus le contrôle de la précédente ; plus de rechargements parasites du serveur d’essai ; simulation de programme tenue au volume des petites semaines (décision 2026-12-08-parcours-en-quatre).
 - **Conversations en parallèle** : une décision par fichier dans `decisions/`, ETAT.md mis à jour après fusion par une petite PR, fusion automatique ; `main` exige « Tests, types et construction » (2026-12-07-conflits-entre-conversations).
 
