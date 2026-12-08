@@ -5,6 +5,10 @@ import type { Sport } from './sports';
  * Bibliothèque, tranche 2 (7 décembre 2026) · Séances CoachOS d’endurance : vélo, natation, trail, triathlon et duathlon,
  * par objectif et par niveau, comme les séances de musculation (D-214). Même notation que l’éditeur, en lecture seule.
  *
+ * Revue du 8 décembre 2026 (décision 2026-12-08-revue-endurance-musculation) : la course à pied a son pack complet,
+ * de la marche-course au marathon, en zones tirées de la VMA (Z3 allure marathon, Z4 semi et 10 km, Z5 5 km, Z6 VMA) ;
+ * les côtes s’écrivent à l’effort, les tests reprennent ceux de « Mes zones ».
+ *
  * Écrites en zones CoachOS (Z1 à Z7), jamais en % de FTP : l’élève lit ses watts (FTP) à vélo et son allure (CSS) en
  * natation dès que son repère est connu, sinon la sensation de la zone (D-215) ; l’écran de séance ne montre pas encore
  * une cible en % de FTP. Le trail s’écrit à l’effort sur 10 : en côte et en descente,
@@ -15,7 +19,7 @@ import type { Sport } from './sports';
  */
 
 export const ENDURANCE_METHODS = [
-  'course-technique',
+  'course-debuter', 'course-endurance', 'course-sortie-longue', 'course-seuil', 'course-vma', 'course-cotes', 'course-allure', 'course-test', 'course-technique',
   'velo-endurance', 'velo-tempo', 'velo-seuil', 'velo-pma', 'velo-force', 'velo-test',
   'nat-technique', 'nat-endurance', 'nat-seuil', 'nat-vitesse', 'nat-eau-libre', 'nat-test',
   'trail-endurance', 'trail-cotes', 'trail-descente', 'trail-seuil',
@@ -26,7 +30,15 @@ export type EnduranceMethod = (typeof ENDURANCE_METHODS)[number];
 
 /** Sport, libellé court, une ligne pour le coach, catégorie de la bibliothèque. */
 export const ENDURANCE_METHOD_INFO: Record<EnduranceMethod, { sport: Sport; label: string; hint: string; category: LibraryCategory }> = {
-  'course-technique': { sport: 'running', label: 'Gammes et technique', category: 'technique', hint: 'Éducatifs de course (tranche 3) dans un footing : foulée, appuis, cadence. Les autres séances de course sont dans tes séances types.' },
+  'course-debuter': { sport: 'running', label: 'Débuter', category: 'endurance', hint: 'Alterner marche et course, puis courir 30 minutes sans s’arrêter : trois séances par semaine, jamais deux jours de suite.' },
+  'course-endurance': { sport: 'running', label: 'Endurance fondamentale', category: 'endurance', hint: 'Le footing en aisance respiratoire, en parlant : environ 80 % du temps de course d’un coureur qui progresse.' },
+  'course-sortie-longue': { sport: 'running', label: 'Sortie longue', category: 'long', hint: 'La séance la plus longue de la semaine, en endurance : elle apprend au corps à durer. Un quart à un tiers du volume de la semaine.' },
+  'course-seuil': { sport: 'running', label: 'Seuil et tempo', category: 'threshold', hint: 'Entre l’allure marathon et l’allure 10 km : l’effort tenu près d’une heure. Il recule le moment où les jambes brûlent.' },
+  'course-vma': { sport: 'running', label: 'VMA', category: 'intervals', hint: 'Fractionné près de la vitesse maximale aérobie : monter le plafond. Une séance par semaine, à 48 h d’une autre séance dure.' },
+  'course-cotes': { sport: 'running', label: 'Côtes', category: 'hills', hint: 'Monter en courant : la force du coureur sans salle de musculation. À l’effort sur 10, car en côte une allure ne veut rien dire.' },
+  'course-allure': { sport: 'running', label: 'Allure de course', category: 'race', hint: 'Courir à l’allure de l’objectif (10 km, semi, marathon) pour la mémoriser, les 4 à 8 dernières semaines ; et la veille de course.' },
+  'course-test': { sport: 'running', label: 'Tests', category: 'race', hint: 'Le test de 6 minutes de « Mes zones » fixe la VMA, donc les allures de toutes les séances ; à refaire toutes les 6 à 8 semaines.' },
+  'course-technique': { sport: 'running', label: 'Gammes et technique', category: 'technique', hint: 'Éducatifs de course dans un footing : foulée, appuis, cadence.' },
   'velo-endurance': { sport: 'cycling', label: 'Endurance', category: 'endurance', hint: 'Le socle : rouler longtemps en Z2, en parlant. Environ 80 % du temps de selle d’un cycliste qui progresse.' },
   'velo-tempo': { sport: 'cycling', label: 'Tempo et sweet spot', category: 'tempo', hint: 'Entre 76 et 94 % de la FTP : beaucoup de travail utile pour une fatigue raisonnable. La meilleure porte vers le seuil.' },
   'velo-seuil': { sport: 'cycling', label: 'Seuil (FTP)', category: 'threshold', hint: 'Autour de 95 à 105 % de la FTP, en blocs de 8 à 20 minutes : repousser la puissance tenue une heure.' },
@@ -66,6 +78,88 @@ const BOIRE = 'Bois toutes les 15 à 20 minutes.';
 const MANGER = 'Au-delà de 1 h 30, mange 30 à 60 g de glucides par heure (barre, gel, compote).';
 
 export const ENDURANCE_DEFS: EnduranceDef[] = [
+  // ——— Course à pied (revue du 8 décembre 2026) : allures tirées de la VMA par les zones ———
+  // Débuter : de 8 minutes de course en marche-course à 30 minutes sans s’arrêter.
+  { id: 'course-marche-course-1', method: 'course-debuter', level: D, title: 'Marche-course 8 × 1 min', tips: 'Cours si lentement que tu pourrais parler sans effort ; la marche fait partie de la séance. Trois fois par semaine, jamais deux jours de suite. Point de côté ou souffle court : ralentis.', lines: [
+    "échauffement 5' marche « marche active »", "8×(1' Z2 « course très lente » + R2' marche)", "calme 5' marche"] },
+  { id: 'course-marche-course-2', method: 'course-debuter', level: D, title: 'Marche-course 6 × 3 min', tips: 'Trois minutes de course, une minute trente de marche. Si la dernière course te coûte, garde cette séance une semaine de plus avant de passer à la suivante.', lines: [
+    "échauffement 5' marche « marche active »", "6×(3' Z2 « course lente, en parlant » + R1'30 marche)", "calme 5' marche"] },
+  { id: 'course-marche-course-3', method: 'course-debuter', level: D, title: 'Courir 2 × 10 min', tips: 'Deux fois dix minutes sans t’arrêter. Le secret : partir plus lentement que tu ne le crois nécessaire. Le souffle doit rester calme du début à la fin.', lines: [
+    "échauffement 5' marche « marche active »", "2×(10' Z2 « en parlant » + R2' marche)", "calme 5' marche"] },
+  { id: 'course-marche-course-4', method: 'course-debuter', level: D, title: 'Courir 2 × 15 min', tips: 'Dernière marche avant les 30 minutes. Toujours à allure de conversation ; si tu dois marcher dans un bloc, marche une minute et repars : la séance reste réussie.', lines: [
+    "échauffement 5' marche « marche active »", "2×(15' Z2 « en parlant » + R2' marche)", "calme 5' marche"] },
+  { id: 'course-30-min', method: 'course-debuter', level: D, title: 'Courir 30 min sans s’arrêter', tips: 'Le cap des 30 minutes : pars encore plus lentement que d’habitude et cours sur du plat. Si tu dois marcher, marche une minute et repars : c’est déjà gagné.', lines: [
+    "échauffement 5' marche « marche active »", "effort 30' Z2 « sans t’arrêter, en parlant »", "calme 5' marche"] },
+  // Endurance fondamentale.
+  { id: 'course-footing-40', method: 'course-endurance', level: D, title: 'Footing 40 min', tips: 'Allure de conversation : si tu ne peux plus parler en phrases complètes, ralentis, même en côte. Courir ses footings trop vite est l’erreur la plus fréquente du coureur.', lines: [
+    "échauffement 10' Z1", "effort 25' Z2 « en parlant »", "calme 5' Z1"] },
+  { id: 'course-recup', method: 'course-endurance', level: D, title: 'Footing de récupération 30 min', tips: 'Le lendemain d’une séance dure ou d’une course : très lent, sur terrain plat et souple. Il doit te laisser plus frais qu’au départ ; jambes lourdes, coupe à 20 minutes.', lines: [
+    "effort 30' Z1 « très facile, sur du plat »"] },
+  { id: 'course-footing-lignes', method: 'course-endurance', level: I, title: 'Footing 45 min et lignes droites', tips: 'Après le footing, six lignes droites : accélère progressivement sur 80 à 100 m, vite mais relâché, jamais un sprint. Elles entretiennent la foulée sans fatiguer.', lines: [
+    "échauffement 10' Z1", "effort 30' Z2", "6×(20\" Z7 « lignes droites, relâché » + R40\" marche)", "calme 5' Z1"] },
+  { id: 'course-footing-progressif', method: 'course-endurance', level: I, title: 'Footing progressif 50 min', tips: 'Chaque palier un cran plus vite, sans jamais forcer : la fin doit rester contrôlée. Une bonne séance pour apprendre à reconnaître ses allures.', lines: [
+    "échauffement 10' Z1", "effort 20' Z2", "effort 10' Z3 « allure marathon »", "effort 5' Z4 « allure semi »", "calme 5' Z1"] },
+  { id: 'course-footing-vallonne', method: 'course-endurance', level: C, title: 'Footing vallonné 1 h 10', tips: 'Sur un parcours vallonné : même effort en montée qu’à plat, donc plus lent, et une descente souple. Du volume utile qui renforce sans casser.', lines: [
+    "échauffement 10' Z1", "effort 55' Z2 « parcours vallonné, même effort en côte »", "calme 5' Z1"] },
+  // Sortie longue.
+  { id: 'course-sl-1h', method: 'course-sortie-longue', level: D, title: 'Sortie longue 1 h', tips: 'Allure footing ou un peu moins vite : la durée compte, pas la vitesse. S’il fait chaud, emporte de l’eau. Le lendemain, repos ou footing de récupération.', lines: [
+    "échauffement 10' Z1", "effort 45' Z2 « en parlant »", "calme 5' Z1"] },
+  { id: 'course-sl-1h30', method: 'course-sortie-longue', level: I, title: 'Sortie longue 1 h 30', tips: `Régulière du début à la fin : la dernière demi-heure à la même allure que la première. ${BOIRE} Essaie ici ce que tu boiras et mangeras en course.`, lines: [
+    "échauffement 10' Z1", "effort 1h15 Z2", "calme 5' Z1"] },
+  { id: 'course-sl-2h15', method: 'course-sortie-longue', level: C, title: 'Sortie longue 2 h 15', tips: `La plus longue du programme marathon : lente, régulière, sur un parcours roulant. ${BOIRE} ${MANGER}`, lines: [
+    "échauffement 10' Z1", "effort 2h Z2 « régulier, en parlant »", "calme 5' Z1"] },
+  { id: 'course-sl-marathon', method: 'course-sortie-longue', level: C, title: 'Sortie longue et 3 × 10 min allure marathon', tips: `Les blocs à allure marathon arrivent sur des jambes déjà fatiguées, comme en course. Ni plus vite, ni plus lent : l’allure juste. ${BOIRE} ${MANGER}`, lines: [
+    "échauffement 15' Z1", "effort 40' Z2", "3×(10' Z3 « allure marathon » + R3' Z2)", "effort 10' Z2", "calme 5' Z1"] },
+  { id: 'course-sl-marathon-long', method: 'course-sortie-longue', level: C, title: 'Sortie longue 2 h 20 et 2 × 20 min allure marathon', tips: `La répétition générale, trois semaines avant le marathon : tenue, boissons et gels de course. ${MANGER} Le lendemain, repos.`, lines: [
+    "échauffement 15' Z1", "effort 1h Z2", "2×(20' Z3 « allure marathon » + R5' Z2)", "effort 10' Z2", "calme 5' Z1"] },
+  { id: 'course-sl-progressive', method: 'course-sortie-longue', level: C, title: 'Sortie longue progressive 1 h 40', tips: `Finir plus vite que tu n’as commencé : la meilleure école du semi et du marathon. Si les jambes ne suivent pas au dernier palier, reste à allure marathon. ${MANGER}`, lines: [
+    "échauffement 10' Z1", "effort 50' Z2", "effort 25' Z3 « allure marathon »", "effort 10' Z4 « allure semi »", "calme 5' Z1"] },
+  // Seuil et tempo.
+  { id: 'course-tempo-d', method: 'course-seuil', level: D, title: 'Premiers blocs tempo 3 × 5 min', tips: 'Soutenu mais tenable : tu parles par bouts de phrase. Le troisième bloc à la même allure que le premier ; si tu ralentis, allonge la récupération à 3 minutes.', lines: [
+    "échauffement 15' Z2", "3×(5' Z3 « soutenu, quelques mots » + R2' Z1)", "calme 10' Z1"] },
+  { id: 'course-seuil-3x8', method: 'course-seuil', level: I, title: 'Seuil 3 × 8 min', tips: 'Allure semi-marathon, régulière : quelques mots seulement. Ce n’est pas une course : tu dois finir en te disant que tu pouvais en faire un de plus.', lines: [
+    "échauffement 20' Z2", "3×(8' Z4 « allure semi » + R2' Z1)", "calme 10' Z1"] },
+  { id: 'course-tempo-20', method: 'course-seuil', level: I, title: 'Tempo continu 20 min', tips: 'Vingt minutes d’un bloc à allure semi : apprendre à tenir sans regarder sa montre toutes les dix secondes. Pars un peu en dessous et finis à l’allure.', lines: [
+    "échauffement 20' Z2", "effort 20' Z4 « allure semi, régulier »", "calme 10' Z1"] },
+  { id: 'course-seuil-2x15', method: 'course-seuil', level: I, title: 'Seuil 2 × 15 min allure semi', tips: 'Deux blocs longs au seuil : la séance clé du semi-marathon. Régulier, sans accélérer à la fin du premier bloc ; trois minutes de trot entre les deux.', lines: [
+    "échauffement 20' Z2", "2×(15' Z4 « allure semi » + R3' « trot »)", "calme 10' Z1"] },
+  { id: 'course-fartlek', method: 'course-seuil', level: I, title: 'Fartlek 50 min', tips: 'Jeu d’allures, de préférence en nature : la récupération se fait en footing, sans t’arrêter. Sur les accélérations, cherche la fluidité plutôt que la vitesse pure.', lines: [
+    "échauffement 15' Z2", "6×(2' Z4 + R1' Z2)", "4×(1' Z5 + R1' Z2)", "calme 10' Z1"] },
+  { id: 'course-seuil-1000', method: 'course-seuil', level: C, title: 'Seuil 6 × 1 000 m allure 10 km', tips: 'Haut de la zone : allure 10 km, une minute de trot entre deux. Le sixième au même temps que le premier ; s’il te manque 3 secondes ou plus, arrête-toi à cinq.', lines: [
+    "échauffement 20' Z2 « finis par 4 lignes droites progressives »", "6×(1000m Z4 « allure 10 km » + R1' « trot »)", "calme 10' Z1"] },
+  // VMA.
+  { id: 'course-vma-30-30', method: 'course-vma', level: I, title: 'VMA courte 30/30 · 2 × 8', tips: 'Trente secondes à ta VMA, trente secondes en trottinant : la première séance de fractionné de tous les coureurs. Même distance sur chaque 30 s ; si elle baisse nettement, arrête la série.', lines: [
+    "échauffement 20' Z2 « finis par 4 lignes droites progressives »", "2×(8×(30\" Z6 + R30\" « trot ») + R3' « trot »)", "calme 10' Z1"] },
+  { id: 'course-vma-400', method: 'course-vma', level: I, title: 'VMA 10 × 400 m', tips: 'Chaque 400 m à ta VMA et au même temps : régulier plutôt que rapide. Une minute trente de trot entre deux, sans t’arrêter. Sur piste si tu peux.', lines: [
+    "échauffement 20' Z2 « finis par 4 lignes droites progressives »", "10×(400m Z6 + R1'30 « trot »)", "calme 10' Z1"] },
+  { id: 'course-vma-1000', method: 'course-vma', level: I, title: 'VMA longue 5 × 1 000 m', tips: 'Un peu sous ta VMA, à allure 5 km : dur mais tenable. Deux minutes de trot entre deux. Le cinquième aussi vite que le premier : c’est la régularité qui fait progresser.', lines: [
+    "échauffement 20' Z2 « finis par 4 lignes droites progressives »", "5×(1000m Z5 « allure 5 km » + R2' « trot »)", "calme 10' Z1"] },
+  { id: 'course-vma-pyramide', method: 'course-vma', level: C, title: 'Pyramide 200 à 1 000 m', tips: 'Monte puis redescends : les courtes à ta VMA, les longues à allure 5 km, trot entre deux. Garde de quoi finir : la descente doit être aussi rapide que la montée.', lines: [
+    "échauffement 20' Z2 « finis par 4 lignes droites progressives »", "effort 200m Z6", "R1' « trot »", "400m Z6", "R1'30 « trot »", "600m Z5", "R2' « trot »",
+    "800m Z5", "R2' « trot »", "1000m Z5", "R2'30 « trot »", "800m Z5", "R2' « trot »", "600m Z5", "R2' « trot »", "400m Z6", "R1'30 « trot »", "200m Z6", "calme 10' Z1"] },
+  { id: 'course-vma-45-15', method: 'course-vma', level: C, title: 'VMA 45/15 · 3 × 6', tips: 'Quarante-cinq secondes à ta VMA, quinze secondes de trot : la récupération est très courte, la séance exigeante. Si l’allure s’effondre dans la troisième série, arrête-la.', lines: [
+    "échauffement 20' Z2 « finis par 4 lignes droites progressives »", "3×(6×(45\" Z6 + R15\" « trot ») + R3' « trot »)", "calme 10' Z1"] },
+  // Côtes : à l’effort.
+  { id: 'course-cotes-d', method: 'course-cotes', level: D, title: 'Premières côtes 6 × 20 s', tips: 'Une côte de 5 à 8 %. Monte en poussant sur l’avant du pied, bras actifs, buste droit, et redescends en marchant. Rien de violent : on découvre.', lines: [
+    "échauffement 15' Z2", "6×(20\" effort 7/10 « en côte, petits pas, genoux hauts » + récup libre « redescendre en marchant »)", "effort 10' Z2", "calme 5' Z1"] },
+  { id: 'course-cotes-courtes', method: 'course-cotes', level: I, title: 'Côtes courtes 10 × 30 s', tips: 'Une côte de 6 à 10 %. Foulée courte et réactive : pousse fort, ne t’écrase pas. Redescends en trottinant, la descente est ta récupération.', lines: [
+    "échauffement 20' Z2", "10×(30\" effort 8/10 « en côte, dynamique » + récup libre « descente en trottinant »)", "effort 10' Z2", "calme 5' Z1"] },
+  { id: 'course-cotes-longues', method: 'course-cotes', level: C, title: 'Côtes longues 6 × 2 min', tips: 'Une côte régulière de 4 à 6 %. Effort d’un 10 km, pas plus : les six montées au même effort, la dernière aussi propre que la première.', lines: [
+    "échauffement 20' Z2", "6×(2' effort 8/10 « en côte, régulier » + récup libre « descente au trot »)", "calme 10' Z1"] },
+  // Allure de course.
+  { id: 'course-allure-10k', method: 'course-allure', level: I, title: 'Allure 10 km : 3 × 2 000 m', tips: 'L’allure exacte du 10 km visé, ni plus vite ni moins vite. Vérifie-la au premier kilomètre puis cours aux sensations ; deux minutes de trot entre deux.', lines: [
+    "échauffement 20' Z2 « finis par 4 lignes droites progressives »", "3×(2000m Z4 « allure 10 km » + R2' « trot »)", "calme 10' Z1"] },
+  { id: 'course-allure-semi', method: 'course-allure', level: I, title: 'Allure semi : 3 × 3 000 m', tips: 'L’allure du semi visé, régulière, en bas de la zone. Si le troisième bloc est bien plus dur que prévu, l’objectif est peut-être ambitieux : dis-le à ton coach.', lines: [
+    "échauffement 20' Z2", "3×(3000m Z4 « allure semi » + R2' « trot »)", "calme 10' Z1"] },
+  { id: 'course-allure-marathon', method: 'course-allure', level: C, title: 'Allure marathon : 2 × 6 km', tips: `L’allure marathon doit paraître facile ici ; sinon, elle est trop rapide. Entraîne-toi à boire en courant. ${BOIRE}`, lines: [
+    "échauffement 20' Z2", "2×(6000m Z3 « allure marathon » + R3' Z2)", "calme 10' Z1"] },
+  { id: 'course-veille', method: 'course-allure', level: D, title: 'Veille de course : footing et accélérations', tips: 'La veille ou l’avant-veille : un footing court pour te sentir bien et quatre accélérations à l’allure de course pour réveiller les jambes. Ni plus, ni plus long.', lines: [
+    "effort 20' Z2 « très facile »", "4×(20\" Z4 « allure de course » + R1' marche)", "calme 5' Z1"] },
+  // Tests, alignés sur « Mes zones » (D-263).
+  { id: 'course-test-vma', method: 'course-test', level: I, title: 'Test de 6 minutes (VMA)', tips: 'Reposé, sur piste ou sur un parcours plat mesuré. Pars vite sans être à fond et tiens jusqu’au bout. VMA = distance ÷ 100 (1 500 m = 15 km/h) : saisis-la dans « Mes zones ».', lines: [
+    "échauffement 20' Z2 « finis par 4 lignes droites progressives »", "R3' marche", "effort 6' effort 10/10 « test : la plus grande distance possible »", "calme 10' Z1"] },
+  { id: 'course-test-5k', method: 'course-test', level: I, title: 'Test 5 km', tips: 'Le meilleur temps possible sur 5 km plats, en partant régulier. Saisis ton temps au retour : CoachOS en tire ta VMA et tes allures. Une autre façon de faire le test, sur route.', lines: [
+    "échauffement 20' Z2 « finis par 4 lignes droites progressives »", "R3' marche", "effort 5km effort 9/10 « test : le meilleur temps sur 5 km »", "calme 10' Z1"] },
   // ——— Course à pied : gammes (bibliothèque, tranche 3) ———
   { id: 'course-gammes-d', method: 'course-technique', level: D, title: 'Footing et premières gammes', tips: 'Les gammes se font après 15 minutes de footing, jamais à froid. Ouvre la fiche de chaque éducatif sous la séance. La qualité prime sur la vitesse : retour en marchant.', lines: [
     "échauffement 15' Z2", "3×(20m « montées de genoux » + R20m marche)", "3×(20m « talons-fesses » + R20m marche)", "3×(20m « skipping » + R20m marche)",

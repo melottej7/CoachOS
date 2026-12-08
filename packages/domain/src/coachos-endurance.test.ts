@@ -7,6 +7,7 @@ import { TEMPLATE_LEVELS } from './library';
 import { isStrength } from './sports';
 import { usesCss, usesFtp, type Block, type Step } from './structure';
 import { coachosOption, coachosOptions, searchTemplates } from './template-picker';
+import { zoneTestOf } from './zone-tests';
 
 const steps = (bs: Block[]): Step[] => bs.flatMap((b) => (b.type === 'repeat' ? steps(b.steps) : [b]));
 const swimMeters = (bs: Block[]): number => bs.reduce((n, b) => n + (b.type === 'repeat' ? b.times * swimMeters(b.steps) : b.measure.kind === 'distance' ? b.measure.meters : 0), 0);
@@ -14,10 +15,11 @@ const swimMeters = (bs: Block[]): number => bs.reduce((n, b) => n + (b.type === 
 describe('séances CoachOS d’endurance (bibliothèque, tranche 2)', () => {
   const all = coachosSessions().filter((s) => !isStrength(s.sport));
 
-  it('vélo, natation, trail, triathlon et duathlon, lisibles sans erreur, avec consignes', () => {
+  it('course, vélo, natation, trail, triathlon et duathlon, lisibles sans erreur, avec consignes', () => {
     expect(coachosSessionProblems()).toEqual([]);
-    expect(all.length).toBeGreaterThanOrEqual(45);
+    expect(all.length).toBeGreaterThanOrEqual(80);
     const by = (sp: string) => all.filter((s) => s.sport === sp).length;
+    expect(by('running')).toBeGreaterThanOrEqual(35);
     expect(by('cycling')).toBeGreaterThanOrEqual(12);
     expect(by('swimming')).toBeGreaterThanOrEqual(12);
     expect(by('trail')).toBeGreaterThanOrEqual(10);
@@ -38,7 +40,7 @@ describe('séances CoachOS d’endurance (bibliothèque, tranche 2)', () => {
     expect(new Set(every.map((s) => s.workout.title.toLowerCase())).size).toBe(every.length);
     for (const m of ENDURANCE_METHODS) expect(all.filter((s) => s.method === m).every((s) => s.sport === ENDURANCE_METHOD_INFO[m].sport)).toBe(true);
     for (const m of ENDURANCE_METHODS) expect([m, all.some((s) => s.method === m)]).toEqual([m, true]);
-    for (const sp of ['cycling', 'swimming', 'trail', 'triathlon', 'duathlon']) {
+    for (const sp of ['running', 'cycling', 'swimming', 'trail', 'triathlon', 'duathlon']) {
       for (const l of TEMPLATE_LEVELS) expect([sp, l, all.some((s) => s.sport === sp && s.level === l)]).toEqual([sp, l, true]);
     }
   });
@@ -77,11 +79,32 @@ describe('séances CoachOS d’endurance (bibliothèque, tranche 2)', () => {
     }
   });
 
-  it('les tests reprennent ceux de « Mes zones » : FTP sur 20 min, CSS sur 400 puis 200 m', () => {
+  it('les tests reprennent ceux de « Mes zones » : 6 minutes ou 5 km en course, FTP sur 20 min, CSS sur 400 puis 200 m', () => {
+    const vma = coachosSession('coachos-course-test-vma')!;
+    expect(zoneTestOf(vma.workout.title, 'running', vma.workout.intervals)).toEqual({ kind: 'vma6' });
+    expect(steps(vma.workout.intervals as Block[]).some((x) => x.measure.kind === 'time' && x.measure.seconds === 360 && x.phase === 'work')).toBe(true);
+    const five = coachosSession('coachos-course-test-5k')!;
+    expect(zoneTestOf(five.workout.title, 'running', five.workout.intervals)).toEqual({ kind: 'distance', meters: 5000 });
     const ftp = steps(coachosSession('coachos-velo-test-ftp')!.workout.intervals as Block[]);
     expect(ftp.some((x) => x.measure.kind === 'time' && x.measure.seconds === 1200 && x.phase === 'work')).toBe(true);
     const css = steps(coachosSession('coachos-nat-test-css')!.workout.intervals as Block[]).filter((x) => x.phase === 'work' && x.intensity.kind === 'rpe');
     expect(css.map((x) => x.measure)).toEqual([{ kind: 'distance', meters: 400 }, { kind: 'distance', meters: 200 }]);
+  });
+
+  it('course : de la marche-course au marathon, la VMA en Z5-Z6 et l’allure marathon en Z3', () => {
+    const run = all.filter((s) => s.sport === 'running');
+    for (const m of ['course-debuter', 'course-endurance', 'course-sortie-longue', 'course-seuil', 'course-vma', 'course-cotes', 'course-allure', 'course-test']) {
+      expect([m, run.filter((s) => s.method === m).length >= 2]).toEqual([m, true]);
+    }
+    const zonesOf = (id: string) => new Set(steps(coachosSession(`coachos-${id}`)!.workout.intervals as Block[]).filter((x) => x.phase === 'work' && x.intensity.kind === 'zone').map((x) => (x.intensity as { zone: number }).zone));
+    expect([...zonesOf('course-vma-400')]).toContain(6);
+    expect([...zonesOf('course-vma-1000')]).toContain(5);
+    expect([...zonesOf('course-allure-marathon')]).toEqual([3]);
+    // En côte, à l’effort ; les débutants alternent marche et course.
+    for (const s of run.filter((x) => x.method === 'course-cotes')) {
+      expect(steps(s.workout.intervals as Block[]).filter((x) => x.phase === 'work' && !x.note?.includes('Z')).some((x) => x.intensity.kind === 'rpe')).toBe(true);
+    }
+    for (const s of run.filter((x) => x.method === 'course-debuter')) expect(steps(s.workout.intervals as Block[]).some((x) => x.note?.includes('marche'))).toBe(true);
   });
 
   it('les enchaînements changent bien de sport en cours de séance', () => {
