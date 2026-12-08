@@ -111,3 +111,8 @@
 .squad { margin: 0; font-size: var(--ds-text-sm); color: var(--ds-ink-2); font-variant-numeric: tabular-nums; }
 .squad strong { color: var(--ds-ink); font-weight: 600; }
 .squad a { color: var(--ds-signal-text); font-weight: 600; }
+/* Décision 2026-12-08-brief-du-matin. */
+.morning { border-color: var(--ds-coach); }
+.briefLines { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--ds-2); }
+.briefLines li { display: flex; align-items: baseline; gap: var(--ds-2); font-size: var(--ds-text-sm); }
+.briefLines li > span:last-child { min-width: 0; }

@@ -19,6 +19,7 @@ import { Button, Card, Cluster, Disclosure, EmptyState, Eyebrow, Heading, Icon, 
 import { Agenda } from '@/views/coach/home/agenda';
 import { BriefTiles, type BriefTile } from '@/views/coach/home/brief-tiles';
 import { HomeActions } from '@/views/coach/home/home-actions';
+import { MorningBrief } from '@/views/coach/home/morning-brief';
 import { Relances } from '@/views/coach/home/relances';
 import { TaskItem } from '@/views/coach/home/task-item';
 import { taskView } from '@/views/coach/home/task-view';
@@ -128,6 +129,7 @@ export default async function CoachHome({ params, searchParams }: { params: Prom
               {toLook ? <> · <Link href={`${base}/athletes?status=regarder`}>{toLook} à regarder</Link></> : null}
             </p>
           ) : null}
+          {ai && active.length ? <MorningBrief wid={wid} today={today} /> : null}
         </Stack>
         <HomeActions wid={wid} athletes={athletes} teams={data.teams} today={today} timeZone={tz} work={!simple}
           join={owner ? { link: joinLink, coachFirstName: first, pushDevices } : null} ask={Boolean(data.roster.length && ai)} />
