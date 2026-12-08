@@ -156,3 +156,7 @@ a.myLine:hover .myText { text-decoration: underline; text-decoration-color: var(
   .fab:focus-visible { outline: 3px solid var(--ds-focus, var(--ds-coach)); outline-offset: 3px; }
   .fabSpace { display: block; block-size: 72px; }
 }
+
+/* Décision 2026-12-08-semaine-du-groupe : bilan du groupe jour par jour, en pied de tableau. */
+.sumCell { font-size: var(--ds-text-xs); color: var(--ds-ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sumLook { color: var(--ds-signal-text); font-weight: 600; }
