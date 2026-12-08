@@ -1,0 +1,15 @@
+/* Décision 2026-12-08-audit-interface · La séance du jour tient dans une seule carte ; son geste principal est collé
+   en bas de l’écran du téléphone, au-dessus des onglets, à portée de pouce. Sur ordinateur, il reprend sa place dans la page. */
+.card { display: flex; flex-direction: column; gap: var(--ds-4); }
+.card dl { border: 0; border-radius: 0; background: none; }
+.card dl > div:first-child { padding-inline-start: 0; }
+.rule { border: 0; border-top: 1px solid var(--ds-rule); margin: 0; }
+.thumb { position: fixed; left: 0; right: 0; bottom: var(--ds-bottom-bar, 0px); z-index: 35; padding: var(--ds-2) var(--ds-4); background: color-mix(in srgb, var(--ds-bg) 92%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-top: 1px solid var(--ds-rule); }
+.thumb > * { display: flex; width: 100%; max-width: 608px; margin: 0 auto; }
+.thumb > * > * { flex: 1; }
+.spacer { height: 64px; }
+@media (min-width: 768px) {
+  .thumb { position: static; padding: 0; background: none; backdrop-filter: none; -webkit-backdrop-filter: none; border: 0; }
+  .thumb > * { max-width: none; }
+  .spacer { display: none; }
+}

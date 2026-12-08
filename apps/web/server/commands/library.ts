@@ -1,5 +1,5 @@
 import {
-  addDays, applyWeekSchema, importLibrarySchema, type ImportLibraryInput, importProgramSchema, type ImportProgramInput, importProgramToAthleteSchema, type ImportProgramToAthleteInput, createBlockTemplateSchema, createTemplateSchema, favoriteSchema, fouleeLibrary, type FouleeMeta, parseWith, starterLibrary, updateTemplateSchema, updateWeekTemplateSchema, weekFromAthleteSchema, weekStart,
+  addDays, applyWeekSchema, copyWeekSchema, importLibrarySchema, type ImportLibraryInput, importProgramSchema, type ImportProgramInput, importProgramToAthleteSchema, type ImportProgramToAthleteInput, createBlockTemplateSchema, createTemplateSchema, favoriteSchema, fouleeLibrary, type FouleeMeta, parseWith, starterLibrary, updateTemplateSchema, updateWeekTemplateSchema, weekFromAthleteSchema, weekStart,
   coachosMethodCategory, coachosSession, copyCoachosSchema, linkCatalogExercises, templateFromWorkoutSchema,
   type Block, type BlockTemplatePayload, type CoachosMeta, type LibraryCategory, type LibraryWorkout, type TemplateLevel, type WeekDay, type WeekTemplatePayload,
 } from '@coachos/domain';
@@ -279,25 +279,55 @@ export async function weekFromAthlete(meta: Meta, body: unknown): Promise<Stored
   return commandAs(meta.actorId, async (tx) => {
     await requireAssigned(tx, wid, v.athleteId);
     return idempotent(tx, { workspaceId: wid, actorId: meta.actorId, action: 'template.week-from-athlete', key: meta.idempotencyKey, body: v }, async () => {
-      const r = await tx.query<{ local_date: string; sport_code: LibraryWorkout['sport']; title: string; instructions: string | null; duration_seconds: number | null; distance_m: number | null; intervals: LibraryWorkout['intervals'] }>(
-        `select to_char(r.local_date, 'YYYY-MM-DD') as local_date, r.sport_code, r.title, nullif(r.instructions, '') as instructions, r.duration_seconds, r.distance_m, r.intervals
-         from public.workouts w join public.workout_revisions r
-           on r.workspace_id = w.workspace_id and r.athlete_id = w.athlete_id and r.workout_id = w.id and r.number = w.working_revision
-         where w.workspace_id = $1 and w.athlete_id = $2 and r.local_date between $3::date and $4::date and not r.canceled
-         order by r.local_date, r.sort_order, w.created_at`,
-        [wid, v.athleteId, v.monday, addDays(v.monday, v.weeks * 7 - 1)],
-      );
-      if (!r.rows.length) throw invalid([{ path: 'monday', rule: v.weeks > 1 ? 'Aucune séance sur ces semaines' : 'Aucune séance cette semaine' }]);
-      const days: WeekDay[] = r.rows.map((x) => ({
-        offset: Math.round((Date.parse(`${x.local_date}T12:00:00Z`) - Date.parse(`${v.monday}T12:00:00Z`)) / 86_400_000),
-        workout: { sport: x.sport_code, title: x.title, instructions: x.instructions, durationSeconds: x.duration_seconds, distanceM: x.distance_m, intervals: x.intervals ?? [] },
-      }));
+      const days = await weekDays(tx, wid, v.athleteId, v.monday, v.weeks);
+      if (!days.length) throw invalid([{ path: 'monday', rule: v.weeks > 1 ? 'Aucune séance sur ces semaines' : 'Aucune séance cette semaine' }]);
       const t = await tx.query<{ id: string; revision: number }>(
         `insert into public.templates(workspace_id, owner_id, kind, title, payload) values ($1, auth.uid(), 'week', $2, $3::jsonb) returning id, revision`,
         [wid, v.title, JSON.stringify({ days, weeks: v.weeks } satisfies WeekTemplatePayload)],
       );
       await audit(tx, wid, meta.actorId, 'template.week-from-athlete', t.rows[0]!.id, meta.requestId);
       return { status: 201, body: { ...t.rows[0]!, sessions: days.length } };
+    });
+  });
+}
+
+/** Séances non annulées d’une semaine (version de travail), en jours décalés depuis le lundi. */
+async function weekDays(tx: Tx, wid: string, aid: string, monday: string, weeks: number): Promise<WeekDay[]> {
+  const r = await tx.query<{ local_date: string; sport_code: LibraryWorkout['sport']; title: string; instructions: string | null; duration_seconds: number | null; distance_m: number | null; intervals: LibraryWorkout['intervals'] }>(
+    `select to_char(r.local_date, 'YYYY-MM-DD') as local_date, r.sport_code, r.title, nullif(r.instructions, '') as instructions, r.duration_seconds, r.distance_m, r.intervals
+     from public.workouts w join public.workout_revisions r
+       on r.workspace_id = w.workspace_id and r.athlete_id = w.athlete_id and r.workout_id = w.id and r.number = w.working_revision
+     where w.workspace_id = $1 and w.athlete_id = $2 and r.local_date between $3::date and $4::date and not r.canceled
+     order by r.local_date, r.sort_order, w.created_at`,
+    [wid, aid, monday, addDays(monday, weeks * 7 - 1)],
+  );
+  return r.rows.map((x) => ({
+    offset: Math.round((Date.parse(`${x.local_date}T12:00:00Z`) - Date.parse(`${monday}T12:00:00Z`)) / 86_400_000),
+    workout: { sport: x.sport_code, title: x.title, instructions: x.instructions, durationSeconds: x.duration_seconds, distanceM: x.distance_m, intervals: x.intervals ?? [] },
+  }));
+}
+
+/**
+ * copyWeek · C (décision 2026-12-08-audit-interface) : « Refaire la semaine passée » ou « Copier sur la semaine suivante ».
+ * Un brouillon par séance non annulée de la semaine source, aux mêmes jours de la semaine cible ; rien n’est publié,
+ * les séances déjà prévues ne sont pas touchées.
+ */
+export async function copyWeek(meta: Meta & { athleteId: string }, body: unknown): Promise<StoredResponse> {
+  const v = parse<{ from: string; to: string }>(copyWeekSchema, body);
+  if (weekStart(v.from) !== v.from) throw invalid([{ path: 'from', rule: 'La semaine commence un lundi' }]);
+  if (weekStart(v.to) !== v.to) throw invalid([{ path: 'to', rule: 'La semaine commence un lundi' }]);
+  if (v.from === v.to) throw invalid([{ path: 'to', rule: 'Choisis une autre semaine' }]);
+  const wid = meta.workspaceId;
+  return commandAs(meta.actorId, async (tx) => {
+    await requireAssigned(tx, wid, meta.athleteId);
+    return idempotent(tx, { workspaceId: wid, actorId: meta.actorId, action: 'calendar.week-copy', key: meta.idempotencyKey, body: { aid: meta.athleteId, ...v } }, async () => {
+      const a = await tx.query<{ time_zone: string; state: string }>('select time_zone, state from public.athletes where workspace_id = $1 and id = $2', [wid, meta.athleteId]);
+      if (!a.rows[0] || a.rows[0].state === 'archived') throw notVisible();
+      const days = await weekDays(tx, wid, meta.athleteId, v.from, 1);
+      if (!days.length) throw invalid([{ path: 'from', rule: 'Aucune séance à copier cette semaine-là' }]);
+      const created = await placeDays(tx, wid, meta.athleteId, a.rows[0].time_zone, v.to, { days });
+      await audit(tx, wid, meta.actorId, 'calendar.week-copy', meta.athleteId, meta.requestId);
+      return { status: 201, body: { created } };
     });
   });
 }

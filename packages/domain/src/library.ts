@@ -163,6 +163,8 @@ export const weekFromAthleteSchema = z.object({
 }).strict();
 /** Appliquer une semaine type à un élève : un brouillon par séance, rien de publié. */
 export const applyWeekSchema = z.object({ athleteId: uuid, monday }).strict();
+/** Copier une semaine d’un élève sur une autre : un brouillon par séance, rien de publié (décision 2026-12-08-audit-interface). */
+export const copyWeekSchema = z.object({ from: monday, to: monday }).strict();
 /** Renommer ou archiver une semaine type. */
 export const updateWeekTemplateSchema = z
   .object({ expectedRevision: z.number().int().min(1), title: weekTitle.optional(), archive: z.boolean().optional() })
