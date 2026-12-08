@@ -24,6 +24,13 @@ export async function aiEnabled(actorId: string, wid: string): Promise<boolean> 
   return commandAs(actorId, async (tx) => { await requireCoach(tx, wid); return aiOnIn(tx, wid); });
 }
 
+/**
+ * Brouillon de réponse à un message (décision 2026-12-08-messages-a-traiter) : éteint tant que `COACHOS_AI_MESSAGE_REPLY`
+ * ne vaut pas « 1 ». La politique de confidentialité en ligne dit que les messages ne partent pas vers l’IA : l’allumer
+ * demande d’abord l’accord du fondateur et une nouvelle version de cette politique.
+ */
+export const messageReplyOn = () => process.env.COACHOS_AI_MESSAGE_REPLY === '1';
+
 /** Refus explicite quand l’IA est éteinte : la voie manuelle est rappelée. */
 export const aiOff = (manual: string) => new AppError('ACTION_FORBIDDEN_OR_FEATURE_DISABLED', `L’IA est éteinte pour cet espace (Paramètres › IA). ${manual}.`);
 

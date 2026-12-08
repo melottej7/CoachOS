@@ -131,7 +131,9 @@ interface ReplyDraft { id: string; feedback: boolean; workoutId: string | null; 
 
 /** D-272 · Côté coach : traiter un retour depuis la conversation, et ouvrir son détail (prévu face au fait). */
 /** D-273 : `first`, `ai` et `after` servent au panneau de réponse (phrases toutes faites, réponse proposée par l’IA) ouvert sous le retour. */
-export interface ThreadReview { athleteId: string; detailBase: string; first: string; ai: boolean; after: string }
+export interface ThreadReview { athleteId: string; detailBase: string; first: string; ai: boolean; after: string;
+  /** Brouillon de l’IA pour un message : éteint tant que l’interrupteur `COACHOS_AI_MESSAGE_REPLY` l’est. */
+  aiMessages?: boolean }
 const reviewUrl = (wid: string, athleteId: string, workoutId: string) => `/api/v1/workspaces/${wid}/athletes/${athleteId}/workouts/${workoutId}/feedback/review`;
 
 const LONG_PRESS_MS = 420;
@@ -181,7 +183,7 @@ export function Thread({ wid, target, messages, showNames, emptyText, otherName,
   const lastReceived = messages.filter((m) => !m.event && !m.mine).at(-1);
   // Décision 2026-12-08-messages-a-traiter : le dernier message écrit vient de l’élève, le coach peut demander un brouillon à l’IA.
   const lastWritten = messages.filter((m) => !m.event && !m.appointment && m.body.trim()).at(-1);
-  const aiReply = review?.ai && target.kind === 'direct' && lastWritten && !lastWritten.mine && !lastWritten.fromCoach ? { athleteId: target.athleteId, first: review.first } : null;
+  const aiReply = review?.aiMessages && target.kind === 'direct' && lastWritten && !lastWritten.mine && !lastWritten.fromCoach ? { athleteId: target.athleteId, first: review.first } : null;
   const [reply, setReply] = useState<ReplyDraft | null>(null);
   // D-273 : un seul panneau de réponse ouvert à la fois, sous le retour concerné.
   const [answering, setAnswering] = useState<string | null>(null);
