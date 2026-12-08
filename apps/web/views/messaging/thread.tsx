@@ -457,7 +457,7 @@ function FeedbackActions({ wid, review, e, open, onToggle }: { wid: string; revi
         <Button size="sm" variant="primary" icon="reply" aria-expanded={open} onClick={onToggle}>Répondre</Button>
         <Button size="sm" icon="check" loading={pending} aria-label="Marquer comme traité" title="Marquer comme traité, sans message"
           onClick={async () => { if (await run('POST', reviewUrl(wid, review.athleteId, e.workoutId), { expectedRevision: revision })) router.refresh(); }}>Traité</Button>
-        {e.reviewId ? <LinkButton size="sm" variant="ghost" href={`${review.detailBase}/${e.reviewId}`}>Détail</LinkButton> : null}
+        {e.reviewId ? <LinkButton size="sm" variant="ghost" href={`${review.detailBase}/${e.reviewId}?from=messages`}>Détail</LinkButton> : null}
         {error ? <Text size="sm" tone="danger" role="alert">{error.kind === 'error' ? 'Ce retour a changé : recharge la page.' : 'Connexion perdue : réessaie.'}</Text> : null}
       </div>
       {open ? (

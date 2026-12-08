@@ -38,7 +38,7 @@ export default async function CoachThread({ params, searchParams }: { params: Pr
     <MessagesLayout rows={rows} active queue={{ href: `/coach/${wid}/review`, count: pending.total }}>
       <CoachThreadHeader wid={wid} back={base} athlete={{ id: aid, name: t.athleteName, timeZone: t.athleteTimeZone }}
         subtitle={`Conversation privée · ${ctx.workspace.name}`} timeZone={tz} today={todayIn(t.athleteTimeZone)} />
-      <Thread wid={wid} target={{ kind: 'direct', athleteId: aid, conversationId: t.conversationId }} messages={toUi(t.messages, tz, { workoutHref: href, feedbacks: t.feedbacks, feedbackAuthor: { name: t.athleteName, mine: false }, seenThroughAt: t.seenThroughAt ?? null })} showNames={false} otherName={t.athleteName} about={about}
+      <Thread wid={wid} target={{ kind: 'direct', athleteId: aid, conversationId: t.conversationId }} messages={toUi(t.messages, tz, { workoutHref: href, feedbackHref: (f) => (f.reviewId ? `/coach/${wid}/review/${f.reviewId}?from=messages` : null), feedbacks: t.feedbacks, feedbackAuthor: { name: t.athleteName, mine: false }, seenThroughAt: t.seenThroughAt ?? null })} showNames={false} otherName={t.athleteName} about={about}
         review={{ athleteId: aid, detailBase: `/coach/${wid}/review`, first, ai, after: `${base}/${aid}` }}
         emptyText={`Démarre la discussion avec ${first} : écris-lui ou envoie un vocal.`} />
     </MessagesLayout>

@@ -19,3 +19,15 @@
 .draftLabel { font-weight: 700; }
 .draftArea { inline-size: 100%; min-block-size: 96px; field-sizing: content; line-height: 1.45; }
 .private { color: var(--ds-ink-2); font-style: italic; }
+
+/* Retour de séance : le prévu replié sous le réalisé, une ligne qui résume (Jérôme, 8 déc. 2026). */
+.planned > summary { list-style: none; cursor: pointer; display: flex; flex-direction: column; gap: var(--ds-1); padding-inline-end: var(--ds-6); position: relative; }
+.planned > summary::-webkit-details-marker { display: none; }
+.planned > summary::after { content: '▾'; position: absolute; inset-inline-end: 0; inset-block-start: 2px; color: var(--ds-ink-2); transition: transform var(--ds-fast) var(--ds-ease); }
+.planned[open] > summary::after { transform: rotate(180deg); }
+.planned > summary:focus-visible { outline: 2px solid var(--ds-focus); outline-offset: 4px; border-radius: var(--ds-radius-sm, 4px); }
+.plannedBody { margin-block-start: var(--ds-4); }
+/* Quatre chiffres du réalisé tiennent sur une ligne à 390 px. */
+.doneStats dl > div { padding-inline: var(--ds-3); }
+.doneStats dd:first-of-type { white-space: nowrap; }
+@media (max-width: 420px) { .doneStats dl > div { padding-inline: var(--ds-2); } }
