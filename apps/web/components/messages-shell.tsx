@@ -28,6 +28,7 @@ export function toRows(entries: InboxEntry[], tz: string, href: (e: InboxEntry) 
         when: e.last ? whenShort(e.last.createdAt, tz) : null,
         unread: e.unread,
         pending: p?.count ?? 0,
+        awaiting: e.kind === 'athlete' && Boolean(e.last) && !e.last!.mine,
         active: activeKey === `${e.kind}:${e.id}`,
       };
     });

@@ -39,7 +39,7 @@ import { continueProgramDraft, proposeProgramDraft, publishAiProgram, reviseProg
 import { analyzeGoal } from './commands/ai-goal';
 import { askAssistant } from './commands/ai-assistant';
 import { proposeExerciseCues, transcribeProgramDocument } from './commands/ai-library';
-import { proposeFeedbackReply, settleReplySuggestion } from './commands/ai-reply';
+import { proposeFeedbackReply, proposeMessageReply, settleReplySuggestion } from './commands/ai-reply';
 import { applyWeekProposal, weekProposals } from './commands/week-proposals';
 import { createJoinLink, joinWithLink, previewJoinLink, updateJoinLink } from './commands/join-links';
 
@@ -341,6 +341,8 @@ describe('réponses conformes au contrat OpenAPI', () => {
     check('/workspaces/{wid}/athletes/{aid}/workouts/{sid}/feedback/ai-reply', 'post', r.status, r.body);
     const o = await settleReplySuggestion({ ...m, idempotencyKey: randomUUID(), suggestionId: (r.body as { suggestionId: string }).suggestionId }, { outcome: 'sent' });
     check('/workspaces/{wid}/ai-reply/{id}', 'put', o.status, o.body);
+    const mr = await proposeMessageReply({ ...m, idempotencyKey: randomUUID(), athleteId: ATHLETES.camille }, {});
+    check('/workspaces/{wid}/athletes/{aid}/conversations/ai-reply', 'post', mr.status, mr.body);
   });
 
   it('bibliothèque de séances', async () => {
