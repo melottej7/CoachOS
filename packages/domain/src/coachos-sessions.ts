@@ -65,7 +65,7 @@ export const coachosMethodCategory = (m: CoachosMethod): LibraryCategory => (isS
 /** Les méthodes d’un sport, dans l’ordre. */
 export const coachosMethodsOf = (sport: Sport): CoachosMethod[] => COACHOS_METHODS.filter((m) => coachosMethodSport(m) === sport);
 /** Sports qui ont des séances CoachOS, musculation d’abord (D-214), puis l’endurance. */
-export const COACHOS_SPORTS: readonly Sport[] = ['strength', 'cycling', 'swimming', 'trail', 'triathlon', 'duathlon'];
+export const COACHOS_SPORTS: readonly Sport[] = ['strength', 'running', 'cycling', 'swimming', 'trail', 'triathlon', 'duathlon'];
 
 export type CoachosSessionId = `coachos-${string}`;
 export const isCoachosSessionId = (v: string | null | undefined): v is CoachosSessionId => typeof v === 'string' && /^coachos-[a-z0-9-]{2,60}$/.test(v);

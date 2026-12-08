@@ -69,6 +69,7 @@ export * from './exercise-catalog';
 export * from './exercise-guide';
 export * from './template-picker';
 export * from './coachos-endurance';
+export * from './drills';
 export * from './coachos-sessions';
 export * from './ai-feedback-reply';
 export * from './machine-motion';

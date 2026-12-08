@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 import { stravaStatus } from '@/server/commands/strava';
 import {
-  canGiveFeedback, formatDuration, formatLongDate, RESULT_STATE_LABELS, sessionView, SPORT_LABELS, strengthPlan, todayIn, type References,
+  canGiveFeedback, formatDuration, formatLongDate, RESULT_STATE_LABELS, sessionView, SPORT_LABELS, strengthPlan, todayIn, type Block, type References,
 } from '@coachos/domain';
 import { requireActor } from '@/server/auth/session';
 import { athleteWorkout } from '@/server/repo/athlete';
@@ -12,6 +12,7 @@ import {
   AnchorButton, Badge, Banner, Card, Cluster, Disclosure, Eyebrow, Heading, LinkButton, SessionRows, SessionStats, SessionStrip, Stack, Text,
 } from '@/design';
 import { ExerciseHowTo } from '@/views/athlete/exercise-howto';
+import { SessionDrills } from '@/views/shared/drill-sheet';
 import { StrengthLog } from '@/views/athlete/strength-log';
 import { FollowButton } from '@/views/athlete/follow-button';
 
@@ -71,6 +72,8 @@ export default async function AthleteWorkoutPage({ params, searchParams }: { par
         <SessionRows view={view} extra={(r) => r.exerciseIds.length ? (
           <Stack gap={1}>{r.exerciseIds.map((id) => exercises[id] ? <ExerciseHowTo key={id} wid={wid} exercise={exercises[id]} /> : null)}</Stack>
         ) : null} />
+        {/* Bibliothèque, tranche 3 : les éducatifs nommés dans les notes, chacun avec sa fiche. */}
+        <SessionDrills blocks={w.intervals as Block[]} />
       </Stack> : null}
 
       {w.instructions ? (

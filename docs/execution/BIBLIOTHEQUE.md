@@ -31,5 +31,5 @@ Constat (7 décembre) : course à pied, 324 séances Foulée et 7 modèles rapid
 
 - **Tranche 1 · Musculation, fiche complète** · **faite, D-281**. Le mouvement étape par étape, la position, où sentir l’effort, les erreurs fréquentes et leur correction, plus facile et plus difficile, un repère de dosage pour le coach. 28 exercices aux charges libres et de prévention ajoutés.
 - **Tranche 2 · Séances toutes prêtes vélo, natation, trail, triathlon et duathlon** · **faite** ([décision](decisions/2026-12-07-seances-coachos-endurance.md)). 48 séances par sport, objectif et niveau, comme les séances CoachOS de musculation (D-214) : dans le code, en lecture seule, copiables dans ses séances types.
-- **Tranche 3 · Éducatifs techniques par sport** (gammes de course, éducatifs de nage, technique vélo, transitions), avec la même fiche que la musculation.
+- **Tranche 3 · Éducatifs techniques par sport** · **faite** ([décision](decisions/2026-12-07-educatifs-techniques.md)). 30 éducatifs (gammes de course, trail, nage, vélo, transitions) avec la même fiche que la musculation, retrouvés sous la séance quand la note les nomme.
 - **Ensuite, sur demande** : dessins des 28 nouveaux exercices (après relecture des 34 premiers, point C5) ; fiche structurée pour les exercices créés par le coach (migration additive).
