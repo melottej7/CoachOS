@@ -38,6 +38,7 @@ import { addAthleteSession, moveMyWorkout } from './commands/athlete-session';
 import { continueProgramDraft, proposeProgramDraft, publishAiProgram, reviseProgramDraft, saveAiProgram } from './commands/ai-program';
 import { analyzeGoal } from './commands/ai-goal';
 import { askAssistant } from './commands/ai-assistant';
+import { morningBrief } from './commands/brief';
 import { proposeExerciseCues, transcribeProgramDocument } from './commands/ai-library';
 import { saveMyCheckin, setAthleteCheckin } from './commands/checkins';
 import { createAdvice, deleteAdvice, extractAdviceFromDocument, publishAdvice, updateAdvice } from './commands/advice';
@@ -295,6 +296,8 @@ describe('réponses conformes au contrat OpenAPI', () => {
       const aiAsk = await askAssistant(m(), { text: q });
       check('/workspaces/{wid}/ai-assistant', 'post', aiAsk.status, aiAsk.body);
     }
+    const brief = await morningBrief(m(), {});
+    check('/workspaces/{wid}/ai-brief', 'post', brief.status, brief.body);
     const aiImp = await transcribeProgramDocument(m(), new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
     check('/workspaces/{wid}/ai-import', 'post', aiImp.status, aiImp.body);
     const aiEx = await proposeExerciseCues(m(), { name: 'Presse à cuisses', muscle: 'legs', equipment: [] });
