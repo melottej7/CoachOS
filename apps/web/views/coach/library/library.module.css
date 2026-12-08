@@ -77,6 +77,11 @@
 .sheet { inline-size: min(680px, calc(100vw - 24px)); max-block-size: calc(100dvh - 32px); margin: auto; padding: 0; border: 1px solid var(--ds-rule-strong); border-radius: var(--ds-radius-xl); background: var(--ds-surface); color: var(--ds-ink); box-shadow: var(--ds-shadow-lg); overflow: hidden; }
 .sheet[open] { display: flex; flex-direction: column; }
 .sheet::backdrop { background: var(--ds-overlay, rgb(0 0 0 / .45)); }
+/* Sur grand écran : fiche posée à droite, la liste reste à gauche (décision 2026-12-08-bibliotheque-fiche-a-cote). */
+.side { position: fixed; inset-block: var(--ds-4); inset-inline: auto var(--ds-4); z-index: 30; margin: 0; inline-size: 440px; block-size: calc(100dvh - 2 * var(--ds-4)); max-block-size: none; }
+:global(#contenu[data-side]) { padding-inline-end: calc(440px + 2 * var(--ds-4)); }
+.sheetBody > * { flex-shrink: 0; }
+.cardOn { border-color: var(--ds-coach); box-shadow: 0 0 0 1px var(--ds-coach); }
 .sheetHead { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--ds-3); padding: var(--ds-4) var(--ds-3) var(--ds-3) var(--ds-5); border-bottom: 1px solid var(--ds-rule); }
 .sheetTitle { display: flex; flex-direction: column; gap: var(--ds-2); flex: 1; min-width: 0; }
 .sheetName { margin: 0; font-family: var(--ds-font-display); font-weight: 700; font-size: var(--ds-text-xl); line-height: 1.2; overflow-wrap: anywhere; }
