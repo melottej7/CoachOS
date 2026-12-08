@@ -102,7 +102,7 @@ export default async function AthleteWorkoutPage({ params, searchParams }: { par
           <Cluster gap={2} grow>
             {followable ? <FollowButton href={`${base}/workouts/${sid}/suivre`} sid={sid} /> : null}
             {/* Audit d’usage (T4) : une séance de musculation se suit sur le téléphone, pas sur la montre. */}
-            {w.sport === 'strength' ? null : <AnchorButton href={`/media/workspaces/${wid}/athletes/${aid}/workouts/${sid}/fit`} download size="lg" icon="watch">Pour ma montre</AnchorButton>}
+            {w.sport === 'strength' ? null : <AnchorButton href={`/media/workspaces/${wid}/athletes/${aid}/workouts/${sid}/fit`} download size="lg" icon="watch" data-tour="watch">Pour ma montre</AnchorButton>}
           </Cluster>
           {w.sport === 'strength' ? null : <Disclosure summary="Comment la mettre sur ma montre ?">
             <Stack as="ol" gap={2}>

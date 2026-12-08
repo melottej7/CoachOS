@@ -150,7 +150,7 @@ export default async function Schedule({ params, searchParams }: { params: Promi
         <Eyebrow tone="coach">{isThisWeek ? 'Cette semaine · ' : ''}{formatWeekRange(monday)}</Eyebrow>
         <Heading level={1} size={1}>Programme</Heading>
       </Stack>
-      <Cluster between gap={3}>
+      <Cluster between gap={3} data-tour="schedule-nav">
         {toggle}
         <Cluster gap={2} nowrap>
           <IconLinkButton href={`${base}/schedule?week=${addDays(monday, -7)}`} icon="chevronLeft" label="Semaine précédente" />
@@ -168,13 +168,15 @@ export default async function Schedule({ params, searchParams }: { params: Promi
           ]} />
           {/* Le même code que chez le coach : faite, en partie, non faite, retour à envoyer, à venir. */}
           <WeekDotsLine today={today} week={weekDots(today, items.filter((w) => !w.canceled).map((w) => ({ localDate: w.localDate, state: w.feedbackState })), { monday, viewer: 'athlete' })} />
-          <MovableWeek wid={wid} days={days} label={`Semaine du ${formatWeekRange(monday)}`}
-            revisions={Object.fromEntries(items.filter((w) => !w.canceled && !w.feedbackState).map((w) => [w.id, w.revision]))} />
+          <div data-tour="schedule-week">
+            <MovableWeek wid={wid} days={days} label={`Semaine du ${formatWeekRange(monday)}`}
+              revisions={Object.fromEntries(items.filter((w) => !w.canceled && !w.feedbackState).map((w) => [w.id, w.revision]))} />
+          </div>
           {items.some((w) => !w.canceled && !w.feedbackState)
             ? <Text size="sm" muted>Un autre jour t’arrange ? Fais glisser la séance (au doigt : appuie un instant) ou touche le petit calendrier à sa droite.</Text>
             : null}
           {/* D-255 : une activité faite en plus du programme. */}
-          <div><LinkButton href={`${base}/workouts/new`} variant="secondary" icon="plus">Ajouter une séance faite</LinkButton></div>
+          <div data-tour="schedule-add"><LinkButton href={`${base}/workouts/new`} variant="secondary" icon="plus">Ajouter une séance faite</LinkButton></div>
         </>
       ) : (
         <EmptyState icon="calendar" title="Aucune séance publiée cette semaine."

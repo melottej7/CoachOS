@@ -46,7 +46,7 @@ export default async function Progress({ params, searchParams }: { params: Promi
       <Heading level={1} size={1}>Ta progression</Heading>
 
       {/* D-282 · Le volume d’abord : c’est ce que l’élève vient voir. */}
-      <Card pad={4} as="section" aria-labelledby="mon-activite">
+      <Card pad={4} as="section" aria-labelledby="mon-activite" data-tour="progress-volume">
         <Stack gap={3}>
           <Heading level={2} size={4} id="mon-activite">Ton volume</Heading>
           <ActivityChart acts={acts ?? []} today={today} you />
@@ -62,7 +62,7 @@ export default async function Progress({ params, searchParams }: { params: Promi
           <LinkListItem href={`/athlete/${wid}/messages/coach`} leading={<Icon name="flag" size={18} />}
             title={<span className={s.row}><strong>Fixer ton objectif</strong><span className={s.rowSub}>Avec ton coach</span></span>} />
         )}
-        <LinkListItem href={`/athlete/${wid}/zones`} leading={<Icon name="bolt" size={18} />}
+        <LinkListItem tour="progress-zones" href={`/athlete/${wid}/zones`} leading={<Icon name="bolt" size={18} />}
           title={<span className={s.row}><strong>Mes zones</strong><span className={s.rowSub}>Allures, puissances et tests</span></span>} />
       </LinkList>
 
