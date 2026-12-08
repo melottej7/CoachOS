@@ -180,7 +180,7 @@ export function FeedbackForm({ wid, aid, sid, publishedRevision, plannedMinutes,
         ) : null}
 
         <Stack gap={2}>
-          <ChoiceGroup legend="As-tu fait cette séance ?" name="state" idPrefix="state" columns={2} value={state || null} onChange={(v) => { setState(v); setMissingState(false); }}
+          <ChoiceGroup legend="As-tu fait cette séance ?" name="state" idPrefix="state" columns={4} value={state || null} onChange={(v) => { setState(v); setMissingState(false); }}
             describedBy={missingState && !state ? 'state-error' : undefined}
             options={RESULT_STATES.map((v) => ({ value: v, label: RESULT_STATE_LABELS[v], icon: STATE_ICONS[v] }))} />
           {missingState && !state ? <Text id="state-error" size="sm" role="alert" tone="danger">Choisis une réponse pour envoyer ton retour.</Text> : null}
@@ -277,23 +277,23 @@ export function FeedbackForm({ wid, aid, sid, publishedRevision, plannedMinutes,
 
         <Stack as="section" gap={5} aria-labelledby="fb-feel">
           <Divider />
-          <Heading level={2} size={4} id="fb-feel">Ton ressenti</Heading>
+          <Heading level={2} size={4} id="fb-feel">Ton ressenti <Text as="span" size="sm" muted>· facultatif</Text></Heading>
           {/* Audit d’usage : les mêmes cinq mots qu’en un toucher (enregistrés sur l’échelle 1 à 10) ; un effort noté autrement se range au mot le plus proche. */}
-          <ChipChoice legend="Effort ressenti" hint="Facultatif" name="rpe" idPrefix="rpe"
+          <ChipChoice row legend="Effort ressenti" name="rpe" idPrefix="rpe"
             value={rpeValue === null ? null : Math.min(10, Math.max(2, Math.round(rpeValue / 2) * 2))} onChange={(v) => setRpe(v === null ? '' : String(v))}
             options={QUICK_EFFORTS.map((e) => ({ value: e.rpe as number, label: e.label }))} />
-          <ChipChoice legend="Ressenti général" hint="Facultatif" name="feeling" value={feeling} onChange={setFeeling}
+          <ChipChoice row legend="Ressenti général" name="feeling" value={feeling} onChange={setFeeling}
             options={([1, 2, 3, 4, 5] as const).map((v) => ({ value: v, label: FEELING_LABELS[v] }))} />
           {/* D-088 : question du fondateur, sans parler du corps ; le coach en parle ensuite avec l’élève. */}
-          <ChipChoice legend={READINESS_QUESTION} hint="Facultatif" name="readiness" value={readiness} onChange={setReadiness}
+          <ChipChoice row legend={READINESS_QUESTION} name="readiness" value={readiness} onChange={setReadiness}
             options={READINESS.map((v) => ({ value: v, label: READINESS_LABELS[v] }))}>
             {readiness === 'not_quite' || readiness === 'no' ? (
               <Text size="sm" muted role="status">Merci, ton coach est prévenu et en parlera avec toi. Pas besoin d’expliquer pourquoi ici.</Text>
             ) : null}
           </ChipChoice>
-          <ChipChecks legend="Une difficulté particulière ?" hint="Facultatif" value={difficulties} onChange={setDifficulties}
+          <ChipChecks legend="Une difficulté particulière ?" value={difficulties} onChange={setDifficulties}
             options={DIFFICULTIES.map((d) => ({ value: d, label: DIFFICULTY_LABELS[d] }))} />
-          <Field id="comment" label="Commentaire" hint={`Facultatif · lu par ton coach (${workspaceName})`}>
+          <Field id="comment" label="Commentaire" hint={`Lu par ton coach (${workspaceName})`}>
             <Textarea id="comment" maxLength={1000} value={comment} onChange={(e) => setComment(e.target.value)} hasHint />
           </Field>
         </Stack>

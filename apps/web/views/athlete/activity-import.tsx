@@ -128,10 +128,10 @@ export function ActivityImport({ wid, plannedDate, plannedSport, plannedSeconds 
       <Text size="sm" muted>
         {strava?.available && strava.connected
           ? 'Strava : tu choisis l’activité, elle seule part avec ton retour. Montre : fichier .fit, .tcx ou .gpx, il reste sur ton appareil.'
-          : 'Fichier .fit, .tcx ou .gpx, un ou plusieurs (échauffement enregistré à part, montre coupée…). Ils restent sur ton appareil : seuls le sport, l’heure, la durée et la distance sont repris.'}
+          : 'Fichier .fit, .tcx ou .gpx, un ou plusieurs. Ils restent sur ton appareil.'}
       </Text>
       {strava?.available && !strava.connected ? (
-        <Text size="sm" muted>Tu enregistres tes sorties sur Strava ? <a href={strava.profileHref}>Relie ton compte dans ton Profil</a> : tu n’auras plus rien à recopier.</Text>
+        <Text size="sm" muted>Sur Strava ? <a href={strava.profileHref}>Relie ton compte</a>, plus rien à recopier.</Text>
       ) : null}
 
       {picker?.state === 'error' ? (
