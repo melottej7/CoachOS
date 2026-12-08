@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { requireActor } from '@/server/auth/session';
 import { athleteFileTab,
   APPOINTMENT_KIND_LABELS, APPOINTMENT_STATUS_LABELS, DAY_LABELS, EXPERIENCE_LABELS, formatLongDate, formatShortDate, formatWeekday, GOAL_STATE_LABELS,
-  addDays, isLocalDate, PUBLISH_BATCH_MAX, weekDates, LEVEL_LABELS, RESULT_STATE_LABELS, SPORT_LABELS, todayIn, weekDots, weekStart, urgencyLabel, utcToLocal, WEEKLY_HOURS_LABELS, WEEKLY_SESSIONS_LABELS,
+  addDays, addMonths, defaultReportMonth, formatMonth, monthStart, type LocalDate, isLocalDate, PUBLISH_BATCH_MAX, weekDates, LEVEL_LABELS, RESULT_STATE_LABELS, SPORT_LABELS, todayIn, weekDots, weekStart, urgencyLabel, utcToLocal, WEEKLY_HOURS_LABELS, WEEKLY_SESSIONS_LABELS,
   EQUIPMENT_LABELS, PREFERRED_TIME_LABELS, WEEKDAY_MINUTES_LABELS, STRENGTH_FOCUS_LABELS, TRAINING_PLACE_LABELS,
   measureFreshness, assessGoal, bilanEstimates, describeReference, COMMITMENT_HINTS, COMMITMENT_LABELS, INTERVALS_TASTE_LABELS, RECENT_HOURS_LABELS, WEEKEND_MINUTES_LABELS, BILAN_FIELD_LABELS, BILAN_STATUS_LABELS, chronoFromTitle, BREAK_LENGTH_LABELS, DEFAULT_GOAL_KM, distanceFromTitle, FEASIBILITY_LABELS, bilanCompletion, deriveBilan, LONGEST_RECENT_LABELS, PRACTICE_STATUS_LABELS, RESUMED_SINCE_LABELS,
   type ResultState, type Sport, loadProgress, describeGoal, GOAL_KIND_LABELS, usesVma,
@@ -54,6 +54,7 @@ import s from '@/views/coach/athlete/fiche.module.css';
 import { aiEnabled } from '@/server/ai/settings';
 import { aiJournal } from '@/server/commands/ai-journal';
 import { AiJournal } from '@/views/coach/athlete/ai-journal';
+import { MonthReport } from '@/views/coach/athlete/month-report';
 
 export const metadata = { title: 'Fiche élève' };
 
@@ -73,6 +74,13 @@ const TABS = [
 type Tab = (typeof TABS)[number]['k'];
 const URGENCY_TONE: Record<string, Tone> = { Urgent: 'danger', 'À suivre': 'warning', 'À jour': 'neutral' };
 
+/** Le mois proposé d’abord (le précédent en début de mois), puis l’autre. */
+const reportMonths = (today: LocalDate) => {
+  const first = defaultReportMonth(today);
+  const other = first === monthStart(today) ? addMonths(first, -1) : monthStart(today);
+  const label = (d: LocalDate) => (d === monthStart(today) ? `Ce mois-ci (${formatMonth(d).split(' ')[0]})` : `Mois dernier (${formatMonth(d).split(' ')[0]})`);
+  return [first, other].map((d) => ({ value: d.slice(0, 7), label: label(d) }));
+};
 const fmt = (iso: string, tz: string) => new Intl.DateTimeFormat('fr-BE', { dateStyle: 'long', timeZone: tz }).format(new Date(iso));
 /** Retour vers la liste avec groupe, filtres et regroupement conservés (CE-G-04). */
 const safeFrom = (from: string | undefined, wid: string) => (from && from.startsWith(`/coach/${wid}/`) && !from.includes('//') ? from : `/coach/${wid}/athletes`);
@@ -352,6 +360,12 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
 
       {tab === 'progression' ? (
         <Stack gap={6}>
+          {/* Décision 2026-12-08-bilan-du-mois : le bilan du mois rédigé par l’IA dans ta voix, envoyé par toi seulement. */}
+          {aiOn && active ? (
+            <Section id="bilan-du-mois" title="Bilan du mois">
+              <MonthReport wid={wid} aid={aid} first={first} months={reportMonths(goalToday)} />
+            </Section>
+          ) : null}
           {/* D-282 : le volume d’abord, comme chez l’élève. */}
           {acts ? (
             <Section id="activite" title="Activité par sport">
