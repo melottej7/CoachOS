@@ -50,6 +50,8 @@ export function WeekGrid({ wid, aid, first, days, workouts, today, tourDay, flag
   const [error, setError] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const flags = new Set(flagged);
+  // Visite guidée : la carte montrée est de préférence une séance déjà faite (elle porte le réalisé).
+  const tourCard = (workouts.find((w) => w.feedback && !w.canceled) ?? workouts.find((w) => !w.canceled))?.id;
   const flagNote = (d: string) => (flags.has(d) ? ` · jour signalé par ${first} : ${DAY_FLAG_LABEL.toLowerCase()}` : '');
 
   useEffect(() => { setClip(readClip(wid)); }, [wid]);
@@ -193,7 +195,7 @@ export function WeekGrid({ wid, aid, first, days, workouts, today, tourDay, flag
               {items.length ? (
                 <ul className={s.cards}>
                   {items.map((w) => (
-                    <li key={w.id} data-workout={w.id} data-grab={w.canceled ? undefined : ''} className={cx(s.cardWrap, drag?.active && drag.id === w.id && s.dragging)}
+                    <li key={w.id} data-workout={w.id} data-tour={w.id === tourCard ? 'week-card' : undefined} data-grab={w.canceled ? undefined : ''} className={cx(s.cardWrap, drag?.active && drag.id === w.id && s.dragging)}
                       onPointerDown={(e) => onCardPointerDown(e, w)}
                       onContextMenu={onContextMenu} onClickCapture={onClickCapture}>
                       <Link className={cx(s.card, s[w.status], w.canceled && s.canceled)} href={`${base}/${w.id}`} draggable={false}>
