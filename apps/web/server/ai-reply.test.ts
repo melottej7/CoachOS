@@ -7,7 +7,8 @@ import { SEED_WORKOUTS } from './db/seed';
 import { AppError } from './errors';
 import { setAnthropicClient } from './ai/client';
 import { saveFeedback } from './commands/feedback';
-import { proposeFeedbackReply, settleReplySuggestion, type ReplyResponse } from './commands/ai-reply';
+import { proposeFeedbackReply, proposeMessageReply, settleReplySuggestion, type ReplyResponse } from './commands/ai-reply';
+import { openConversation, sendMessage } from './commands/messages';
 
 // IA-6 (D-206) : réponse proposée à un retour d’élève. Brouillon seulement, sans nom ; droits ; issue notée une fois.
 
@@ -82,5 +83,52 @@ describe('réponse proposée à un retour (IA-6)', () => {
     expect(await code(s(USERS.marine, 'dismissed'))).toBe('RESOURCE_NOT_VISIBLE');
     const row = await commandAs(USERS.marine, (tx) => tx.query<{ state: string }>('select state from public.ai_suggestions where id = $1', [b.suggestionId]));
     expect(row.rows[0]?.state).toBe('updated');
+  });
+});
+
+// Décision 2026-12-08-messages-a-traiter : brouillon de réponse au dernier message écrit de l’élève, dans la conversation.
+describe('réponse proposée à un message', () => {
+  const to = (actorId: string, athleteId: string = ATHLETES.camille) => ({ ...meta(actorId), athleteId });
+  async function say(actorId: string, body: string) {
+    const c = await openConversation(to(actorId));
+    return sendMessage({ ...meta(actorId), conversationId: (c.body as { id: string }).id }, { body });
+  }
+
+  it('rien à quoi répondre tant que le coach a écrit en dernier : abstention, sans appel', async () => {
+    await say(USERS.marine, 'Bonne séance demain.');
+    const seen: Record<string, unknown>[] = [];
+    fakeClaude('{}', seen);
+    const b = (await proposeMessageReply(to(USERS.marine), {})).body as ReplyResponse;
+    expect(b).toMatchObject({ status: 'abstain', reply: '' });
+    expect(seen).toHaveLength(0);
+  });
+
+  it('sans clé : un brouillon simulé, tracé, que le coach règle par la même route', async () => {
+    await say(USERS.camille, 'Je peux décaler la sortie de jeudi à vendredi ?');
+    const b = (await proposeMessageReply(to(USERS.marine), {})).body as ReplyResponse;
+    expect(b).toMatchObject({ source: 'simulation', status: 'ready' });
+    expect(b.reply).toMatch(/Bonne question/);
+    const row = await commandAs(USERS.marine, (tx) => tx.query<{ module: string; state: string; athlete_id: string; kind: string }>(`select module, state, athlete_id, output->>'kind' as kind from public.ai_suggestions where id = $1`, [b.suggestionId]));
+    expect(row.rows[0]).toMatchObject({ module: 'feedback', state: 'ready', athlete_id: ATHLETES.camille, kind: 'message' });
+    expect((await settleReplySuggestion({ ...meta(USERS.marine), suggestionId: b.suggestionId }, { outcome: 'sent' })).body).toEqual({ id: b.suggestionId, outcome: 'sent' });
+  });
+
+  it('avec Claude : les messages partent sans nom ; un nom resté dans le brouillon est retiré', async () => {
+    await say(USERS.camille, 'Camille ici : jambes lourdes ce matin, je garde la séance ?');
+    const seen: Record<string, unknown>[] = [];
+    fakeClaude(JSON.stringify({ status: 'ready', reponse: 'Oui Camille, garde-la en restant facile.', ajustement: '', vigilance: '', remarque: '' }), seen);
+    const b = (await proposeMessageReply(to(USERS.marine), {})).body as ReplyResponse;
+    expect(b).toMatchObject({ source: 'claude', status: 'ready' });
+    expect(b.reply).toBe('Oui l’élève, garde-la en restant facile.');
+    const sent = JSON.stringify(seen[0]);
+    expect(sent).not.toMatch(/Camille|Laurent/);
+    expect(sent).toContain('jambes lourdes ce matin');
+  });
+
+  it('droits : l’élève, un coach d’un autre espace et un corps inattendu sont refusés', async () => {
+    expect(await code(proposeMessageReply(to(USERS.camille), {}))).toBe('RESOURCE_NOT_VISIBLE');
+    expect(await code(proposeMessageReply(to(USERS.hugo), {}))).toBe('RESOURCE_NOT_VISIBLE');
+    expect(await code(proposeMessageReply(to(USERS.marine, randomUUID()), {}))).toBe('RESOURCE_NOT_VISIBLE');
+    expect(await code(proposeMessageReply(to(USERS.marine), { texte: 'non' }))).toBe('INVALID_FIELDS');
   });
 });

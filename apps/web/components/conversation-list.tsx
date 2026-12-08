@@ -13,5 +13,10 @@ export interface ConversationRow {
   unread: number;
   /** D-272 : retours de séance à traiter de cet élève (côté coach). */
   pending?: number;
+  /** Côté coach : le dernier message du fil vient de l’élève, il attend une réponse (filtre « À traiter »). */
+  awaiting?: boolean;
   active: boolean;
 }
+
+/** Témoin du filtre de Messages côté coach (« todo » ou « all »), écrit par la liste et lu au serveur par `MessagesLayout`. Préférence d’affichage, sans donnée personnelle. */
+export const MESSAGES_FILTER_COOKIE = 'coachos_messages_filter';
