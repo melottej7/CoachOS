@@ -16,6 +16,7 @@
 .canceled .cardTitle { text-decoration: line-through; color: var(--ds-ink-2); }
 .cardTitle { font-weight: 700; font-size: var(--ds-text-base); overflow-wrap: anywhere; }
 .cardMeta { font-size: var(--ds-text-sm); color: var(--ds-ink-2); }
+.cardDone { font-size: var(--ds-text-sm); font-weight: 600; color: var(--ds-ink); }
 .badges { display: flex; flex-wrap: wrap; gap: 4px; }
 .rest { margin: 0; font-size: var(--ds-text-sm); color: var(--ds-ink-2); }
 .add { display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; min-height: 36px; padding: 0 var(--ds-2); border-radius: var(--ds-radius-sm); color: var(--ds-ink-2); font-size: var(--ds-text-sm); font-weight: 700; text-decoration: none; }

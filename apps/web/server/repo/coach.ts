@@ -38,7 +38,8 @@ export interface CoachWorkoutCard {
   status: WorkoutStatus;
   /** Annulée dans la version de travail. */
   canceled: boolean;
-  feedback: { state: ResultState; reviewed: boolean } | null;
+  /** Décision 2026-12-08-prevu-realise : durée et distance réalisées, pour les lire à côté du prévu. */
+  feedback: { state: ResultState; reviewed: boolean; doneSeconds: number | null; doneMeters: number | null } | null;
   /** D-255 : activité ajoutée par l’élève lui-même. */
   addedByAthlete: boolean;
   /** D-258 : déplacée par l’élève, pas encore republiée par le coach. */
@@ -97,10 +98,11 @@ export async function coachWeek(userId: string, wid: string, aid: string, from: 
   return readAs(userId, async (tx) => {
     const r = await tx.query<{
       id: string; local_date: string; sort_order: number; sport_code: Sport; title: string; duration_seconds: number | null;
-      working_revision: number; published_revision: number | null; result_state: ResultState | null; reviewed_at: Date | null; canceled: boolean; added_by_athlete: boolean; moved_by_athlete: boolean; athlete_seen_revision: number | null;
+      working_revision: number; published_revision: number | null; result_state: ResultState | null; reviewed_at: Date | null; canceled: boolean; added_by_athlete: boolean; moved_by_athlete: boolean; athlete_seen_revision: number | null; done_seconds: number | null; done_m: number | string | null;
     }>(
       `select w.id, to_char(r.local_date, 'YYYY-MM-DD') as local_date, r.sort_order, r.sport_code, r.title, r.duration_seconds, r.canceled,
-              w.working_revision, w.published_revision, res.state as result_state, f.reviewed_at, w.added_by_athlete, w.moved_by_athlete, w.athlete_seen_revision
+              w.working_revision, w.published_revision, res.state as result_state, f.reviewed_at, w.added_by_athlete, w.moved_by_athlete, w.athlete_seen_revision,
+              res.duration_seconds as done_seconds, res.distance_m as done_m
        from public.workouts w
        join public.workout_revisions r
          on r.workspace_id = w.workspace_id and r.athlete_id = w.athlete_id and r.workout_id = w.id and r.number = w.working_revision
@@ -123,7 +125,7 @@ export async function coachWeek(userId: string, wid: string, aid: string, from: 
       publishedRevision: x.published_revision,
       status: workoutStatus(x.working_revision, x.published_revision),
       canceled: x.canceled,
-      feedback: x.result_state ? { state: x.result_state, reviewed: x.reviewed_at !== null } : null,
+      feedback: x.result_state ? { state: x.result_state, reviewed: x.reviewed_at !== null, doneSeconds: x.done_seconds, doneMeters: x.done_m === null ? null : Number(x.done_m) } : null,
       addedByAthlete: x.added_by_athlete,
       movedByAthlete: x.moved_by_athlete && x.working_revision === x.published_revision,
       seen: x.published_revision !== null && (x.athlete_seen_revision ?? 0) >= x.published_revision,

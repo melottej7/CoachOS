@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
-import { DAY_FLAG_LABEL, dayOfMonth, dropAction, otherDays, formatDuration, formatShortDate, formatWeekday, RESULT_STATE_LABELS, SPORT_LABELS, WORKOUT_STATUS_LABELS } from '@coachos/domain';
+import { DAY_FLAG_LABEL, dayOfMonth, distanceShort, dropAction, otherDays, formatDuration, formatShortDate, formatWeekday, RESULT_STATE_LABELS, SPORT_LABELS, WORKOUT_STATUS_LABELS } from '@coachos/domain';
 import type { CoachWorkoutCard, RaceCard } from '@/server/repo/coach';
 import { mutate, newKey } from '@/components/api-client';
 import { useDayDrag } from '@/design/use-day-drag';
@@ -199,6 +199,10 @@ export function WeekGrid({ wid, aid, first, days, workouts, today, tourDay, flag
                       <Link className={cx(s.card, s[w.status], w.canceled && s.canceled)} href={`${base}/${w.id}`} draggable={false}>
                         <span className={s.cardTitle}>{w.title}</span>
                         <span className={s.cardMeta}>{[SPORT_LABELS[w.sport], formatDuration(w.durationSeconds)].filter(Boolean).join(' · ')}</span>
+                        {/* Décision 2026-12-08-prevu-realise : ce que l’élève a fait, sous le prévu. */}
+                        {w.feedback && (w.feedback.doneSeconds || w.feedback.doneMeters) ? (
+                          <span className={s.cardDone}>Réalisé : {[w.feedback.doneSeconds ? formatDuration(w.feedback.doneSeconds) : null, w.feedback.doneMeters ? distanceShort(w.feedback.doneMeters) : null].filter(Boolean).join(' · ')}</span>
+                        ) : null}
                         <span className={s.badges}>
                           {w.canceled
                             ? <Badge tone="danger">{w.status === 'published' ? 'Annulée' : 'Annulée · à republier'}</Badge>

@@ -154,6 +154,9 @@ describe('tranche B · retour et revue', () => {
     expect(await openReviewCount(USERS.marine, WORKSPACE_A)).toBe(before + 1);
     const seen = await athleteWorkout(USERS.camille, WORKSPACE_A, ATHLETES.camille, sid);
     expect(seen?.feedback).toMatchObject({ state: 'completed', durationSeconds: 2100, rpe: 5, revision: 1 });
+    // Décision 2026-12-08-prevu-realise : la semaine du coach porte le réalisé à côté du prévu.
+    const card = (await coachWeek(USERS.marine, WORKSPACE_A, ATHLETES.camille, addDays(today, -30), addDays(today, 30))).find((w) => w.id === sid);
+    expect(card?.feedback).toMatchObject({ state: 'completed', reviewed: false, doneSeconds: 2100, doneMeters: null });
   });
 
   it('séance faite autrement : ce qui a changé, sport, répétitions et distance (CE-E-05)', async () => {
