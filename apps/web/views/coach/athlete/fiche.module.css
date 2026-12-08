@@ -24,3 +24,16 @@
   .headActions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .headActions > * { padding: 0 var(--ds-2); gap: 6px; min-width: 0; }
 }
+/* Cibles par zone : tableau sur ordinateur, une fiche par zone sur téléphone (texte jamais coupé). */
+.zoneList { display: none; margin: 0; padding: 0; list-style: none; border: 1px solid var(--ds-rule); border-radius: var(--ds-radius); background: var(--ds-surface); }
+.zoneItem { padding: var(--ds-2) var(--ds-3); border-bottom: 1px solid var(--ds-rule); }
+.zoneItem:last-child { border-bottom: 0; }
+.zoneHead { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--ds-2); font-weight: 600; }
+.zoneTarget { display: flex; justify-content: space-between; gap: var(--ds-2); font-variant-numeric: tabular-nums; font-weight: 600; }
+.zoneSport { color: var(--ds-ink-2); font-weight: 400; }
+.zoneValue { margin-left: auto; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.zoneFeel { color: var(--ds-ink-2); font-size: var(--ds-text-sm); }
+@media (max-width: 559px) {
+  .zoneTable { display: none; }
+  .zoneList { display: block; }
+}

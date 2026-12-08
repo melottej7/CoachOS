@@ -107,7 +107,7 @@ export function checkDictation(lines: string[], sport: Sport, opts: { words?: bo
 /** Zone de course pour un pourcentage de VMA (table du domaine). */
 export function zoneForVmaPct(pct: number): Zone {
   const hit = (Object.entries(ZONE_TARGET_PCT) as [string, readonly [number, number]][]).find(([, [lo, hi]]) => pct >= lo && pct <= hi);
-  return Number(hit?.[0] ?? (pct < 55 ? 1 : 7)) as Zone;
+  return Number(hit?.[0] ?? (pct < ZONE_TARGET_PCT[1][0] ? 1 : 7)) as Zone;
 }
 
 const num = (s: string) => Number(s.replace(',', '.'));

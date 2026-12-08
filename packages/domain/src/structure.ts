@@ -255,11 +255,12 @@ export interface References {
 }
 
 /**
- * Plages cibles en % de VMA (D-029, recalées D-087 sur les allures de course : marathon ≈ 80 %, semi ≈ 85 %,
- * 10 km ≈ 90 %, 5 km ≈ 95 %, VMA = 100 %).
+ * Plages cibles en % de VMA (D-029, D-087, recalées le 8 déc. 2026 sur les allures du fondateur pour une VMA de
+ * 12,2 km/h : decisions/2026-12-08-zones-allure-course.md). Repères : marathon ≈ 80 % (Z3), semi ≈ 85 % et
+ * 10 km ≈ 90 % (Z4), 5 km ≈ 93-95 % (Z5), VMA = 100 % (Z6). Aucune zone sous 65,5 % : plus lent, ce n’est plus un footing.
  */
 export const ZONE_TARGET_PCT: Record<Zone, readonly [number, number]> = {
-  1: [55, 65], 2: [65, 75], 3: [75, 85], 4: [85, 92], 5: [92, 97], 6: [97, 105], 7: [105, 120],
+  1: [65.5, 73], 2: [73, 79], 3: [79, 85], 4: [85, 92], 5: [92, 98], 6: [98, 105], 7: [105, 113],
 };
 const VMA_SPORTS: ReadonlySet<Sport> = new Set(['running', 'trail']);
 
@@ -290,10 +291,13 @@ export function zoneSwimPace(zone: Zone, cssSecPer100: number): [number, number]
   return [Math.round((cssSecPer100 * 100) / lo), Math.round((cssSecPer100 * 100) / hi)];
 }
 
-/** Allure cible d’une zone en secondes par km : [la plus lente, la plus rapide]. */
+/** Allure arrondie à 5 secondes près (choix du fondateur, 8 déc. 2026) : 7:34 devient 7:35. */
+export const roundPace5 = (secPerKm: number) => Math.round(secPerKm / 5) * 5;
+
+/** Allure cible d’une zone en secondes par km, arrondie à 5 s : [la plus lente, la plus rapide]. */
 export function zonePace(zone: Zone, vmaKmh: number): [number, number] {
   const [lo, hi] = ZONE_TARGET_PCT[zone];
-  return [Math.round(3600 / ((vmaKmh * lo) / 100)), Math.round(3600 / ((vmaKmh * hi) / 100))];
+  return [roundPace5(3600 / ((vmaKmh * lo) / 100)), roundPace5(3600 / ((vmaKmh * hi) / 100))];
 }
 
 /** Les zones se traduisent en allure pour la course seulement (VMA). */
