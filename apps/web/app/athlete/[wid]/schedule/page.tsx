@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 import {
   addDays, addMonths, dayOfMonth, formatDuration, formatMonth, formatWeekRange, isLocalDate, monthStart, monthWeeks,
-  sessionView, todayIn, weekDates, weekStart, SPORT_LABELS, type LocalDate,
+  sessionView, todayIn, weekDates, weekDots, weekStart, SPORT_LABELS, type LocalDate,
 } from '@coachos/domain';
 import { requireActor } from '@/server/auth/session';
 import { athleteSchedule, type AthleteWorkout } from '@/server/repo/athlete';
@@ -10,6 +10,7 @@ import { dayFlags } from '@/server/commands/day-flags';
 import { CycleWeekNote } from '@/views/athlete/cycle/cycle-week-note';
 import { MovableWeek } from '@/views/athlete/movable-week';
 import { DayFlagsEditor } from '@/views/athlete/cycle/day-flags-editor';
+import { WeekDotsLine } from '@/views/week-dots';
 import {
   Card, Cluster, EmptyState, Eyebrow, Heading, IconLinkButton, LinkButton, MonthGrid, SegmentedLinks, Stack, Stats, Text,
   type CalendarDay, type CalendarItem,
@@ -165,6 +166,8 @@ export default async function Schedule({ params, searchParams }: { params: Promi
             { label: 'Volume', value: (t.seconds && formatDuration(t.seconds)) || '—' },
             { label: 'Retours', value: t.count ? `${t.sent}/${t.count}` : '—' },
           ]} />
+          {/* Le même code que chez le coach : faite, en partie, non faite, retour à envoyer, à venir. */}
+          <WeekDotsLine today={today} week={weekDots(today, items.filter((w) => !w.canceled).map((w) => ({ localDate: w.localDate, state: w.feedbackState })), { monday, viewer: 'athlete' })} />
           <MovableWeek wid={wid} days={days} label={`Semaine du ${formatWeekRange(monday)}`}
             revisions={Object.fromEntries(items.filter((w) => !w.canceled && !w.feedbackState).map((w) => [w.id, w.revision]))} />
           {items.some((w) => !w.canceled && !w.feedbackState)

@@ -17,7 +17,7 @@ import {
 import { cx } from '@/design/cx';
 import { ActionButton } from '@/views/coach/action-button';
 import { CreateTeamForm, TeamTools } from '@/views/coach/roster/team-tools';
-import { WeekDotsLine } from '@/views/coach/roster/week-dots';
+import { WeekDotsLine } from '@/views/week-dots';
 import s from '@/views/coach/roster/roster.module.css';
 
 export const metadata = { title: 'Élèves' };
