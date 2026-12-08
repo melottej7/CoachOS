@@ -48,7 +48,7 @@ export const TOURS: Record<TourId, TourStep[]> = {
     { path: 'any', targets: ['tab-profile'], text: 'Profil : ton bilan, tes réglages, ton coach, et de quoi revoir cette visite. Tu sais tout. Bonne séance !', mood: 'cheer' },
   ],
   coach: [
-    { path: `${C}/planning`, text: 'Bonjour ! Je suis ton guide CoachOS. Une minute pour te montrer comment préparer tes séances et suivre tes élèves.', mood: 'cheer', href: (w) => `/coach/${w}/planning` },
+    { path: `${C}/planning`, text: 'Bonjour ! Je suis ton guide CoachOS. Deux minutes pour te montrer comment préparer tes séances et suivre tes élèves.', mood: 'cheer', href: (w) => `/coach/${w}/planning` },
     { path: `${C}/planning`, targets: ['planning-todo'], text: 'Ton Accueil commence par ce qui t’attend : en retard, aujourd’hui, cette semaine. Touche une ligne pour agir.', href: (w) => `/coach/${w}/planning` },
     { path: `${C}/planning`, targets: ['planning-agenda'], optional: true, text: 'Ta semaine : rendez-vous, échéances et séances publiées.' },
     { path: `${C}/planning`, targets: ['nav-calendar'], action: 'click', text: 'Touche « Calendrier » pour préparer la semaine d’un élève. Je te suis.', href: (w) => `/coach/${w}/planning` },
@@ -58,9 +58,14 @@ export const TOURS: Record<TourId, TourStep[]> = {
     { path: `${C}/athletes/:id/workouts/new`, targets: ['builder'], text: 'Construis la séance bloc par bloc : échauffement, efforts, répétitions, retour au calme.' },
     { path: `${C}/athletes/:id/workouts/new`, targets: ['presets'], text: 'Plus vite : pars d’un bloc tout prêt ou d’une de tes séances, puis ajuste.', mood: 'wink' },
     { path: `${C}/athletes/:id/workouts/new`, targets: ['save-draft'], text: 'Enregistre : l’élève ne voit rien tant que tu n’as pas publié.' },
-    { path: 'any', targets: ['nav-athletes'], text: 'Élèves : la semaine de chacun d’un coup d’œil, sa forme, et sa fiche avec ses zones et son tableau d’allures.' },
-    { path: 'any', targets: ['nav-review'], text: 'Messages : une conversation par élève, retours de séance compris. « À traiter » ne garde que ce qui attend ta réponse.' },
-    { path: 'any', targets: ['nav-library'], text: 'Bibliothèque : tes séances types, les séances CoachOS prêtes à l’emploi, tes exercices et ta méthode.' },
+    // Décision 2026-12-08-visite-coach-complete : comme chez l’élève, la visite entre dans chaque page.
+    { path: 'any', targets: ['nav-athletes'], action: 'click', text: 'Touche « Élèves ». Je te suis.' },
+    { path: `${C}/athletes`, targets: ['roster-list'], text: 'Chaque élève avec sa semaine en sept pastilles : faite, en partie, manquée, à venir. Touche un nom pour sa fiche, ses zones et son tableau d’allures.', href: (w) => `/coach/${w}/athletes` },
+    { path: `${C}/athletes`, targets: ['roster-group'], optional: true, text: 'Range la liste par groupe, par niveau ou par urgence.' },
+    { path: 'any', targets: ['nav-review'], action: 'click', text: 'Touche « Messages ». Je te suis.' },
+    { path: 'any', targets: ['messages-filter'], text: 'Une conversation par élève, retours de séance compris. « À traiter » ne garde que ce qui attend ta réponse.' },
+    { path: 'any', targets: ['nav-library'], action: 'click', text: 'Touche « Bibliothèque ». Je te suis.' },
+    { path: `${C}/library`, targets: ['library-coachos'], text: 'Tes séances types en haut, et ici les séances CoachOS prêtes à l’emploi : utilise-les telles quelles ou copie-les pour les adapter.', mood: 'wink', href: (w) => `/coach/${w}/library` },
     // Au téléphone, « Paramètres » n’est pas dans la barre du bas : l’étape saute, le menu du compte en parle.
     { path: 'any', targets: ['nav-settings'], optional: true, text: 'Paramètres : ta présentation, tes spécialités, ton logo et ta couleur.' },
     // D-143 : plus de bouton permanent ; la visite se relance depuis le menu du compte.
@@ -82,6 +87,8 @@ export function placeName(path: string): string {
   if (path.endsWith('/today')) return 'Aujourd’hui';
   if (path.endsWith('/planning')) return 'Accueil';
   if (path.endsWith('/calendar')) return 'Calendrier';
+  if (path.endsWith('/athletes')) return 'Élèves';
+  if (path.endsWith('/library')) return 'Bibliothèque';
   if (path.endsWith('/schedule')) return 'Programme';
   if (path.endsWith('/progress')) return 'Progression';
   if (path.endsWith('/messages')) return 'Échanges';

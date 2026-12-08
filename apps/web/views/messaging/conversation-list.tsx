@@ -60,7 +60,7 @@ export function ConversationList({ rows, people, searchable, todoFilter }: {
   return (
     <Stack gap={3}>
       {todoFilter ? (
-        <div className={s.filter} role="group" aria-label="Filtrer les discussions">
+        <div className={s.filter} role="group" aria-label="Filtrer les discussions" data-tour="messages-filter">
           <button type="button" className={s.filterBtn} aria-pressed={!todo} onClick={() => pick(false)}>Tout</button>
           <button type="button" className={s.filterBtn} aria-pressed={todo} onClick={() => pick(true)}>À traiter{todoCount ? <span className={s.filterCount}>{todoCount}</span> : null}</button>
         </div>
