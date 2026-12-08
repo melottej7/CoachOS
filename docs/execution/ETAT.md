@@ -48,11 +48,12 @@ Une ligne par sujet. Le détail de chaque décision est dans DECISIONS.md (numé
 - **Audit d’interface des concurrents** (fiches des stores regardées le 8 décembre) : « Refaire la semaine passée » et « Copier sur la suivante » en haut du calendrier, Aujourd’hui en une carte avec son bouton collé en bas, ligne de régularité après le retour (décision 2026-12-08-audit-interface).
 - **Pastille « Vue par l’élève »** dans le calendrier du coach : l’élève a ouvert la séance publiée ; migration `20261208200000_workout_seen.sql` appliquée en ligne par le fondateur (décision 2026-12-08-vue-par-eleve).
 - **« + » toujours visible** sur le calendrier du coach au téléphone : « Nouvelle séance » devient un bouton rond collé au-dessus des onglets (décision 2026-12-08-plus-calendrier).
+- **Parcours de bout en bout** en quatre morceaux parallèles (5 à 8 min chacun), verts sur 118 parcours ; une fusion n’annule plus le contrôle de la précédente ; plus de rechargements parasites du serveur d’essai ; simulation de programme tenue au volume des petites semaines (décision 2026-12-08-parcours-en-quatre).
 - **Conversations en parallèle** : une décision par fichier dans `decisions/`, ETAT.md mis à jour après fusion par une petite PR, fusion automatique ; `main` exige « Tests, types et construction » (2026-12-07-conflits-entre-conversations).
 
 ## En cours et à suivre
 
-**Prochaine action** : (1) le fondateur fusionne la Pull Request du point A1 (D-274) ; (2) contrôler que « Parcours de bout en bout » est vert sur `main` ; (3) Google Agenda dans les deux sens (D-274, en cours) ; (4) refonte 2 de la bibliothèque terminée ([BIBLIOTHEQUE.md](BIBLIOTHEQUE.md)) ; sur demande : dessins des éducatifs, choix d’un éducatif dans l’éditeur, fiches dans « Suivre la séance ». Les demandes du fondateur passent avant.
+**Prochaine action** : (1) le fondateur fusionne la Pull Request du point A1 (D-274) ; (2) fait : « Parcours de bout en bout » vert (décision 2026-12-08-parcours-en-quatre) ; (3) Google Agenda dans les deux sens (D-274, en cours) ; (4) refonte 2 de la bibliothèque terminée ([BIBLIOTHEQUE.md](BIBLIOTHEQUE.md)) ; sur demande : dessins des éducatifs, choix d’un éducatif dans l’éditeur, fiches dans « Suivre la séance ». Les demandes du fondateur passent avant.
 
 **Calendrier (D-274)** :
 1. **Choix d’entrée** : fait, en attente de fusion (point A1).
@@ -89,6 +90,7 @@ Liste unique. Chaque point tient en une ligne ; la marche à suivre clic par cli
 - B12. **Allumer le brouillon de l’IA sous un message** · 3 minutes (décision 2026-12-08-messages-a-traiter) : Vercel › Settings › Environment Variables › `COACHOS_AI_MESSAGE_REPLY` = `1` › Redeploy. Puis l’essayer sur un vrai message d’élève. La politique de confidentialité version 7 le décrit : à faire relire avec les autres textes (B9).
 - B13. **Essayer le point de la semaine** · 2 minutes : dossier d’un élève › Progression › « Activer le point de la semaine » ; l’élève le voit sur « Aujourd’hui » du vendredi au mardi.
 - B14. **Voir « Vue par l’élève »** · 1 minute : ouvre une séance avec ton compte élève de test, puis regarde ton calendrier de coach : la séance porte « Vue par l’élève ».
+- B15. **Exiger les parcours de bout en bout** · 2 minutes : GitHub › Settings › Rules › « main protégé » › Require status checks › ajouter « Parcours de bout en bout » (désormais vert en 5 à 8 min).
 - B11. **Paiement en mode test** · 20 minutes (ancien point 9) : compte Stripe et deux clés ; étape 6 du plan, pas avant.
 
 **C. Contenus que toi seul peux fournir**
