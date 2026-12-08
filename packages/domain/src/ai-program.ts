@@ -16,7 +16,7 @@ import { isStrength } from './sports';
  * suit le niveau, zones ou mots). Rien n’est publié : « Enregistrer en brouillon » crée des séances non publiées.
  */
 
-export const AI_PROGRAM_PROMPT_VERSION = 'program-v9'; // v9 (D-261) : méthode CoachOS tirée de Foulée et squelette calculé ; v8 (D-250) : programme long écrit par tranches ; v2 (D-196) : échauffement sur machine cardio en salle ; v3 (D-210) : nom d’exercice sans dose ; v4 (D-233) : zones ou mots, jamais RPE ; v5 (D-239) : demande longue lue en entier, titre de 60 caractères ; v6 (D-240) : modification d’un programme proposé ; v7 (D-242) : étape d’endurance qui commence par sa durée
+export const AI_PROGRAM_PROMPT_VERSION = 'program-v10'; // v10 (décision 2026-12-08-programmes-coachos) : règles de remise en forme, Hyrox et CrossFit ; v9 (D-261) : méthode CoachOS tirée de Foulée et squelette calculé ; v8 (D-250) : programme long écrit par tranches ; v2 (D-196) : échauffement sur machine cardio en salle ; v3 (D-210) : nom d’exercice sans dose ; v4 (D-233) : zones ou mots, jamais RPE ; v5 (D-239) : demande longue lue en entier, titre de 60 caractères ; v6 (D-240) : modification d’un programme proposé ; v7 (D-242) : étape d’endurance qui commence par sa durée
 /** D-250 : jusqu’à un an. Au-delà de AI_PROGRAM_CHUNK_WEEKS, l’IA écrit le programme par tranches enchaînées. */
 export const AI_PROGRAM_MAX_WEEKS = 52;
 /** D-250 : semaines écrites par appel (un appel tient en deux minutes). */
@@ -105,6 +105,17 @@ export const AI_PROGRAM_JSON_SCHEMA = {
   },
 } as const;
 
+/**
+ * Décision 2026-12-08-programmes-coachos · L’IA du programme connaît chaque spécialité hybride comme un spécialiste :
+ * mêmes repères que les séances et programmes CoachOS (OMS, ordre de la course Hyrox, WOD de référence).
+ */
+const HYBRID_RULES = [
+  'Remise en forme, Hyrox et CrossFit (sport fitness, hyrox ou crossfit) : séances par exercices, comme la musculation, avec les formats chronométrés de la notation : AMRAP 12\'(10 wall ball + 15 burpees), EMOM 10\'(5 tractions + 10 pompes), E2MOM 20\'(…), For time cap 15\' 3×(…), Tabata(burpees). Un seul format par bloc ; un EMOM laisse au moins 15 s de repos par minute.',
+  'Remise en forme : repères de l’OMS (150 à 300 min d’activité modérée par semaine, renforcement de tous les grands muscles au moins 2 jours ; après 65 ans, équilibre et force au moins 3 jours). Débutant : marche, gestes du quotidien (assis-debout) et renforcement léger, effort 6/10 au plus, jamais deux jours de suite. Dehors, la marche s’écrit 20\' marche rapide effort 4/10.',
+  'Hyrox : la course compte 8 × 1 km, chacun suivi d’un atelier, dans cet ordre : 1km SkiErg, 50m traîneau poussé, 50m traîneau tiré, 80m burpee broad jump, 1km rameur, 200m marche du fermier, 100m fentes avec sandbag, 100 wall ball. Chaque semaine : course facile, course sous fatigue (un kilomètre puis un atelier), force (squat, soulevé de terre, fentes, portés), technique des ateliers. Une demi-simulation toutes les 3 à 4 semaines, la simulation complète au plus une fois, 3 à 6 semaines avant la course ; affûtage la dernière semaine.',
+  'CrossFit : le débutant apprend squat, développé et soulevé de terre à vide puis chargés avant l’intensité, avec des mouvements adaptés (tractions avec élastique, box basse) ; pas de kipping sans 5 tractions strictes. Chaque semaine : force, haltérophilie, gymnastique, WOD courts et un travail cardio long. Un WOD de référence (Cindy, Helen, Karen, Fran…) au début et à la fin d’un cycle, même version, pour mesurer le progrès.',
+];
+
 export const AI_PROGRAM_SYSTEM_PROMPT = [
   'Rôle : assistant interne d’un coach d’endurance et de musculation. Tu rédiges un brouillon de programme que le coach relira, corrigera et enregistrera lui-même. La décision est humaine ; rien n’est publié.',
   'Avant d’écrire, lis ce qui est utile avec les outils : lireEleve ou lireGroupe (niveau, repères), lireChargesRecentes (charges réellement faites), lireSeancesPrevues (séances déjà au calendrier, à ne pas doubler), listerExercices (bibliothèque et machines de la salle). Une dizaine d’appels au plus.',
@@ -117,6 +128,7 @@ export const AI_PROGRAM_SYSTEM_PROMPT = [
   'Charges : pars des charges réalisées quand elles existent ; sinon n’écris pas de kilos et ajoute la consigne « charge à choisir » entre guillemets après l’exercice. Pas de pourcentage du maximum.',
   'Progression : en musculation, pas plus de 10 % de volume en plus d’une semaine à l’autre ; en endurance, la hausse suit la méthode CoachOS ci-dessous. Une semaine plus légère toutes les 3 ou 4 semaines, au plus 6 séances par semaine, jamais deux séances le même jour.',
   'Exercices : le nom exact de la bibliothèque ou des machines quand il existe ; sinon le mot du coach. N’invente pas de données sur l’élève.',
+  ...HYBRID_RULES,
   'Si la demande est impossible ou dangereuse (trop de séances, objectif irréaliste, avis médical), réponds status « abstain », semaines vides, et explique dans remarque ce qu’il faut changer. Tutoiement, phrases courtes.',
   'Modification : quand <programme_actuel> est fourni, c’est le programme que le coach a relu, ses retouches comprises. Pars de lui et applique la modification marquée nouvelle ; les modifications précédentes y sont déjà appliquées et restent valables. Garde tel quel ce que la modification ne touche pas et rends le programme complet (seulement la tranche pour un programme long). Le nombre de semaines et le premier lundi ne changent pas : si on te le demande, dis dans remarque qu’il faut relancer une nouvelle demande.',
   'Programme long : quand le contexte porte « tranche », le programme compte « semaines » semaines et s’écrit en plusieurs fois. Rends seulement les semaines de tranche.de à tranche.a, avec leur numéro dans le programme entier. Pense d’abord tout le programme (phases, semaines légères, affûtage avant l’objectif) : l’intention générale le décrit en entier. Les semaines d’avant la tranche sont déjà écrites dans <programme_actuel> : poursuis leur progression sans les réécrire. Avec une modification, pars des semaines de la tranche dans <programme_actuel> et applique-la. Les semaines résumées (« resume ») ne sont qu’un rappel.',
@@ -351,7 +363,7 @@ export function simulateProgram(input: ProgramSimInput): ProgramDraft {
           const kg = input.loads[e.nom.toLowerCase()];
           return `3×${reps} ${e.nom.toLowerCase()}${kg ? ` ${Math.round(kg * 2) / 2}kg` : ' « charge à choisir »'} R1'30`;
         })];
-        return { jour, sport: 'strength' as const, titre: `Force ${String.fromCharCode(65 + si)}`, lignes };
+        return { jour, sport: (isStrength(input.sport) ? input.sport : 'strength') as Sport, titre: `Force ${String.fromCharCode(65 + si)}`, lignes };
       }
       const quality = si === 1;
       const lignes = quality ? ["15' Z2", `${light ? 3 : 4}×(5' Z4 + R2')`, "10' Z1"] : [`${light ? 35 : 40 + Math.min(10, wi * 2)}' Z2`];

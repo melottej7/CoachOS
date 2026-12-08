@@ -9,8 +9,9 @@ import { Cluster, Heading, LinkButton, Stack, Text } from '@/design';
 import { ActionButton } from '@/views/coach/action-button';
 import { FouleeButton, LibraryBrowser, StarterButton } from '@/views/coach/library/library-browser';
 import { CoachosCatalog } from '@/views/coach/library/coachos-catalog';
+import { CoachosPrograms } from '@/views/coach/library/coachos-programs';
 import { DrillCatalog } from '@/views/coach/library/drill-catalog';
-import { coachosCountFor, DRILL_SPORTS, DRILLS } from '@coachos/domain';
+import { coachosCountFor, coachosProgramsFor, DRILL_SPORTS, DRILLS } from '@coachos/domain';
 import { WeekTemplateList } from '@/views/coach/library/week-templates';
 import s from '@/views/coach/library/library.module.css';
 
@@ -34,6 +35,9 @@ export default async function Library({ params, searchParams }: { params: Promis
   const foulee = items.filter((i) => i.meta?.source === 'foulee');
   // D-214 : séances CoachOS déjà copiées par le coach (une seule copie active par séance).
   const copies = Object.fromEntries(items.flatMap((i) => (i.meta?.source === 'coachos' && i.mine ? [[i.meta.session, i.id]] : [])));
+  // Décision 2026-12-08-programmes-coachos : programmes CoachOS déjà copiés dans les semaines types.
+  const programCopies = Object.fromEntries(weeks.flatMap((w) => (w.program ? [[w.program, { id: w.id, offsets: w.days.map((d) => d.offset) }]] : [])));
+  const programs = coachosProgramsFor(ctx.modules).length;
   const outdated = fouleeOutdated(foulee.map((i) => ({ title: i.workout.title, intervals: i.workout.intervals })));
   return (
     <Stack gap={8}>
@@ -57,6 +61,7 @@ export default async function Library({ params, searchParams }: { params: Promis
           <LinkButton size="sm" variant="ghost" href="#seances">Séances types · {items.length}</LinkButton>
           <LinkButton size="sm" variant="ghost" href="#coachos">Séances CoachOS · {coachosCountFor(ctx.modules)}</LinkButton>
           {ctx.modules.endurance ? <LinkButton size="sm" variant="ghost" href="#educatifs">Éducatifs · {DRILLS.length}</LinkButton> : null}
+          {programs ? <LinkButton size="sm" variant="ghost" href="#programmes-coachos">Programmes CoachOS · {programs}</LinkButton> : null}
           <LinkButton size="sm" variant="ghost" href="#semaines">Semaines types · {weeks.length}</LinkButton>
           <LinkButton size="sm" variant="ghost" href="#blocs">Mes blocs · {myBlocks.length}</LinkButton>
         </Cluster>
@@ -75,6 +80,12 @@ export default async function Library({ params, searchParams }: { params: Promis
       {ctx.modules.endurance ? (
         <Stack as="section" gap={3} aria-labelledby="educatifs-title" id="educatifs">
           <DrillCatalog sports={DRILL_SPORTS} />
+        </Stack>
+      ) : null}
+
+      {programs ? (
+        <Stack as="section" gap={3} aria-labelledby="coachos-programs-title" id="programmes-coachos">
+          <CoachosPrograms wid={wid} athletes={athletes} copies={programCopies} modules={ctx.modules} preselect={pour} />
         </Stack>
       ) : null}
 

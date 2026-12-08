@@ -4,12 +4,12 @@ import { openDatabase, setDb } from './db/client';
 import { ATHLETES, USERS, WORKSPACE_A } from './db/fixtures';
 import { SEED_WORKOUTS } from './db/seed';
 import { AppError } from './errors';
-import { addStarterLibrary, applyWeekTemplate, copyCoachosSession, createTemplate, setTemplateFavorite, templateFromWorkout, updateTemplate, updateWeekTemplate, weekFromAthlete } from './commands/library';
+import { addStarterLibrary, applyWeekTemplate, copyCoachosProgram, copyCoachosSession, createTemplate, setTemplateFavorite, templateFromWorkout, updateTemplate, updateWeekTemplate, weekFromAthlete } from './commands/library';
 import { athleteLevels, listLibrary, listWeekTemplates, readTemplate } from './repo/library';
 import { listExercises } from './repo/exercises';
 import { coachWeek } from './repo/coach';
 import { athleteSchedule } from './repo/athlete';
-import { addDays, coachosSession, coachosSessions, moveItem, todayIn, weekStart, type Block, type Step } from '@coachos/domain';
+import { addDays, coachosProgram, coachosSession, coachosSessions, moveItem, todayIn, weekStart, type Block, type Step } from '@coachos/domain';
 import { TIME_ZONE } from './db/fixtures';
 
 // Bibliothèque de séances (D-035).
@@ -204,5 +204,34 @@ describe('bibliothèque de séances', () => {
     const created = (a.body as { created: { localDate: string }[] }).created;
     expect(created.map((c) => c.localDate).sort()).toEqual(tpl.days.map((d) => addDays(target, d.offset)).sort());
     expect(await codeOf(weekFromAthlete(meta(USERS.marine), { athleteId: ATHLETES.camille, monday, title: 'x', weeks: 53 }))).toBe('INVALID_FIELDS');
+  });
+
+  it('programme CoachOS (décision 2026-12-08-programmes-coachos) : copié en semaine type reliée au catalogue, donné en brouillons ; jamais par un élève', async () => {
+    const id = 'coachos-prog-cf-debuter-6';
+    const p = coachosProgram(id)!;
+    const r = await copyCoachosProgram(meta(USERS.marine), { programId: id });
+    expect(r.status).toBe(201);
+    const { id: tid, offsets } = r.body as { id: string; offsets: number[] };
+    expect(offsets).toEqual(p.days.map((d) => d.offset));
+    const t = (await listWeekTemplates(USERS.marine, WORKSPACE_A)).find((w) => w.id === tid)!;
+    expect(t).toMatchObject({ title: 'Débuter le CrossFit en 6 semaines', weeks: 6, program: id, notes: p.notes });
+    expect(t.days).toHaveLength(p.days.length);
+    expect(t.days[0]!.workout.instructions).toMatch(/^Semaine 1 sur 6 · Les fondamentaux/);
+    // Les exercices du catalogue rejoignent la bibliothèque du coach et la séance s’y relie.
+    const named = (t.days.flatMap((d) => d.workout.intervals as Block[]).flatMap((b) => (b.type === 'repeat' ? b.steps : [b])) as Step[]).filter((x) => x.exercise);
+    expect(named.length).toBeGreaterThan(10);
+    expect(named.filter((x) => x.exercise?.name === 'Overhead squat').every((x) => x.exercise?.id)).toBe(true);
+    // Une seule copie active par programme.
+    const again = await copyCoachosProgram(meta(USERS.marine), { programId: id });
+    expect(again).toMatchObject({ status: 200, body: { id: tid, existing: true } });
+    // Donné à Noah à partir d’un lundi : un brouillon par séance, aux bons jours.
+    const target = addDays(weekStart(todayIn(TIME_ZONE)), 70);
+    const a = await applyWeekTemplate({ ...meta(USERS.marine), templateId: tid }, { athleteId: ATHLETES.noah, monday: target });
+    const created = (a.body as { created: { localDate: string }[] }).created;
+    expect(created.map((c) => c.localDate)).toEqual(p.days.map((d) => addDays(target, d.offset)));
+    expect(await codeOf(copyCoachosProgram(meta(USERS.marine), { programId: 'coachos-prog-nexiste-pas' }))).toBe('INVALID_FIELDS');
+    expect(await codeOf(copyCoachosProgram(meta(USERS.marine), { programId: 'coachos-cf-ref-fran' }))).toBe('INVALID_FIELDS');
+    expect(await codeOf(copyCoachosProgram(meta(USERS.camille), { programId: id }))).toBe('RESOURCE_NOT_VISIBLE');
+    expect(await codeOf(copyCoachosProgram(meta(USERS.hugo), { programId: id }))).toBe('RESOURCE_NOT_VISIBLE');
   });
 });

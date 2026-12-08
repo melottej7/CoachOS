@@ -73,6 +73,7 @@ export * from './coachos-endurance';
 export * from './coachos-hybrid';
 export * from './drills';
 export * from './coachos-sessions';
+export * from './coachos-programs';
 export * from './ai-feedback-reply';
 export * from './ai-message-reply';
 export * from './machine-motion';
