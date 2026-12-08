@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { ATHLETE_SESSION_PAST_DAYS, addDays, SPORT_LABELS, SPORTS, weekStart, type Sport } from '@coachos/domain';
+import { ATHLETE_SESSION_PAST_DAYS, addDays, SPORT_LABELS, SPORTS, weekStart, type Sport, isStrength } from '@coachos/domain';
 import { useIntent } from '@/components/use-intent';
 import { Button, Cluster, Field, Input, Select, Stack, Text, Textarea } from '@/design';
 
@@ -19,7 +19,7 @@ export function AddSessionForm({ wid, today }: { wid: string; today: string }) {
   const [title, setTitle] = useState('');
   const [comment, setComment] = useState('');
   const add = useIntent<{ id: string }>();
-  const endurance = sport !== 'strength';
+  const endurance = !isStrength(sport);
   const n = (v: string) => (v.trim() ? Number(v.replace(',', '.')) : null);
 
   async function submit() {

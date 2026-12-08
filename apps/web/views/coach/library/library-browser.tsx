@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import {
   describeBlock, describeTotals, foldText, LIBRARY_CATEGORIES, LIBRARY_CATEGORY_LABELS, SPORT_LABELS, SPORTS, structureTotals, TEMPLATE_LEVEL_LABELS, TEMPLATE_LEVELS, todayIn,
-  type LibraryCategory, type LibraryWorkout, type Sport, type TemplateLevel,
+  type LibraryCategory, type LibraryWorkout, type Sport, type TemplateLevel, isStrength
 } from '@coachos/domain';
 import { mutate, newKey } from '@/components/api-client';
 import { Badge, Button, ChipChoice, EmptyState, Input, LinkButton, MenuItem, Popover, Stack, Text } from '@/design';
@@ -120,7 +120,7 @@ export function LibraryBrowser({ wid, items, athletes, preselect, teams = [] }: 
                 {i.workout.intervals.length ? (
                   <ol className={s.blocks}>{i.workout.intervals.slice(0, 4).map((b, k) => <li key={k}>{describeBlock(b, i.workout.sport)}</li>)}{i.workout.intervals.length > 4 ? <li>…</li> : null}</ol>
                 ) : i.workout.instructions ? <p className={s.blocksText}>{i.workout.instructions.slice(0, 140)}{i.workout.instructions.length > 140 ? '…' : ''}</p> : null}
-                <span className={s.peek} aria-hidden="true">{i.workout.sport === 'strength' && i.workout.intervals.length > 1 ? `Voir les ${i.workout.intervals.length} exercices ›` : 'Voir la séance ›'}</span>
+                <span className={s.peek} aria-hidden="true">{isStrength(i.workout.sport) && i.workout.intervals.length > 1 ? `Voir les ${i.workout.intervals.length} exercices ›` : 'Voir la séance ›'}</span>
                 {use === i.id ? (
                   <UseForm label={`Utiliser « ${i.workout.title} »`} idPrefix={`use-${i.id}`} athletes={athletes} who={who} setWho={setWho} date={date} setDate={setDate}
                     onSubmit={() => go(i.id)} onCancel={() => setUse(null)} />

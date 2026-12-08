@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import {
   COACHOS_METHOD_LABELS, coachosMethodsOf, coachosOptions, LIBRARY_CATEGORY_LABELS, pushRecentTemplate, recentTemplates, searchTemplates, SPORT_LABELS,
-  TEMPLATE_LEVEL_LABELS, TEMPLATE_LEVELS, templateSports, type CoachosMethod, type Modules, type Sport, type TemplateLevel, type TemplateOption,
+  TEMPLATE_LEVEL_LABELS, TEMPLATE_LEVELS, templateSports, type CoachosMethod, type Modules, type Sport, type TemplateLevel, type TemplateOption, isStrength
 } from '@coachos/domain';
 import { Icon, IconButton, Input, Text } from '@/design';
 import { cx } from '@/design/cx';
@@ -105,7 +105,7 @@ export function TemplatePicker({ wid, options, coachos = null, level = null, spo
         <span className={s.exText}>
           <span className={s.exName}>{o.title}</span>
           <span className={s.exMeta}>
-            {o.origin === 'coachos' ? `CoachOS · ${o.sport === 'strength' ? '' : `${SPORT_LABELS[o.sport]} · `}${o.method ? COACHOS_METHOD_LABELS[o.method] : ''}` : `${SPORT_LABELS[o.sport]} · ${LIBRARY_CATEGORY_LABELS[o.category]}`}
+            {o.origin === 'coachos' ? `CoachOS · ${isStrength(o.sport) ? '' : `${SPORT_LABELS[o.sport]} · `}${o.method ? COACHOS_METHOD_LABELS[o.method] : ''}` : `${SPORT_LABELS[o.sport]} · ${LIBRARY_CATEGORY_LABELS[o.category]}`}
             {o.levels.length ? ` · ${o.levels.map((l) => TEMPLATE_LEVEL_LABELS[l]).join(', ')}` : ''} · {o.summary}{o.tier ? ` · Foulée ${o.tier}` : ''}
           </span>
           {o.blocks ? <span className={s.exMeta}>{o.blocks}</span> : null}
@@ -155,7 +155,7 @@ export function TemplatePicker({ wid, options, coachos = null, level = null, spo
           </div>
         ) : null}
         {methods.length > 1 ? (
-          <div className={s.chips} role="radiogroup" aria-label={cosSport === 'strength' ? 'Méthode' : 'Objectif'}>
+          <div className={s.chips} role="radiogroup" aria-label={isStrength(cosSport) ? 'Méthode' : 'Objectif'}>
             {([null, ...methods] as (CoachosMethod | null)[]).map((x) => (
               <button key={x ?? 'all'} type="button" role="radio" aria-checked={method === x} className={cx(s.chip, method === x && s.chipOn)} onClick={() => setMethod(x)}>
                 {x ? COACHOS_METHOD_LABELS[x] : 'Toutes'}

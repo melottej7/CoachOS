@@ -197,13 +197,17 @@ describe('modules de l’espace et séances mixtes (M5)', () => {
   it('endurance, musculation ou les deux, d’après les sports encadrés ; rien de coché = les deux', () => {
     expect(modulesOf([])).toEqual({ endurance: true, strength: true });
     expect(modulesOf(null)).toEqual({ endurance: true, strength: true });
-    expect(modulesOf(['strength'])).toEqual({ endurance: false, strength: true });
-    expect(modulesOf(['running', 'trail'])).toEqual({ endurance: true, strength: false });
-    expect(modulesOf(['running', 'strength'])).toEqual({ endurance: true, strength: true });
-    expect(sportsFor({ endurance: false, strength: true })).toEqual(['strength']);
+    expect(modulesOf(['strength'])).toMatchObject({ endurance: false, strength: true });
+    expect(modulesOf(['running', 'trail'])).toMatchObject({ endurance: true, strength: false });
+    expect(modulesOf(['running', 'strength'])).toMatchObject({ endurance: true, strength: true });
+    expect(sportsFor(modulesOf(['strength']))).toEqual(['strength']);
     expect(sportsFor({ endurance: true, strength: false })).not.toContain('strength');
+    // Décision 2026-12-08-specialites-fitness : remise en forme, Hyrox, CrossFit = séances par exercices.
+    expect(modulesOf(['hyrox'])).toEqual({ endurance: false, strength: true, hybrid: true, lifting: false });
+    expect(sportsFor(modulesOf(['hyrox', 'crossfit']))).toEqual(['strength', 'fitness', 'hyrox', 'crossfit']);
+    expect(sportsFor({ endurance: false, strength: true })).toEqual(['strength', 'fitness', 'hyrox', 'crossfit']);
     // La valeur d’une séance existante reste proposée.
-    expect(sportsFor({ endurance: false, strength: true }, 'running')).toEqual(['strength', 'running']);
+    expect(sportsFor(modulesOf(['strength']), 'running')).toEqual(['strength', 'running']);
   });
   it('« renfo » marque une étape de musculation dans une séance de course ; aller-retour texte', () => {
     const r = parseNotation("45' Z2 + 3×(renfo 10 squats + renfo repos 1')", 'running');

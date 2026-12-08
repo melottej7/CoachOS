@@ -7,6 +7,7 @@ import type { LibraryCategory, LibraryWorkout, TemplateLevel } from './library';
 import { parseNotation } from './notation';
 import type { Modules, Sport } from './sports';
 import type { Block } from './structure';
+import { isStrength } from './sports';
 
 /**
  * D-214 · Séances CoachOS : une cinquantaine de séances de musculation toutes prêtes, par méthode et par niveau, écrites
@@ -287,7 +288,7 @@ export const COACHOS_SESSION_COUNT = ALL_DEFS.length;
 export function coachosCountFor(m: Modules): number {
   return ALL_DEFS.filter((d) => inModules(coachosMethodSport(d.method), m)).length;
 }
-const inModules = (sport: Sport, m: Modules) => (sport === 'strength' ? m.strength : m.endurance);
+const inModules = (sport: Sport, m: Modules) => (isStrength(sport) ? m.strength : m.endurance);
 
 /** Nom d’exercice (tel qu’écrit) → clé du catalogue, sans accents ni majuscules. */
 const KEY_BY_NAME: ReadonlyMap<string, string> = new Map([

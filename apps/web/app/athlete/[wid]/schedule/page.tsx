@@ -2,7 +2,7 @@ import t2 from '@/views/athlete/today.module.css';
 import { notFound } from 'next/navigation';
 import {
   addDays, addMonths, dayOfMonth, formatDuration, formatMonth, formatWeekRange, isLocalDate, monthStart, monthWeeks,
-  sessionView, todayIn, weekDates, weekDots, weekStart, SPORT_LABELS, type LocalDate,
+  sessionView, todayIn, weekDates, weekDots, weekStart, SPORT_LABELS, type LocalDate, isStrength
 } from '@coachos/domain';
 import { requireActor } from '@/server/auth/session';
 import { athleteSchedule, type AthleteWorkout } from '@/server/repo/athlete';
@@ -30,7 +30,7 @@ function item(base: string, w: AthleteWorkout): CalendarItem {
     href: `${base}/workouts/${w.id}`,
     title: w.title,
     zone: view.keyZone,
-    tag: w.sport === 'strength' ? 'Force' : undefined,
+    tag: isStrength(w.sport) ? 'Force' : undefined,
     meta: `${SPORT_LABELS[w.sport]}${duration ? ` · ${duration}` : ''}`,
     done: Boolean(w.feedbackState),
     canceled: w.canceled,

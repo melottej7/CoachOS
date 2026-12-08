@@ -7,7 +7,7 @@ import {
   type Block, type Intensity, type Measure, type Phase, type References, type Sport, type Step, type Zone, exerciseFits, missingEquipment, type AthleteGear, type ExerciseEquipment, exerciseKey, formatShortDate, type LastDone,
   CADENCE_UNIT, MACHINE_DEFAULT_SETTINGS, MACHINE_LABELS, MACHINE_SETTINGS, MACHINES, STAGE_SETTING_LABELS, stageProfile, stagesSeconds,
   type Cardio, type Machine, type Stage, type StageSetting, fitSetsToTimes, type SetPlan, MUSCLES, MUSCLE_SHORT, type Muscle, isLoadable, splitExerciseName,
-  catalogToShelve, linkExercisesToMine, matchExercise,
+  catalogToShelve, linkExercisesToMine, matchExercise, isStrength
 } from '@coachos/domain';
 import { canDrop, find, lift, moveBlock, shift, type DropTarget } from '@/components/block-tree';
 import { mutate, newKey } from '@/components/api-client';
@@ -304,9 +304,9 @@ function IntensityEditor({ id, i, sport, hideValue = false, loadable = false, on
   );
   return (
     <div className={s.field}>
-      {sport === 'strength' ? <span className={s.label} aria-hidden="true">Intensité</span> : <label className={s.label} htmlFor={`${id}-ik`}>Intensité</label>}
+      {isStrength(sport) ? <span className={s.label} aria-hidden="true">Intensité</span> : <label className={s.label} htmlFor={`${id}-ik`}>Intensité</label>}
       <span className={s.inline}>
-        {sport === 'strength' ? (
+        {isStrength(sport) ? (
           <span id={`${id}-ik`} className={s.seg} role="radiogroup" aria-label="Intensité">
             {STRENGTH_INTENSITY_KINDS.map((o) => (
               <label key={o.k} className={s.segItem}>
@@ -620,7 +620,7 @@ function StepEditor({ step, sport, index, refs, onChange, head, tools, series }:
   const zone = step.intensity.kind === 'zone' ? step.intensity.zone : null;
   const { _k: _ignored, ...plain } = step;
   const est = stepEstimate(plain, sport, refs);
-  const strength = stepSport === 'strength' || sport === 'strength';
+  const strength = isStrength(stepSport) || isStrength(sport);
   const allExercises = useContext(ExercisesCtx);
   // D-185 : séries différentes (charge, répétitions), dans une carte de plusieurs séries.
   const canVary = Boolean(series && series.sets > 1 && strength && (step.measure.kind === 'reps' || step.intensity.kind === 'load'));
@@ -654,7 +654,7 @@ function StepEditor({ step, sport, index, refs, onChange, head, tools, series }:
             {PHASES.map((p) => <option key={p} value={p}>{PHASE_LABELS[p]}</option>)}
           </select>
         )}
-        {step.sport === 'strength' && sport !== 'strength' && !MULTISPORT.includes(sport) ? (
+        {isStrength(step.sport) && !isStrength(sport) && !MULTISPORT.includes(sport) ? (
           <button type="button" className={s.sportTag} title="Étape de renforcement dans une séance d’endurance ; toucher pour la remettre en course"
             onClick={() => onChange({ ...step, sport: null, exercise: null, measure: step.measure.kind === 'reps' ? { kind: 'time', seconds: 600 } : step.measure, intensity: step.intensity.kind === 'load' ? { kind: 'none' } : step.intensity })}>Renfo<Icon name="close" size={14} /></button>
         ) : null}
@@ -863,7 +863,7 @@ const isRestStep = (x: EBlock | undefined): x is EStep =>
   Boolean(x && x.type === 'step' && (x.phase === 'rest' || x.phase === 'recovery') && !x.exercise && !x.cardio && x.measure.kind === 'time');
 function seriesOf(b: EBlock, strengthSession: boolean): SeriesShape | null {
   const work = (x: EBlock | undefined): x is EStep =>
-    Boolean(x && x.type === 'step' && x.phase === 'work' && !x.cardio && (strengthSession || x.sport === 'strength'));
+    Boolean(x && x.type === 'step' && x.phase === 'work' && !x.cardio && (strengthSession || isStrength(x.sport)));
   if (b.type === 'step') return work(b) ? { sets: 1, work: b, rest: null } : null;
   const [a, r] = b.steps;
   if (b.steps.length === 1 && work(a)) return { sets: b.times, work: a, rest: null };
@@ -875,7 +875,7 @@ function seriesBlock(k: string, shape: SeriesShape, sets: number, rest: number, 
   if (sets <= 1) return { ...work, _k: k };
   const inner = shape.sets <= 1 ? { ...work, _k: key() } : work;
   const restStep: EStep | null = rest > 0
-    ? { ...(shape.rest ?? newStep('rest', work.sport === 'strength' ? 'strength' : null)), measure: { kind: 'time', seconds: rest } }
+    ? { ...(shape.rest ?? newStep('rest', isStrength(work.sport) ? 'strength' : null)), measure: { kind: 'time', seconds: rest } }
     : null;
   return { type: 'repeat', times: sets, _k: k, steps: restStep ? [inner, restStep] : [inner] };
 }
@@ -937,7 +937,7 @@ function BlockList({ blocks, sport, depth, prefix, parent, refs, dnd, onChange }
               onRemove={() => onChange(blocks.filter((_, i) => i !== k))} />
           </>
         );
-        const shape = depth === 0 ? seriesOf(b, sport === 'strength') : null;
+        const shape = depth === 0 ? seriesOf(b, isStrength(sport)) : null;
         return (
           <li key={b._k} data-bk={b._k} data-kind={b.type} className={dnd.dragging === b._k ? s.dragging : undefined}>
             {folded ? (
@@ -1188,7 +1188,7 @@ export function WorkoutBuilder({ wid, sport, value, onChange, refs, estimate, at
   }, [drag?.key]);
 
   const runSport = usesVma(sport) || MULTISPORT.includes(sport);
-  const strength = sport === 'strength';
+  const strength = isStrength(sport);
   const view = value.length ? sessionView(blocks, sport, refs, undefined, estimate) : null;
   return (
     <ExercisesCtx.Provider value={exercises}>

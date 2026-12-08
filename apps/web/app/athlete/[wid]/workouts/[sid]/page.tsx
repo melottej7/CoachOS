@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 import { stravaStatus } from '@/server/commands/strava';
 import {
-  addDays, canGiveFeedback, formatDuration, formatLongDate, RESULT_STATE_LABELS, sessionView, SPORT_LABELS, strengthPlan, todayIn, type Block, type References,
+  addDays, canGiveFeedback, formatDuration, formatLongDate, RESULT_STATE_LABELS, sessionView, SPORT_LABELS, strengthPlan, todayIn, type Block, type References, isStrength
 } from '@coachos/domain';
 import t from '@/views/athlete/today.module.css';
 import { requireActor } from '@/server/auth/session';
@@ -48,11 +48,11 @@ export default async function AthleteWorkoutPage({ params, searchParams }: { par
   const next = at >= 0 ? around[at + 1] : undefined;
   const today = todayIn(ctx.athlete.timeZone);
   const open = canGiveFeedback(w.localDate, today, w.canceled);
-  const strava = open && !feedback && w.sport !== 'strength' ? await stravaStatus(actor.userId, wid) : null; // D-276
+  const strava = open && !feedback && !isStrength(w.sport) ? await stravaStatus(actor.userId, wid) : null; // D-276
   const base = `/athlete/${wid}`;
   const view = sessionView(w.intervals, w.sport, refs, w.durationSeconds, est.estimate);
   const plan = strengthPlan(w.intervals);
-  const followable = !w.canceled && w.intervals.length > 0 && (w.sport === 'strength' || plan.length > 0);
+  const followable = !w.canceled && w.intervals.length > 0 && (isStrength(w.sport) || plan.length > 0);
   const back = w.localDate === today ? { href: `${base}/today`, label: 'Aujourd’hui' } : { href: `${base}/schedule?week=${w.localDate}`, label: 'Programme' };
 
   return (
@@ -115,9 +115,9 @@ export default async function AthleteWorkoutPage({ params, searchParams }: { par
               <Cluster gap={2} grow>
                 {followable ? <FollowButton href={`${base}/workouts/${sid}/suivre`} sid={sid} /> : null}
                 {/* Audit d’usage (T4) : une séance de musculation se suit sur le téléphone, pas sur la montre. */}
-                {w.sport === 'strength' ? null : <AnchorButton href={`/media/workspaces/${wid}/athletes/${aid}/workouts/${sid}/fit`} download size="lg" icon="watch" data-tour="watch">Pour ma montre</AnchorButton>}
+                {isStrength(w.sport) ? null : <AnchorButton href={`/media/workspaces/${wid}/athletes/${aid}/workouts/${sid}/fit`} download size="lg" icon="watch" data-tour="watch">Pour ma montre</AnchorButton>}
               </Cluster>
-              {w.sport === 'strength' ? null : <Disclosure summary="Comment la mettre sur ma montre ?">
+              {isStrength(w.sport) ? null : <Disclosure summary="Comment la mettre sur ma montre ?">
                 <Stack as="ol" gap={2}>
                   <li><Text size="sm">1. Télécharge le fichier sur un ordinateur (il se termine par .fit).</Text></li>
                   <li><Text size="sm">2. Branche ta montre Garmin avec son câble.</Text></li>

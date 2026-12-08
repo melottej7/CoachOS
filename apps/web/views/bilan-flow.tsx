@@ -10,7 +10,7 @@ import {
   COMMITMENTS, COMMITMENT_HINTS, COMMITMENT_LABELS, describeReference, INTERVALS_TASTES, INTERVALS_TASTE_LABELS, RECENT_HOURS, RECENT_HOURS_LABELS,
   WEEKEND_MINUTES, WEEKEND_MINUTES_LABELS,
   formatSplit, paceTable, vmaFromBilan,
-  type BilanAnswers, type BilanStep, type Sport,
+  type BilanAnswers, type BilanStep, type Sport, isStrength
 } from '@coachos/domain';
 import { mutate, newKey } from '@/components/api-client';
 import { useIntent } from '@/components/use-intent';
@@ -32,7 +32,7 @@ import s from './bilan-flow.module.css';
 const Q_ID = 'bilan-question';
 const DASH = '—';
 
-const VERB: Record<Sport, string> = { running: 'couru', trail: 'couru', cycling: 'roulé', swimming: 'nagé', triathlon: 'pratiqué', duathlon: 'pratiqué', strength: 'pratiqué' };
+const VERB: Record<Sport, string> = { running: 'couru', trail: 'couru', cycling: 'roulé', swimming: 'nagé', triathlon: 'pratiqué', duathlon: 'pratiqué', strength: 'pratiqué', fitness: 'pratiqué', hyrox: 'pratiqué', crossfit: 'pratiqué' };
 
 export function BilanFlow({ wid, mode, initial, startAt, firstName, aid, expectedRevision, after, intro }: {
   /** Titre et phrase d’accueil : montrés à la première question seulement. */
@@ -66,12 +66,12 @@ export function BilanFlow({ wid, mode, initial, startAt, firstName, aid, expecte
   const easy = paceTable(vma).find((r) => r.percent === 70);
   const coach = mode === 'coach';
   const sport = a.sport ?? 'running';
-  const strength = sport === 'strength';
+  const strength = isStrength(sport);
   const picked = bilanSports(a);
   // D-108, D-110 : matériel d’endurance pour les sports d’endurance choisis ; matériel de musculation selon le lieu (maison).
-  const enduranceSports = (picked.length ? picked : [sport]).filter((x) => x !== 'strength');
+  const enduranceSports = (picked.length ? picked : [sport]).filter((x) => !isStrength(x));
   const enduranceEquipment: Equipment[] = EQUIPMENT.filter((e) => !HOME_EQUIPMENT.includes(e) && enduranceSports.some((x) => equipmentFor(x).includes(e)));
-  const wantsMuscu = picked.includes('strength') || strength;
+  const wantsMuscu = picked.some(isStrength) || strength;
   const atHome = (a.trainingPlaces ?? []).includes('home') || (wantsMuscu && !(a.trainingPlaces ?? []).length);
   const equipment: Equipment[] = [...enduranceEquipment, ...(wantsMuscu && atHome ? HOME_EQUIPMENT : [])];
   const you = (t: string, c: string) => (coach ? c : t);

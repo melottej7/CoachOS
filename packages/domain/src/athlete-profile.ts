@@ -84,6 +84,9 @@ const BY_SPORT: Record<Sport, Equipment[]> = {
   triathlon: [...EQUIPMENT],
   duathlon: ['gps_watch', 'power_meter', 'home_trainer', 'road_bike', 'offroad_bike', 'treadmill', 'track', 'gym'],
   strength: ['bodyweight', 'dumbbells', 'kettlebell', 'bands', 'pullup_bar', 'bench', 'mat'],
+  fitness: ['bodyweight', 'dumbbells', 'kettlebell', 'bands', 'mat', 'gym'],
+  hyrox: ['gym', 'treadmill', 'kettlebell', 'dumbbells', 'bodyweight', 'mat'],
+  crossfit: ['gym', 'kettlebell', 'dumbbells', 'pullup_bar', 'bands', 'bodyweight', 'mat'],
 };
 /** Matériel proposé pour un sport. */
 export const equipmentFor = (sport: Sport | null | undefined): Equipment[] => (sport ? BY_SPORT[sport] : [...EQUIPMENT]);
@@ -146,19 +149,22 @@ export const GOAL_GENERAL_LABELS: Record<GoalGeneral, string> = {
 };
 /** D-262 : épreuves propres à chaque sport (vélo, natation, triathlon, duathlon) en plus des distances de course. */
 export const GOAL_DISTANCES = [
-  '5k', '10k', 'half', 'marathon', 'trail', 'cyclo', 'tt', 'swim_short', 'swim_open', 'tri_s', 'tri_m', 'tri_l', 'tri_xl', 'du_s', 'du_m', 'other',
+  '5k', '10k', 'half', 'marathon', 'trail', 'cyclo', 'tt', 'swim_short', 'swim_open', 'tri_s', 'tri_m', 'tri_l', 'tri_xl', 'du_s', 'du_m',
+  'hyrox_open', 'hyrox_pro', 'hyrox_doubles', 'hyrox_relay', 'cf_open', 'cf_local', 'other',
 ] as const;
 export type GoalDistance = (typeof GOAL_DISTANCES)[number];
 export const GOAL_DISTANCE_LABELS: Record<GoalDistance, string> = {
   '5k': '5 km', '10k': '10 km', half: 'Semi-marathon', marathon: 'Marathon', trail: 'Trail',
   cyclo: 'Cyclosportive ou longue sortie', tt: 'Contre-la-montre', swim_short: '1 500 m ou moins', swim_open: 'Eau libre, traversée',
   tri_s: 'Triathlon S (sprint)', tri_m: 'Triathlon M (olympique)', tri_l: 'Triathlon L (70.3)', tri_xl: 'Triathlon XL (Ironman)',
-  du_s: 'Duathlon S', du_m: 'Duathlon M', other: 'Autre distance',
+  du_s: 'Duathlon S', du_m: 'Duathlon M',
+  hyrox_open: 'Hyrox Open', hyrox_pro: 'Hyrox Pro', hyrox_doubles: 'Hyrox Doubles', hyrox_relay: 'Hyrox Relais',
+  cf_open: 'CrossFit Open', cf_local: 'Compétition locale', other: 'Autre distance',
 };
 const GOAL_DISTANCES_BY_SPORT: Record<Sport, readonly GoalDistance[]> = {
   running: ['5k', '10k', 'half', 'marathon', 'other'], trail: ['trail', '10k', 'half', 'other'], cycling: ['cyclo', 'tt', 'other'],
   swimming: ['swim_short', 'swim_open', 'other'], triathlon: ['tri_s', 'tri_m', 'tri_l', 'tri_xl', 'other'], duathlon: ['du_s', 'du_m', 'other'],
-  strength: ['other'],
+  strength: ['other'], fitness: ['other'], hyrox: ['hyrox_open', 'hyrox_pro', 'hyrox_doubles', 'hyrox_relay', 'other'], crossfit: ['cf_open', 'cf_local', 'other'],
 };
 /** Épreuves proposées pour un sport ; une réponse déjà donnée reste proposée. Sans sport : celles de la course. */
 export function goalDistancesFor(sport: Sport | null | undefined, current?: GoalDistance | null): GoalDistance[] {
@@ -189,6 +195,7 @@ export const REF_AGE_LABELS: Record<RefAge, string> = { lt3m: 'Moins de 3 mois',
 export type RefKind = 'run' | 'bike' | 'swim';
 const REF_KINDS: Record<Sport, RefKind[]> = {
   running: ['run'], trail: ['run'], cycling: ['bike'], swimming: ['swim'], triathlon: ['swim', 'bike', 'run'], duathlon: ['run', 'bike'], strength: [],
+  fitness: [], hyrox: [], crossfit: [],
 };
 export const refKindsFor = (sport: Sport | null | undefined): RefKind[] => (sport ? REF_KINDS[sport] : []);
 

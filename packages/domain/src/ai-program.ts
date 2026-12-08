@@ -6,6 +6,7 @@ import { METHOD_PHASE_LABELS, METHOD_PROMPT, type MethodSkeleton } from './progr
 import type { Sport } from './sports';
 import { structureTotals, type Block } from './structure';
 import { SPORTS } from './workout';
+import { isStrength } from './sports';
 
 /**
  * IA-3 (D-191) · Un programme rédigé par l’agent. Le coach écrit sa demande pour un élève ou un groupe ; l’agent lit nos
@@ -329,7 +330,7 @@ export function simulateProgram(input: ProgramSimInput): ProgramDraft {
   const t = input.text.toLowerCase();
   const perWeek = Number(t.match(/(\d+)\s*(?:séances?|seances?|fois)\s*(?:par|\/)\s*semaine/)?.[1] ?? 3);
   if (perWeek > MAX_PER_WEEK || perWeek < 1) return { status: 'abstain', intention: '', semaines: [], remarque: `${perWeek} séances par semaine : je ne peux pas le préparer sans risque. Demande entre 1 et ${MAX_PER_WEEK} séances par semaine.` };
-  const strength = input.sport === 'strength' || /(force|muscu|renfo|salle|basic|machine)/.test(t);
+  const strength = isStrength(input.sport) || /(force|muscu|renfo|salle|basic|machine)/.test(t);
   if (!strength && input.skeleton) return simulateFromSkeleton(input.skeleton, (input.sport ?? 'running') as Sport, input.chunk, input.weeks);
   const days = ({ 1: [3], 2: [2, 5], 3: [1, 3, 5], 4: [1, 2, 4, 6], 5: [1, 2, 3, 5, 6], 6: [1, 2, 3, 4, 5, 6] } as Record<number, number[]>)[perWeek]!;
   const pool = [...input.exercises].sort((a, b) => Number(b.machine) - Number(a.machine) || a.nom.localeCompare(b.nom, 'fr'));
@@ -354,7 +355,7 @@ export function simulateProgram(input: ProgramSimInput): ProgramDraft {
       }
       const quality = si === 1;
       const lignes = quality ? ["15' Z2", `${light ? 3 : 4}×(5' Z4 + R2')`, "10' Z1"] : [`${light ? 35 : 40 + Math.min(10, wi * 2)}' Z2`];
-      return { jour, sport: (input.sport && input.sport !== 'strength' ? input.sport : 'running') as Sport, titre: quality ? 'Seuil' : 'Footing', lignes };
+      return { jour, sport: (input.sport && !isStrength(input.sport) ? input.sport : 'running') as Sport, titre: quality ? 'Seuil' : 'Footing', lignes };
     });
     const intention = light ? 'Semaine plus légère pour assimiler.'
       : strength ? (wi === 0 ? 'Prise en main : technique et charges confortables.' : 'Progression douce : une ou deux répétitions de plus.')

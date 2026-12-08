@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import { canGiveFeedback, formatLongDate, SPORT_LABELS, todayIn } from '@coachos/domain';
+import { canGiveFeedback, formatLongDate, SPORT_LABELS, todayIn, isStrength } from '@coachos/domain';
 import { requireActor } from '@/server/auth/session';
 import { athleteWorkout } from '@/server/repo/athlete';
 import { athleteContext, isUuid } from '@/server/repo/context';
@@ -21,7 +21,7 @@ export default async function FeedbackPage({ params, searchParams }: { params: P
   const { workout: w, feedback } = found;
   const back = `/athlete/${wid}/workouts/${sid}`;
   const open = canGiveFeedback(w.localDate, todayIn(ctx.athlete.timeZone), w.canceled);
-  const strava = open && w.sport !== 'strength' ? await stravaStatus(actor.userId, wid) : null; // D-260
+  const strava = open && !isStrength(w.sport) ? await stravaStatus(actor.userId, wid) : null; // D-260
 
   return (
     <Stack gap={6}>

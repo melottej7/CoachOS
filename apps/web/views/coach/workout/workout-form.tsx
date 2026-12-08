@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import {
   athleteFileHref, coachosCountFor, DAY_FLAG_LABEL, LIBRARY_CATEGORIES, LIBRARY_CATEGORY_LABELS, SPORT_LABELS, TEMPLATE_LEVEL_LABELS, TEMPLATE_LEVELS, type Block, type LibraryCategory, type References, type Sport,
-  sportsFor, type Modules, type LastDone, SPORT_TITLE_EXAMPLES, writesInWords, type TemplateLevel, type TemplateOption,
+  sportsFor, type Modules, type LastDone, SPORT_TITLE_EXAMPLES, writesInWords, type TemplateLevel, type TemplateOption, isStrength
 } from '@coachos/domain';
 import { fromEditor, toEditor, WorkoutBuilder, type AthleteGearInfo, type EBlock, type ExerciseOption, type SavedBlock } from './builder';
 import { mutate, newKey } from '@/components/api-client';
@@ -61,7 +61,7 @@ interface Props {
 }
 
 /** D-214 : catégorie proposée pour une séance enregistrée comme séance type. */
-const categoryFor = (sport: Sport): LibraryCategory => (sport === 'strength' ? 'strength' : 'endurance');
+const categoryFor = (sport: Sport): LibraryCategory => (isStrength(sport) ? 'strength' : 'endurance');
 
 export function WorkoutForm({ wid, aid, athleteName, timeZone, initial, edit, cancelHref, refs, estimate, returnTo, savedBlocks, exercises, modules, gear, lastDone, ai, templates, flagged = [], levels, startedFrom = 'hand' }: Props) {
   const router = useRouter();

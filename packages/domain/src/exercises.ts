@@ -17,11 +17,17 @@ export const MUSCLE_SHORT: Record<Muscle, string> = {
   legs: 'Jambes', push: 'Poussée', pull: 'Tirage', core: 'Gainage', full: 'Corps entier', mobility: 'Mobilité', cardio: 'Cardio', other: 'Autre',
 };
 
-export const EXERCISE_EQUIPMENT = ['bodyweight', 'dumbbells', 'kettlebell', 'barbell', 'bands', 'pullup_bar', 'bench', 'machine', 'mat'] as const;
+export const EXERCISE_EQUIPMENT = [
+  'bodyweight', 'dumbbells', 'kettlebell', 'barbell', 'bands', 'pullup_bar', 'bench', 'machine', 'mat',
+  // Décision 2026-12-08-specialites-fitness : matériel de l’Hyrox, du CrossFit et de la remise en forme.
+  'box', 'wall_ball', 'sled', 'rower', 'ski_erg', 'bike_erg', 'jump_rope', 'rings', 'sandbag',
+] as const;
 export type ExerciseEquipment = (typeof EXERCISE_EQUIPMENT)[number];
 export const EXERCISE_EQUIPMENT_LABELS: Record<ExerciseEquipment, string> = {
   bodyweight: 'Poids du corps', dumbbells: 'Haltères', kettlebell: 'Kettlebell', barbell: 'Barre', bands: 'Élastiques',
   pullup_bar: 'Barre de traction', bench: 'Banc', machine: 'Machine de salle', mat: 'Tapis de sol',
+  box: 'Box', wall_ball: 'Wall ball', sled: 'Traîneau', rower: 'Rameur', ski_erg: 'SkiErg', bike_erg: 'Vélo à air',
+  jump_rope: 'Corde à sauter', rings: 'Anneaux', sandbag: 'Sandbag',
 };
 
 /** Vidéo d’un exercice : 25 Mio au plus, 2 minutes au plus (contrôlé côté navigateur). */

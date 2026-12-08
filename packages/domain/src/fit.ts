@@ -1,5 +1,6 @@
 import { cardioName, describeStageSettings, stepForSet, usesCss, usesFtp, usesVma, zonePace, zonePower, zoneSwimPace, PHASE_LABELS, ZONE_NAMES, type Block, type References, type Step, type Zone } from './structure';
 import type { Sport } from './sports';
+import { isStrength } from './sports';
 
 /**
  * Export d’une séance au format FIT « workout » (CE-X-01, D-044), lisible par Garmin Connect et les montres.
@@ -115,7 +116,7 @@ function sportOf(s: Sport): { sport: number; sub: number } {
   if (s === 'trail') return { sport: SPORT.running, sub: SUB_SPORT.trail };
   if (s === 'cycling') return { sport: SPORT.cycling, sub: SUB_SPORT.generic };
   if (s === 'swimming') return { sport: SPORT.swimming, sub: SUB_SPORT.lap_swimming };
-  if (s === 'strength') return { sport: SPORT.training, sub: SUB_SPORT.strength_training };
+  if (isStrength(s)) return { sport: SPORT.training, sub: SUB_SPORT.strength_training };
   return { sport: SPORT.generic, sub: SUB_SPORT.generic };
 }
 
@@ -132,7 +133,7 @@ const mmps = (secPerUnit: number, unitMeters: number) => Math.round((unitMeters 
 const range = (min: number, max: number | null): [number, number] => [min, max ?? min];
 
 /** Noms courts : l’écran de la montre affiche peu de caractères. */
-const SHORT_SPORT: Record<Sport, string> = { running: 'Course', trail: 'Trail', cycling: 'Vélo', swimming: 'Nage', triathlon: 'Triathlon', duathlon: 'Duathlon', strength: 'Muscu' };
+const SHORT_SPORT: Record<Sport, string> = { running: 'Course', trail: 'Trail', cycling: 'Vélo', swimming: 'Nage', triathlon: 'Triathlon', duathlon: 'Duathlon', strength: 'Muscu', fitness: 'Forme', hyrox: 'Hyrox', crossfit: 'CrossFit' };
 
 function rpeText(min: number, max: number | null) { return max && max !== min ? `Ressenti ${min} à ${max} sur 10` : `Ressenti ${min} sur 10`; }
 

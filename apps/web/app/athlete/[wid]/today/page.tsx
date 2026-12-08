@@ -5,7 +5,7 @@ import { notFound } from 'next/navigation';
 import { KeepOffline } from '@/components/offline';
 import {
   addDays, bilanCompletion, canGiveFeedback, deriveBilan, effortGap, formatLongDate, formatShortDate, RESULT_STATE_LABELS, sessionIntent, sessionView, SPORT_LABELS, streak, STREAK_MAX_WEEKS, todayIn, weekStart,
-  type References,
+  type References, isStrength
 } from '@coachos/domain';
 import { myCheckinState } from '@/server/commands/checkins';
 import { requireActor } from '@/server/auth/session';
@@ -24,7 +24,7 @@ import { MarkSeen } from '@/views/athlete/mark-seen';
 export const metadata = { title: 'Aujourd’hui' };
 
 const dayLabel = (d: string) => formatShortDate(d).replace(/\.$/, '');
-const strength = (w: AthleteWorkout) => w.sport === 'strength' || JSON.stringify(w.intervals).includes('"exercise":{');
+const strength = (w: AthleteWorkout) => isStrength(w.sport) || JSON.stringify(w.intervals).includes('"exercise":{');
 
 /**
  * X40 · Aujourd’hui (refonte Chrono, D-129) : la séance du jour dans ses allures d’un coup d’œil, la suivre,
@@ -70,7 +70,7 @@ export default async function Today({ params, searchParams }: { params: Promise<
 
   return (
     <Stack gap={6}>
-      <KeepOffline urls={[...todays, ...week].filter((w) => !w.canceled).flatMap((w) => [`${base}/workouts/${w.id}`, ...(w.sport === 'strength' ? [`${base}/workouts/${w.id}/suivre`] : [])])} />
+      <KeepOffline urls={[...todays, ...week].filter((w) => !w.canceled).flatMap((w) => [`${base}/workouts/${w.id}`, ...(isStrength(w.sport) ? [`${base}/workouts/${w.id}/suivre`] : [])])} />
       <VisuallyHidden><h1>Aujourd’hui</h1></VisuallyHidden>
       {notice === 'joined' ? <Banner tone="success" title={`Bienvenue dans ${ctx.workspace.name}`}>Tes séances publiées apparaissent ici et dans Programme.</Banner> : null}
       {/* Décision 2026-12-08-eleve-deux-colonnes : à l’ordinateur, la séance à gauche, le reste de la semaine à droite. */}

@@ -90,6 +90,9 @@ export const METHOD_SPORT_EXAMPLES: Record<Sport, string> = {
   triathlon: 'Charge répartie sur les trois sports ; enchaînements vélo puis course ; natation technique.',
   duathlon: 'Enchaînements course, vélo, course ; transitions répétées.',
   strength: 'La technique avant la charge ; deux séances par semaine ; on monte quand toutes les séries sont propres.',
+  fitness: 'Régularité avant intensité ; circuits courts au poids du corps ; on augmente la durée avant la difficulté.',
+  hyrox: 'Course et stations alternées ; travail des transitions ; simulation complète un mois avant la course.',
+  crossfit: 'Mouvements maîtrisés avant le chrono ; force puis conditionnement ; un jour de repos après deux jours intenses.',
 };
 
 export const coachMethodSchema = z.object({
