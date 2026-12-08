@@ -73,6 +73,9 @@ export default async function Today({ params, searchParams }: { params: Promise<
       <KeepOffline urls={[...todays, ...week].filter((w) => !w.canceled).flatMap((w) => [`${base}/workouts/${w.id}`, ...(w.sport === 'strength' ? [`${base}/workouts/${w.id}/suivre`] : [])])} />
       <VisuallyHidden><h1>Aujourd’hui</h1></VisuallyHidden>
       {notice === 'joined' ? <Banner tone="success" title={`Bienvenue dans ${ctx.workspace.name}`}>Tes séances publiées apparaissent ici et dans Programme.</Banner> : null}
+      {/* Décision 2026-12-08-eleve-deux-colonnes : à l’ordinateur, la séance à gauche, le reste de la semaine à droite. */}
+      <div className={t.duo}>
+      <Stack gap={6}>
       {todays.length ? todays.map((w, k) => {
         const view = sessionView(w.intervals, w.sport, refs, w.durationSeconds, est.estimate);
         const fb = feedback(w, 'd’aujourd’hui');
@@ -123,6 +126,8 @@ export default async function Today({ params, searchParams }: { params: Promise<
         </Card>
       ))}
 
+      </Stack>
+      <Stack gap={6}>
       {!profile ? (
         <Banner tone="coach" title="Ton bilan" action={<LinkButton href={`${base}/setup?bilan=1`} size="sm" variant="coach">{progress ? 'Continuer' : 'Commencer'}</LinkButton>}>
           {progress ? `${progress.answered} réponse${progress.answered > 1 ? 's' : ''} sur ${progress.total}.` : '2 minutes'} pour que ton coach prépare un programme qui te ressemble.
@@ -147,6 +152,8 @@ export default async function Today({ params, searchParams }: { params: Promise<
           </LinkList>
         </Stack>
       ) : null}
+      </Stack>
+      </div>
       {/* La place du bouton collé en bas, pour que la fin de la page reste lisible au-dessus. */}
       {todays.length ? <div className={t.spacer} aria-hidden="true" /> : null}
     </Stack>
