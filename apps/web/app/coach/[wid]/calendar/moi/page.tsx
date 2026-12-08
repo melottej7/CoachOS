@@ -56,6 +56,7 @@ export default async function MyCalendar({ params, searchParams }: { params: Pro
         {data.teams.length ? (
           <SegmentedLinks label="Séances de quel groupe ?" items={[{ href: here({ team: null }), label: 'Tous', current: !team }, ...data.teams.map((t) => ({ href: here({ team: t.id }), label: t.name, current: team === t.id }))]} />
         ) : null}
+        {team ? <Text size="sm"><Link href={`${base}/groups/${team}/week?semaine=${monday}`}>Ouvrir la semaine du groupe, élève par élève</Link></Text> : null}
       </Stack>
 
       <ol className={s.myWeek} aria-label="Ma semaine">

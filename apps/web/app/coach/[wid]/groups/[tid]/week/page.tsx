@@ -1,11 +1,11 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { addDays, formatShortDate, formatWeekday, isLocalDate, RESULT_STATE_LABELS, todayIn, weekStart, type ResultState } from '@coachos/domain';
+import { addDays, daySessionsSummary, formatShortDate, formatWeekday, isLocalDate, needsAttention, RESULT_STATE_LABELS, sessionState, todayIn, weekStart, type LocalDate, type ResultState } from '@coachos/domain';
 import { requireActor } from '@/server/auth/session';
 import { coachContext, isUuid } from '@/server/repo/context';
 import { teamWeek, type TeamWeekItem } from '@/server/repo/group-sessions';
 import { aiEnabled } from '@/server/ai/settings';
-import { Cluster, EmptyState, Eyebrow, Heading, Icon, LinkButton, Stack, Text } from '@/design';
+import { Cluster, EmptyState, Eyebrow, Heading, Icon, LinkButton, SegmentedLinks, Stack, Text } from '@/design';
 import { cx } from '@/design/cx';
 import s from '@/views/coach/calendar/calendar.module.css';
 import { WeekNav } from '@/views/coach/calendar/week-nav';
@@ -17,11 +17,16 @@ export const metadata = { title: 'Semaine du groupe' };
 
 const day = (d: string) => formatShortDate(d).replace(/\.$/, '');
 
-function Cell({ it, href }: { it: TeamWeekItem; href: string }) {
+/** Décision 2026-12-08-semaine-du-groupe : une séance publiée, passée et sans retour est « sans nouvelle », à regarder. */
+const live = (it: TeamWeekItem) => it.status === 'published' && !it.canceled;
+const stateOf = (it: TeamWeekItem, today: LocalDate) => sessionState({ localDate: it.localDate as LocalDate, state: (it.result as ResultState | null) ?? null }, today);
+
+function Cell({ it, href, today }: { it: TeamWeekItem; href: string; today: LocalDate }) {
+  const silent = live(it) && stateOf(it, today) === 'silent';
   const tag = it.canceled ? 'Annulée'
     : it.result ? RESULT_STATE_LABELS[it.result as ResultState]
-    : it.status === 'draft' ? 'Brouillon' : it.status === 'changed' ? 'Modifiée, non republiée' : 'Publiée';
-  const tone = it.canceled || it.status !== 'published' ? s.cellPending : it.result === 'completed' ? s.cellDone : it.result === 'missed' ? s.cellMissed : undefined;
+    : it.status === 'draft' ? 'Brouillon' : it.status === 'changed' ? 'Modifiée, non republiée' : silent ? 'Sans nouvelle' : 'Publiée';
+  const tone = it.canceled || it.status !== 'published' ? s.cellPending : it.result === 'completed' ? s.cellDone : it.result === 'missed' || silent ? s.cellMissed : undefined;
   return (
     <Link href={href} className={cx(s.cell, tone)}>
       <span className={s.cellTitle}>{it.groupSessionId ? <Icon name="users" size={14} /> : null}{it.title}</span>
@@ -31,9 +36,9 @@ function Cell({ it, href }: { it: TeamWeekItem; href: string }) {
 }
 
 /** CE-G2-03, refonte Chrono (D-148) : la semaine d’un groupe avec l’état de chaque élève. */
-export default async function TeamWeek({ params, searchParams }: { params: Promise<{ wid: string; tid: string }>; searchParams: Promise<{ semaine?: string }> }) {
+export default async function TeamWeek({ params, searchParams }: { params: Promise<{ wid: string; tid: string }>; searchParams: Promise<{ semaine?: string; vue?: string }> }) {
   const { wid, tid } = await params;
-  const { semaine } = await searchParams;
+  const { semaine, vue } = await searchParams;
   const actor = await requireActor();
   const ctx = await coachContext(actor.userId, wid);
   if (!ctx || !isUuid(tid)) notFound();
@@ -48,6 +53,11 @@ export default async function TeamWeek({ params, searchParams }: { params: Promi
   const published = w.items.filter((i) => i.status === 'published' && !i.canceled).length;
   const drafts = w.items.filter((i) => i.status !== 'published').length;
   const without = w.members.filter((m) => !w.items.some((i) => i.athleteId === m.id && !i.canceled));
+  // Décision 2026-12-08-semaine-du-groupe : qui regarder dans le groupe (séance sans nouvelle, non faite, faite en partie).
+  const look = new Set(w.items.filter((i) => live(i) && needsAttention(stateOf(i, today))).map((i) => i.athleteId));
+  const onlyLook = vue === 'regarder';
+  const members = onlyLook ? w.members.filter((m) => look.has(m.id)) : w.members;
+  const weekHref = (m: string, v?: string) => { const q = new URLSearchParams(); if (m !== weekStart(today)) q.set('semaine', m); if (v) q.set('vue', v); return q.size ? `${here}?${q}` : here; };
   return (
     <Stack gap={6}>
       <Cluster><LinkButton href={`${base}/group-sessions`} variant="ghost" size="sm" icon="chevronLeft">Séances de groupe</LinkButton></Cluster>
@@ -67,7 +77,8 @@ export default async function TeamWeek({ params, searchParams }: { params: Promi
       </Cluster>
       <Cluster gap={2}>
         {/* D-269 : la semaine affichée entre les flèches ; « Revenir à cette semaine » à part. */}
-        <WeekNav monday={monday} today={today} href={(m) => (m === weekStart(today) ? here : `${here}?semaine=${m}`)} />
+        <WeekNav monday={monday} today={today} href={(m) => weekHref(m, onlyLook ? 'regarder' : undefined)} />
+        {w.members.length ? <SegmentedLinks label="Quels élèves ?" items={[{ href: weekHref(monday), label: `Tous (${w.members.length})`, current: !onlyLook }, { href: weekHref(monday, 'regarder'), label: `À regarder (${look.size})`, current: onlyLook }]} /> : null}
       </Cluster>
       {w.members.length ? (
         <div className={s.tableFrame} tabIndex={0} role="region" aria-label={`Séances du groupe ${w.name}`}>
@@ -77,14 +88,14 @@ export default async function TeamWeek({ params, searchParams }: { params: Promi
               <tr><th scope="col">Élève</th>{days.map((d) => <th key={d} scope="col" className={d === today ? s.todayCol : undefined}>{formatWeekday(d).slice(0, 3)} {day(d)}</th>)}</tr>
             </thead>
             <tbody>
-              {w.members.map((m) => (
+              {members.map((m) => (
                 <tr key={m.id}>
                   <th scope="row"><Link href={`${base}/athletes/${m.id}`}>{m.name}</Link>{m.state === 'invited' ? <Text as="span" size="sm" muted> · invité·e</Text> : null}</th>
                   {days.map((d) => {
                     const list = w.items.filter((i) => i.athleteId === m.id && i.localDate === d);
                     return (
                       <td key={d} className={d === today ? s.todayCol : undefined}>
-                        {list.map((it) => <Cell key={it.id} it={it} href={it.groupSessionId && it.status !== 'published' ? `${base}/groups/${tid}/sessions/${it.groupSessionId}` : `${base}/athletes/${m.id}/workouts/${it.id}`} />)}
+                        {list.map((it) => <Cell key={it.id} it={it} today={today} href={it.groupSessionId && it.status !== 'published' ? `${base}/groups/${tid}/sessions/${it.groupSessionId}` : `${base}/athletes/${m.id}/workouts/${it.id}`} />)}
                         {!list.length ? <span className={s.none} aria-label="Aucune séance">·</span> : null}
                       </td>
                     );
@@ -92,6 +103,15 @@ export default async function TeamWeek({ params, searchParams }: { params: Promi
                 </tr>
               ))}
             </tbody>
+            <tfoot>
+              <tr>
+                <th scope="row">Le groupe</th>
+                {days.map((d) => {
+                  const sum = daySessionsSummary(today, w.items.filter((i) => i.localDate === d && live(i) && w.members.some((m) => m.id === i.athleteId)).map((i) => ({ localDate: d, state: (i.result as ResultState | null) ?? null })));
+                  return <td key={d} className={cx(s.sumCell, d === today && s.todayCol)}>{sum.total ? <>{sum.done}/{sum.total} faite{sum.done > 1 ? 's' : ''}{sum.attention ? <span className={s.sumLook}> · {sum.attention} à regarder</span> : null}</> : <span className={s.none}>·</span>}</td>;
+                })}
+              </tr>
+            </tfoot>
           </table>
         </div>
       ) : <EmptyState icon="users" title="Aucun élève suivi dans ce groupe" action={<LinkButton href={`${base}/athletes?team=${tid}`} variant="primary">Ajouter des élèves</LinkButton>} />}
