@@ -72,7 +72,7 @@ export default async function Progress({ params, searchParams }: { params: Promi
         </Card>
       ) : null}
 
-      <StatsPanel volumeBars={false} s={data.summary} delta={data.delta} weeks={weeks} periodHref={(n) => `/athlete/${wid}/progress?periode=${n}`} you />
+      <StatsPanel volumeBars={false} s={data.summary} delta={data.delta} trend={data.trend} weeks={weeks} periodHref={(n) => `/athlete/${wid}/progress?periode=${n}`} you />
 
       {loads.length ? (
         <Stack as="section" gap={3} aria-labelledby="mes-charges">

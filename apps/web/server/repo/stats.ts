@@ -1,4 +1,4 @@
-import { addDays, comparePeriods, enduranceScore, SCORE_HISTORY_WEEKS, summarize, toDoneActivity, weekStart, type Difficulty, type DoneActivity, type EnduranceScore, type GoalState, type LocalDate, type PeriodDelta, type Readiness, type ResultState, type Sport, type StatItem, type StatsSummary , type StrengthEntry } from '@coachos/domain';
+import { addDays, comparePeriods, enduranceScore, loadTrend, type LoadTrend, SCORE_HISTORY_WEEKS, summarize, toDoneActivity, weekStart, type Difficulty, type DoneActivity, type EnduranceScore, type GoalState, type LocalDate, type PeriodDelta, type Readiness, type ResultState, type Sport, type StatItem, type StatsSummary , type StrengthEntry } from '@coachos/domain';
 import { commandAs } from '../db/client';
 
 // Statistiques d’un élève (D-037) : coach affecté ou élève lui-même. Séances publiées seulement (jamais les brouillons).
@@ -12,7 +12,7 @@ export interface HistoryRow {
   state: StatItem['state']; doneSeconds: number | null; doneMeters: number | null; rpe: number | null;
 }
 
-export async function athleteStats(userId: string, wid: string, aid: string, from: LocalDate, to: LocalDate, today: LocalDate): Promise<{ summary: StatsSummary; previous: StatsSummary; delta: PeriodDelta; goal: NextGoal | null; history: HistoryRow[] } | null> {
+export async function athleteStats(userId: string, wid: string, aid: string, from: LocalDate, to: LocalDate, today: LocalDate): Promise<{ summary: StatsSummary; previous: StatsSummary; delta: PeriodDelta; goal: NextGoal | null; history: HistoryRow[]; trend: LoadTrend | null } | null> {
   // Période précédente de même durée (D-050), lue dans la même requête.
   const span = Math.round((Date.parse(`${to}T12:00:00Z`) - Date.parse(`${from}T12:00:00Z`)) / 86_400_000) + 1;
   const prevFrom = addDays(from, -span), prevTo = addDays(from, -1);
@@ -52,7 +52,9 @@ export async function athleteStats(userId: string, wid: string, aid: string, fro
         workoutId: x.workout_id, localDate: x.local_date, title: x.title, canceled: x.canceled, plannedSeconds: x.duration_seconds, plannedMeters: x.distance_m,
         state: x.state, doneSeconds: x.done_seconds, doneMeters: x.done_meters, rpe: x.rpe,
       }));
-    return { summary, previous, delta: comparePeriods(summary, previous), goal, history };
+    // Forme et fatigue : seulement quand la lecture couvre bien les 28 derniers jours.
+    const trend = prevFrom <= addDays(today, -27) && to >= today ? loadTrend(items, today) : null;
+    return { summary, previous, delta: comparePeriods(summary, previous), goal, history, trend };
   });
 }
 
