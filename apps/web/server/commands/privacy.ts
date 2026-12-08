@@ -176,6 +176,7 @@ const ATHLETE_TABLES = [
   'athlete_profiles', 'athlete_profile_versions', 'athlete_profile_drafts', 'athlete_sport_levels', 'athlete_references', 'athlete_performances',
   'goals', 'goal_decisions', 'workouts', 'workout_revisions', 'workout_results', 'feedbacks', 'workout_activities', 'review_items',
   'plans', 'plan_blocks', 'publications', 'publication_items', 'conversations', 'messages', 'read_receipts', 'appointments', 'team_athletes', 'imports',
+  'athlete_checkins', // point de la semaine : quatre réponses fermées (décision 2026-12-08-point-de-la-semaine)
   'athlete_day_flags', // D-213 : jours « Pas de grosse séance » (dates seules)
   'athlete_joins', // D-217 : arrivée par le lien de l’espace (date, version de la politique acceptée)
   'message_reactions', // D-249 : réactions dans son fil privé

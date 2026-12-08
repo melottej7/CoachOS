@@ -39,6 +39,7 @@ import { continueProgramDraft, proposeProgramDraft, publishAiProgram, reviseProg
 import { analyzeGoal } from './commands/ai-goal';
 import { askAssistant } from './commands/ai-assistant';
 import { proposeExerciseCues, transcribeProgramDocument } from './commands/ai-library';
+import { saveMyCheckin, setAthleteCheckin } from './commands/checkins';
 import { proposeFeedbackReply, proposeMessageReply, settleReplySuggestion } from './commands/ai-reply';
 import { applyWeekProposal, weekProposals } from './commands/week-proposals';
 import { createJoinLink, joinWithLink, previewJoinLink, updateJoinLink } from './commands/join-links';
@@ -333,6 +334,15 @@ describe('réponses conformes au contrat OpenAPI', () => {
     const tmid = (tm.body as { item: { id: string } }).item.id;
     const trx = await reactTeamMessage({ ...m(USERS.marine), teamId: team.id, messageId: tmid }, { emoji: '🔥' });
     check('/workspaces/{wid}/teams/{tid}/messages/{mid}/reaction', 'put', trx.status, trx.body);
+  });
+
+  it('point de la semaine : réglage par le coach, envoi par l’élève', async () => {
+    const set = await setAthleteCheckin({ ...meta(USERS.marine), workspaceId: WORKSPACE_A, athleteId: ATHLETES.camille }, { enabled: true });
+    check('/workspaces/{wid}/athletes/{aid}/checkin', 'put', set.status, set.body);
+    const friday = new Date('2026-12-11T12:00:00Z');
+    const sent = await saveMyCheckin({ ...meta(USERS.camille), workspaceId: WORKSPACE_A }, { weekStart: '2026-12-07', energy: 4, drive: 4, load: 3, time: 5 }, friday);
+    check('/workspaces/{wid}/checkin', 'put', sent.status, sent.body);
+    await setAthleteCheckin({ ...meta(USERS.marine), workspaceId: WORKSPACE_A, athleteId: ATHLETES.camille }, { enabled: false });
   });
 
   it('réponse proposée à un retour (IA-6, D-206) : proposition et issue', async () => {

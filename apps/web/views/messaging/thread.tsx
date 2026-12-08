@@ -183,6 +183,7 @@ export function Thread({ wid, target, messages, showNames, emptyText, otherName,
   const lastReceived = messages.filter((m) => !m.event && !m.mine).at(-1);
   // Décision 2026-12-08-messages-a-traiter : le dernier message écrit vient de l’élève, le coach peut demander un brouillon à l’IA.
   const lastWritten = messages.filter((m) => !m.event && !m.appointment && m.body.trim()).at(-1);
+  // Pendant qu’un panneau de réponse est ouvert sous un retour (il a son propre brouillon de l’IA), la barre d’écriture n’en propose pas un second.
   const aiReply = review?.aiMessages && target.kind === 'direct' && lastWritten && !lastWritten.mine && !lastWritten.fromCoach ? { athleteId: target.athleteId, first: review.first } : null;
   const [reply, setReply] = useState<ReplyDraft | null>(null);
   // D-273 : un seul panneau de réponse ouvert à la fois, sous le retour concerné.
@@ -349,7 +350,7 @@ export function Thread({ wid, target, messages, showNames, emptyText, otherName,
           </div>
         </div>
       ) : null}
-      <Composer wid={wid} target={target} about={about ?? null} reply={reply} onCancelReply={() => setReply(null)} onSent={() => setReply(null)} ai={aiReply} />
+      <Composer wid={wid} target={target} about={about ?? null} reply={reply} onCancelReply={() => setReply(null)} onSent={() => setReply(null)} ai={answering ? null : aiReply} />
     </div>
   );
 }

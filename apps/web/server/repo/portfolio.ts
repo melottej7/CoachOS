@@ -1,5 +1,5 @@
 import {
-  addDays, athleteFileHref, AUTO_RULE_INFO, autoRuleReason, bilanCompletion, deriveBilan, excerpt, resolveRuleSettings, type BilanAnswers, rankTasks, todayIn, urgencyScore, usesVma, utcToLocal, weekDots, weekStart,
+  addDays, athleteFileHref, AUTO_RULE_INFO, autoRuleReason, bilanCompletion, checkinTrend, type Checkin, deriveBilan, excerpt, resolveRuleSettings, type BilanAnswers, rankTasks, todayIn, urgencyScore, usesVma, utcToLocal, weekDots, weekStart,
   type AppointmentKind, type AppointmentStatus, type AutoRule, type AutoRuleSetting, type TaskRecurrence, type GoalState, type Level, type LocalDate, type Readiness, type ResultState, type Sport, type TaskKind, type TaskStatus, type WeekDots,
 } from '@coachos/domain';
 import { readAs, type Tx } from '../db/client';
@@ -211,6 +211,13 @@ async function loadRoster(tx: Tx, wid: string, today: LocalDate, tz: string): Pr
      from public.conversations c join public.messages m on m.workspace_id = c.workspace_id and m.conversation_id = c.id
      join public.memberships mb on mb.workspace_id = c.workspace_id and mb.user_id = m.sender_id and mb.active
      where c.workspace_id = $1 and c.athlete_id = any($2::uuid[]) group by c.athlete_id`)).map((x) => [x.athlete_id, x.at]));
+  // Décision 2026-12-08-point-de-la-semaine : derniers points des élèves pour qui le coach l’a activé (quatre semaines au plus).
+  const checkinRows = await q<{ athlete_id: string; week_start: string; energy: number; drive: number; load: number; time_available: number; updated_at: Date }>(
+    `select c.athlete_id, to_char(c.week_start, 'YYYY-MM-DD') as week_start, c.energy, c.drive, c.load, c.time_available, c.updated_at
+     from public.athlete_checkins c join public.athletes a on a.workspace_id = c.workspace_id and a.id = c.athlete_id and a.weekly_checkin
+     where c.workspace_id = $1 and c.athlete_id = any($2::uuid[]) and c.week_start >= ($3::date - 35) order by c.athlete_id, c.week_start desc`, [today]);
+  const checkinsBy = new Map<string, (Checkin & { updatedAt: Date })[]>();
+  for (const x of checkinRows) checkinsBy.set(x.athlete_id, [...(checkinsBy.get(x.athlete_id) ?? []), { weekStart: x.week_start, energy: x.energy, drive: x.drive, load: x.load, time: x.time_available, updatedAt: x.updated_at }]);
   const met = new Set((await q<{ athlete_id: string }>(
     `select distinct athlete_id from public.appointments where workspace_id = $1 and athlete_id = any($2::uuid[]) and status <> 'canceled'`)).map((x) => x.athlete_id));
   const snooze = await snoozed(tx, wid);
@@ -251,6 +258,13 @@ async function loadRoster(tx: Tx, wid: string, today: LocalDate, tz: string): Pr
     const rd = readinessBy.get(a.id);
     if (rd && (rd.readiness === 'not_quite' || rd.readiness === 'no') && !((coachSpoke.get(a.id)?.getTime() ?? 0) > rd.created_at.getTime())) {
       push('readiness_talk', rd.feedback_id, addDays(localDay(rd.created_at), delay('readiness_talk')), `${base}/messages/${a.id}`, rd.readiness === 'no' ? 'réponse « Non »' : 'réponse « Pas tout à fait »');
+    }
+    // Point de la semaine en baisse : tant que le point date de moins de deux semaines et que le coach n’a pas écrit depuis.
+    const points = checkinsBy.get(a.id) ?? [];
+    const lastPoint = points[0];
+    if (lastPoint && lastPoint.weekStart >= addDays(weekStart(today), -14) && !((coachSpoke.get(a.id)?.getTime() ?? 0) > lastPoint.updatedAt.getTime())) {
+      const trend = checkinTrend(points);
+      if (trend.drop) push('checkin_drop', a.id, addDays(localDay(lastPoint.updatedAt), delay('checkin_drop')), athleteFileHref(wid, a.id, 'point-semaine'), trend.reasons[0] ?? null);
     }
     if (a.state === 'invited') push('invite_pending', a.id, addDays(localDay(a.created_at), delay('invite_pending')), athleteFileHref(wid, a.id, 'inv-title'));
     if (a.state === 'active') {

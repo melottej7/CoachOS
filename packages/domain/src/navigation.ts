@@ -14,7 +14,7 @@ export function safeNext(value: string | null | undefined): string {
 export type AthleteFileTab = 'apercu' | 'progression' | 'bilan' | 'notes' | 'donnees';
 /** Le dossier élève est en onglets (D-151) : chaque section vit dans un onglet ; hors de cette liste, la vue d’ensemble. */
 const SECTION_TABS: Record<string, Exclude<AthleteFileTab, 'apercu'>> = {
-  suivi: 'progression', charges: 'progression', levels: 'progression', goals: 'progression', faisabilite: 'progression',
+  suivi: 'progression', charges: 'progression', 'point-semaine': 'progression', levels: 'progression', goals: 'progression', faisabilite: 'progression',
   refs: 'progression', resultats: 'progression', bilan: 'bilan', notes: 'notes', donnees: 'donnees',
 };
 /** Onglet qui contient une section (« refs-title » : la section « refs »). */
