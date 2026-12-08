@@ -44,9 +44,10 @@ Une ligne par sujet. Le détail de chaque décision est dans DECISIONS.md (numé
 - **Retour de séance** : ouvert depuis la conversation, le réalisé d’abord avec « Face au prévu » (écarts, allure face à la cible), le prévu replié (décision 2026-12-08-retour-depuis-messages).
 - **Forme et fatigue** : charge des 7 derniers jours contre la moyenne des 28, dans les statistiques de l’élève, sans montre (décision 2026-12-08-forme-fatigue).
 - **Zones d’allure course** recalées sur les allures du fondateur (VMA 12,2 : Z1 7:30-6:45 à Z7 4:40-4:20), arrondies à 5 s, une fiche par zone sur téléphone (décision 2026-12-08-zones-allure-course).
-- **Point de la semaine** : quatre questions sans donnée de santé (énergie, envie, programme tenable, temps disponible), activé par le coach élève par élève, suivi « en baisse » sur l’Accueil ; migration `20261208100000_weekly_checkins.sql` appliquée en ligne par le fondateur le 8 décembre (décision 2026-12-08-point-de-la-semaine).
+- **Point de la semaine** : quatre questions sans donnée de santé (énergie, envie, programme tenable, temps disponible), activé par le coach élève par élève, suivi « en baisse » sur l’Accueil ; migration `20261208100000_weekly_checkins.sql` appliquée en ligne par le fondateur le 8 décembre à 12 h 36 avec `--remote` (décision 2026-12-08-point-de-la-semaine).
 - **Audit d’interface des concurrents** (fiches des stores regardées le 8 décembre) : « Refaire la semaine passée » et « Copier sur la suivante » en haut du calendrier, Aujourd’hui en une carte avec son bouton collé en bas, ligne de régularité après le retour (décision 2026-12-08-audit-interface).
-- **Pastille « Vue par l’élève »** dans le calendrier du coach : l’élève a ouvert la séance publiée ; migration `20261208200000_workout_seen.sql` appliquée en ligne par le fondateur (décision 2026-12-08-vue-par-eleve).
+- **Pastille « Vue par l’élève »** dans le calendrier du coach : l’élève a ouvert la séance publiée ; migration `20261208200000_workout_seen.sql` appliquée en ligne par le fondateur le 8 décembre à 12 h 36 (décision 2026-12-08-vue-par-eleve).
+- **Panne du 8 décembre, 12 h 27 à 12 h 36** : la page Aujourd’hui de l’élève plantait (`db push` sans `--remote` avait visé la base locale) ; corrigée, et règle « toujours `--remote` » ajoutée à CLAUDE.md (décision 2026-12-08-migrations-remote).
 - **« + » toujours visible** sur le calendrier du coach au téléphone : « Nouvelle séance » devient un bouton rond collé au-dessus des onglets (décision 2026-12-08-plus-calendrier).
 - **Parcours de bout en bout** en quatre morceaux parallèles (5 à 8 min chacun), verts sur 118 parcours ; une fusion n’annule plus le contrôle de la précédente ; plus de rechargements parasites du serveur d’essai ; simulation de programme tenue au volume des petites semaines (décision 2026-12-08-parcours-en-quatre).
 - **Conversations en parallèle** : une décision par fichier dans `decisions/`, ETAT.md mis à jour après fusion par une petite PR, fusion automatique ; `main` exige « Tests, types et construction » (2026-12-07-conflits-entre-conversations).
@@ -79,7 +80,7 @@ Liste unique. Chaque point tient en une ligne ; la marche à suivre clic par cli
 
 - B1. **Hygiène des comptes** · 5 minutes (ancien point 10) : régénérer les codes de récupération Vercel apparus sur une capture ; supprimer sur GitHub le jeton qui commence par `github_pat_11CUYS`, il a circulé en clair.
 - B2. **Un nom de domaine** · 15 minutes, environ 12 € par an (ancien point 4) : débloque les e-mails vers tes élèves, « Mot de passe oublié », puis Google Agenda et Garmin.
-- B3. **Migrations automatiques** · 10 minutes (ancien point 1) : trois variables à saisir dans Vercel ; ensuite tu n’as plus rien à faire dans le Terminal pour une mise en ligne.
+- B3. **Migrations automatiques** · 10 minutes (ancien point 1, devenu prioritaire après la panne du 8 décembre) : trois variables à saisir dans Vercel ; ensuite tu n’as plus rien à faire dans le Terminal pour une mise en ligne.
 - B4. **Être prévenu si l’app tombe** · 5 minutes (ancien point 2) : UptimeRobot sur `/api/health`.
 - B5. **Suivi des erreurs** · 10 minutes (ancien point 3) : Sentry, région Europe ; `/api/health` répond encore `"errors":false`.
 - B6. **« Confirm email » dans Supabase** · 2 minutes (ancien point 0 bis) : utile seulement pour l’inscription d’un nouveau coach avant le domaine.
