@@ -1,6 +1,6 @@
 import { cookies } from 'next/headers';
 import { notFound } from 'next/navigation';
-import { formatUsd } from '@coachos/domain';
+import { formatUsd, PACKS, packsOf } from '@coachos/domain';
 import { requireActor } from '@/server/auth/session';
 import { readWorkspacePublic } from '@/server/commands/workspace-profile';
 import { coachContext } from '@/server/repo/context';
@@ -20,6 +20,7 @@ import { readWorkspaceOffer } from '@/server/commands/workspace-offer';
 import { OfferPanel } from '@/views/coach/settings/offer-panel';
 import { readCoachTime } from '@/server/commands/coach-time';
 import { TimePanel } from '@/views/coach/settings/time-panel';
+import st from '@/views/coach/settings/settings.module.css';
 
 export const metadata = { title: 'Paramètres' };
 
@@ -107,6 +108,19 @@ export default async function Settings({ params, searchParams }: { params: Promi
           owner ? (
             <Stack gap={4}>
               <Intro title="Mon espace">Tes sports encadrés (ils décident de ce que CoachOS te montre), puis ce que voient tes élèves et les personnes que tu invites.</Intro>
+              {/* Décision 2026-12-08-packs-metier : ce que les sports encadrés changent, dit en clair. */}
+              <Card as="section" pad={5} aria-labelledby="packs-title">
+                <Stack gap={3}>
+                  <Heading level={2} size={4} id="packs-title">{packsOf(ctx.modules).length > 1 ? 'Tes packs métier' : 'Ton pack métier'} : {packsOf(ctx.modules).map((x) => PACKS[x].label).join(' et ')}</Heading>
+                  {packsOf(ctx.modules).map((x) => (
+                    <Stack key={x} gap={1}>
+                      {packsOf(ctx.modules).length > 1 ? <Text size="sm"><strong>{PACKS[x].label}</strong></Text> : null}
+                      <ul className={st.packList}>{PACKS[x].adapts.map((t) => <li key={t}>{t}</li>)}</ul>
+                    </Stack>
+                  ))}
+                  <Text size="sm" muted>Le brief du matin et l’IA regardent d’abord ce qui compte dans ta spécialité. Change tes sports encadrés ci-dessous pour changer de pack.</Text>
+                </Stack>
+              </Card>
               <SpaceForm wid={wid} mode="single" after={`${base}?notice=saved`} initial={spaceInitial(ws)} />
             </Stack>
           ) : (

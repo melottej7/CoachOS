@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { autonomySchema, DEFAULT_AUTONOMY } from './autonomy';
+import { autonomySchema } from './autonomy';
 import { LEVELS, type Level } from './athlete-profile';
 import { NO_TWEAKS, programTweaksSchema, QUALITY_KINDS, QUALITY_KIND_LABELS, type ProgramTweaks, type QualityKind } from './program';
 import { SPORT_LABELS, type Sport } from './sports';
@@ -105,11 +105,11 @@ export const coachMethodSchema = z.object({
   principles: z.array(principleText).max(METHOD_PRINCIPLES_MAX, { message: `${METHOD_PRINCIPLES_MAX} principes au plus` }).nullish().transform((v) => v ?? []),
   levels: methodLevelsSchema.nullish().transform((v) => v ?? EMPTY_LEVELS),
   sports: methodSportsSchema.nullish().transform((v) => v ?? EMPTY_SPORTS),
-  /** Décision 2026-12-08-ajustements-et-regles : ce que CoachOS fait de lui-même ; absent = tout éteint. */
-  autonomy: autonomySchema.nullish().transform((v) => v ?? DEFAULT_AUTONOMY),
+  /** Décision 2026-12-08-ajustements-et-regles : ce que CoachOS fait de lui-même ; null = jamais réglé, tout éteint. */
+  autonomy: autonomySchema.nullish().transform((v) => v ?? null),
 }).strict();
 export type CoachMethod = z.output<typeof coachMethodSchema>;
-export const EMPTY_METHOD: CoachMethod = { schemaVersion: 1, philosophy: null, style: null, rules: [], dismissed: [], notes: EMPTY_NOTES, principles: [], levels: EMPTY_LEVELS, sports: EMPTY_SPORTS, autonomy: DEFAULT_AUTONOMY };
+export const EMPTY_METHOD: CoachMethod = { schemaVersion: 1, philosophy: null, style: null, rules: [], dismissed: [], notes: EMPTY_NOTES, principles: [], levels: EMPTY_LEVELS, sports: EMPTY_SPORTS, autonomy: null };
 
 /** D-275 · La méthode développée, ligne par ligne (principes, puis niveaux et sports renseignés), pour la consigne de l’IA. */
 export function methodFrameworkLines(m: CoachMethod, clean: (t: string) => string = (t) => t): string[] {

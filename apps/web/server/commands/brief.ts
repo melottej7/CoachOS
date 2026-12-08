@@ -1,4 +1,5 @@
 import {
+  packFocus,
   AI_BRIEF_JSON_SCHEMA, AI_BRIEF_PROMPT_VERSION, AI_BRIEF_SYSTEM_PROMPT, BRIEF_MAX_ATHLETES, briefOutputSchema, briefScore, briefUserMessage, daysUntil,
   formatLongDate, parseWith, refsToNames, resolveBrief, simulateBrief, type BriefAthleteFacts, type BriefFacts, type BriefKind, type BriefOutput,
 } from '@coachos/domain';
@@ -56,7 +57,8 @@ export async function morningBrief(meta: { actorId: string; idempotencyKey: stri
   const ctx = await coachContext(meta.actorId, wid);
   if (!ctx) throw notVisible();
   const view = await portfolio(meta.actorId, wid, ctx.workspace.timeZone);
-  const { facts, people } = briefFacts(view.roster, view.today);
+  const { facts: base, people } = briefFacts(view.roster, view.today);
+  const facts = { ...base, focus: packFocus(ctx.modules) };
 
   const answer = await askStructured<BriefOutput>({
     actorId: meta.actorId, workspaceId: wid, manual: MANUAL, effort: 'low', maxTokens: 1500,

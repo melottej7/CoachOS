@@ -30,7 +30,9 @@ export interface BriefAthleteFacts {
   goalInDays: number | null;
 }
 
-export interface BriefFacts { weekday: string; athletes: BriefAthleteFacts[]; others: number }
+export interface BriefFacts { weekday: string; athletes: BriefAthleteFacts[]; others: number;
+  /** Décision 2026-12-08-packs-metier : ce que le coach encadre, et donc ce qu’il faut regarder d’abord. */
+  focus?: string }
 
 export const BRIEF_KINDS = ['urgent', 'decide', 'info'] as const;
 export type BriefKind = (typeof BRIEF_KINDS)[number];
@@ -90,6 +92,7 @@ const line = (a: BriefAthleteFacts) => {
 
 export function briefUserMessage(f: BriefFacts): string {
   return [
+    ...(f.focus ? [`Spécialité du coach : ${f.focus}.`] : []),
     `Aujourd’hui : ${f.weekday}. ${f.athletes.length} élève${f.athletes.length > 1 ? 's' : ''} détaillé${f.athletes.length > 1 ? 's' : ''}${f.others ? `, ${f.others} autres sans signal` : ''}.`,
     '<effectif>', ...f.athletes.map(line), '</effectif>',
   ].join('\n');
