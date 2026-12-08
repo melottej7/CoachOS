@@ -79,3 +79,4 @@ export * from './exercise-match';
 export * from './vma-deduction';
 export * from './vma-ways';
 export * from './coach-time';
+export * from './week-dots';
