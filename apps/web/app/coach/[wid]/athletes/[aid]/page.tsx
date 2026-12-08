@@ -356,7 +356,7 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
                   {freshness.lines.map((l, i) => <Text key={i} size="sm" tone={i === 2 && freshness.stale ? 'danger' : undefined} muted={!(i === 2 && freshness.stale)}>{l}</Text>)}
                 </Stack>
               ) : null}
-              <StatsPanel s={stats.summary} delta={stats.delta} weeks={weeks} periodHref={periodHref} you={false} />
+              <StatsPanel s={stats.summary} delta={stats.delta} trend={stats.trend} weeks={weeks} periodHref={periodHref} you={false} />
               <HistoryTable rows={stats.history} weeks={weeks} href={(sid) => `${base}/athletes/${aid}/workouts/${sid}`} />
             </Section>
           ) : <EmptyState icon="chart" title="Pas encore de suivi">Le suivi apparaîtra quand {first} aura rejoint l’espace et fait ses premières séances.</EmptyState>}
