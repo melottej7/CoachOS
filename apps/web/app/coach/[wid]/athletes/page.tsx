@@ -18,11 +18,12 @@ import { cx } from '@/design/cx';
 import { ActionButton } from '@/views/coach/action-button';
 import { CreateTeamForm, TeamTools } from '@/views/coach/roster/team-tools';
 import { WeekDotsLine } from '@/views/week-dots';
+import { BulkBar, BulkProvider, SelectAll, SelectBox } from '@/views/coach/roster/bulk';
 import s from '@/views/coach/roster/roster.module.css';
 
 export const metadata = { title: 'Élèves' };
 
-type Search = { notice?: string; retire?: string; by?: string; q?: string; sport?: string; status?: string; team?: string; level?: string; goal?: string };
+type Search = { notice?: string; retire?: string; by?: string; q?: string; sport?: string; status?: string; team?: string; level?: string; goal?: string; vue?: string };
 const BY = [
   { k: 'urgency', label: 'Urgence' },
   { k: 'team', label: 'Groupe' },
@@ -93,6 +94,7 @@ export default async function Roster({ params, searchParams }: { params: Promise
       : sp.status === 'regarder' ? a.state === 'active' && weekNeedsLook(a.week) : a.urgency > 0)),
   );
   const filtered = Boolean(sp.sport || sp.level || sp.status || sp.goal);
+  const dense = sp.vue === 'compact';
   const searched = Boolean(q);
   const activeTeams = teams.filter((t) => !t.archived);
 
@@ -139,6 +141,7 @@ export default async function Roster({ params, searchParams }: { params: Promise
       {/* Audit d’usage (T1) : le lien tient sur deux lignes une fois créé ; la liste vient tout de suite, les groupes après. */}
       {owner ? <JoinLinkCard wid={wid} link={joinLink} coachFirstName={actor.displayName.split(' ')[0] ?? actor.displayName} pushDevices={pushDevices} compact /> : null}
 
+      <BulkProvider>
       <Stack as="section" gap={4} aria-labelledby="list-title">
         <Cluster between gap={3}>
           <Heading level={2} size={4} id="list-title">{sp.team ? `Groupe « ${teams.find((t) => t.id === sp.team)?.name ?? ''} »` : 'Tous les élèves'}</Heading>
@@ -147,6 +150,7 @@ export default async function Roster({ params, searchParams }: { params: Promise
         {/* Audit d’usage (T1) : jusqu’à six élèves, la liste se lit d’un coup d’œil ; recherche et filtres n’arrivent qu’après. */}
         {roster.length > 6 || filtered || searched ? <form method="get" action={`${base}/athletes`}>
           <input type="hidden" name="by" value={by} />
+          {dense ? <input type="hidden" name="vue" value="compact" /> : null}
           {sp.team ? <input type="hidden" name="team" value={sp.team} /> : null}
           <Stack gap={3}>
             <Cluster gap={2} nowrap>
@@ -173,10 +177,16 @@ export default async function Roster({ params, searchParams }: { params: Promise
           </Stack>
         </form> : null}
 
+        {list.length > 1 ? (
+          <Cluster between gap={2}>
+            <SelectAll ids={list.map((a) => a.id)} />
+            <SegmentedLinks label="Affichage" items={[{ href: href({ vue: '' }), label: 'Détaillé', current: !dense }, { href: href({ vue: 'compact' }), label: 'Compact', current: dense }]} />
+          </Cluster>
+        ) : null}
         {list.length ? groups.filter((g) => g.items.length).map((g) => (
           <Stack as="section" key={g.key} gap={2} aria-label={groups.length > 1 ? g.title : undefined}>
             {groups.length > 1 ? <Eyebrow as="h3" tone={g.key === 'Urgent' ? 'signal' : undefined}>{g.title} · {g.items.length}{g.hint ? ` · ${g.hint}` : ''}</Eyebrow> : null}
-            <ul className={s.list} data-tour="roster-list">
+            <ul className={cx(s.list, dense && s.dense)} data-tour="roster-list">
               {g.items.map((a) => {
                 const lv = levelOf(a);
                 const u = urgencyLabel(a.urgency);
@@ -184,7 +194,8 @@ export default async function Roster({ params, searchParams }: { params: Promise
                 const flagged = r && ['silent', 'at_risk', 'watch'].includes(r.status);
                 return (
                   <li key={`${g.key}-${a.id}`} className={s.row}>
-                    <Avatar name={a.name} size={40} />
+                    <SelectBox id={a.id} name={a.name} />
+                    <Avatar name={a.name} size={dense ? 32 : 40} />
                     <div className={s.rowText}>
                       <Cluster gap={2}>
                         <Link className={s.rowName} href={`${base}/athletes/${a.id}?from=${encodeURIComponent(here)}`}>{a.name}</Link>
@@ -223,7 +234,10 @@ export default async function Roster({ params, searchParams }: { params: Promise
           </EmptyState>
         )}
         <Text size="sm" muted>Urgence calculée à partir des suivis ouverts : retours à traiter, semaine sans séance publiée, invitation en attente, profil ou niveau à confirmer, tâches en retard.</Text>
+        <BulkBar wid={wid} canGroup={owner} teams={activeTeams.map((t) => ({ id: t.id, name: t.name }))}
+          people={list.map((a) => ({ id: a.id, name: a.name, first: a.name.split(' ')[0] ?? a.name, active: a.state === 'active' }))} />
       </Stack>
+      </BulkProvider>
 
       <Stack as="section" gap={3} aria-labelledby="teams-title" data-tour="teams">
         <Cluster between gap={2}>
