@@ -42,6 +42,7 @@ Une ligne par sujet. Le détail de chaque décision est dans DECISIONS.md (numé
 - **Strava relié par l’élève**, « Séance faite ? » et « Depuis Strava » en tête de la séance ; rien de Strava vers l’IA (D-260, D-276).
 - **Semaine de l’effectif** : sept pastilles par élève sur la page Élèves, faite, en partie, non faite, sans nouvelle, à venir (décision 2026-12-08-semaine-effectif) ; les mêmes pastilles dans la semaine de l’élève et dans son dossier (décision 2026-12-08-pastilles-semaine-eleve).
 - **Forme et fatigue** : charge des 7 derniers jours contre la moyenne des 28, dans les statistiques de l’élève, sans montre (décision 2026-12-08-forme-fatigue).
+- **Zones d’allure course** recalées sur les allures du fondateur (VMA 12,2 : Z1 7:30-6:45 à Z7 4:40-4:20), arrondies à 5 s, une fiche par zone sur téléphone (décision 2026-12-08-zones-allure-course).
 - **Conversations en parallèle** : une décision par fichier dans `decisions/`, ETAT.md mis à jour après fusion par une petite PR, fusion automatique ; `main` exige « Tests, types et construction » (2026-12-07-conflits-entre-conversations).
 
 ## En cours et à suivre
