@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { ADHERENCE_LABELS, RELANCE_LABELS, type AdherenceStatus, type RelanceKind } from '@coachos/domain';
 import { mutate, newKey } from '@/components/api-client';
-import { Badge, Button, Card, Cluster, Disclosure, Field, Heading, Stack, Text, Textarea, type Tone } from '@/design';
+import { Badge, Button, Card, Cluster, Disclosure, Eyebrow, Field, Heading, Stack, Text, Textarea, type Tone } from '@/design';
 import s from './home.module.css';
 
 export interface RelanceItem {
@@ -19,17 +19,20 @@ const STATUS_TONE: Record<AdherenceStatus, Tone> = { silent: 'danger', at_risk: 
  * D-103 · Relances du jour, refonte Chrono (D-144) : qui contacter, pourquoi, et un message déjà rédigé que le coach
  * relit, modifie et envoie lui-même dans la conversation de l’élève. Une relance envoyée passe « en attente de réponse ».
  */
-export function Relances({ wid, items }: { wid: string; items: RelanceItem[] }) {
+export function Relances({ wid, items, embedded }: { wid: string; items: RelanceItem[];
+  /** Décision 2026-12-08-accueil-file-unique : dans la carte « À décider » de l’Accueil, sans carte à elle. */
+  embedded?: boolean }) {
   const todo = items.filter((i) => i.relance && i.relance !== 'bravo' && !i.waitingSince);
   const waiting = items.filter((i) => i.relance && i.relance !== 'bravo' && i.waitingSince);
   const bravo = items.filter((i) => i.relance === 'bravo' && !i.waitingSince);
-  return (
-    <Card as="section" pad={5} id="relances" className={s.anchor} aria-labelledby="relances-title">
+  const body = (
       <Stack gap={todo.length ? 4 : 2}>
         <Cluster between gap={2}>
           <Cluster gap={2}>
-            <Heading level={2} size={4} id="relances-title">Relances</Heading>
-            {todo.length ? <Badge tone="signal">{todo.length} à faire</Badge> : null}
+            {embedded
+              ? <Eyebrow as="h3" id="relances-title" tone={todo.length ? 'signal' : undefined}>Relances{todo.length ? ` · ${todo.length}` : ''}</Eyebrow>
+              : <Heading level={2} size={4} id="relances-title">Relances</Heading>}
+            {todo.length && !embedded ? <Badge tone="signal">{todo.length} à faire</Badge> : null}
           </Cluster>
           <Text size="sm" muted><Link href={`/coach/${wid}/settings?onglet=relances`}>Mes modèles</Link></Text>
         </Cluster>
@@ -53,8 +56,12 @@ export function Relances({ wid, items }: { wid: string; items: RelanceItem[] }) 
           </Disclosure>
         ) : null}
       </Stack>
-    </Card>
   );
+  // Dans la file : rien à relancer, rien en attente, personne à encourager = pas de ligne du tout.
+  if (embedded && !todo.length && !waiting.length && !bravo.length) return null;
+  return embedded
+    ? <section id="relances" className={s.anchor} aria-labelledby="relances-title">{body}</section>
+    : <Card as="section" pad={5} id="relances" className={s.anchor} aria-labelledby="relances-title">{body}</Card>;
 }
 
 function RelanceRow({ wid, item }: { wid: string; item: RelanceItem }) {

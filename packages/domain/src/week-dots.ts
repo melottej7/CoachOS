@@ -98,3 +98,6 @@ export function daySessionsSummary(today: LocalDate, sessions: WeekDotSession[])
   else if (r.planned === r.total) parts[0] = `${pl(r.total, 'séance prévue', 'séances prévues')}`;
   return { ...r, attention, text: parts.join(' · ') };
 }
+
+/** Semaine d’un élève à regarder : au moins une séance sans nouvelle, non faite ou faite en partie (gestion par exception). */
+export const weekNeedsLook = (w: WeekDots) => w.days.some((d) => needsAttention(d.state));

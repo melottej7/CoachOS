@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ADHERENCE_LABELS, addDays, daysUntil, formatShortDate, formatWeekday, LEVEL_LABELS, LEVELS, READINESS_COACH, readinessAlert, SPORT_LABELS, SPORTS, urgencyLabel, type Level } from '@coachos/domain';
+import { ADHERENCE_LABELS, addDays, daysUntil, formatShortDate, formatWeekday, LEVEL_LABELS, LEVELS, READINESS_COACH, readinessAlert, SPORT_LABELS, SPORTS, urgencyLabel, weekNeedsLook, type Level } from '@coachos/domain';
 import { requireActor } from '@/server/auth/session';
 import { coachContext } from '@/server/repo/context';
 import { portfolio, type RosterEntry } from '@/server/repo/portfolio';
@@ -89,7 +89,8 @@ export default async function Roster({ params, searchParams }: { params: Promise
     (!sp.goal || (sp.goal === 'none' ? !a.nextGoal : sp.goal === 'soon'
       ? Boolean(a.nextGoal?.targetDate && a.nextGoal.targetDate <= addDays(today, 56)) : Boolean(a.nextGoal))) &&
     (!sp.status || (sp.status === 'invited' ? a.state === 'invited' : sp.status === 'active' ? a.state === 'active'
-      : sp.status === 'irregular' ? a.regularity.pct !== null && a.regularity.due >= 2 && a.regularity.pct < 50 : a.urgency > 0)),
+      : sp.status === 'irregular' ? a.regularity.pct !== null && a.regularity.due >= 2 && a.regularity.pct < 50
+      : sp.status === 'regarder' ? a.state === 'active' && weekNeedsLook(a.week) : a.urgency > 0)),
   );
   const filtered = Boolean(sp.sport || sp.level || sp.status || sp.goal);
   const searched = Boolean(q);
@@ -158,7 +159,7 @@ export default async function Roster({ params, searchParams }: { params: Promise
                 <Select name="sport" aria-label="Sport" defaultValue={sp.sport ?? ''}><option value="">Tous les sports</option>{SPORTS.map((x) => <option key={x} value={x}>{SPORT_LABELS[x]}</option>)}</Select>
                 <Select name="level" aria-label="Niveau" defaultValue={sp.level ?? ''}><option value="">Tous les niveaux</option>{LEVELS.map((l) => <option key={l} value={l}>{LEVEL_LABELS[l].label}</option>)}</Select>
                 <Select name="status" aria-label="Statut" defaultValue={sp.status ?? ''}>
-                  <option value="">Tous les statuts</option><option value="attention">Demande une action</option><option value="active">Actif</option><option value="invited">Invité·e</option><option value="irregular">Régularité sous 50 %</option>
+                  <option value="">Tous les statuts</option><option value="attention">Demande une action</option><option value="active">Actif</option><option value="invited">Invité·e</option><option value="irregular">Régularité sous 50 %</option><option value="regarder">Semaine à regarder</option>
                 </Select>
                 <Select name="goal" aria-label="Objectif" defaultValue={sp.goal ?? ''}>
                   <option value="">Tous les objectifs</option><option value="with">Avec un objectif</option><option value="soon">Objectif dans les 8 semaines</option><option value="none">Sans objectif</option>

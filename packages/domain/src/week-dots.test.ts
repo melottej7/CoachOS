@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { addDays, weekStart } from './dates';
-import { daySessionsSummary, weekDots, weekDotsSentence } from './week-dots';
+import { daySessionsSummary, weekDots, weekDotsSentence, weekNeedsLook } from './week-dots';
 
 const today = '2026-12-03'; // jeudi
 const monday = weekStart(today);
@@ -77,5 +77,14 @@ describe('daySessionsSummary (Mon calendrier recentré)', () => {
   it('aujourd’hui mêle faites et à venir ; rien de prévu donne un texte vide', () => {
     expect(daySessionsSummary(today, [at(3, 'completed'), at(3)]).text).toBe('2 séances · 1 faite · 1 à venir');
     expect(daySessionsSummary(today, []).text).toBe('');
+  });
+});
+
+describe('weekNeedsLook', () => {
+  it('une semaine faite ou à venir va bien ; un silence ou un manque est à regarder', () => {
+    expect(weekNeedsLook(weekDots(today, [on(0, 'completed'), on(5)]))).toBe(false);
+    expect(weekNeedsLook(weekDots(today, [on(0, 'completed'), on(1)]))).toBe(true);
+    expect(weekNeedsLook(weekDots(today, [on(2, 'missed')]))).toBe(true);
+    expect(weekNeedsLook(weekDots(today, []))).toBe(false);
   });
 });
