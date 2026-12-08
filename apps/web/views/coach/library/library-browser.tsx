@@ -10,6 +10,7 @@ import { mutate, newKey } from '@/components/api-client';
 import { Badge, Button, ChipChoice, EmptyState, Input, LinkButton, MenuItem, Popover, Stack, Text } from '@/design';
 import { FavoriteButton } from '@/views/coach/favorite-button';
 import { TemplatePreview, UseForm } from './template-preview';
+import { cx } from '@/design/cx';
 import s from './library.module.css';
 
 export interface LibraryCard {
@@ -105,7 +106,7 @@ export function LibraryBrowser({ wid, items, athletes, preselect, teams = [] }: 
           {shown.map((i) => {
             const t = structureTotals(i.workout.intervals, { sport: i.workout.sport });
             return (
-              <li key={i.id} className={s.card}>
+              <li key={i.id} className={cx(s.card, opened?.id === i.id && s.cardOn)}>
                 <div className={s.cardTop}>
                   {badges(i)}
                   {i.coachos ? <span className={s.src} title="Copiée depuis les séances CoachOS ; c’est la tienne, modifie-la librement">Copie CoachOS</span> : null}

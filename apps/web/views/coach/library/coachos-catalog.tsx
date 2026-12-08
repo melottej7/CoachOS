@@ -10,6 +10,7 @@ import { mutate, newKey } from '@/components/api-client';
 import { Badge, Button, ChipChoice, Heading, Input, LinkButton, Stack, Text } from '@/design';
 import { prepareCoachos } from '@/views/coach/workout/coachos-prepare';
 import { TemplatePreview, UseForm } from './template-preview';
+import { cx } from '@/design/cx';
 import s from './library.module.css';
 
 /**
@@ -101,7 +102,7 @@ export function CoachosCatalog({ wid, athletes, copies, modules = { endurance: t
           {shown.slice(0, limit).map((x) => {
             const mine = copies[x.id];
             return (
-              <li key={x.id} className={s.card}>
+              <li key={x.id} className={cx(s.card, opened?.id === x.id && s.cardOn)}>
                 <div className={s.cardTop}>
                   {badges(x)}
                 </div>
