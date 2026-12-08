@@ -20,7 +20,7 @@ const GYM = 'échauffement 10 minutes vélo, puis presse 4 séries de 10 à 60 k
 const env = { ...process.env };
 afterEach(() => {
   setAnthropicClient(null);
-  for (const k of ['ANTHROPIC_API_KEY', 'COACHOS_AI_MONTHLY_BUDGET_USD', 'COACHOS_AI']) { if (env[k] === undefined) delete process.env[k]; else process.env[k] = env[k]; }
+  for (const k of ['ANTHROPIC_API_KEY', 'COACHOS_AI_MONTHLY_BUDGET_USD', 'COACHOS_AI_BUDGET_PER_ATHLETE_USD', 'COACHOS_AI']) { if (env[k] === undefined) delete process.env[k]; else process.env[k] = env[k]; }
 });
 
 type Turn = { stop: string; text?: string; calls?: { name: string; input: unknown }[] };
@@ -106,6 +106,7 @@ describe('dicter une séance (IA-1)', () => {
     expect(down.code).toBe('TEMPORARILY_UNAVAILABLE');
     expect(down.message).toMatch(/L’IA ne répond pas\. Tu peux écrire la séance à la main/);
     process.env.COACHOS_AI_MONTHLY_BUDGET_USD = '0.01';
+    process.env.COACHOS_AI_BUDGET_PER_ATHLETE_USD = '0';
     const n = seen.length;
     const over = await failure(dictateWorkout(meta(USERS.marine), { text: GYM, sport: 'strength' }));
     expect(over.code).toBe('TEMPORARILY_UNAVAILABLE');

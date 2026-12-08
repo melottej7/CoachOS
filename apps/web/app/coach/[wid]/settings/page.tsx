@@ -175,11 +175,19 @@ export default async function Settings({ params, searchParams }: { params: Promi
             </Cluster>
             <Card pad={5}>
               <Stack gap={3}>
-                <Text><strong>{ai.calls}</strong> proposition{ai.calls > 1 ? 's' : ''} « Ajuster avec l’IA »{ai.claudeCalls !== ai.calls ? ` (dont ${ai.claudeCalls} par Claude)` : ''} · coût réel <strong>{formatUsd(ai.spentMicros)}</strong> sur un budget de {formatUsd(ai.budgetMicros)}.</Text>
+                <Text><strong>{ai.calls}</strong> proposition{ai.calls > 1 ? 's' : ''} de l’IA{ai.claudeCalls !== ai.calls ? ` (dont ${ai.claudeCalls} par Claude)` : ''} · coût réel <strong>{formatUsd(ai.spentMicros)}</strong> sur un budget de {formatUsd(ai.budgetMicros)}.</Text>
                 {/* IA-6 (D-206) : l’aide réelle, mesurée sur ce que le coach fait des réponses proposées. */}
                 <Text size="sm">Réponses proposées aux retours : <strong>{ai.replies.proposed}</strong>{ai.replies.proposed ? <> · envoyées telles quelles <strong>{ai.replies.sent}</strong> · corrigées puis envoyées <strong>{ai.replies.edited}</strong> · écartées <strong>{ai.replies.dismissed}</strong></> : null}</Text>
                 <div role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label="Part du budget IA utilisée"><Meter value={pct} tone={pct >= 90 ? 'signal' : 'coach'} /></div>
-                <Text size="sm" muted>Arrivé au budget, l’IA s’arrête jusqu’au mois suivant ; tout reste faisable à la main. Le budget se règle sur le serveur (COACHOS_AI_MONTHLY_BUDGET_USD). Les coûts viennent des jetons facturés par Anthropic à chaque appel.</Text>
+                {/* Décision 2026-12-08-budget-ia-par-eleve : le budget suit l’effectif, le coût se lit par élève. */}
+                <Text size="sm">Budget : <strong>{formatUsd(ai.perAthleteMicros)} par élève actif</strong> × {ai.athletes} élève{ai.athletes > 1 ? 's' : ''}{ai.budgetMicros === ai.floorMicros && ai.perAthleteMicros * ai.athletes < ai.floorMicros ? `, porté au minimum de l’espace (${formatUsd(ai.floorMicros)})` : ''}.{ai.spentPerAthleteMicros !== null ? <> Coût réel par élève ce mois-ci : <strong>{formatUsd(ai.spentPerAthleteMicros)}</strong>.</> : null}</Text>
+                {ai.top.length ? (
+                  <Stack gap={1} aria-label="Élèves qui coûtent le plus ce mois-ci">
+                    <Text size="sm" muted>Élèves qui coûtent le plus{ai.sharedMicros ? ` (hors brief et assistant, ${formatUsd(ai.sharedMicros)} pour tout l’effectif)` : ''} :</Text>
+                    {ai.top.map((t) => <Text key={t.athleteId} size="sm">{t.name} · {formatUsd(t.micros)} · {t.calls} proposition{t.calls > 1 ? 's' : ''}</Text>)}
+                  </Stack>
+                ) : null}
+                <Text size="sm" muted>Arrivé au budget, l’IA s’arrête jusqu’au mois suivant ; tout reste faisable à la main. Le budget grandit avec ton effectif ; il se règle sur le serveur (COACHOS_AI_BUDGET_PER_ATHLETE_USD par élève, COACHOS_AI_MONTHLY_BUDGET_USD pour le minimum de l’espace). Les coûts viennent des jetons facturés par Anthropic à chaque appel.</Text>
               </Stack>
             </Card>
             <Card pad={5}>
@@ -187,7 +195,7 @@ export default async function Settings({ params, searchParams }: { params: Promi
                 <AiSwitch wid={wid} initial={aiOn !== false} />
                 <Stack gap={1}>
                   <Text size="sm"><strong>Modèle</strong> · {aiSource() === 'claude' ? <code>{aiModel()}</code> : 'aucun (IA simulée : réponses toutes faites, rien ne sort de CoachOS)'}</Text>
-                  <Text size="sm" muted>Fournisseur : Anthropic (Claude). Seuls des faits d’entraînement partent, sans nom ni prénom ; jamais de données Strava, de santé, de notes privées ni de messages. Rien n’est publié ni envoyé sans ton geste. Le modèle se règle sur le serveur (COACHOS_AI_MODEL).</Text>
+                  <Text size="sm" muted>Fournisseur : Anthropic (Claude). Seuls des faits d’entraînement partent, sans nom ni prénom ; jamais de données Strava, de santé ni de notes privées ; les derniers messages écrits d’un élève seulement quand tu demandes un brouillon de réponse. Rien n’est publié ni envoyé sans ton geste. Le modèle se règle sur le serveur (COACHOS_AI_MODEL).</Text>
                 </Stack>
               </Stack>
             </Card>

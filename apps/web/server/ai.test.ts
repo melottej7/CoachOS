@@ -88,7 +88,7 @@ describe('ajuster avec l’IA (D-071)', () => {
   });
 
   it('coûts suivis (D-081) : coût réel compté, réserve rendue, budget du mois respecté', async () => {
-    const prev = [process.env.ANTHROPIC_API_KEY, process.env.COACHOS_AI_MONTHLY_BUDGET_USD] as const;
+    const prev = [process.env.ANTHROPIC_API_KEY, process.env.COACHOS_AI_MONTHLY_BUDGET_USD, process.env.COACHOS_AI_BUDGET_PER_ATHLETE_USD] as const;
     process.env.ANTHROPIC_API_KEY = 'test-sans-appel';
     let calls = 0;
     const ok = { model: 'claude-opus-5-5', stop_reason: 'end_turn', usage: { input_tokens: 1500, output_tokens: 300 }, content: [{ type: 'text', text: JSON.stringify({ status: 'ready', tweaks: { maxQualityPerWeek: 1, avoidQuality: [], volumePct: null, longProgressive: false, longDay: null }, days: null, explanation: 'Une seule séance de qualité.', uncertainty: '' }) }] };
@@ -105,6 +105,15 @@ describe('ajuster avec l’IA (D-071)', () => {
       expect(after.claudeCalls).toBe(before.claudeCalls + 1);
       const reserved = await commandAs(USERS.marine, (tx) => tx.query<{ reserved_micros: string }>('select reserved_micros from public.ai_budget where workspace_id = $1', [WORKSPACE_A]));
       expect(reserved.rows.every((x) => Number(x.reserved_micros) === 0)).toBe(true);
+      // Décision 2026-12-08-budget-ia-par-eleve : le budget grandit avec l’effectif actif, jamais sous le plancher ; le coût se lit par élève.
+      process.env.COACHOS_AI_BUDGET_PER_ATHLETE_USD = '50';
+      const big = await aiMonth(USERS.marine, WORKSPACE_A);
+      expect(big.athletes).toBeGreaterThan(0);
+      expect(big.budgetMicros).toBe(Math.max(10_000_000, 50_000_000 * big.athletes));
+      expect(big.spentPerAthleteMicros).toBe(Math.round(big.spentMicros / big.athletes));
+      expect(big.top[0]).toMatchObject({ micros: expect.any(Number), calls: expect.any(Number) });
+      expect(big.top.reduce((t, x) => t + x.micros, 0) + big.sharedMicros).toBeLessThanOrEqual(big.spentMicros + 1);
+      process.env.COACHOS_AI_BUDGET_PER_ATHLETE_USD = '0';
       // Budget épuisé : aucun appel, voie manuelle rappelée.
       process.env.COACHOS_AI_MONTHLY_BUDGET_USD = '0.01';
       const n = calls;
@@ -114,6 +123,7 @@ describe('ajuster avec l’IA (D-071)', () => {
       setAnthropicClient(null);
       if (prev[0] === undefined) delete process.env.ANTHROPIC_API_KEY; else process.env.ANTHROPIC_API_KEY = prev[0];
       if (prev[1] === undefined) delete process.env.COACHOS_AI_MONTHLY_BUDGET_USD; else process.env.COACHOS_AI_MONTHLY_BUDGET_USD = prev[1];
+      if (prev[2] === undefined) delete process.env.COACHOS_AI_BUDGET_PER_ATHLETE_USD; else process.env.COACHOS_AI_BUDGET_PER_ATHLETE_USD = prev[2];
     }
   });
 });
