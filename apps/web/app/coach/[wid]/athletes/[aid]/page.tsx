@@ -25,6 +25,8 @@ import { dayFlags } from '@/server/commands/day-flags';
 import { athleteDraftsFrom, coachWeek, weekRaces } from '@/server/repo/coach';
 import { WeekGrid } from '@/views/coach/calendar/week-grid';
 import { WeekDotsLine } from '@/views/week-dots';
+import { athleteCheckins } from '@/server/commands/checkins';
+import { CheckinPanel } from '@/views/coach/athlete/checkin-panel';
 import { AddRace } from '@/views/coach/calendar/add-race';
 import { PublishDrafts } from '@/views/coach/calendar/publish-drafts';
 import { WeekNav } from '@/views/coach/calendar/week-nav';
@@ -152,6 +154,8 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
   // D-096 (M4) : progression des charges, exercice par exercice.
   const loads = loadProgress(history);
   // D-220 : graphique par sport, lu seulement quand l’onglet Progression est ouvert.
+  // Point de la semaine (décision 2026-12-08-point-de-la-semaine), lu seulement dans l’onglet Progression.
+  const checkins = tab === 'progression' && active ? await athleteCheckins(actor.userId, wid, aid) : null;
   const acts = tab === 'progression' && active ? await athleteActivities(actor.userId, wid, aid, goalToday) : null;
   // D-238 : score d’endurance, même condition.
   const score = tab === 'progression' && active ? await athleteScore(actor.userId, wid, aid, goalToday) : null;
@@ -350,6 +354,11 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
           {score ? (
             <Section id="score" title={scoreTitle(score.kind, false)} aside={<Text size="sm" muted>Visible par {first}</Text>}>
               <EnduranceScoreCard data={score} you={false} />
+            </Section>
+          ) : null}
+          {checkins ? (
+            <Section id="point-semaine" title="Point de la semaine" aside={checkins.enabled ? <Badge tone="success">Activé</Badge> : null}>
+              <CheckinPanel wid={wid} aid={aid} first={first} enabled={checkins.enabled} list={checkins.list} />
             </Section>
           ) : null}
           {stats ? (

@@ -58,6 +58,8 @@ const RULES: Record<string, (who: Who, r: Row) => boolean> = {
   messages: dossier, workout_activities: dossier, workout_results: dossier,
   // D-213 : jours « Pas de grosse séance » (dates seules) : l’élève et son coach affecté.
   athlete_day_flags: dossier,
+  // Point de la semaine (décision 2026-12-08-point-de-la-semaine) : l’élève et son coach affecté.
+  athlete_checkins: dossier,
   // D-217 : arrivée par le lien de l’espace (date, version de la politique acceptée) : l’élève et son coach affecté.
   // Le lien lui-même (join_links) n’est lisible par personne : le serveur seul le lit et le redonne au propriétaire.
   athlete_joins: dossier,
@@ -131,6 +133,7 @@ function plan(): Record<string, Row[]> {
     'athlete_profiles', 'athlete_references', 'athlete_sport_levels', 'coach_notes', 'conversations', 'dna_candidates', 'feedbacks',
     'goal_decisions', 'goals', 'messages', 'plan_blocks', 'plans', 'review_items', 'workout_activities', 'workout_results']) p[t] = byAthlete();
   p.workout_activities = byAthlete(() => ({ duration_seconds: 600 }));
+  p.athlete_checkins = byAthlete(() => ({ week_start: '2026-12-07' })); // un lundi, exigé par la table
   p.coach_tasks = [...byAthlete(), { workspace_id: A, athlete_id: null, assignee_id: ZOE, created_by: ZOE }];
   p.team_athletes = [{ workspace_id: A, team_id: TEAM_A, athlete_id: ATHLETES.camille }, { workspace_id: B, team_id: TEAM_B, athlete_id: ATHLETES.lea }];
   p.workouts = ATH.map((f) => ({ workspace_id: f.w, athlete_id: f.a, id: f.workout, published_revision: 1, working_revision: 2 }));

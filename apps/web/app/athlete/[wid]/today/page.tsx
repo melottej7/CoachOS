@@ -6,6 +6,7 @@ import {
   addDays, bilanCompletion, canGiveFeedback, deriveBilan, effortGap, formatLongDate, formatShortDate, RESULT_STATE_LABELS, sessionIntent, sessionView, SPORT_LABELS, todayIn,
   type References,
 } from '@coachos/domain';
+import { myCheckinState } from '@/server/commands/checkins';
 import { requireActor } from '@/server/auth/session';
 import { athleteSchedule, nextWorkout, type AthleteWorkout } from '@/server/repo/athlete';
 import { athleteContext } from '@/server/repo/context';
@@ -36,13 +37,14 @@ export default async function Today({ params, searchParams }: { params: Promise<
   const aid = ctx.athlete.id;
   const today = todayIn(ctx.athlete.timeZone);
   const yesterday = addDays(today, -1);
-  const [todays, pastDay, week, next, profile, est] = await Promise.all([
+  const [todays, pastDay, week, next, profile, est, point] = await Promise.all([
     athleteSchedule(actor.userId, wid, aid, today, today),
     athleteSchedule(actor.userId, wid, aid, yesterday, yesterday),
     athleteSchedule(actor.userId, wid, aid, addDays(today, 1), addDays(today, 6)),
     nextWorkout(actor.userId, wid, aid, today),
     readAthleteProfile(actor.userId, wid, aid),
     readEstimateReferences(actor.userId, wid, aid), // D-266 : VMA déduite pour la durée et la distance
+    myCheckinState(actor.userId, wid, aid, today), // point de la semaine, si le coach l’a activé
   ]);
   const refs: References = est.refs;
   const draft = profile ? null : await readBilanDraft(actor.userId, wid, aid);
@@ -115,6 +117,12 @@ export default async function Today({ params, searchParams }: { params: Promise<
         <Banner tone="coach" title="Ton bilan" action={<LinkButton href={`${base}/setup?bilan=1`} size="sm" variant="coach">{progress ? 'Continuer' : 'Commencer'}</LinkButton>}>
           {progress ? `${progress.answered} réponse${progress.answered > 1 ? 's' : ''} sur ${progress.total}.` : '2 minutes'} pour que ton coach prépare un programme qui te ressemble.
         </Banner>
+      ) : null}
+      {/* Point de la semaine : une ligne à toucher, du vendredi au mardi, tant qu’il n’est pas envoyé. */}
+      {point.enabled && point.dueWeek && !point.answered ? (
+        <LinkList label="Point de la semaine">
+          <LinkListItem href={`${base}/point`} title="Ton point de la semaine" meta="4 réponses · 20 secondes" />
+        </LinkList>
       ) : null}
       <InstallGuide variant="today" />
 

@@ -957,6 +957,28 @@ Aucune colonne d’élève ni de contenu. Index secondaires. `(workspace_id, coa
 RLS SELECT pour `authenticated` : ses propres lignes, tant qu’il est coach de l’espace. Aucune écriture exposée : le serveur insère après vérification du rôle de coach (`POST /workspaces/{wid}/coach-time`, `PUT /workspaces/{wid}/coach-time/references`) ; le fondateur lit des médianes sans nom par le serveur.
 Export. Avec les données du coach (`COACH_TABLES`). Effacement. Avec son compte ou l’espace (cascade).
 
+### `athlete_checkins` et `athletes.weekly_checkin`
+
+« Point de la semaine » (décision 2026-12-08-point-de-la-semaine, migration `20261208100000_weekly_checkins.sql`) : quatre réponses fermées de 1 à 5 que l’élève envoie en fin de semaine quand son coach l’a activé (`athletes.weekly_checkin`, faux par défaut). Version « sans le corps » (D-084) : **ni sommeil, ni douleur, ni humeur, ni texte libre**. Rien n’est envoyé à l’IA.
+
+```sql
+workspace_id uuid not null,
+athlete_id uuid not null,
+week_start date not null check (extract(isodow from week_start) = 1),
+energy smallint not null check (energy between 1 and 5),
+drive smallint not null check (drive between 1 and 5),
+load smallint not null check (load between 1 and 5),
+time_available smallint not null check (time_available between 1 and 5),
+created_at timestamptz not null default now(),
+updated_at timestamptz not null default now(),
+primary key (workspace_id, athlete_id, week_start),
+foreign key (workspace_id, athlete_id) references public.athletes(workspace_id, id) on delete cascade
+```
+
+RLS SELECT pour `authenticated` : l’élève lui-même et son coach affecté. Aucune écriture exposée : le serveur écrit après vérification (`PUT /workspaces/{wid}/checkin` par l’élève, `PUT /workspaces/{wid}/athletes/{aid}/checkin` par le coach pour le réglage).
+Export. Avec les données de l’élève (`ATHLETE_TABLES`). Effacement. Avec son dossier ou son compte (cascade).
+Suivi automatique `checkin_drop` (« Point de la semaine en baisse ») ajouté aux contraintes de `auto_task_states` et `auto_rule_settings`.
+
 ### `athlete_day_flags`
 
 D-213 · Jours « Pas de grosse séance » signalés par l’élève à son coach, **sans raison** (migration `20261201200000_athlete_day_flags.sql`). Le carnet « Mon cycle » reste dans le navigateur du téléphone et n’arrive jamais ici : seules des dates, les mêmes qu’un déplacement ou un examen.

@@ -4,7 +4,7 @@
  * Les tables privacy_notices et privacy_notice_views du contrat restent réservées à un texte propre à chaque espace.
  */
 
-export const PRIVACY_VERSION = '7 · 8 décembre 2026'; // v2 (IA-0) : Anthropic sous-traitant de l’assistant IA ; v3 (D-211) : « Une idée, un souci ? » ; v4 (D-213) : « Mon cycle » sur le téléphone, jours « Pas de grosse séance » ; v5 (D-260) : Strava relié par l’élève ; v6 (D-264) : « Mon temps » du coach ; v7 (décision 2026-12-08-messages-a-traiter, accord du fondateur) : brouillon de réponse à un message. À faire relire par un professionnel
+export const PRIVACY_VERSION = '8 · 8 décembre 2026'; // v2 (IA-0) : Anthropic sous-traitant de l’assistant IA ; v3 (D-211) : « Une idée, un souci ? » ; v4 (D-213) : « Mon cycle » sur le téléphone, jours « Pas de grosse séance » ; v5 (D-260) : Strava relié par l’élève ; v6 (D-264) : « Mon temps » du coach ; v7 (décision 2026-12-08-messages-a-traiter, accord du fondateur) : brouillon de réponse à un message ; v8 (décision 2026-12-08-point-de-la-semaine) : point de la semaine. À faire relire par un professionnel
 
 export interface NoticeSection {
   id: string;
@@ -39,6 +39,7 @@ export const PRIVACY_SECTIONS: NoticeSection[] = [
       'Les fichiers de montre que tu importes toi-même : durée, distance et allure sont lus ; la fréquence cardiaque est ignorée.',
       'Strava, si tu relies ton compte : CoachOS garde un accès chiffré à ton compte Strava, lit tes sorties seulement quand tu ouvres « Depuis Strava » dans un retour, et ne garde que celle que tu choisis (sport, heure, durée, distance, dénivelé). Ton coach voit ces activités choisies, jamais les autres. Rien de Strava n’est envoyé à l’IA. « Délier Strava » dans ton Profil retire l’accès ; tu peux aussi le retirer depuis Strava.',
       'Tes échanges avec ton coach et ton groupe : messages écrits et vocaux (3 minutes au plus), rendez-vous, notifications.',
+      'Ton « point de la semaine », si ton coach l’a activé : quatre réponses de 1 à 5 (énergie pour t’entraîner, envie, programme tenable, temps disponible), une fois par semaine. Aucune question de santé, aucun texte. Vues par ton coach et toi ; jamais envoyées à l’IA.',
       'Les jours « Pas de grosse séance » que tu signales à ton coach : la date seule, sans raison. Ils sont effacés 30 jours après.',
       'Les messages que tu envoies à l’équipe CoachOS par « Une idée, un souci ? » : ton texte, la page d’où il part, le type d’appareil. Lus par l’équipe CoachOS seulement, ni par ton coach ni par les autres élèves.',
       'Un journal technique : qui a fait quelle action et quand, sans le contenu.',
