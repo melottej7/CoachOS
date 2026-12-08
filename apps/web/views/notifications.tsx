@@ -92,6 +92,8 @@ export function PushSettings({ wid, publicKey, devices, role = 'athlete' }: { wi
   const { run, pending, error } = useIntent<{ id: string; devices: number } | { removed: boolean }>();
   const [state, setState] = useState<PushState>('checking');
   const [count, setCount] = useState(devices);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   const url = `/api/v1/workspaces/${wid}/push-subscriptions`;
 
   useEffect(() => {
@@ -112,19 +114,27 @@ export function PushSettings({ wid, publicKey, devices, role = 'athlete' }: { wi
     return () => { alive = false; };
   }, []);
 
+  // Chaque échec dit quoi faire : le bouton ne reste jamais sans réponse.
   async function enable() {
     if (!publicKey) return;
-    const permission = await Notification.requestPermission();
-    if (permission !== 'granted') { setState('denied'); return; }
-    const reg = await ready();
-    if (!reg) { setState('unsupported'); return; }
-    let sub: PushSubscription;
+    setProblem(null);
+    setBusy(true);
     try {
-      sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: toKey(publicKey) }));
-    } catch { setState('unsupported'); return; }
-    const json = sub.toJSON();
-    const r = await run('POST', url, { endpoint: json.endpoint, keys: json.keys });
-    if (r && 'devices' in r) { setCount(r.devices); setState('on'); } else await sub.unsubscribe().catch(() => undefined);
+      const permission = await Notification.requestPermission();
+      if (permission === 'denied') { setState('denied'); return; }
+      if (permission !== 'granted') { setProblem('La demande a été fermée sans réponse. Touche à nouveau le bouton, puis « Autoriser ».'); return; }
+      const reg = await ready();
+      if (!reg) { setProblem('CoachOS n’est pas encore prête sur cet appareil. Recharge la page, puis réessaie.'); return; }
+      let sub: PushSubscription;
+      try {
+        sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: toKey(publicKey) }));
+      } catch { setProblem('Ton téléphone a refusé l’abonnement. Ferme CoachOS complètement, rouvre-la depuis son icône, puis réessaie.'); return; }
+      const json = sub.toJSON();
+      const r = await run('POST', url, { endpoint: json.endpoint, keys: json.keys });
+      if (r && 'devices' in r) { setCount(r.devices); setState('on'); } else await sub.unsubscribe().catch(() => undefined);
+    } catch {
+      setProblem('L’activation n’a pas abouti. Recharge la page, puis réessaie.');
+    } finally { setBusy(false); }
   }
 
   async function disable() {
@@ -155,8 +165,9 @@ export function PushSettings({ wid, publicKey, devices, role = 'athlete' }: { wi
           <Button size="sm" variant="ghost" loading={pending} onClick={() => void disable()}>Désactiver ici</Button>
         </Cluster>
       ) : (
-        <Cluster><Button icon="bell" variant={role === 'coach' ? 'primary' : 'coach'} loading={pending} onClick={() => void enable()}>{pending ? 'Activation…' : 'Activer les rappels sur cet appareil'}</Button></Cluster>
+        <Cluster><Button icon="bell" variant={role === 'coach' ? 'primary' : 'coach'} loading={pending || busy} onClick={() => void enable()}>{pending || busy ? 'Activation…' : 'Activer les rappels sur cet appareil'}</Button></Cluster>
       )}
+      {problem ? <Text size="sm" tone="danger" role="alert">{problem}</Text> : null}
       {error ? <Text size="sm" tone="danger" role="alert">{error.kind === 'error' ? error.message : 'Connexion perdue. Réessaie.'}</Text> : null}
     </Stack>
   );
