@@ -52,6 +52,8 @@ import { ActivityChart } from '@/views/stats/activity-chart';
 import { EnduranceScoreCard, scoreTitle } from '@/views/stats/endurance-score-card';
 import s from '@/views/coach/athlete/fiche.module.css';
 import { aiEnabled } from '@/server/ai/settings';
+import { aiJournal } from '@/server/commands/ai-journal';
+import { AiJournal } from '@/views/coach/athlete/ai-journal';
 
 export const metadata = { title: 'Fiche élève' };
 
@@ -135,6 +137,8 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
     // D-269 : tout ce qui attend d’être publié à partir de cette semaine (« tout le programme »).
     overview ? athleteDraftsFrom(actor.userId, wid, aid, weekStart(goalToday), PUBLISH_BATCH_MAX + 1) : Promise.resolve([]),
   ]);
+  // Décision 2026-12-08-journal-ia : les changements faits avec l’IA, annulables 7 jours, en tête de l’aperçu.
+  const journal = overview ? await aiJournal(actor.userId, wid, aid) : [];
   // Comme au calendrier : une séance annulée jamais publiée n’a rien à montrer (D-063).
   const workouts = week.filter((w) => !(w.canceled && w.publishedRevision === null));
   // D-280 : la VMA que donne le chrono du bilan (marathon ramené au semi), rappelée tant qu’aucune n’est fixée.
@@ -257,6 +261,8 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
               {inv?.state === 'pending' && owner ? <RevokeInvitation wid={wid} aid={aid} iid={inv.id} /> : null}
             </Section>
           ) : null}
+
+          <AiJournal wid={wid} aid={aid} first={first} entries={journal} timeZone={tz} />
 
           {/* D-256 : la semaine de l’élève d’un coup d’œil, modifiable comme au calendrier (glisser, déplacer, ajouter). */}
           <Stack as="section" gap={3} id="sa-semaine" aria-labelledby="sa-semaine-title">

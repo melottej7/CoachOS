@@ -84,6 +84,7 @@ export * from './vma-ways';
 export * from './coach-time';
 export * from './week-dots';
 export * from './week-prep';
+export * from './ai-journal';
 export * from './streak';
 export * from './plan-compare';
 export * from './advice';
