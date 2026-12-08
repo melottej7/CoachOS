@@ -6,6 +6,7 @@ import { requireActor } from '@/server/auth/session';
 import { athleteContext } from '@/server/repo/context';
 import { athleteActivities, athleteScore, athleteStats, strengthHistory } from '@/server/repo/stats';
 import { readPerformances } from '@/server/commands/performances';
+import t from '@/views/athlete/today.module.css';
 import { Card, Heading, Icon, LinkList, LinkListItem, Stack, Text } from '@/design';
 import { StatsPanel } from '@/views/stats/stats-panel';
 import { LoadProgress } from '@/views/stats/load-progress';
@@ -45,6 +46,9 @@ export default async function Progress({ params, searchParams }: { params: Promi
     <Stack gap={6}>
       <Heading level={1} size={1}>Ta progression</Heading>
 
+      {/* Décision 2026-12-08-eleve-pages-larges : à l’ordinateur, le volume et les entraînements à gauche, le reste à droite. */}
+      <div className={t.duo}>
+      <Stack gap={6}>
       {/* D-282 · Le volume d’abord : c’est ce que l’élève vient voir. */}
       <Card pad={4} as="section" aria-labelledby="mon-activite" data-tour="progress-volume">
         <Stack gap={3}>
@@ -53,6 +57,9 @@ export default async function Progress({ params, searchParams }: { params: Promi
         </Stack>
       </Card>
 
+      <StatsPanel volumeBars={false} s={data.summary} delta={data.delta} trend={data.trend} weeks={weeks} periodHref={(n) => `/athlete/${wid}/progress?periode=${n}`} you />
+      </Stack>
+      <Stack gap={6}>
       <LinkList label="Objectif et zones">
         {goal ? (
           <LinkListItem href={`/athlete/${wid}/schedule`} leading={<Icon name="flag" size={18} />}
@@ -72,7 +79,6 @@ export default async function Progress({ params, searchParams }: { params: Promi
         </Card>
       ) : null}
 
-      <StatsPanel volumeBars={false} s={data.summary} delta={data.delta} trend={data.trend} weeks={weeks} periodHref={(n) => `/athlete/${wid}/progress?periode=${n}`} you />
 
       {loads.length ? (
         <Stack as="section" gap={3} aria-labelledby="mes-charges">
@@ -104,6 +110,8 @@ export default async function Progress({ params, searchParams }: { params: Promi
           </ul>
         </Stack>
       ) : null}
+      </Stack>
+      </div>
     </Stack>
   );
 }
