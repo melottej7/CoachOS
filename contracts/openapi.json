@@ -631,6 +631,9 @@
           },
           "strengthLog": {
             "$ref": "#/components/schemas/strengthLog"
+          },
+          "wodScore": {
+            "$ref": "#/components/schemas/wodScore"
           }
         }
       },
@@ -4319,6 +4322,95 @@
             "description": "Temps que le geste prenait au coach sans CoachOS ; null l’efface."
           }
         }
+      },
+      "wodScore": {
+        "description": "Score d'une séance chronométrée (AMRAP, For time) : tours et répétitions, temps final, ou répétitions faites à la limite ; scaled = adapté.",
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "rounds",
+              "reps"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "rounds"
+                ]
+              },
+              "rounds": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 500
+              },
+              "reps": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000
+              },
+              "scaled": {
+                "type": "boolean",
+                "default": false
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "seconds"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "time"
+                ]
+              },
+              "seconds": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 7200
+              },
+              "scaled": {
+                "type": "boolean",
+                "default": false
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "reps"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "capped"
+                ]
+              },
+              "reps": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 5000
+              },
+              "scaled": {
+                "type": "boolean",
+                "default": false
+              }
+            }
+          },
+          {
+            "type": "null"
+          }
+        ]
       }
     }
   },
@@ -9647,6 +9739,9 @@
                   },
                   "strengthLog": {
                     "$ref": "#/components/schemas/strengthLog"
+                  },
+                  "wodScore": {
+                    "$ref": "#/components/schemas/wodScore"
                   }
                 }
               }

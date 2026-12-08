@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, useState } from 'react';
-import { describeBlock, describeTotals, parseNotation, structureTotals, toNotation, type Block, type References, type Sport, isStrength } from '@coachos/domain';
+import { describeBlock, describeTotals, parseNotation, structureTotals, toNotation, type Block, type References, type Sport, isStrength, isHybrid } from '@coachos/domain';
 import { Button, Cluster, DataTable, Disclosure, Icon, Stack, Text } from '@/design';
 import { cx } from '@/design/cx';
 import s from './builder.module.css';
@@ -20,6 +20,17 @@ const STRENGTH_EXAMPLES: [write: string, means: string][] = [
   ['« Garde le dos droit »', 'une consigne pour l’exercice juste avant'],
   ['10 squats effort 7/10', 'une série à un effort de 7 sur 10'],
   ["8' effort 3/10", '8 minutes d’échauffement, effort 3 sur 10'],
+];
+
+/** Remise en forme, Hyrox, CrossFit : les formats chronométrés en plus de la musculation. */
+const WOD_EXAMPLES: [write: string, means: string][] = [
+  ["AMRAP 12'(10 wall ball 9kg + 15 burpees)", 'le plus de tours possible en 12 minutes'],
+  ["EMOM 10'(5 tractions + 10 pompes)", 'un tour au début de chaque minute, 10 minutes'],
+  ["E2MOM 20'(500m rameur + 10 burpees)", 'un tour toutes les 2 minutes, 10 tours'],
+  ["For time cap 15' 3×(21 thrusters 40kg + 21 tractions)", '3 tours au plus vite, limite 15 minutes'],
+  ['For time (1km SkiErg + 50m traîneau poussé 152kg + 1km course)', 'un enchaînement chronométré, sans limite'],
+  ['Tabata(air squats)', '8 fois 20 secondes d’effort, 10 secondes de repos'],
+  ['Tabata(burpees + mountain climbers)', 'les deux mouvements alternés, 8 fois en tout'],
 ];
 
 const EXAMPLES: [write: string, means: string][] = [
@@ -76,12 +87,12 @@ export function QuickNotation({ sport, blocks, refs, words, onApply }: {
         </Text>
         <label htmlFor={`${id}-t`} className={s.label}>Ta séance en texte</label>
         <textarea id={`${id}-t`} className={cx(s.control, s.qnText)} rows={rows} spellCheck={false} autoCapitalize="off" autoComplete="off"
-          placeholder={isStrength(sport) ? "8' effort 3/10 + 4×(10 squats 20kg + repos 1'30) + 3×(30\" planche + repos 30\")" : words ? "10' très facile + 6×(1' soutenu + R1' marche) + 8' très facile" : "15' Z1 + 8×(400m Z6 + R200m) + 10' Z1"} value={text} onChange={(e) => setText(e.target.value)}
+          placeholder={isHybrid(sport) ? "8' effort 3/10 + AMRAP 12'(10 wall ball 9kg + 15 burpees)" : isStrength(sport) ? "8' effort 3/10 + 4×(10 squats 20kg + repos 1'30) + 3×(30\" planche + repos 30\")" : words ? "10' très facile + 6×(1' soutenu + R1' marche) + 8' très facile" : "15' Z1 + 8×(400m Z6 + R200m) + 10' Z1"} value={text} onChange={(e) => setText(e.target.value)}
           aria-describedby={`${id}-out`} aria-invalid={parsed.errors.length ? true : undefined} />
         <Disclosure summary="Comment l’écrire ?">
           <Stack gap={2}>
             <DataTable caption="Exemples d’écriture" head={['Tu écris', 'Ça donne']}
-              rows={(isStrength(sport) ? STRENGTH_EXAMPLES : words ? WORD_EXAMPLES : EXAMPLES).map(([w, m]) => ({ key: w, cells: [<code key="w">{w}</code>, m] }))} />
+              rows={(isHybrid(sport) ? [...WOD_EXAMPLES, ...STRENGTH_EXAMPLES.slice(0, 4)] : isStrength(sport) ? STRENGTH_EXAMPLES : words ? WORD_EXAMPLES : EXAMPLES).map(([w, m]) => ({ key: w, cells: [<code key="w">{w}</code>, m] }))} />
             {isStrength(sport) ? <Text size="sm" muted>Le nom écrit après le nombre de répétitions désigne l’exercice ; s’il existe dans ta bibliothèque, l’élève voit sa vidéo.</Text> : null}
             <Text size="sm" muted>Aussi : <code>45&quot;</code> secondes, <code>1h30</code>, {isStrength(sport) ? null : <><code>{words ? 'Z2' : 'facile'}</code>, </>}<code>95%FTP</code>, <code>150bpm</code>. <code>x</code> ou <code>*</code> valent <code>×</code>.</Text>
           </Stack>

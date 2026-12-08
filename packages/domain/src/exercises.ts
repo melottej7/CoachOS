@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { cardioName, describeIntensity, describeMeasure, describeStageSettings, PHASE_LABELS, stepForSet, type Block, type Step } from './structure';
+import { cardioName, describeIntensity, describeMeasure, describeStageSettings, PHASE_LABELS, stepForSet, wodLines, wodSeconds, wodTitle, type Block, type Step, type WodFormat } from './structure';
 
 /**
  * D-096 · Bibliothèque d’exercices de musculation. Chaque exercice a un nom, des consignes, un groupe musculaire,
@@ -212,7 +212,12 @@ export interface FollowStep {
   sets: SetPos[];
   /** D-164 : palier d’un cardio sur machine (« palier 2 sur 4 », réglages à afficher en grand). */
   stage?: { k: number; n: number; name: string; settings: string };
+  /** Bloc AMRAP, EMOM ou For time : un seul écran avec son chrono, les mouvements listés. */
+  wod?: FollowWod;
 }
+
+/** Un WOD dans « Suivre » : le format, le nombre de tours, les mouvements et la durée du chrono (null : For time sans limite). */
+export interface FollowWod { format: WodFormat; times: number; title: string; lines: string[]; rest: number | null; seconds: number | null }
 
 const workCount = (list: Block[]): number => list.reduce((n, b) => n + (b.type === 'repeat' ? workCount(b.steps) : b.phase === 'work' ? 1 : 0), 0);
 
@@ -223,7 +228,18 @@ export function followSequence(blocks: Block[]): FollowStep[] {
   const walk = (list: Block[], sets: SetPos[]) => {
     for (const b of list) {
       if (out.length >= 400) return;
-      if (b.type === 'repeat') {
+      if (b.type === 'repeat' && b.format) {
+        // Un WOD ne se déplie pas : un écran, un chrono, l’élève enchaîne les mouvements à son rythme.
+        const title = wodTitle(b)!;
+        const seconds = wodSeconds(b);
+        const restStep = b.steps.find((x): x is Step => x.type === 'step' && x.phase === 'rest' && !x.exercise && !x.cardio);
+        out.push({
+          index: out.length, block, sets,
+          step: { type: 'step', phase: 'work', sport: null, measure: seconds ? { kind: 'time', seconds } : { kind: 'open' }, intensity: { kind: 'none' }, cadence: null,
+            exercise: { id: null, name: title }, note: null },
+          wod: { format: b.format, times: b.times, title, lines: wodLines(b), rest: restStep?.measure.kind === 'time' ? restStep.measure.seconds : null, seconds },
+        });
+      } else if (b.type === 'repeat') {
         // Un circuit (plusieurs exercices) ou un bloc de séries se compte en tours ; un exercice répété, en séries.
         const kind = workCount(b.steps) > 1 || b.steps.some((x) => x.type === 'repeat') ? 'tour' : 'série';
         for (let k = 1; k <= b.times; k++) walk(b.steps, [...sets, { k, n: b.times, kind }]);

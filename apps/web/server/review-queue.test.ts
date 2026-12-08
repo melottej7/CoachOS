@@ -121,6 +121,17 @@ describe('file des retours (D-082)', () => {
     expect(await coachWorkout(USERS.hugo, WORKSPACE_A, ATHLETES.camille, SEED_WORKOUTS.camilleToday)).toBeNull();
   });
 
+  // Décision 2026-12-08-formats-wod : score d’un AMRAP ou d’un For time, lu par le coach ; une correction l’efface.
+  it('score du WOD enregistré avec le retour, lu par le coach, effacé par une correction sans score', async () => {
+    const r = await saveFeedback(fbMeta(SEED_WORKOUTS.camilleToday), { publishedRevision: 1, expectedRevision: 7, state: 'completed', wodScore: { kind: 'rounds', rounds: 5, reps: 12, scaled: true } });
+    expect(r.body).toMatchObject({ item: { wodScore: { kind: 'rounds', rounds: 5, reps: 12, scaled: true } } });
+    const w = await coachWorkout(USERS.marine, WORKSPACE_A, ATHLETES.camille, SEED_WORKOUTS.camilleToday);
+    expect(w?.feedback?.wodScore).toEqual({ kind: 'rounds', rounds: 5, reps: 12, scaled: true });
+    expect(await codeOf(saveFeedback(fbMeta(SEED_WORKOUTS.camilleToday), { publishedRevision: 1, expectedRevision: 8, state: 'completed', wodScore: { kind: 'time', seconds: 0 } }))).toBe('INVALID_FIELDS');
+    await saveFeedback(fbMeta(SEED_WORKOUTS.camilleToday), { publishedRevision: 1, expectedRevision: 8, state: 'completed' });
+    expect((await coachWorkout(USERS.marine, WORKSPACE_A, ATHLETES.camille, SEED_WORKOUTS.camilleToday))?.feedback?.wodScore).toBeNull();
+  });
+
   // D-212 (journée réelle) : « En partie » ou « Pas faite » dit pourquoi en un toucher ; le coach le lit dès la file.
   it('raisons et changements du retour rapide lus dans la file, pour le seul coach de l’espace', async () => {
     const noahMeta = { actorId: USERS.noah, idempotencyKey: randomUUID(), requestId: randomUUID(), workspaceId: WORKSPACE_A, athleteId: ATHLETES.noah, workoutId: SEED_WORKOUTS.noahToday } as never;

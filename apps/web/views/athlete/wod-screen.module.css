@@ -1,0 +1,19 @@
+/* WOD dans « Suivre » : les mouvements toujours lisibles, le chrono en grand, le compteur de tours sous le pouce. */
+.card { border-top-color: var(--ds-coach); }
+.minute { font-family: var(--ds-font-display); font-weight: 700; font-size: var(--ds-text-md); font-variant-numeric: tabular-nums; color: var(--ds-ink-2); }
+.moves { display: flex; flex-direction: column; gap: var(--ds-2); padding: var(--ds-4); border-radius: var(--ds-radius); background: var(--ds-surface-2); }
+.movesHead { margin: 0; font-size: var(--ds-text-sm); font-weight: 600; color: var(--ds-ink-2); }
+.list { display: flex; flex-direction: column; gap: var(--ds-2); margin: 0; padding: 0; list-style: none; counter-reset: move; }
+.list li { display: flex; align-items: baseline; gap: var(--ds-3); font-family: var(--ds-font-display); font-weight: 600; font-size: var(--ds-text-xl); line-height: 1.2; counter-increment: move; }
+.list li::before { content: counter(move); flex: none; inline-size: 1.4em; font-size: var(--ds-text-sm); font-weight: 700; color: var(--ds-ink-3, var(--ds-ink-2)); text-align: center; }
+.rest { margin: 0; font-size: var(--ds-text-sm); color: var(--ds-ink-2); }
+.rounds { display: flex; flex-direction: column; align-items: center; gap: var(--ds-2); }
+.roundsLabel { font-size: var(--ds-text-sm); font-weight: 600; color: var(--ds-ink-2); }
+.roundsValue { font-family: var(--ds-font-display); font-weight: 700; font-size: 56px; line-height: 1; font-variant-numeric: tabular-nums; }
+.score { display: flex; flex-direction: column; align-items: center; gap: var(--ds-1); }
+.scoreValue { font-family: var(--ds-font-display); font-weight: 700; font-size: clamp(64px, 20vw, 104px); line-height: 0.95; font-variant-numeric: tabular-nums; }
+.scoreGrid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--ds-3); }
+.scoreField { display: flex; flex-direction: column; align-items: flex-start; gap: var(--ds-2); }
+.stepper { min-height: 56px; border-radius: var(--ds-radius); }
+.stepper button { inline-size: 48px; }
+.num { inline-size: 64px; min-block-size: 0; padding: 0; border: 0; background: none; color: var(--ds-ink); font-family: var(--ds-font-display); font-weight: 700; font-size: var(--ds-text-2xl); text-align: center; font-variant-numeric: tabular-nums; }

@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 import { stravaStatus } from '@/server/commands/strava';
 import {
-  addDays, canGiveFeedback, formatDuration, formatLongDate, RESULT_STATE_LABELS, sessionView, SPORT_LABELS, strengthPlan, todayIn, type Block, type References, isStrength
+  addDays, canGiveFeedback, formatDuration, formatLongDate, RESULT_STATE_LABELS, sessionView, SPORT_LABELS, strengthPlan, todayIn, type Block, type References, isStrength, describeWodScore,
 } from '@coachos/domain';
 import t from '@/views/athlete/today.module.css';
 import { requireActor } from '@/server/auth/session';
@@ -140,6 +140,7 @@ export default async function AthleteWorkoutPage({ params, searchParams }: { par
                   {feedback.rpe !== null ? ` · effort ${feedback.rpe}/10` : ''}
                 </Text>
               ) : null}
+              {feedback?.wodScore ? <Text size="md" data-wod-score>Score : <strong>{describeWodScore(feedback.wodScore)}</strong></Text> : null}
               {feedback?.strengthLog.length ? <StrengthLog plan={plan} log={feedback.strengthLog} /> : null}
               {feedback && feedback.observedRevision !== w.revision ? (
                 <Banner tone="warning">Ton coach a mis à jour cette séance après ton retour. Ton retour porte sur la version précédente.</Banner>

@@ -14,7 +14,7 @@ import { isStrength } from './sports';
  * Aucun audio n’est envoyé : seulement le texte, le sport et les repères de l’élève sans nom.
  */
 
-export const AI_DICTATION_PROMPT_VERSION = 'dictation-v5'; // v2 (D-196) : cardio sur machine ; v3 (D-210) : nom d’exercice sans dose ; v4 (D-233) : zones ou mots, effort sur 10 ; v5 (D-268) : choisir quand le coach laisse choisir
+export const AI_DICTATION_PROMPT_VERSION = 'dictation-v6'; // v2 (D-196) : cardio sur machine ; v3 (D-210) : nom d’exercice sans dose ; v4 (D-233) : zones ou mots, effort sur 10 ; v5 (D-268) : choisir quand le coach laisse choisir ; v6 : formats AMRAP, EMOM, For time, Tabata
 export const DICTATION_MAX_CHARS = 1000;
 const MAX_LINES = 30;
 
@@ -56,6 +56,7 @@ export const AI_DICTATION_SYSTEM_PROMPT = [
   '- répétitions d’un bloc : 3×(8\' Z4 + R2\') où R2\' est la récupération ; repos : « repos 1\'30 » ;',
   '- musculation : 4×10 presse à cuisses 60kg R2\' (4 séries de 10 à 60 kg, 2 min de récupération) ; 3×12 tirage vertical ; 3×45" gainage ; 3×(12 fentes + 30" planche + repos 1\') pour un circuit ;',
   '- échauffement : « échauffement 10\' Z1 » ; retour au calme : « calme 5\' Z1 » ; une consigne entre guillemets « Dos droit » après l’étape ;',
+  '- remise en forme, Hyrox, CrossFit : un bloc chronométré sur UNE ligne : AMRAP 12\'(10 wall ball 9kg + 15 burpees) (le plus de tours en 12 min) ; EMOM 10\'(5 tractions + 10 pompes) (un tour chaque minute) ; E2MOM 20\'(500m rameur + 10 burpees) (toutes les 2 min) ; For time 3×(21 thrusters 40kg + 21 tractions) ou For time cap 15\' 3×(…) avec une limite ; Tabata(air squats) pour 8 × 20" d’effort et 10" de repos ; les mouvements sont séparés par + ;',
   '- cardio sur machine en salle : la durée, puis la machine (tapis, vélo, elliptique, rameur, stepper, SkiErg) et ses réglages : « échauffement 10\' vélo effort 3/10 », « 12\' rameur 2\'10/500m », « 10\' tapis 6km/h 5% » ; la marche en salle s’écrit sur le tapis.',
   `Pourcentages de VMA en course : convertis en zone (${pctTable(ZONE_TARGET_PCT)}). Pourcentages de FTP à vélo : écris 95%FTP ou la zone (${pctTable(ZONE_FTP_PCT)}).`,
   'Exercices : appelle listerExercices pour trouver le nom exact dans la bibliothèque du coach ou parmi les machines ; écris ce nom exact. S’il n’existe pas, garde le mot du coach tel quel.',

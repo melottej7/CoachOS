@@ -4,6 +4,7 @@ import {
   matchesReviewFilter, parseReviewFilter, reviewFilterQuery, snoozeChoices, todayIn, CHANGE_LABELS, describeBlock, DIFFICULTY_LABELS, FEELING_LABELS,
   READINESS_LABELS, READINESS_QUESTION, readinessAlert, formatDistance, formatPace, formatDuration, formatLongDate, formatShortDate, weekStart,
   RESULT_STATE_LABELS, compareToPlan, sessionView, SPORT_LABELS, formatDuration2, strengthPlan, formatRef, testProposal, zoneTestOf, ZONE_REF_LABELS,
+  describeWodScore, scoredWod, wodTitle,
 } from '@coachos/domain';
 import { requireActor } from '@/server/auth/session';
 import { coachWorkout, openReviews, reviewItem, revisionByNumber } from '@/server/repo/coach';
@@ -89,6 +90,7 @@ export default async function ReviewDetail({ params, searchParams }: { params: P
   // D-090, D-263 : résultat d’un test (« Test 5 km », 6 minutes, 20 minutes à vélo, 400 m puis 200 m).
   const zt = observed && (fb.state === 'completed' || fb.state === 'partial') ? zoneTestOf(observed.title, observed.sport, observed.intervals) : null;
   const measured = zt?.kind === 'vma6' ? fb.testMeters : zt?.kind === 'ftp20' ? fb.testWatts : zt ? fb.testSeconds : null;
+  const wodOf = observed ? scoredWod(observed.intervals) : null;
   const proposal = zt && observed && measured ? testProposal(zt, observed.sport, { seconds: fb.testSeconds, meters: fb.testMeters, watts: fb.testWatts, seconds200: fb.testSeconds200 }) : null;
   const nowRef = proposal ? (proposal.ref === 'vma' ? refs?.vmaKmh : proposal.ref === 'ftp' ? refs?.ftpW : refs?.cssSecPer100) ?? null : null;
   const perf = !zt || !measured ? null
@@ -183,6 +185,12 @@ export default async function ReviewDetail({ params, searchParams }: { params: P
             <Cluster between gap={2}><Heading level={2} size={4} id="declared">Fait par {first}</Heading><Badge tone={fb.state === 'completed' ? 'success' : fb.state === 'partial' ? 'warning' : 'neutral'}>{RESULT_STATE_LABELS[fb.state]}</Badge></Cluster>
             {fb.state === 'completed' || fb.state === 'partial' ? <div className={s.doneStats}><Stats items={doneStats} size={26} /></div> : null}
             {vsPlan ? <PlanCompare c={vsPlan} /> : null}
+            {fb.wodScore && observed ? (
+              <Stack gap={1} data-wod-score>
+                <Text size="sm" muted>Score{wodOf ? ` · ${wodTitle(wodOf)}` : ''}</Text>
+                <Text size="lg"><strong>{describeWodScore(fb.wodScore)}</strong></Text>
+              </Stack>
+            ) : null}
             <Facts items={facts} />
             {fb.strengthLog.length && observed ? <StrengthLog plan={strengthPlan(observed.intervals)} log={fb.strengthLog} /> : null}
             {fb.changes.length || fb.actualSport || fb.repeatsDone.length ? (

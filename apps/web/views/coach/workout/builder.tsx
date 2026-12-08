@@ -7,7 +7,7 @@ import {
   type Block, type Intensity, type Measure, type Phase, type References, type Sport, type Step, type Zone, exerciseFits, missingEquipment, type AthleteGear, type ExerciseEquipment, exerciseKey, formatShortDate, type LastDone,
   CADENCE_UNIT, MACHINE_DEFAULT_SETTINGS, MACHINE_LABELS, MACHINE_SETTINGS, MACHINES, STAGE_SETTING_LABELS, stageProfile, stagesSeconds,
   type Cardio, type Machine, type Stage, type StageSetting, fitSetsToTimes, type SetPlan, MUSCLES, MUSCLE_SHORT, type Muscle, isLoadable, splitExerciseName,
-  catalogToShelve, linkExercisesToMine, matchExercise, isStrength
+  catalogToShelve, linkExercisesToMine, matchExercise, isStrength, isHybrid, WOD_FORMAT_LABELS, WOD_FORMAT_HINTS, type WodFormat, type WodKind,
 } from '@coachos/domain';
 import { canDrop, find, lift, moveBlock, shift, type DropTarget } from '@/components/block-tree';
 import { mutate, newKey } from '@/components/api-client';
@@ -80,7 +80,7 @@ function KeepBlocks({ wid, sport, blocks, onSaved }: { wid: string; sport: Sport
 // Constructeur de séance (D-023) : blocs éditables, répétitions et séries, modèles rapides, total en direct.
 
 type EStep = Step & { _k: string };
-type ERepeat = { type: 'repeat'; times: number; steps: EBlock[]; _k: string };
+type ERepeat = { type: 'repeat'; times: number; steps: EBlock[]; _k: string; format?: WodFormat };
 export type EBlock = EStep | ERepeat;
 
 let seq = 0;
@@ -93,12 +93,12 @@ const key = () => `b${Date.now().toString(36)}${(seq++).toString(36)}`;
 export function toEditor(blocks: Block[], stable?: string): EBlock[] {
   return blocks.map((b, i) => {
     const k = stable === undefined ? key() : `${stable}${i}`;
-    return b.type === 'step' ? { ...b, _k: k } : { type: 'repeat', times: b.times, steps: toEditor(b.steps, stable === undefined ? undefined : `${k}.`), _k: k };
+    return b.type === 'step' ? { ...b, _k: k } : { type: 'repeat', times: b.times, steps: toEditor(b.steps, stable === undefined ? undefined : `${k}.`), _k: k, ...(b.format ? { format: b.format } : {}) };
   });
 }
 export function fromEditor(blocks: EBlock[]): Block[] {
   return blocks.map((b) => {
-    if (b.type === 'repeat') return { type: 'repeat', times: b.times, steps: fromEditor(b.steps) };
+    if (b.type === 'repeat') return { type: 'repeat', times: b.times, steps: fromEditor(b.steps), ...(b.format ? { format: b.format } : {}) };
     const { _k: _ignored, ...step } = b;
     return step;
   });
@@ -176,6 +176,28 @@ const newRepeat = (): ERepeat => ({
     { ...newStep('recovery'), measure: { kind: 'distance', meters: 200 }, intensity: { kind: 'zone', zone: 1 } },
   ],
 });
+/**
+ * WOD tout prêts (remise en forme, Hyrox, CrossFit) : deux ou trois mouvements à choisir, le format réglé.
+ * Tabata : 8 tours de 20 s d’effort et 10 s de repos.
+ */
+const wodMove = (reps: number): EStep => ({ ...newStrengthStep('work'), measure: { kind: 'reps', reps } });
+const newWod = (kind: WodKind | 'tabata'): ERepeat => {
+  if (kind === 'tabata') {
+    return { type: 'repeat', times: 8, _k: key(), steps: [{ ...newStrengthStep('work'), measure: { kind: 'time', seconds: 20 } }, { ...newStep('rest'), measure: { kind: 'time', seconds: 10 } }] };
+  }
+  if (kind === 'amrap') return { type: 'repeat', times: 1, _k: key(), format: { kind: 'amrap', minutes: 12 }, steps: [wodMove(10), wodMove(15), wodMove(20)] };
+  if (kind === 'emom') return { type: 'repeat', times: 10, _k: key(), format: { kind: 'emom', everyMinutes: 1 }, steps: [wodMove(8), wodMove(10)] };
+  return { type: 'repeat', times: 3, _k: key(), format: { kind: 'fortime', capMinutes: 15 }, steps: [wodMove(15), wodMove(12), wodMove(9)] };
+};
+/** Changer le format d’une répétition : les tours et la durée gardent un sens (un AMRAP se fait en un seul tour). */
+function withFormat(b: ERepeat, kind: WodKind | ''): ERepeat {
+  const { format: _old, ...rest } = b;
+  if (kind === '') return { ...rest, times: Math.max(2, b.times) };
+  if (kind === 'amrap') return { ...rest, times: 1, format: { kind: 'amrap', minutes: b.format?.kind === 'emom' ? Math.min(60, b.times * b.format.everyMinutes) : 12 } };
+  if (kind === 'emom') return { ...rest, times: b.times > 1 ? b.times : 10, format: { kind: 'emom', everyMinutes: 1 } };
+  return { ...rest, times: Math.max(1, b.format?.kind === 'amrap' ? 3 : b.times), format: { kind: 'fortime', capMinutes: null } };
+}
+
 const clone = (b: EBlock): EBlock => (b.type === 'step' ? { ...b, _k: key() } : { ...b, _k: key(), steps: b.steps.map(clone) });
 
 const MULTISPORT: Sport[] = ['triathlon', 'duathlon'];
@@ -862,6 +884,7 @@ interface SeriesShape { sets: number; work: EStep; rest: EStep | null }
 const isRestStep = (x: EBlock | undefined): x is EStep =>
   Boolean(x && x.type === 'step' && (x.phase === 'rest' || x.phase === 'recovery') && !x.exercise && !x.cardio && x.measure.kind === 'time');
 function seriesOf(b: EBlock, strengthSession: boolean): SeriesShape | null {
+  if (b.type === 'repeat' && b.format) return null;
   const work = (x: EBlock | undefined): x is EStep =>
     Boolean(x && x.type === 'step' && x.phase === 'work' && !x.cardio && (strengthSession || isStrength(x.sport)));
   if (b.type === 'step') return work(b) ? { sets: 1, work: b, rest: null } : null;
@@ -962,17 +985,51 @@ function BlockList({ blocks, sport, depth, prefix, parent, refs, dnd, onChange }
                 <div className={cx(s.head, s.repeatHead)} data-b="repeat-head">
                   {head}
                   <span className={s.repeatIcon} aria-hidden="true"><Icon name="repeat" size={16} /></span>
-                  <span className={cx(s.inline, s.times)}>Répéter
-                    <Stepper onStep={(d) => update(k, { ...b, times: stepped(b.times, d, 1, 2, 50) })}><input type="number" className={cx(s.control, s.num)} min={2} max={50} value={b.times} aria-label={`Nombre de répétitions du bloc ${index}`}
-                      onChange={(e) => update(k, { ...b, times: Math.min(50, Math.max(2, Number(e.target.value) || 2)) })} /></Stepper> fois
-                  </span>
+                  {depth === 0 && (isStrength(sport) || b.format) ? (
+                    <Select className={cx(s.control, s.wodSelect)} value={b.format?.kind ?? ''} aria-label={`Format du bloc ${index}`}
+                      onChange={(e) => update(k, withFormat(b, e.target.value as WodKind | ''))}>
+                      <option value="">Répéter</option>
+                      {(['amrap', 'emom', 'fortime'] as const).map((f) => <option key={f} value={f}>{WOD_FORMAT_LABELS[f]}</option>)}
+                    </Select>
+                  ) : null}
+                  {b.format?.kind === 'amrap' ? (
+                    <span className={cx(s.inline, s.times)} title={WOD_FORMAT_HINTS.amrap}>
+                      <Stepper onStep={(d) => update(k, { ...b, format: { kind: 'amrap', minutes: stepped((b.format as { minutes: number }).minutes, d, 1, 1, 60) } })}><input type="number" className={cx(s.control, s.num)} min={1} max={60} value={b.format.minutes} aria-label={`Durée de l’AMRAP du bloc ${index}, en minutes`}
+                        onChange={(e) => update(k, { ...b, format: { kind: 'amrap', minutes: Math.min(60, Math.max(1, Number(e.target.value) || 1)) } })} /></Stepper> min
+                    </span>
+                  ) : b.format?.kind === 'emom' ? (
+                    <span className={cx(s.inline, s.times)} title={WOD_FORMAT_HINTS.emom}>toutes les
+                      <Stepper onStep={(d) => update(k, { ...b, format: { kind: 'emom', everyMinutes: stepped((b.format as { everyMinutes: number }).everyMinutes, d, 1, 1, 10) } })}><input type="number" className={cx(s.control, s.num)} min={1} max={10} value={b.format.everyMinutes} aria-label={`Minutes par tour de l’EMOM du bloc ${index}`}
+                        onChange={(e) => update(k, { ...b, format: { kind: 'emom', everyMinutes: Math.min(10, Math.max(1, Number(e.target.value) || 1)) } })} /></Stepper> min,
+                      <Stepper onStep={(d) => update(k, { ...b, times: stepped(b.times, d, 1, 1, 50) })}><input type="number" className={cx(s.control, s.num)} min={1} max={50} value={b.times} aria-label={`Nombre de tours de l’EMOM du bloc ${index}`}
+                        onChange={(e) => update(k, { ...b, times: Math.min(50, Math.max(1, Number(e.target.value) || 1)) })} /></Stepper> tours
+                    </span>
+                  ) : b.format?.kind === 'fortime' ? (
+                    <span className={cx(s.inline, s.times)} title={WOD_FORMAT_HINTS.fortime}>
+                      <Stepper onStep={(d) => update(k, { ...b, times: stepped(b.times, d, 1, 1, 50) })}><input type="number" className={cx(s.control, s.num)} min={1} max={50} value={b.times} aria-label={`Nombre de tours du For time du bloc ${index}`}
+                        onChange={(e) => update(k, { ...b, times: Math.min(50, Math.max(1, Number(e.target.value) || 1)) })} /></Stepper> {b.times > 1 ? 'tours' : 'tour'}, limite
+                      <input type="number" className={cx(s.control, s.num)} min={1} max={120} placeholder="—" value={b.format.capMinutes ?? ''} aria-label={`Temps limite du For time du bloc ${index}, en minutes (facultatif)`}
+                        onChange={(e) => update(k, { ...b, format: { kind: 'fortime', capMinutes: e.target.value.trim() === '' ? null : Math.min(120, Math.max(1, Number(e.target.value) || 1)) } })} /> min
+                    </span>
+                  ) : (
+                    <span className={cx(s.inline, s.times)}>{depth === 0 && isStrength(sport) ? null : 'Répéter'}
+                      <Stepper onStep={(d) => update(k, { ...b, times: stepped(b.times, d, 1, 2, 50) })}><input type="number" className={cx(s.control, s.num)} min={2} max={50} value={b.times} aria-label={`Nombre de répétitions du bloc ${index}`}
+                        onChange={(e) => update(k, { ...b, times: Math.min(50, Math.max(2, Number(e.target.value) || 2)) })} /></Stepper> fois
+                    </span>
+                  )}
                   <span className={s.spacer} />
                   {tools}
                 </div>
                 <BlockList blocks={b.steps} sport={sport} depth={depth + 1} prefix={index} parent={b._k} refs={refs} dnd={dnd} onChange={(steps) => update(k, { ...b, steps })} />
                 <div className={s.repeatFoot} data-b="repeat-foot">
-                  <Button size="sm" icon="plus" onClick={() => update(k, { ...b, steps: [...b.steps, newStep('recovery')] })}>Étape dans la répétition</Button>
-                  {depth === 0 ? <Button size="sm" icon="plus" onClick={() => update(k, { ...b, steps: [...b.steps, newRepeat()] })}>Série imbriquée</Button> : null}
+                  {b.format ? (
+                    <Button size="sm" icon="plus" onClick={() => update(k, { ...b, steps: [...b.steps, wodMove(10)] })}>Mouvement</Button>
+                  ) : (
+                    <>
+                      <Button size="sm" icon="plus" onClick={() => update(k, { ...b, steps: [...b.steps, newStep('recovery')] })}>Étape dans la répétition</Button>
+                      {depth === 0 ? <Button size="sm" icon="plus" onClick={() => update(k, { ...b, steps: [...b.steps, newRepeat()] })}>Série imbriquée</Button> : null}
+                    </>
+                  )}
                 </div>
               </div>
             )}
@@ -1224,6 +1281,18 @@ export function WorkoutBuilder({ wid, sport, value, onChange, refs, estimate, at
             <Button icon="plus" title="Choisir dans tes exercices et les machines de salle, ou en créer un" onClick={() => (wid ? setPicker({ mode: 'many' }) : add(newStrengthRepeat()))}>Exercice</Button>
             <Button icon="repeat" title="Plusieurs exercices enchaînés, en tours" onClick={() => add(newCircuit())}>Circuit</Button>
             <Button icon="plus" title="Tapis, elliptique, vélo, rameur… en paliers (niveau, vitesse, pente)" onClick={() => add(newCardioStep(value.length ? 'work' : 'warmup'))}>Cardio</Button>
+            {isHybrid(sport) ? (
+              <Popover icon="clock" label="Ajouter un WOD" text="WOD" align="start">
+                {(close) => (
+                  <>
+                    <MenuItem onClick={() => { add(newWod('amrap')); close(); }}>AMRAP · le plus de tours en 12 min</MenuItem>
+                    <MenuItem onClick={() => { add(newWod('emom')); close(); }}>EMOM · un tour chaque minute, 10 min</MenuItem>
+                    <MenuItem onClick={() => { add(newWod('fortime')); close(); }}>For time · 3 tours au plus vite, limite 15 min</MenuItem>
+                    <MenuItem onClick={() => { add(newWod('tabata')); close(); }}>Tabata · 8 × 20 s d’effort, 10 s de repos</MenuItem>
+                  </>
+                )}
+              </Popover>
+            ) : null}
           </>
         ) : (
           <>
