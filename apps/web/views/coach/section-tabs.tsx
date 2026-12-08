@@ -8,7 +8,7 @@ const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : 
 /**
  * Sous-onglets des sections du coach (D-143, carte de docs/18_REFONTE.md) : la page courante dit dans quelle section on est.
  * Messages (D-272 : messages et retours de séance dans la même boîte) : Messages, Notifications. Calendrier : Élèves, Groupes, À préparer.
- * Bibliothèque : Séances types, Exercices (si la musculation est encadrée), Ma méthode. Aucune page ne perd son accès.
+ * Bibliothèque : Séances types, Exercices (si la musculation est encadrée), Conseils, Ma méthode. Aucune page ne perd son accès.
  * Mode simple (D-169) : Ma méthode et Notifications (sauf non lues) sont masqués ; Notifications reste dans le menu du compte et la palette.
  */
 export function CoachSectionTabs({ base, strength, simple = false, counts }: { base: string; strength: boolean; simple?: boolean; counts: { review: number; messages: number; notifications: number } }) {
@@ -32,11 +32,13 @@ export function CoachSectionTabs({ base, strength, simple = false, counts }: { b
       { href: `${base}/group-sessions`, label: 'Groupes', current: under('group-sessions') || under('groups') },
       { href: `${base}/to-plan`, label: 'À préparer', current: under('to-plan') },
     ];
-  } else if (under('library') || under('exercises') || under('methode')) {
+  } else if (under('library') || under('exercises') || under('methode') || under('conseils')) {
     label = 'Bibliothèque';
     items = [
       { href: `${base}/library`, label: 'Séances types', current: under('library') },
       strength || under('exercises') ? { href: `${base}/exercises`, label: 'Exercices', current: under('exercises') } : null,
+      // Décision 2026-12-08-conseils : les fiches conseils publiées aux élèves.
+      { href: `${base}/conseils`, label: 'Conseils', current: under('conseils') },
       simple && !under('methode') ? null : { href: `${base}/methode`, label: 'Ma méthode', current: under('methode') },
     ];
   } else {

@@ -40,6 +40,7 @@ import { analyzeGoal } from './commands/ai-goal';
 import { askAssistant } from './commands/ai-assistant';
 import { proposeExerciseCues, transcribeProgramDocument } from './commands/ai-library';
 import { saveMyCheckin, setAthleteCheckin } from './commands/checkins';
+import { createAdvice, deleteAdvice, extractAdviceFromDocument, publishAdvice, updateAdvice } from './commands/advice';
 import { proposeFeedbackReply, proposeMessageReply, settleReplySuggestion } from './commands/ai-reply';
 import { applyWeekProposal, weekProposals } from './commands/week-proposals';
 import { createJoinLink, joinWithLink, previewJoinLink, updateJoinLink } from './commands/join-links';
@@ -334,6 +335,21 @@ describe('réponses conformes au contrat OpenAPI', () => {
     const tmid = (tm.body as { item: { id: string } }).item.id;
     const trx = await reactTeamMessage({ ...m(USERS.marine), teamId: team.id, messageId: tmid }, { emoji: '🔥' });
     check('/workspaces/{wid}/teams/{tid}/messages/{mid}/reaction', 'put', trx.status, trx.body);
+  });
+
+  it('fiches conseils : création, correction, publication, suppression, PDF lu par l’IA (décision 2026-12-08-conseils)', async () => {
+    const m = () => ({ ...meta(USERS.marine), workspaceId: WORKSPACE_A });
+    const made = await createAdvice(m(), { theme: 'sommeil', title: 'Contrat · sommeil', body: '• Dors au moins 7 heures.' });
+    check('/workspaces/{wid}/advice', 'post', made.status, made.body);
+    const id = (made.body as { advice: { id: string } }).advice.id;
+    const up = await updateAdvice({ ...m(), adviceId: id }, { theme: 'sommeil', title: 'Contrat · sommeil', body: '• Dors bien.', audience: 'athlete', athleteId: ATHLETES.noah });
+    check('/workspaces/{wid}/advice/{cid}', 'patch', up.status, up.body);
+    const pub = await publishAdvice({ ...m(), adviceId: id }, { published: true });
+    check('/workspaces/{wid}/advice/{cid}/publish', 'put', pub.status, pub.body);
+    const del = await deleteAdvice({ ...m(), adviceId: id });
+    check('/workspaces/{wid}/advice/{cid}', 'delete', del.status, del.body);
+    const ai = await extractAdviceFromDocument({ actorId: USERS.marine, requestId: randomUUID(), workspaceId: WORKSPACE_A }, [new TextEncoder().encode('%PDF-1.4')]);
+    check('/workspaces/{wid}/ai-advice', 'post', ai.status, ai.body);
   });
 
   it('point de la semaine : réglage par le coach, envoi par l’élève', async () => {

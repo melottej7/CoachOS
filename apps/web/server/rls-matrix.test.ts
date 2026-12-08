@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { openDatabase, readAs, setDb, type Db, type Tx } from './db/client';
 import { ATHLETES, USERS, WORKSPACE_A, WORKSPACE_B } from './db/fixtures';
@@ -50,6 +51,7 @@ const dossier = (who: Who, r: Row) => suivi(who, r) || sien(who, r);
 const membre = (who: Who, r: Row) => coachOf(who, r) || athleteIn(who, s(r.workspace_id));
 const soi = (who: Who, r: Row) => s(r.user_id) === who.id;
 let published = new Set<string>();
+const ADVICE_PUBLISHED = new Set<string>(); // fiches conseils publiées (leur date n’est pas relue)
 
 const RULES: Record<string, (who: Who, r: Row) => boolean> = {
   // Dossier de l’élève : son coach affecté et lui-même.
@@ -60,6 +62,12 @@ const RULES: Record<string, (who: Who, r: Row) => boolean> = {
   athlete_day_flags: dossier,
   // Point de la semaine (décision 2026-12-08-point-de-la-semaine) : l’élève et son coach affecté.
   athlete_checkins: dossier,
+  // Fiches conseils (décision 2026-12-08-conseils) : le coach auteur ; publiées, les élèves visés (tous ceux que ce coach
+  // suit, un groupe dont l’élève est membre, ou lui seul).
+  advice_cards: (w, r) => (s(r.coach_id) === w.id && coachOf(w, r)) || (ADVICE_PUBLISHED.has(s(r.id)) && (
+    r.audience === 'team' ? w.teams.includes(k(s(r.workspace_id), s(r.team_id)))
+      : r.audience === 'athlete' ? sien(w, r)
+        : ATH.some((f) => f.w === r.workspace_id && f.coach === r.coach_id && w.own.includes(k(f.w, f.a))))),
   // D-217 : arrivée par le lien de l’espace (date, version de la politique acceptée) : l’élève et son coach affecté.
   // Le lien lui-même (join_links) n’est lisible par personne : le serveur seul le lit et le redonne au propriétaire.
   athlete_joins: dossier,
@@ -134,6 +142,17 @@ function plan(): Record<string, Row[]> {
     'goal_decisions', 'goals', 'messages', 'plan_blocks', 'plans', 'review_items', 'workout_activities', 'workout_results']) p[t] = byAthlete();
   p.workout_activities = byAthlete(() => ({ duration_seconds: 600 }));
   p.athlete_checkins = byAthlete(() => ({ week_start: '2026-12-07' })); // un lundi, exigé par la table
+  // Pour chaque coach (Zoé sans élève, Yann retiré) : une fiche à tous publiée et un brouillon ; dans chaque espace, une fiche
+  // publiée au groupe et une à un élève.
+  p.advice_cards = [
+    ...[...COACHES, { w: A, coach: YANN }].flatMap((c) => [
+      { workspace_id: c.w, coach_id: c.coach, audience: 'all', published_at: day(-1) },
+      { workspace_id: c.w, coach_id: c.coach, audience: 'all', published_at: null },
+    ]),
+    ...SPACES.map((x) => ({ workspace_id: x.w, coach_id: x.coach, audience: 'team', team_id: x.team, published_at: day(-1) })),
+    ...ATH.map((f) => ({ workspace_id: f.w, coach_id: f.coach, audience: 'athlete', athlete_id: f.a, published_at: day(-1) })),
+  ].map((x) => ({ ...x, id: randomUUID() }));
+  for (const x of p.advice_cards) if (x.published_at) ADVICE_PUBLISHED.add(s(x.id));
   p.coach_tasks = [...byAthlete(), { workspace_id: A, athlete_id: null, assignee_id: ZOE, created_by: ZOE }];
   p.team_athletes = [{ workspace_id: A, team_id: TEAM_A, athlete_id: ATHLETES.camille }, { workspace_id: B, team_id: TEAM_B, athlete_id: ATHLETES.lea }];
   p.workouts = ATH.map((f) => ({ workspace_id: f.w, athlete_id: f.a, id: f.workout, published_revision: 1, working_revision: 2 }));
@@ -217,7 +236,7 @@ async function fill(tx: Tx, table: string, rows: Row[]) {
 
 // ---------- Lecture sous chaque profil ----------
 
-const TAGS = ['id', 'workspace_id', 'athlete_id', 'user_id', 'coach_id', 'author_id', 'created_by', 'assignee_id', 'owner_id', 'team_id', 'shared', 'workout_id', 'number'];
+const TAGS = ['id', 'workspace_id', 'athlete_id', 'user_id', 'coach_id', 'author_id', 'created_by', 'assignee_id', 'owner_id', 'team_id', 'shared', 'workout_id', 'number', 'audience'];
 let db: Db;
 let tables: string[] = [];
 let inserted: Record<string, Row[]> = {};

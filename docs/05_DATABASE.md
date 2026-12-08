@@ -979,6 +979,27 @@ RLS SELECT pour `authenticated` : l’élève lui-même et son coach affecté. A
 Export. Avec les données de l’élève (`ATHLETE_TABLES`). Effacement. Avec son dossier ou son compte (cascade).
 Suivi automatique `checkin_drop` (« Point de la semaine en baisse ») ajouté aux contraintes de `auto_task_states` et `auto_rule_settings`.
 
+### `advice_cards`
+
+Onglet « Conseils » (décision 2026-12-08-conseils, migration `20261208300000_advice_cards.sql`) : fiches courtes d’un coach (nutrition, avant et pendant l’effort, hydratation, récupération, sommeil, mental, divers), écrites, copiées d’une fiche CoachOS (`catalog_key`, catalogue dans le code) ou proposées par l’IA depuis un PDF (`source = 'pdf'`). Brouillon tant que `published_at` est vide. Conseils généraux : ni avis médical, ni chiffre personnalisé.
+
+```sql
+workspace_id uuid not null references public.workspaces(id) on delete cascade,
+id uuid not null default gen_random_uuid(),
+coach_id uuid not null,
+theme text not null check (theme in ('nutrition','course','hydratation','recuperation','sommeil','mental','autre')),
+title text not null check (char_length(title) between 2 and 90),
+body text not null check (char_length(body) between 2 and 2000),
+audience text not null default 'all' check (audience in ('all','team','athlete')),
+team_id uuid, athlete_id uuid,
+catalog_key text, source text not null default 'coach' check (source in ('coach','coachos','pdf')),
+published_at timestamptz, created_at timestamptz, updated_at timestamptz,
+primary key (workspace_id, id)
+```
+
+RLS SELECT pour `authenticated` : le coach auteur (tant qu’il est coach de l’espace) ; une fois publiée, l’élève visé (`private.advice_for_me`) : `all` = les élèves que ce coach, toujours membre, suit aujourd’hui ; `team` = membre actif du groupe ; `athlete` = lui-même. Aucune écriture exposée : le serveur écrit après vérification (`POST /workspaces/{wid}/advice`, `PATCH`/`DELETE /workspaces/{wid}/advice/{cid}`, `PUT /workspaces/{wid}/advice/{cid}/publish`). `POST /workspaces/{wid}/ai-advice` propose des fiches sans rien enregistrer (module `advice` de `ai_suggestions`, empreinte du fichier seulement).
+Export. Avec les données du coach (`COACH_TABLES`). Effacement. Avec l’espace, le groupe ou l’élève visé (cascade).
+
 ### `athlete_day_flags`
 
 D-213 · Jours « Pas de grosse séance » signalés par l’élève à son coach, **sans raison** (migration `20261201200000_athlete_day_flags.sql`). Le carnet « Mon cycle » reste dans le navigateur du téléphone et n’arrive jamais ici : seules des dates, les mêmes qu’un déplacement ou un examen.

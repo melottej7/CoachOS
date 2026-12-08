@@ -68,6 +68,7 @@ export function CommandPalette({ wid, owner, strength }: { wid: string; owner: b
       { id: 'n-ath', group: 'Aller à', label: 'Élèves', icon: 'users', href: `${base}/athletes` },
       { id: 'n-rev', group: 'Aller à', label: 'Retours à traiter', icon: 'inbox', href: `${base}/review`, keywords: 'boite reception' },
       { id: 'n-msg', group: 'Aller à', label: 'Messages', icon: 'chat', href: `${base}/messages` },
+      { id: 'n-advice', group: 'Aller à', label: 'Conseils aux élèves', icon: 'leaf', href: `${base}/conseils` },
       { id: 'n-lib', group: 'Aller à', label: 'Séances types', icon: 'library', href: `${base}/library`, keywords: 'bibliotheque' },
       ...(strength ? [{ id: 'n-ex', group: 'Aller à', label: 'Exercices', icon: 'library' as IconName, href: `${base}/exercises`, keywords: 'musculation' }] : []),
       { id: 'n-meth', group: 'Aller à', label: 'Ma méthode', icon: 'library', href: `${base}/methode` },
