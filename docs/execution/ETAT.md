@@ -48,6 +48,7 @@ Une ligne par sujet. Le détail de chaque décision est dans DECISIONS.md (numé
 - **Point de la semaine** : quatre questions sans donnée de santé (énergie, envie, programme tenable, temps disponible), activé par le coach élève par élève, suivi « en baisse » sur l’Accueil ; migration `20261208100000_weekly_checkins.sql` appliquée en ligne par le fondateur le 8 décembre à 12 h 36 avec `--remote` (décision 2026-12-08-point-de-la-semaine).
 - **Audit d’interface des concurrents** (fiches des stores regardées le 8 décembre) : « Refaire la semaine passée » et « Copier sur la suivante » en haut du calendrier, Aujourd’hui en une carte avec son bouton collé en bas, ligne de régularité après le retour (décision 2026-12-08-audit-interface).
 - **Pastille « Vue par l’élève »** dans le calendrier du coach : l’élève a ouvert la séance publiée ; migration `20261208200000_workout_seen.sql` appliquée en ligne par le fondateur le 8 décembre à 12 h 36 (décision 2026-12-08-vue-par-eleve).
+- **Onglet « Conseils »** : fiches du coach pour ses élèves (39 fiches CoachOS dont « Ta fiche avant course, de J-7 au départ », fiches écrites ou tirées d’un PDF par l’IA), publiées à tous, un groupe ou un élève ; cinquième onglet chez l’élève, Bibliothèque › Conseils chez le coach ; migration `20261208300000_advice_cards.sql` appliquée en ligne par le fondateur le 8 décembre à 17 h 15 avec `--remote` (décision 2026-12-08-conseils).
 - **Panne du 8 décembre, 12 h 27 à 12 h 36** : la page Aujourd’hui de l’élève plantait (`db push` sans `--remote` avait visé la base locale) ; corrigée, et règle « toujours `--remote` » ajoutée à CLAUDE.md (décision 2026-12-08-migrations-remote).
 - **« + » toujours visible** sur le calendrier du coach au téléphone : « Nouvelle séance » devient un bouton rond collé au-dessus des onglets (décision 2026-12-08-plus-calendrier).
 - **« Notifications et rappels »** dans le menu du compte du coach et la palette, même en mode simple, pour activer les rappels sur le téléphone (décision 2026-12-08-notifications-coach-trouvables).
@@ -106,6 +107,7 @@ Liste unique. Chaque point tient en une ligne ; la marche à suivre clic par cli
 - C5. **Relire les 34 dessins d’exercices** · 10 minutes (ancien point 14) : dis « tout validé » ou ceux à corriger ; tes élèves ne voient que les dessins validés.
 - C6. **Relire les séances CoachOS** · 20 minutes (D-214, ancien point 00 ter) ; aussi celles d’endurance (zones et durées) et les 30 fiches d’éducatifs : Bibliothèque › Séances CoachOS et › Éducatifs.
 - C7. Facultatif : vidéos de base des 34 exercices ([VIDEOS_DE_BASE.md](VIDEOS_DE_BASE.md)).
+- C8. **Relire les 39 fiches conseils** · 15 minutes : Bibliothèque › Conseils › Fiches CoachOS ; en ajouter et publier quelques-unes, et essayer « Depuis un PDF » avec un vrai document.
 
 **D. Questions qui attendent ta réponse**
 
