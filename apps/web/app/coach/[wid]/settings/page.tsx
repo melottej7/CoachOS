@@ -119,7 +119,7 @@ export default async function Settings({ params, searchParams }: { params: Promi
 
         {tab === 'suivis' && rules ? (
           <Stack gap={4}>
-            <Intro title="« À faire » automatique">Ce qui apparaît tout seul dans ton Accueil, et quand. Décoche ce qui ne te sert pas ; pour un seul élève, utilise plutôt « Plus tard » sur la tâche. Réglage personnel.</Intro>
+            <Intro title="« À décider » automatique">Ce qui apparaît tout seul dans ton Accueil, et quand. Décoche ce qui ne te sert pas ; pour un seul élève, utilise plutôt « Plus tard » sur la tâche. Réglage personnel.</Intro>
             <AutoRulesForm wid={wid} initial={rules} />
           </Stack>
         ) : null}
