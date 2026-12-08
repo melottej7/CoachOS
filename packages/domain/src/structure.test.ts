@@ -43,8 +43,13 @@ describe('séance structurée', () => {
   });
 
   it('estime distance et durée avec la VMA (zones) ou l’allure donnée', () => {
-    // VMA 15 km/h : Z2 = 65-75 % (D-087), allure 6:09 à 5:20 /km.
-    expect(zonePace(2, 15)).toEqual([369, 320]);
+    // VMA 15 km/h : Z2 = 73-79 % (8 déc. 2026), allure 5:30 à 5:05 /km, arrondie à 5 s.
+    expect(zonePace(2, 15)).toEqual([330, 305]);
+    // VMA 12,2 km/h : les allures données par le fondateur, zone par zone.
+    const m = (x: number) => `${Math.floor(x / 60)}:${String(x % 60).padStart(2, '0')}`;
+    expect(([1, 2, 3, 4, 5, 6, 7] as const).map((z) => zonePace(z, 12.2).map(m).join('-'))).toEqual(
+      ['7:30-6:45', '6:45-6:15', '6:15-5:45', '5:45-5:20', '5:20-5:00', '5:00-4:40', '4:40-4:20'],
+    );
     const run = blocks([
       { type: 'step', phase: 'warmup', measure: { kind: 'time', seconds: 1200 }, intensity: { kind: 'zone', zone: 2 } },
       { type: 'repeat', times: 5, steps: [{ type: 'step', phase: 'work', measure: { kind: 'distance', meters: 400 }, intensity: { kind: 'zone', zone: 6 } }] },
@@ -54,10 +59,10 @@ describe('séance structurée', () => {
     expect(without.unknownDistance).toBe(true);
     expect(without.unknownTime).toBe(true);
     const withVma = structureTotals(run, { sport: 'running', refs: { vmaKmh: 15 } });
-    // D-087 : 20 min à 70 % de 15 km/h = 3 500 m ; 5 × 400 m à 101 % ≈ 95 s chacun.
-    expect(withVma.totalMeters).toBe(2000 + 3500);
+    // 20 min à 76 % de 15 km/h = 3 800 m ; 5 × 400 m à 101,5 % ≈ 95 s chacun.
+    expect(withVma.totalMeters).toBe(2000 + 3800);
     expect(withVma.seconds).toBe(1200 + 5 * 95);
-    expect(describeTotals(withVma)).toBe('environ 28 min · environ 5,5 km');
+    expect(describeTotals(withVma)).toBe('environ 28 min · environ 5,8 km');
     // Cyclisme : les zones ne se convertissent pas avec la VMA.
     expect(structureTotals(run, { sport: 'cycling', refs: { vmaKmh: 15 } }).unknownDistance).toBe(true);
     // Allure donnée : estimation sans VMA.
