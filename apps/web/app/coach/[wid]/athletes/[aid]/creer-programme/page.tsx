@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import { describeGoal, GOAL_KIND_LABELS, hasGoal } from '@coachos/domain';
+import { coachosProgramsFor, describeGoal, GOAL_KIND_LABELS, hasGoal } from '@coachos/domain';
 import { requireActor } from '@/server/auth/session';
 import { aiEnabled } from '@/server/ai/settings';
 import { readAthleteProfile } from '@/server/commands/athlete-profile';
@@ -29,12 +29,14 @@ export default async function CreateProgram({ params }: { params: Promise<{ wid:
   const base = `/coach/${wid}`;
   const first = a.name.split(' ')[0] ?? a.name;
   const line = profile ? describeGoal(profile) : null;
+  // Décision 2026-12-08-programmes-coachos : les programmes CoachOS des sports de l’espace, juste au-dessus des semaines types.
+  const programs = coachosProgramsFor(ctx.modules).length > 0;
 
   const choices: { key: string; icon: IconName; title: string; text: string; when: string; href: string; cta: string; extra?: { href: string; label: string } }[] = [
     { key: 'main', icon: 'calendar', title: 'À la main', text: `Tu places et écris chaque séance dans le calendrier de ${first}.`, when: 'Pour tout décider, séance par séance.',
       href: `${base}/calendar?athlete=${aid}`, cta: 'Ouvrir son calendrier' },
-    { key: 'bibliotheque', icon: 'library', title: 'Depuis ta bibliothèque', text: `Tu choisis une semaine ou un programme type déjà prêt et tu le donnes à ${first} à partir d’un lundi.`, when: 'Quand tu as déjà un plan qui convient.',
-      href: `${base}/library?pour=${aid}#semaines`, cta: 'Choisir dans ma bibliothèque', extra: { href: `${base}/library/import?mode=programme&eleve=${aid}`, label: 'ou importer un fichier (Excel, Word, photo)' } },
+    { key: 'bibliotheque', icon: 'library', title: 'Depuis ta bibliothèque', text: `Tu choisis une semaine ou un programme type déjà prêt${programs ? ' (le tien ou un programme CoachOS)' : ''} et tu le donnes à ${first} à partir d’un lundi.`, when: 'Quand tu as déjà un plan qui convient.',
+      href: `${base}/library?pour=${aid}#${programs ? 'programmes-coachos' : 'semaines'}`, cta: 'Choisir dans ma bibliothèque', extra: { href: `${base}/library/import?mode=programme&eleve=${aid}`, label: 'ou importer un fichier (Excel, Word, photo)' } },
     ...(aiOn ? [{ key: 'ia', icon: 'bolt' as IconName, title: 'Avec l’IA', text: `L’IA rédige un brouillon à partir de l’objectif${analysis && !analysis.stale ? ' et de l’analyse' : ''} ; tu relis, tu demandes des modifications, puis tu enregistres.`,
       when: 'Pour gagner du temps sur un programme complet.', href: `${base}/athletes/${aid}/programme-ia?depuis=objectif`, cta: 'Préparer avec l’IA' }] : []),
   ];

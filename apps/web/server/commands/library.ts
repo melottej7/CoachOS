@@ -1,6 +1,6 @@
 import {
   addDays, applyWeekSchema, copyWeekSchema, importLibrarySchema, type ImportLibraryInput, importProgramSchema, type ImportProgramInput, importProgramToAthleteSchema, type ImportProgramToAthleteInput, createBlockTemplateSchema, createTemplateSchema, favoriteSchema, fouleeLibrary, type FouleeMeta, parseWith, starterLibrary, updateTemplateSchema, updateWeekTemplateSchema, weekFromAthleteSchema, weekStart,
-  coachosMethodCategory, coachosSession, copyCoachosSchema, linkCatalogExercises, templateFromWorkoutSchema,
+  coachosMethodCategory, coachosProgram, coachosSession, copyCoachosProgramSchema, copyCoachosSchema, linkCatalogExercises, templateFromWorkoutSchema,
   type Block, type BlockTemplatePayload, type CoachosMeta, type LibraryCategory, type LibraryWorkout, type TemplateLevel, type WeekDay, type WeekTemplatePayload,
 } from '@coachos/domain';
 import { commandAs, type Tx } from '../db/client';
@@ -262,6 +262,38 @@ export async function copyCoachosSession(meta: Meta, body: unknown): Promise<Sto
       const t = await insertTemplate(tx, wid, coachosMethodCategory(s.method), { ...s.workout, intervals }, { source: 'coachos', session: s.id }, s.level);
       await audit(tx, wid, meta.actorId, 'template.coachos', t.id, meta.requestId);
       return { status: 201, body: { ...t, existing: false } };
+    });
+  });
+}
+
+/**
+ * copyCoachosProgram · C (décision 2026-12-08-programmes-coachos) : un programme CoachOS devient une semaine type du coach
+ * (kind = 'week'), ses exercices reliés à sa bibliothèque. Une seule copie active par programme : la seconde demande
+ * renvoie la première. Le coach la donne ensuite à un élève comme toute semaine type, en brouillons.
+ */
+export async function copyCoachosProgram(meta: Meta, body: unknown): Promise<StoredResponse> {
+  const { programId } = parse<{ programId: string }>(copyCoachosProgramSchema, body);
+  const p = coachosProgram(programId);
+  if (!p) throw invalid([{ path: 'programId', rule: 'Programme CoachOS inconnu' }]);
+  const wid = meta.workspaceId;
+  const offsets = p.days.map((d) => d.offset);
+  return commandAs(meta.actorId, async (tx) => {
+    await requireCoach(tx, wid);
+    return idempotent(tx, { workspaceId: wid, actorId: meta.actorId, action: 'template.coachos-program', key: meta.idempotencyKey, body: { programId } }, async () => {
+      const have = await tx.query<{ id: string; revision: number }>(
+        `select id, revision from public.templates where workspace_id = $1 and owner_id = auth.uid() and kind = 'week' and not archived
+           and payload->'meta'->>'source' = 'coachos' and payload->'meta'->>'program' = $2 limit 1`, [wid, p.id],
+      );
+      if (have.rows[0]) return { status: 200, body: { ...have.rows[0], offsets, existing: true } };
+      const { items } = await ensureCatalogExercises(tx, wid, p.keys);
+      const mine = new Map(items.map((i) => [i.key, i]));
+      const days = p.days.map((d) => ({ ...d, workout: { ...d.workout, intervals: linkCatalogExercises(d.workout.intervals as Block[], mine) as LibraryWorkout['intervals'] } }));
+      const t = await tx.query<{ id: string; revision: number }>(
+        `insert into public.templates(workspace_id, owner_id, kind, title, payload) values ($1, auth.uid(), 'week', $2, $3::jsonb) returning id, revision`,
+        [wid, p.title, JSON.stringify({ days, weeks: p.weeks, notes: p.notes, meta: { source: 'coachos', program: p.id } })],
+      );
+      await audit(tx, wid, meta.actorId, 'template.coachos-program', t.rows[0]!.id, meta.requestId);
+      return { status: 201, body: { ...t.rows[0]!, offsets, existing: false } };
     });
   });
 }
