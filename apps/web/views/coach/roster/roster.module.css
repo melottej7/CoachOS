@@ -43,3 +43,15 @@
 .teamRowText { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 220px; }
 .teamRowFacts { font-size: var(--ds-text-sm); color: var(--ds-ink-2); }
 @media (max-width: 600px) { .phoneHide { display: none; } .row { padding: var(--ds-2) var(--ds-3); } }
+
+/* Décision 2026-12-08-effectif-actions-en-lot : cases à cocher et barre d’actions collée en bas. */
+.pick { position: relative; z-index: 1; inline-size: 20px; block-size: 20px; flex: none; accent-color: var(--ds-coach); margin: 10px 0 0; cursor: pointer; }
+.pickAll { display: inline-flex; align-items: center; gap: var(--ds-2); font-size: var(--ds-text-sm); color: var(--ds-ink-2); cursor: pointer; min-height: 32px; }
+.pickAll input { inline-size: 18px; block-size: 18px; accent-color: var(--ds-coach); }
+.bulkBar { position: sticky; bottom: calc(var(--ds-4) + env(safe-area-inset-bottom)); z-index: 5; padding: var(--ds-4); border: 1px solid var(--ds-rule-strong); border-radius: var(--ds-radius-lg); background: var(--ds-surface); box-shadow: 0 8px 24px rgb(0 0 0 / 0.12); }
+@media (max-width: 767px) { .bulkBar { bottom: calc(72px + env(safe-area-inset-bottom)); } }
+/* Affichage compact : une ligne par élève, pour parcourir 50 à 100 élèves. */
+.dense .row { padding-block: var(--ds-2); }
+.dense .phoneHide, .dense .meta + .meta { display: none; }
+/* Avec la case à cocher, le nom reste sur la même ligne que l’avatar au téléphone. */
+@media (max-width: 767px) { .rowText { flex-basis: 180px; } }
