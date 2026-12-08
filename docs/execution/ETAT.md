@@ -30,7 +30,7 @@ Une ligne par sujet. Le détail de chaque décision est dans DECISIONS.md (numé
 - **Audit d’usage** et ses retouches (D-225 à D-230) ; « Retour » sur chaque écran (D-265).
 - **Suivre la séance** : chrono, voix, pause, repos, circuits, à la salle, machine prise (D-164 à D-167, D-172, D-180 à D-182, D-210, D-223, D-229).
 - **Musculation** : machines et animations, échauffement cardio, dessins, kilos, conseils de position (D-179, D-185, D-196, D-205, D-207 à D-209).
-- **Bibliothèque** : sélecteur unique, favoris, séances types par niveau, séances CoachOS, aperçu et renommage (D-197, D-199, D-201, D-203, D-204, D-214, D-221).
+- **Bibliothèque** : sélecteur unique, favoris, séances types par niveau, séances CoachOS, aperçu et renommage (D-197, D-199, D-201, D-203, D-204, D-214, D-221) ; fiches complètes de musculation (D-281) ; séances CoachOS d’endurance par sport et objectif (décision 2026-12-07-seances-coachos-endurance) ; 30 éducatifs avec fiche, retrouvés sous la séance (décision 2026-12-07-educatifs-techniques).
 - **Écrire une séance** : réduire un exercice, boutons − et +, sans RPE, sensation par zone (D-184, D-186, D-215, D-231, D-233, D-235, D-267).
 - **IA** : socle, dictée, « Demander », import en photo ou PDF, réponse proposée à un retour (D-187, D-189 à D-193, D-206, D-268) ; programme avec l’IA : long, modifier, vue d’ensemble, couleurs, 52 semaines (D-239 à D-243, D-250) ; méthode CoachOS lue par l’IA (D-261) ; Ma méthode par niveaux et par sports (D-275).
 - **Programmes** : import depuis plusieurs fichiers, direct chez un élève, donner à un élève (D-232, D-234, D-237) ; objectif de l’élève et « Créer son programme » (D-244 à D-247) ; publier une séance, la semaine ou tout le programme (D-252, D-269).
@@ -44,7 +44,7 @@ Une ligne par sujet. Le détail de chaque décision est dans DECISIONS.md (numé
 
 ## En cours et à suivre
 
-**Prochaine action** : (1) le fondateur fusionne la Pull Request du point A1 (D-274) ; (2) contrôler que « Parcours de bout en bout » est vert sur `main` ; (3) Google Agenda dans les deux sens (D-274, en cours) ; (4) bibliothèque, tranche 2 : séances toutes prêtes vélo, natation, trail et triathlon ([BIBLIOTHEQUE.md](BIBLIOTHEQUE.md), D-281). Les demandes du fondateur passent avant.
+**Prochaine action** : (1) le fondateur fusionne la Pull Request du point A1 (D-274) ; (2) contrôler que « Parcours de bout en bout » est vert sur `main` ; (3) Google Agenda dans les deux sens (D-274, en cours) ; (4) refonte 2 de la bibliothèque terminée ([BIBLIOTHEQUE.md](BIBLIOTHEQUE.md)) ; sur demande : dessins des éducatifs, choix d’un éducatif dans l’éditeur, fiches dans « Suivre la séance ». Les demandes du fondateur passent avant.
 
 **Calendrier (D-274)** :
 1. **Choix d’entrée** : fait, en attente de fusion (point A1).
@@ -85,7 +85,7 @@ Liste unique. Chaque point tient en une ligne ; la marche à suivre clic par cli
 - C3. **Ta voix pour le suivi** · 10 minutes (D-223, ancien point 00 quater) : fiche [VOIX_A_ENREGISTRER.md](VOIX_A_ENREGISTRER.md).
 - C4. **Les machines de ton club** · 15 minutes à la salle (ancien point 00 bis) : [MACHINES_A_COCHER.md](MACHINES_A_COCHER.md).
 - C5. **Relire les 34 dessins d’exercices** · 10 minutes (ancien point 14) : dis « tout validé » ou ceux à corriger ; tes élèves ne voient que les dessins validés.
-- C6. **Relire les séances CoachOS** · 20 minutes (D-214, ancien point 00 ter).
+- C6. **Relire les séances CoachOS** · 20 minutes (D-214, ancien point 00 ter) ; aussi celles d’endurance (zones et durées) et les 30 fiches d’éducatifs : Bibliothèque › Séances CoachOS et › Éducatifs.
 - C7. Facultatif : vidéos de base des 34 exercices ([VIDEOS_DE_BASE.md](VIDEOS_DE_BASE.md)).
 
 **D. Questions qui attendent ta réponse**
