@@ -141,6 +141,12 @@ a.myLine:hover .myText { text-decoration: underline; text-decoration-color: var(
 .myAppt { padding-left: var(--ds-2); border-left: 3px solid var(--ds-coach); }
 .myRace svg { color: var(--ds-signal-text); }
 .myDot { flex: none; inline-size: 8px; block-size: 8px; border-radius: 50%; background: var(--ds-coach); }
+.mySum { display: flex; align-items: center; gap: var(--ds-2); min-height: 28px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.myLook { padding-left: var(--ds-2); border-left: 3px solid var(--ds-signal); }
+.myLook .myMeta { color: var(--ds-signal-text); }
+.myMore summary { cursor: pointer; min-height: 28px; display: flex; align-items: center; font-size: var(--ds-text-sm); color: var(--ds-ink-2); }
+.myMore summary:hover { color: var(--ds-ink); }
+.myMore[open] { display: flex; flex-direction: column; gap: 6px; }
 /* Décision 2026-12-08-plus-calendrier : sur téléphone, « Nouvelle séance » devient un « + » rond toujours visible, au-dessus des onglets. */
 .fab { display: none; }
 .fabSpace { display: none; }

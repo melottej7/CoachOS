@@ -286,6 +286,23 @@ describe('D-274 · « Mon calendrier » du coach : séances et courses de ses é
     expect(await listTeamRefs(USERS.hugo, WORKSPACE_A)).toEqual([]);
   });
 
+  it('chaque séance porte l’état de son dernier retour, pour le résumé du jour (décision 2026-12-08-mon-calendrier-resume)', async () => {
+    const { coachWeekOverview } = await import('./repo/portfolio');
+    const row = (await readAs(USERS.marine, (tx) => tx.query<{ d: string; workout_id: string; state: string }>(
+      `select to_char(r.local_date, 'YYYY-MM-DD') as d, w.id as workout_id,
+              (select res.state from public.workout_results res where res.workspace_id = w.workspace_id and res.workout_id = w.id order by res.created_at desc limit 1) as state
+       from public.workouts w join public.workout_revisions r
+         on r.workout_id = w.id and r.athlete_id = w.athlete_id and r.workspace_id = w.workspace_id and r.number = w.published_revision
+       where w.workspace_id = $1 and not r.canceled
+         and exists (select 1 from public.workout_results res where res.workspace_id = w.workspace_id and res.workout_id = w.id)
+       order by r.local_date limit 1`, [WORKSPACE_A]))).rows[0]!;
+    const o = await coachWeekOverview(USERS.marine, WORKSPACE_A, weekStart(row.d as never));
+    const s = (o.sessions.get(row.d) ?? []).find((x) => x.workoutId === row.workout_id);
+    expect(s?.result).toBe(row.state);
+    const none = [...o.sessions.values()].flat().filter((x) => x.result === null);
+    for (const x of none) expect(x.workoutId).not.toBe(row.workout_id);
+  });
+
   it('une course datée (objectif) apparaît le jour dit ; une annulée disparaît', async () => {
     const { coachWeekOverview } = await import('./repo/portfolio');
     const g = idOf(await createGoal({ ...meta(USERS.marine), athleteId: ATHLETES.noah }, { title: 'Gravel des Crêtes', sport: 'cycling', targetDate: '2027-05-09' }));

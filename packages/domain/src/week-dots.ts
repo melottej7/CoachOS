@@ -24,7 +24,7 @@ export const WEEK_DOT_LABELS: Record<WeekDotState, string> = {
 /** D’un jour à plusieurs séances, on montre ce qui demande le plus l’attention du coach. */
 const ORDER: WeekDotState[] = ['silent', 'missed', 'partial', 'done', 'planned'];
 
-function sessionState(s: WeekDotSession, today: LocalDate): WeekDotState {
+export function sessionState(s: WeekDotSession, today: LocalDate): WeekDotState {
   if (s.state === 'completed') return 'done';
   if (s.state === 'partial') return 'partial';
   if (s.state === 'missed' || s.state === 'postponed') return 'missed';
@@ -71,4 +71,30 @@ export function weekDotsSentence(w: WeekDots): string {
   const named = w.days.map((d, i) => (d.state === 'none' ? null : `${DAY_NAMES[i]} ${weekDotLabel(d.state, w.viewer)}`)).filter(Boolean);
   const lead = w.thisWeek === false ? 'Semaine affichée' : 'Cette semaine';
   return named.length ? `${lead} : ${named.join(', ')}.` : `${lead} : aucune séance publiée.`;
+}
+
+/**
+ * « Mon calendrier » recentré (décision 2026-12-08-mon-calendrier-resume) : à 20 élèves et plus, la journée se lit en une
+ * ligne (« 38 séances · 31 faites · 4 à regarder ») ; seules les séances qui demandent le coach restent nommées.
+ */
+export interface DaySessionsSummary { total: number; done: number; partial: number; missed: number; silent: number; planned: number; attention: number; text: string }
+
+/** À regarder d’abord : sans nouvelle, non faite, puis faite en partie. */
+export const ATTENTION_ORDER: WeekDotState[] = ['silent', 'missed', 'partial'];
+export const needsAttention = (s: WeekDotState) => ATTENTION_ORDER.includes(s);
+
+export function daySessionsSummary(today: LocalDate, sessions: WeekDotSession[]): DaySessionsSummary {
+  const st = sessions.map((s) => sessionState(s, today));
+  const n = (k: WeekDotState) => st.filter((x) => x === k).length;
+  const r = { total: st.length, done: n('done'), partial: n('partial'), missed: n('missed'), silent: n('silent'), planned: n('planned') };
+  const attention = r.silent + r.missed + r.partial;
+  const pl = (k: number, one: string, many: string) => `${k} ${k > 1 ? many : one}`;
+  const parts: string[] = [];
+  if (!r.total) return { ...r, attention, text: '' };
+  parts.push(pl(r.total, 'séance', 'séances'));
+  if (r.done) parts.push(pl(r.done, 'faite', 'faites'));
+  if (attention) parts.push(`${attention} à regarder`);
+  if (r.planned && r.planned < r.total) parts.push(`${r.planned} à venir`);
+  else if (r.planned === r.total) parts[0] = `${pl(r.total, 'séance prévue', 'séances prévues')}`;
+  return { ...r, attention, text: parts.join(' · ') };
 }

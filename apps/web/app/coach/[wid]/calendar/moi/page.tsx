@@ -1,10 +1,10 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { APPOINTMENT_KIND_LABELS, dayOfMonth, formatWeekRange, formatWeekday, isLocalDate, SPORT_LABELS, todayIn, weekStart } from '@coachos/domain';
+import { APPOINTMENT_KIND_LABELS, ATTENTION_ORDER, daySessionsSummary, dayOfMonth, formatWeekRange, formatWeekday, isLocalDate, needsAttention, sessionState, SPORT_LABELS, todayIn, WEEK_DOT_LABELS, weekStart } from '@coachos/domain';
 import { requireActor } from '@/server/auth/session';
 import { coachContext } from '@/server/repo/context';
 import { coachWeekOverview, home } from '@/server/repo/portfolio';
-import { Badge, Cluster, Eyebrow, Heading, Icon, Stack, Text } from '@/design';
+import { Badge, Cluster, Eyebrow, Heading, Icon, SegmentedLinks, Stack, Text } from '@/design';
 import { cx } from '@/design/cx';
 import { CalendarChooser } from '@/views/coach/calendar/calendar-chooser';
 import { WeekNav } from '@/views/coach/calendar/week-nav';
@@ -12,14 +12,18 @@ import s from '@/views/coach/calendar/calendar.module.css';
 
 export const metadata = { title: 'Mon calendrier' };
 
-/** Au-delà, la journée se résume (« et 12 autres séances ») : le détail est dans la semaine de chaque élève. */
-const MAX_SESSIONS = 8;
+/** Séances nommées sous le résumé du jour : seulement celles qui demandent le coach, les autres sont repliées. */
+const MAX_ATTENTION = 5;
+/** Jusqu’à ce nombre de séances dans la journée, toutes restent nommées : rien à replier pour un petit effectif. */
+const SHOW_ALL = 3;
 
 /**
  * D-274 · « Mon calendrier » : la semaine du coach, dans le fuseau de son espace. Ses rendez-vous, ses créneaux de travail
  * et ses échéances, puis les séances publiées et les courses de ses élèves, jour par jour. Chaque ligne mène à l’élève.
+ * Décision 2026-12-08-mon-calendrier-resume : à 20 élèves et plus, les séances se résument en une ligne par jour ; seules
+ * celles à regarder (sans nouvelle, non faites, faites en partie) restent nommées, le reste se déplie. Filtre par groupe.
  */
-export default async function MyCalendar({ params, searchParams }: { params: Promise<{ wid: string }>; searchParams: Promise<{ week?: string }> }) {
+export default async function MyCalendar({ params, searchParams }: { params: Promise<{ wid: string }>; searchParams: Promise<{ week?: string; team?: string }> }) {
   const { wid } = await params;
   const sp = await searchParams;
   const actor = await requireActor();
@@ -31,6 +35,14 @@ export default async function MyCalendar({ params, searchParams }: { params: Pro
   const [data, over] = await Promise.all([home(actor.userId, wid, tz, monday), coachWeekOverview(actor.userId, wid, monday)]);
   const base = `/coach/${wid}`;
   const first = (n: string) => n.split(' ')[0] ?? n;
+  const team = sp.team && data.teams.some((t) => t.id === sp.team) ? sp.team : null;
+  const inTeam = team ? new Set(data.roster.filter((a) => a.teams.some((t) => t.id === team)).map((a) => a.id)) : null;
+  const here = (href: { week?: string; team?: string | null }) => {
+    const q = new URLSearchParams({ week: href.week ?? monday });
+    const t = href.team === undefined ? team : href.team;
+    if (t) q.set('team', t);
+    return `${base}/calendar/moi?${q}`;
+  };
 
   return (
     <Stack gap={5}>
@@ -40,13 +52,19 @@ export default async function MyCalendar({ params, searchParams }: { params: Pro
           <Eyebrow tone="coach">{formatWeekRange(monday)} · heure de ton espace</Eyebrow>
           <Heading level={1} size={1}>Mon calendrier</Heading>
         </Stack>
-        <WeekNav monday={monday} today={today} href={(w) => `${base}/calendar/moi?week=${w}`} />
+        <WeekNav monday={monday} today={today} href={(w) => here({ week: w })} />
+        {data.teams.length ? (
+          <SegmentedLinks label="Séances de quel groupe ?" items={[{ href: here({ team: null }), label: 'Tous', current: !team }, ...data.teams.map((t) => ({ href: here({ team: t.id }), label: t.name, current: team === t.id }))]} />
+        ) : null}
       </Stack>
 
       <ol className={s.myWeek} aria-label="Ma semaine">
         {data.week.map((d) => {
-          const sessions = over.sessions.get(d.date) ?? [];
-          const races = over.races.get(d.date) ?? [];
+          const sessions = (over.sessions.get(d.date) ?? []).filter((x) => !inTeam || inTeam.has(x.athleteId));
+          const races = (over.races.get(d.date) ?? []).filter((x) => !inTeam || inTeam.has(x.athleteId));
+          const sum = daySessionsSummary(today, sessions.map((x) => ({ localDate: d.date, state: x.result })));
+          const rated = sessions.map((x) => ({ ...x, st: sessionState({ localDate: d.date, state: x.result }, today) }));
+          const look = rated.filter((x) => needsAttention(x.st)).sort((a, b) => ATTENTION_ORDER.indexOf(a.st) - ATTENTION_ORDER.indexOf(b.st));
           const free = !d.appointments.length && !d.slots.length && !d.tasksDue && !sessions.length && !races.length;
           return (
             <li key={d.date} className={cx(s.myDay, d.date === today && s.myToday, d.date < today && s.myPast)} aria-current={d.date === today ? 'date' : undefined}>
@@ -72,14 +90,29 @@ export default async function MyCalendar({ params, searchParams }: { params: Pro
                     <span className={s.myMeta}>Course</span>
                   </Link>
                 ))}
-                {sessions.slice(0, MAX_SESSIONS).map((x) => (
-                  <Link key={x.workoutId} href={`${base}/calendar?athlete=${x.athleteId}&week=${monday}`} className={s.myLine}>
+                {sessions.length ? (
+                  <div className={s.mySum}>
                     <span className={s.myDot} aria-hidden="true" />
+                    <span className={s.myText}>{sum.text}</span>
+                  </div>
+                ) : null}
+                {(sessions.length <= SHOW_ALL ? rated : look.slice(0, MAX_ATTENTION)).map((x) => (
+                  <Link key={x.workoutId} href={`${base}/calendar?athlete=${x.athleteId}&week=${monday}`} className={cx(s.myLine, needsAttention(x.st) && s.myLook)}>
                     <span className={s.myText}><strong>{first(x.athleteName)}</strong> · {x.title}</span>
-                    <span className={s.myMeta}>{SPORT_LABELS[x.sport]}</span>
+                    <span className={s.myMeta}>{needsAttention(x.st) ? WEEK_DOT_LABELS[x.st] : SPORT_LABELS[x.sport]}</span>
                   </Link>
                 ))}
-                {sessions.length > MAX_SESSIONS ? <Text size="sm" muted>et {sessions.length - MAX_SESSIONS} autres séances</Text> : null}
+                {sessions.length > SHOW_ALL ? (
+                  <details className={s.myMore}>
+                    <summary>{look.length > MAX_ATTENTION ? `Voir les ${sessions.length} séances, dont ${look.length - MAX_ATTENTION} autres à regarder` : `Voir les ${sessions.length} séances`}</summary>
+                    {rated.map((x) => (
+                      <Link key={x.workoutId} href={`${base}/calendar?athlete=${x.athleteId}&week=${monday}`} className={s.myLine}>
+                        <span className={s.myText}><strong>{first(x.athleteName)}</strong> · {x.title}</span>
+                        <span className={s.myMeta}>{SPORT_LABELS[x.sport]} · {WEEK_DOT_LABELS[x.st]}</span>
+                      </Link>
+                    ))}
+                  </details>
+                ) : null}
                 {d.tasksDue ? <Cluster gap={2}><Badge>{d.tasksDue} tâche{d.tasksDue > 1 ? 's' : ''} à échéance</Badge></Cluster> : null}
                 {free ? <Text size="sm" muted>Libre</Text> : null}
               </div>
