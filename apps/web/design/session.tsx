@@ -14,7 +14,8 @@ export function SessionStats({ view }: { view: SessionView }) {
   if (view.kind === 'strength') {
     return (
       <Stats items={[
-        { label: 'Durée', value: view.minutes ?? '—', unit: view.minutes ? ' min' : undefined, sub: view.minutes && view.minutesApprox ? 'environ' : undefined },
+        // Décision 2026-12-08-seances-hybrides : une course For time sans limite n’a pas de durée connue : « au moins ».
+        { label: 'Durée', value: view.minutes ?? '—', unit: view.minutes ? ' min' : undefined, sub: view.minutes ? (view.minutesAtLeast ? 'au moins' : view.minutesApprox ? 'environ' : undefined) : undefined },
         { label: 'Exercices', value: view.exercises || '—' },
         { label: 'Séries', value: view.sets || '—' },
       ]} />

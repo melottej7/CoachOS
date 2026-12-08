@@ -219,6 +219,8 @@ const exerciseName = (words: string) => {
  * D-196 · Cardio sur machine en salle : dans une séance de musculation, une durée suivie du seul nom d’une machine
  * (et de ses réglages) est une étape de cardio, plus un exercice : « échauffement 10' vélo effort 3/10 », « 10' tapis 6km/h 5% »,
  * « 12' rameur 2'10/500m ». « Marche », « marche rapide » : le tapis. Un nom d’exercice (« crunch vélo ») reste un exercice.
+ * Décision 2026-12-08-seances-hybrides : en remise en forme (`outdoorWalk`), la marche sans machine nommée reste l’exercice
+ * « Marche rapide » (dehors) ; « marche sur tapis » reste le tapis.
  */
 const MACHINE_WORDS: [RegExp, Machine][] = [
   [/^(?:tapis(?: de course| roulant)?|treadmill)$/, 'treadmill'],
@@ -231,21 +233,21 @@ const MACHINE_WORDS: [RegExp, Machine][] = [
 ];
 const plain = (w: string) => w.normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/[’‘´`]/g, "'").toLowerCase().replace(/[\s,;·:–-]+/g, ' ').trim();
 /** La machine nommée par ces mots, et ce qui décrit l’allure (« marche rapide ») ; null si ce n’est pas que cela. */
-export function machineOf(words: string): { machine: Machine; how: string | null } | null {
+export function machineOf(words: string, outdoorWalk = false): { machine: Machine; how: string | null } | null {
   let w = plain(words).replace(/^(?:sur|au|en) (?:le |la |l')?/, '');
   const act = w.match(/^(marche|course|footing|jogging)(?: (rapide|inclinee|active|lente|tranquille|douce))?(?:$| (?:sur|au|en) (?:le |la |l')?)/);
   let how: string | null = null;
   if (act) {
     how = words.trim().split(/\s+/).slice(0, act[2] ? 2 : 1).join(' ');
     w = w.slice(act[0].length).trim();
-    if (!w) return act[1] === 'marche' ? { machine: 'treadmill', how: act[2] ? how : null } : null;
+    if (!w) return act[1] === 'marche' && !outdoorWalk ? { machine: 'treadmill', how: act[2] ? how : null } : null;
   }
   const hit = MACHINE_WORDS.find(([re]) => re.test(w));
   return hit ? { machine: hit[1], how } : null;
 }
 const decimal = (x: string) => Number(x.replace(',', '.'));
 /** Réglages d’un palier écrits après la machine ; le reste doit nommer la machine. */
-function cardioFrom(body: string, seconds: number): { cardio: Cardio; note: string | null } | null {
+function cardioFrom(body: string, seconds: number, outdoorWalk = false): { cardio: Cardio; note: string | null } | null {
   if (seconds < 5 || seconds > 14_400) return null;
   const st: Stage = { seconds, level: null, speedKmh: null, inclinePct: null, cadence: null, watts: null, split500: null, rpe: null, note: null };
   const notes: string[] = [];
@@ -264,13 +266,13 @@ function cardioFrom(body: string, seconds: number): { cardio: Cardio; note: stri
   take(/(\d{2,4})\s*w(?:atts?)?\b/i, (m) => { const v = Number(m[1]); return within(v, 1, 2500) && ((st.watts = v), true); });
   take(new RegExp(EFFORT, 'i'), (m) => { const v = Number(m[1]); return within(v, 1, 10) && ((st.rpe = v), true); });
   take(/\bz\s*([1-7])(?:\s*[-–]\s*z?\s*[1-7])?\b/i, (m) => (notes.push(m[0].replace(/\s+/g, '').toUpperCase()), true));
-  const named = machineOf(t.replace(/[\s,;·]+/g, ' ').trim());
+  const named = machineOf(t.replace(/[\s,;·]+/g, ' ').trim(), outdoorWalk);
   if (!named) return null;
   if (named.how) notes.unshift(named.how);
   return { cardio: { machine: named.machine, stages: [st] }, note: notes.join(' · ') || null };
 }
 
-function parseStep(raw: string, errors: NotationError[], lenient = false, inRepeat = false, strength = false): ParsedStep | LooseText | null {
+function parseStep(raw: string, errors: NotationError[], lenient = false, inRepeat = false, strength = false, outdoorWalk = false): ParsedStep | LooseText | null {
   let t = raw.trim();
   let note: string | null = null;
   // D-214 : une note « … » d’abord, sinon "…" ; le guillemet des secondes (30" Planche « par côté ») n’ouvre pas la note.
@@ -287,7 +289,7 @@ function parseStep(raw: string, errors: NotationError[], lenient = false, inRepe
   if (!phase && /^r\s*(?=\d)/i.test(t)) { phase = 'recovery'; t = t.replace(/^r\s*/i, ''); }
   if (lenient && !phase && /^r\b\s*/i.test(t)) { phase = 'recovery'; t = t.replace(/^r\b\s*/i, ''); }
   // D-196 : « vélo 10' effort 3/10 », « rameur 12' » : la machine en tête passe après la durée.
-  if (gym) { const h = t.match(/^([a-zà-ÿ'’ -]+?)\s*(?=\d)/i); if (h && machineOf(h[1]!)) t = `${t.slice(h[0].length)} ${h[1]!.trim()}`; }
+  if (gym) { const h = t.match(/^([a-zà-ÿ'’ -]+?)\s*(?=\d)/i); if (h && machineOf(h[1]!, outdoorWalk)) t = `${t.slice(h[0].length)} ${h[1]!.trim()}`; }
   // D-233 : « marche 5' », « trot 200m » : le mot en tête passe après la durée.
   const free = !lenient && !strength;
   if (free) { const h = t.match(GAIT_FIRST); if (h) t = `${t.slice(h[0].length)} ${h[1]!.trim()}`; }
@@ -320,7 +322,7 @@ function parseStep(raw: string, errors: NotationError[], lenient = false, inRepe
   const meas = found;
   let body = `${meas.prefix} ${meas.rest}`;
   if (strength && meas.measure.kind === 'time' && phase !== 'recovery' && phase !== 'rest' && !lists) {
-    const c = cardioFrom(body, meas.measure.seconds);
+    const c = cardioFrom(body, meas.measure.seconds, outdoorWalk);
     if (c) return { type: 'step', phase: phase ?? 'work', implicit: phase === null, sport: null, measure: meas.measure, intensity: { kind: 'none' }, cadence: null, cardio: c.cardio, note: [c.note, note].filter(Boolean).join(' · ').slice(0, 200) || null };
   }
   // D-084 : un plafond cardiaque (« < 160 bpm ») reste une consigne écrite, pas une intensité enregistrée.
@@ -378,7 +380,7 @@ function wodHead(part: string): { format: WodFormat; times: number | null; body:
   return null;
 }
 
-function parseSeq(text: string, depth: number, errors: NotationError[], lenient = false, strength = false): Parsed[] {
+function parseSeq(text: string, depth: number, errors: NotationError[], lenient = false, strength = false, outdoorWalk = false): Parsed[] {
   const top = splitTop(text);
   if (!top) { errors.push({ item: text, message: 'Parenthèses mal fermées' }); return []; }
   // D-210 : en salle, une écriture courante (« Presse 4x10 60kg ») est remise dans l’ordre de la notation avant lecture.
@@ -405,7 +407,7 @@ function parseSeq(text: string, depth: number, errors: NotationError[], lenient 
       if (f.kind === 'emom' && (f.everyMinutes > 10 || (wod.times ?? 1) > 50)) errors.push({ item: part, message: 'EMOM : un tour toutes les 1 à 10 minutes, 50 tours au plus' });
       if (f.kind === 'fortime' && f.capMinutes !== null && (f.capMinutes < 1 || f.capMinutes > 120)) errors.push({ item: part, message: 'For time : limite de 1 à 120 minutes' });
       if ((wod.times ?? 1) > 50) errors.push({ item: part, message: `« ${part} » : 50 tours au plus` });
-      const steps = parseSeq(wod.body.slice(1, -1), depth + 1, errors, lenient, strength);
+      const steps = parseSeq(wod.body.slice(1, -1), depth + 1, errors, lenient, strength, outdoorWalk);
       const fixed: WodFormat = f.kind === 'amrap' ? { kind: 'amrap', minutes: Math.max(1, Math.min(60, f.minutes)) }
         : f.kind === 'emom' ? { kind: 'emom', everyMinutes: Math.max(1, Math.min(10, f.everyMinutes)) }
           : { kind: 'fortime', capMinutes: f.capMinutes === null ? null : Math.max(1, Math.min(120, f.capMinutes)) };
@@ -445,7 +447,7 @@ function parseSeq(text: string, depth: number, errors: NotationError[], lenient 
         const rec = head.match(/^(.*\S)\s+((?:r|repos|r[ée]cup(?:[ée]ration)?)\s*\d[\d'"′″:]*(?:\s*(?:min|s|sec))?)$/i);
         if (rec) inner = `${rec[1]}${tail ? ` ${tail[1]}` : ''} + ${rec[2]}`;
       }
-      const steps = parseSeq(inner, depth + 1, errors, lenient, strength);
+      const steps = parseSeq(inner, depth + 1, errors, lenient, strength, outdoorWalk);
       if (groupNote) {
         const work = steps.filter((x): x is ParsedStep => x.type === 'step' && x.phase !== 'recovery' && x.phase !== 'rest');
         for (const x of work.length ? work : steps.filter((y): y is ParsedStep => y.type === 'step')) x.note = [x.note, groupNote].filter(Boolean).join(' · ').slice(0, 200);
@@ -463,8 +465,8 @@ function parseSeq(text: string, depth: number, errors: NotationError[], lenient 
       if (steps.length) out.push({ type: 'repeat', times: n, steps });
       continue;
     }
-    if (part.startsWith('(') && part.endsWith(')')) { out.push(...parseSeq(part.slice(1, -1), depth, errors, lenient, strength)); continue; }
-    const s = parseStep(part, errors, lenient, depth > 0, strength);
+    if (part.startsWith('(') && part.endsWith(')')) { out.push(...parseSeq(part.slice(1, -1), depth, errors, lenient, strength, outdoorWalk)); continue; }
+    const s = parseStep(part, errors, lenient, depth > 0, strength, outdoorWalk);
     if (s?.type === 'text') { loose.push({ at: out.length, text: s.text }); continue; }
     if (s) out.push(s);
   }
@@ -542,7 +544,7 @@ export function parseNotation(text: string, sport: Sport, opts: NotationOptions 
   const lenient = Boolean(opts.lenient);
   const clean = normalizeQuotes(lenient ? normalizeCoachWriting(text, { shiftedZones: opts.shiftedZones }) : text).replace(/\s+/g, ' ').trim();
   if (!clean) return { blocks: [], errors };
-  const parsed = parseSeq(clean, 0, errors, lenient, isStrength(sport));
+  const parsed = parseSeq(clean, 0, errors, lenient, isStrength(sport), sport === 'fitness');
   return { blocks: settle(parsed, sport, false), errors };
 }
 

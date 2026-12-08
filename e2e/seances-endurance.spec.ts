@@ -29,7 +29,7 @@ test('séances CoachOS d’endurance : par sport et objectif, copiées ou utilis
   await cos.getByRole('group', { name: 'Sport' }).getByRole('radio', { name: /^Cyclisme · \d+/ }).check();
   await cos.getByRole('group', { name: 'Objectif' }).getByRole('radio', { name: 'Seuil (FTP)', exact: true }).check();
   await expect(cos.getByText('Autour de 95 à 105 % de la FTP')).toBeVisible();
-  await expect(cos.getByRole('status')).toHaveText('2 sur 100');
+  await expect(cos.getByRole('status')).toHaveText(/^2 sur \d+$/);
   const card = cos.getByRole('listitem').filter({ has: coach.getByRole('heading', { name: 'Seuil 2 × 15 min' }) });
   await expect(card).toContainText('Cyclisme · Seuil (FTP)');
   await expect(card).toContainText('1 h 11');
@@ -57,7 +57,7 @@ test('séances CoachOS d’endurance : par sport et objectif, copiées ou utilis
   await coach.locator('#sport').selectOption('cycling');
   await coach.getByRole('button', { name: 'Partir d’une séance type' }).click();
   const sheet = coach.getByRole('dialog', { name: 'Partir d’une séance type' });
-  await sheet.getByRole('radio', { name: /^Séances CoachOS · 100/ }).click();
+  await sheet.getByRole('radio', { name: /^Séances CoachOS · \d+/ }).click();
   await expect(sheet.getByRole('radio', { name: 'Cyclisme', exact: true })).toBeChecked();
   await sheet.getByRole('radio', { name: 'Tous niveaux', exact: true }).click();
   await sheet.getByRole('radio', { name: 'Tempo et sweet spot', exact: true }).click();
