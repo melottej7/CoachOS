@@ -37,6 +37,9 @@ textarea.control { padding: var(--ds-3); min-height: 96px; resize: vertical; lin
 .chip input:checked + .chipFace { border-color: var(--ds-coach); background: var(--ds-coach-soft); color: var(--ds-coach-text); box-shadow: inset 0 0 0 1px var(--ds-coach); }
 .chipTick { display: none; }
 .chip input:checked + .chipFace .chipTick { display: inline-flex; }
+/* Échelle courte : une seule ligne, parts égales, libellé sur deux lignes au besoin. */
+.chipRow { display: grid; grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)); gap: 4px; }
+.chipRow .chipFace { display: flex; justify-content: center; text-align: center; padding: 0 2px; border-radius: var(--ds-radius); font-size: var(--ds-text-sm); line-height: 1.15; min-height: 48px; hyphens: auto; }
 .clear { min-height: 44px; padding: 0 var(--ds-2); border: 0; background: transparent; color: var(--ds-ink-2); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .clear:hover { color: var(--ds-ink); }
 
