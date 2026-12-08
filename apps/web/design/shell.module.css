@@ -41,10 +41,9 @@
 .entry { position: relative; display: flex; flex-direction: column; isolation: isolate; background: #0b0e13; }
 .entryScene { position: fixed; inset: 0; z-index: -1; overflow: hidden; background: radial-gradient(120% 90% at 80% 0%, #24303f 0%, #10151c 55%, #0b0e13 100%); }
 .entryTrack { position: absolute; inset: 0; width: 100%; height: 100%; }
-.entryPhoto { position: absolute; inset: 0; background-size: cover; background-position: center; opacity: 0; animation: entryFade 24s infinite; }
-.entryVeil { position: absolute; inset: 0; background: linear-gradient(180deg, rgb(8 10 14 / 0.55) 0%, rgb(8 10 14 / 0.25) 40%, rgb(8 10 14 / 0.7) 100%); }
-@keyframes entryFade { 0% { opacity: 0; } 6% { opacity: 1; } 33% { opacity: 1; } 40% { opacity: 0; } 100% { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .entryPhoto { animation: none; } .entryPhoto:first-of-type { opacity: 1; } }
+.entryPhoto { position: absolute; inset: 0; background: url(/entree/portail-haut.jpg) center / cover no-repeat; }
+@media (min-width: 768px) { .entryPhoto { background-image: url(/entree/portail-large.jpg); } }
+.entryVeil { position: absolute; inset: 0; background: linear-gradient(180deg, rgb(8 10 14 / 0.6) 0%, rgb(8 10 14 / 0.35) 45%, rgb(8 10 14 / 0.72) 100%); }
 .entryHeader { display: flex; align-items: center; height: 56px; padding: 0 var(--ds-4); }
 .entryHeader a, .entryHeader button { color: #fff; }
 .entryBrand { color: #fff; }
