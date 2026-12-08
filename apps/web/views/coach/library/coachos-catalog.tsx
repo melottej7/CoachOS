@@ -76,7 +76,7 @@ export function CoachosCatalog({ wid, athletes, copies, modules = { endurance: t
 
   return (
     <Stack gap={4}>
-      <Stack gap={1}>
+      <Stack gap={1} data-tour="library-coachos">
         <Heading level={2} size={3} id="coachos-title">Séances CoachOS · {all.length}</Heading>
         <Text size="sm" muted>
           Des séances prêtes, par sport, objectif et niveau, écrites par CoachOS. Elles ne changent pas : utilise-les telles quelles

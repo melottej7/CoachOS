@@ -175,7 +175,7 @@ export default async function Roster({ params, searchParams }: { params: Promise
         {list.length ? groups.filter((g) => g.items.length).map((g) => (
           <Stack as="section" key={g.key} gap={2} aria-label={groups.length > 1 ? g.title : undefined}>
             {groups.length > 1 ? <Eyebrow as="h3" tone={g.key === 'Urgent' ? 'signal' : undefined}>{g.title} · {g.items.length}{g.hint ? ` · ${g.hint}` : ''}</Eyebrow> : null}
-            <ul className={s.list}>
+            <ul className={s.list} data-tour="roster-list">
               {g.items.map((a) => {
                 const lv = levelOf(a);
                 const u = urgencyLabel(a.urgency);
