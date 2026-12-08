@@ -170,10 +170,43 @@ export const stepSchema = z
   });
 export type Step = z.output<typeof stepSchema>;
 
+/**
+ * Décision 2026-12-08-formats-wod · Formats chronométrés d’un bloc répété (CrossFit, Hyrox, remise en forme) :
+ * - AMRAP : autant de tours que possible en `minutes` (le bloc se fait une fois, `times` = 1) ;
+ * - EMOM : un tour au début de chaque période de `everyMinutes`, `times` tours (EMOM 12' = 12 tours d’une minute) ;
+ * - For time : `times` tours le plus vite possible, arrêt à `capMinutes` s’il est donné.
+ * Le Tabata reste une répétition ordinaire : 8 × (20" d’effort + 10" de repos).
+ */
+export const WOD_FORMATS = ['amrap', 'emom', 'fortime'] as const;
+export type WodKind = (typeof WOD_FORMATS)[number];
+export const WOD_FORMAT_LABELS: Record<WodKind, string> = { amrap: 'AMRAP', emom: 'EMOM', fortime: 'For time' };
+export const WOD_FORMAT_HINTS: Record<WodKind, string> = {
+  amrap: 'Autant de tours que possible dans le temps donné',
+  emom: 'Un tour au début de chaque minute ; le reste de la minute, on récupère',
+  fortime: 'Tous les tours, le plus vite possible',
+};
+export const wodFormatSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('amrap'), minutes: int(1, 60) }).strict(),
+  z.object({ kind: z.literal('emom'), everyMinutes: int(1, 10) }).strict(),
+  z.object({ kind: z.literal('fortime'), capMinutes: int(1, 120).nullish().transform((v) => v ?? null) }).strict(),
+]);
+export type WodFormat = z.output<typeof wodFormatSchema>;
+
 export interface RepeatBlock {
   type: 'repeat';
   times: number;
   steps: Block[];
+  /** Décision 2026-12-08-formats-wod : bloc de premier niveau seulement. */
+  format?: WodFormat;
+}
+
+/** Durée d’un bloc au format chronométré (AMRAP, EMOM, For time avec limite) ; null s’il faut la compter étape par étape. */
+export function wodSeconds(b: Pick<RepeatBlock, 'times' | 'format'>): number | null {
+  const f = b.format;
+  if (!f) return null;
+  if (f.kind === 'amrap') return f.minutes * 60;
+  if (f.kind === 'emom') return b.times * f.everyMinutes * 60;
+  return f.capMinutes ? f.capMinutes * 60 : null;
 }
 export type Block = Step | RepeatBlock;
 
@@ -209,9 +242,18 @@ const repeatInner = z
   .strict()
   .transform(fitRepeat);
 const repeatOuter = z
-  .object({ type: z.literal('repeat'), times: int(2, 50), steps: z.array(z.union([stepSchema, repeatInner])).min(1).max(20) })
+  .object({
+    type: z.literal('repeat'), times: int(1, 50), steps: z.array(z.union([stepSchema, repeatInner])).min(1).max(20),
+    format: wodFormatSchema.nullish(),
+  })
   .strict()
-  .transform(fitRepeat);
+  // Un tour seul n’a de sens qu’au format chronométré (AMRAP, For time d’un seul tour).
+  .refine((r) => r.times >= 2 || Boolean(r.format), { message: 'De 2 à 50 répétitions', path: ['times'] })
+  .refine((r) => r.format?.kind !== 'amrap' || r.times === 1, { message: 'Un AMRAP se fait en un bloc', path: ['times'] })
+  .transform((r) => {
+    const { format, ...rest } = fitRepeat(r);
+    return format ? { ...rest, format } : rest;
+  });
 
 export const structureSchema = z
   .array(z.union([stepSchema, repeatOuter]))
@@ -359,6 +401,8 @@ export function structureTotals(blocks: Block[], opts: { sport?: Sport; refs?: R
   const t: Totals = { seconds: 0, meters: 0, totalMeters: 0, estimated: false, unknownTime: false, distanceEstimated: false, unknownDistance: false };
   let estMeters = 0;
   const add = (b: Block, factor: number) => {
+    // Décision 2026-12-08-formats-wod : un bloc chronométré dure son temps, quelles que soient ses étapes.
+    if (b.type === 'repeat' && wodSeconds(b) !== null) { t.seconds += wodSeconds(b)! * factor; return; }
     if (b.type === 'repeat') {
       for (const s of b.steps) {
         // D-184 : des séries différentes se comptent une à une.
@@ -522,7 +566,34 @@ export function describeBlock(b: Block, sessionSport?: Sport): string {
   if (b.type === 'step') return describeStep(b, sessionSport);
   const varied = (s: Step, text: string) => `${s.exercise ? `${s.exercise.name} · ` : ''}${text}${s.intensity.kind !== 'load' && describeIntensity(s.intensity) ? ` · ${describeIntensity(s.intensity)}` : ''}`;
   const inner = b.steps.map((s) => (s.type === 'step' && describeSets(s) ? varied(s, describeSets(s)!) : s.type === 'step' && s.cardio ? describeStep(s, sessionSport) : s.type === 'step' ? `${s.exercise ? `${s.exercise.name} · ` : s.phase === 'rest' ? 'repos ' : s.phase === 'recovery' && isStrength(sessionSport) ? 'récup ' : ''}${describeMeasure(s.measure)}${describeIntensity(s.intensity) ? ` · ${describeIntensity(s.intensity)}` : ''}` : describeBlock(s, sessionSport)));
+  const w = wodTitle(b);
+  if (w) return `${w} : ${inner.join(' / ')}`;
   return `${b.times} × (${inner.join(' / ')})`;
+}
+
+/** Décision 2026-12-08-formats-wod · « AMRAP 12 min », « EMOM 10 min », « Toutes les 2 min, 8 tours », « For time, 3 tours, limite 15 min ». */
+export function wodTitle(b: Pick<RepeatBlock, 'times' | 'format'>): string | null {
+  const f = b.format;
+  if (!f) return null;
+  if (f.kind === 'amrap') return `AMRAP ${f.minutes} min`;
+  if (f.kind === 'emom') return f.everyMinutes === 1 ? `EMOM ${b.times} min` : `Toutes les ${f.everyMinutes} min, ${b.times} tours`;
+  return `For time${b.times > 1 ? `, ${b.times} tours` : ''}${f.capMinutes ? `, limite ${f.capMinutes} min` : ''}`;
+}
+
+/**
+ * Mouvements d’un WOD, un par ligne : « 10 Wall ball · 9 kg », « 1 km SkiErg », « 200 m Course ».
+ * Le repos d’un tour n’en fait pas partie (il est dit à part).
+ */
+export function wodLines(b: Pick<RepeatBlock, 'steps'>): string[] {
+  const flat = (bs: Block[]): Step[] => bs.flatMap((x) => (x.type === 'step' ? [x] : flat(x.steps)));
+  return flat(b.steps).filter((x) => x.exercise || x.cardio || x.phase !== 'rest').map((x) => {
+    const name = cardioName(x) || x.exercise?.name || (x.measure.kind === 'distance' ? 'Course' : PHASE_LABELS[x.phase]);
+    const load = x.intensity.kind === 'load' ? describeIntensity(x.intensity) : null;
+    const what = x.cardio
+      ? (x.cardio.stages.length === 1 ? describeStage(x.cardio.stages[0]!, x.cardio.machine) : formatClock(x.cardio.stages.reduce((n, y) => n + y.seconds, 0)))
+      : x.measure.kind === 'reps' ? String(x.measure.reps) : x.measure.kind === 'open' ? null : describeMeasure(x.measure);
+    return [[what, name].filter(Boolean).join(' '), load, x.note].filter(Boolean).join(' · ');
+  });
 }
 
 /** Total lisible : « ≈ 52 min · 8,4 km », « au moins 49 min » si une partie dépend de l’athlète. */

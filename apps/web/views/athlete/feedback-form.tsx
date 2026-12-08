@@ -4,10 +4,11 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   activityTotals, adjustForChanges, applyFollowLog, asDone, describeFollowChanges, followExercises, followSequence, strengthPlan, type StrengthEntry, CHANGES, formatDuration2, parseDuration, zoneTestOf, CHANGE_LABELS, describeBlock, DIFFICULTIES, DIFFICULTY_LABELS, FEELING_LABELS, READINESS, READINESS_LABELS, READINESS_QUESTION, type Readiness, RESULT_STATES, RESULT_STATE_LABELS, SPORTS, SPORT_LABELS,
-  type ActivityFormat, type Block, type Change, type Difficulty, type FeedbackActivity, type ResultState, type Sport, QUICK_EFFORTS, isStrength
+  type ActivityFormat, type Block, type Change, type Difficulty, type FeedbackActivity, type ResultState, type Sport, QUICK_EFFORTS, isStrength, scoredWod, type WodScore
 } from '@coachos/domain';
 import { fieldError, useIntent } from '@/components/use-intent';
-import { forgetFollow, readFollowChanges, readFollowElapsed, readFollowLog } from './follow-store';
+import { forgetFollow, readFollowChanges, readFollowElapsed, readFollowLog, readWodScore } from './follow-store';
+import { draftOf, toScore, WodScoreField } from './wod-score-field';
 import {
   Banner, Button, ChipChecks, ChipChoice, ChoiceGroup, Disclosure, Divider, Field, Grid, Heading, Input, LinkButton, Select, Stack, Text, Textarea,
   type IconName,
@@ -39,6 +40,7 @@ interface Props {
     testSeconds?: number | null;
     testMeters?: number | null; testWatts?: number | null; testSeconds200?: number | null;
     strengthLog?: StrengthEntry[];
+    wodScore?: WodScore | null;
   } | null;
   /** D-260 : Strava relié ou non (absent : Strava n’est pas réglé sur ce serveur). */
   strava?: StravaLink;
@@ -92,6 +94,14 @@ export function FeedbackForm({ wid, aid, sid, publishedRevision, plannedMinutes,
     const said = describeFollowChanges(followExercises(followSequence(intervals)), changes);
     if (said) setComment((c) => (c.trim() ? c : said));
   }, [existing?.strengthLog?.length, plan, sid, intervals]);
+  // Score d’un AMRAP ou d’un For time ; repris du chrono de « Suivre » si l’élève l’a utilisé.
+  const wod = useMemo(() => scoredWod(intervals), [intervals]);
+  const [wodDraft, setWodDraft] = useState(() => draftOf(existing?.wodScore ?? null));
+  useEffect(() => {
+    if (existing?.wodScore || !wod) return;
+    const s = readWodScore(sid);
+    if (s) setWodDraft(draftOf(s));
+  }, [existing?.wodScore, wod, sid]);
   // D-166 : durée mesurée par le chronomètre de « Suivre la séance », proposée si l’élève n’a rien saisi.
   const [timed, setTimed] = useState(false);
   useEffect(() => {
@@ -151,6 +161,7 @@ export function FeedbackForm({ wid, aid, sid, publishedRevision, plannedMinutes,
       actualSport: done && changes.includes('other_sport') && actualSport ? actualSport : null,
       repeatsDone,
       strengthLog: done && plan.length ? strength : [],
+      wodScore: done && wod ? toScore(wod, wodDraft) : null,
       measureFile: done && imported && imported.minutes === minutes && imported.km === km && (minutes || km) ? imported.file : null,
       activities: done ? activities : [],
     };
@@ -216,6 +227,7 @@ export function FeedbackForm({ wid, aid, sid, publishedRevision, plannedMinutes,
                 </Field>
               </Grid>
             ) : null}
+            {wod ? <WodScoreField block={wod} value={wodDraft} onChange={setWodDraft} error={err('wodScore')} /> : null}
             {testMeters ? (
               <Field id="test-time" label={`Ton chrono sur le ${testMeters >= 1000 ? `${String(testMeters / 1000).replace('.', ',')} km` : `${testMeters} m`}`}
                 hint="Le temps du test seul, sans échauffement (ex. 27:45)"

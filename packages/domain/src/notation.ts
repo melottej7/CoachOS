@@ -1,6 +1,6 @@
 import { stepLevel } from './session-profile';
 import type { Sport } from './sports';
-import { cardioName, ZONE_WORDS, type Block, type Cardio, type Intensity, type Machine, type Measure, type Phase, type Stage, type Step, type Zone } from './structure';
+import { cardioName, ZONE_WORDS, type Block, type Cardio, type Intensity, type Machine, type Measure, type Phase, type Stage, type Step, type WodFormat, type Zone } from './structure';
 import { isStrength } from './sports';
 
 // CE-B-09 (D-041) : saisie rapide d’une séance en notation texte, comme sur papier, et l’inverse.
@@ -359,7 +359,24 @@ function parseStep(raw: string, errors: NotationError[], lenient = false, inRepe
   return { type: 'step', phase: phase ?? 'work', implicit: phase === null, ...(walk ? { walk } : {}), ...(recup ? { recup } : {}), ...(lists ? { lists } : {}), sport, measure: meas.measure, intensity, cadence: null, ...(exercise ? { exercise } : {}), note };
 }
 
-type Parsed = ParsedStep | { type: 'repeat'; times: number; steps: Parsed[] };
+type Parsed = ParsedStep | { type: 'repeat'; times: number; steps: Parsed[]; format?: WodFormat };
+
+/**
+ * Décision 2026-12-08-formats-wod · « AMRAP 12'(…) », « EMOM 10'(…) », « E2MOM 20'(…) », « For time (…) »,
+ * « For time 3×(…) », « For time cap 15' 3×(…) » : un bloc chronométré, en tête de ligne seulement.
+ */
+function wodHead(part: string): { format: WodFormat; times: number | null; body: string } | null {
+  const a = part.match(/^amrap\s*(\d+)\s*(?:'|′|min)?\s*(\([\s\S]*\))$/i);
+  if (a) return { format: { kind: 'amrap', minutes: Number(a[1]) }, times: 1, body: a[2]! };
+  const e = part.match(/^e(\d*)mom\s*(\d+)\s*(?:'|′|min)?\s*(\([\s\S]*\))$/i);
+  if (e) {
+    const every = e[1] ? Number(e[1]) : 1;
+    return { format: { kind: 'emom', everyMinutes: every }, times: Math.max(1, Math.round(Number(e[2]) / every)), body: e[3]! };
+  }
+  const f = part.match(/^for\s*time(?:\s*cap\s*(\d+)\s*(?:'|′|min)?)?\s*(?:(\d+)\s*[x×*]\s*)?(\([\s\S]*\))$/i);
+  if (f) return { format: { kind: 'fortime', capMinutes: f[1] ? Number(f[1]) : null }, times: f[2] ? Number(f[2]) : 1, body: f[3]! };
+  return null;
+}
 
 function parseSeq(text: string, depth: number, errors: NotationError[], lenient = false, strength = false): Parsed[] {
   const top = splitTop(text);
@@ -372,6 +389,28 @@ function parseSeq(text: string, depth: number, errors: NotationError[], lenient 
     if (!part) {
       if (lenient) continue;
       errors.push({ item: text, message: 'Étape vide : un « + » en trop ?' }); continue;
+    }
+    // Tabata : 8 fois 20" d’effort et 10" de repos ; deux mouvements ou plus s’alternent (4 × A puis B).
+    const tab = depth === 0 ? part.match(/^tabata\s*\(([\s\S]+)\)$/i) : null;
+    if (tab) {
+      const moves = (splitTop(tab[1]!) ?? [tab[1]!]).map((m) => m.replace(/^\d+\s*(?:"|″|s)\s*/i, '').trim()).filter(Boolean);
+      const rounds = moves.length > 1 && 8 % moves.length === 0 ? 8 / moves.length : 8;
+      const one = (moves.length > 1 && 8 % moves.length === 0 ? moves : moves.slice(0, 1)).map((m) => `20" ${m} + repos 10"`).join(' + ');
+      part = `${rounds}×(${one})`;
+    }
+    const wod = depth === 0 ? wodHead(part) : null;
+    if (wod) {
+      const f = wod.format;
+      if (f.kind === 'amrap' && (f.minutes < 1 || f.minutes > 60)) errors.push({ item: part, message: 'AMRAP : de 1 à 60 minutes' });
+      if (f.kind === 'emom' && (f.everyMinutes > 10 || (wod.times ?? 1) > 50)) errors.push({ item: part, message: 'EMOM : un tour toutes les 1 à 10 minutes, 50 tours au plus' });
+      if (f.kind === 'fortime' && f.capMinutes !== null && (f.capMinutes < 1 || f.capMinutes > 120)) errors.push({ item: part, message: 'For time : limite de 1 à 120 minutes' });
+      if ((wod.times ?? 1) > 50) errors.push({ item: part, message: `« ${part} » : 50 tours au plus` });
+      const steps = parseSeq(wod.body.slice(1, -1), depth + 1, errors, lenient, strength);
+      const fixed: WodFormat = f.kind === 'amrap' ? { kind: 'amrap', minutes: Math.max(1, Math.min(60, f.minutes)) }
+        : f.kind === 'emom' ? { kind: 'emom', everyMinutes: Math.max(1, Math.min(10, f.everyMinutes)) }
+          : { kind: 'fortime', capMinutes: f.capMinutes === null ? null : Math.max(1, Math.min(120, f.capMinutes)) };
+      if (steps.length) out.push({ type: 'repeat', times: Math.max(1, Math.min(50, wod.times ?? 1)), steps, format: fixed });
+      continue;
     }
     // Lecture tolérante : « à la fin, 4×(20" + R40") » → la répétition, sans les mots devant.
     if (lenient) { const pre = part.match(/^[^\d()]*?(?=\d+\s*[x×*]\s*[\d(])/i); if (pre && pre[0]) part = part.slice(pre[0].length); }
@@ -447,7 +486,7 @@ const levelOf = (b: Parsed, sport: Sport): number =>
 /** Phases déduites : en tête, l’étape moins intense que la suite = échauffement ; en fin, = retour au calme. */
 function settle(items: Parsed[], sport: Sport, inRepeat: boolean): Block[] {
   return items.map((b, i) => {
-    if (b.type === 'repeat') return { type: 'repeat', times: b.times, steps: settle(b.steps, sport, true) };
+    if (b.type === 'repeat') return { type: 'repeat', times: b.times, steps: settle(b.steps, sport, true), ...(b.format ? { format: b.format } : {}) };
     const { implicit, walk, recup, lists, ...step } = b;
     if (implicit && recup && inRepeat) return { ...step, phase: 'recovery' };
     // Lecture tolérante : la marche est un échauffement en tête, un retour au calme en fin, sinon une récupération.
@@ -647,6 +686,10 @@ function fmtSeq(blocks: Block[], sport: Sport, inRepeat: boolean, explicit: Set<
     const p = `${path}${i}`;
     if (b.type === 'repeat') {
       const inner = fmtSeq(b.steps, sport, true, explicit, `${p}.`, words);
+      const f = b.format;
+      if (f?.kind === 'amrap') return `AMRAP ${f.minutes}'(${inner})`;
+      if (f?.kind === 'emom') return `${f.everyMinutes === 1 ? 'EMOM' : `E${f.everyMinutes}MOM`} ${b.times * f.everyMinutes}'(${inner})`;
+      if (f?.kind === 'fortime') return `For time ${f.capMinutes ? `cap ${f.capMinutes}' ` : ''}${b.times > 1 ? `${b.times}×` : ''}(${inner})`;
       return b.steps.length === 1 && b.steps[0]!.type === 'step' ? `${b.times}×${inner}` : `${b.times}×(${inner})`;
     }
     return fmtStep(b, sport, inRepeat, explicit.has(p), words);

@@ -1,4 +1,4 @@
-import type { FollowChanges, FollowExtra, FollowSwap, FollowSwaps } from '@coachos/domain';
+import { wodScoreSchema, type FollowChanges, type FollowExtra, type FollowSwap, type FollowSwaps, type WodScore } from '@coachos/domain';
 
 /**
  * D-096 · D-166 · D-167 · Ce que « Suivre la séance » garde sur ce téléphone pour reprendre plus tard :
@@ -134,6 +134,26 @@ export function readExtras(sid: string): FollowExtra[] {
   }).slice(0, 20);
 }
 /** Ce qui a changé pendant la séance, pour le retour. */
+// ---------- WOD (AMRAP, EMOM, For time) ----------
+
+/**
+ * Chrono d’un WOD : départ, pause, tours comptés ; `endedAt` quand c’est fini (temps écoulé, « Terminé » ou limite).
+ * Retrouvé après un rechargement, à l’étape près.
+ */
+export interface WodRun { i: number; goAt: number; pausedAt: number | null; pausedMs: number; rounds: number; endedAt: number | null }
+export const followWodKey = (sid: string) => `coachos:suivre:${sid}:wod`;
+export function readWodRun(sid: string, i: number): WodRun | null {
+  const v = json<Partial<WodRun>>(followWodKey(sid));
+  return v && v.i === i && typeof v.goAt === 'number'
+    ? { i, goAt: v.goAt, pausedAt: v.pausedAt ?? null, pausedMs: v.pausedMs ?? 0, rounds: v.rounds ?? 0, endedAt: v.endedAt ?? null } : null;
+}
+/** Score relevé à la fin du WOD, proposé dans le retour. */
+export const followWodScoreKey = (sid: string) => `coachos:suivre:${sid}:score`;
+export function readWodScore(sid: string): WodScore | null {
+  const v = wodScoreSchema.safeParse(json<unknown>(followWodScoreKey(sid)));
+  return v.success ? v.data : null;
+}
+
 export function readFollowChanges(sid: string): FollowChanges {
   return { skippedParts: readSkipped(sid), swaps: readSwaps(sid), extras: readExtras(sid) };
 }

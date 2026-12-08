@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { ACTIVITY_FORMATS } from './activity-file';
 import { SPORTS } from './sports';
 import { strengthLogSchema } from './strength-log';
+import { wodScoreSchema } from './wod';
 
 export const RESULT_STATES = ['completed', 'partial', 'postponed', 'missed'] as const;
 export type ResultState = (typeof RESULT_STATES)[number];
@@ -128,6 +129,8 @@ export const saveFeedbackSchema = z
     activities: z.array(feedbackActivitySchema).max(10, { message: '10 activités au plus' }).default([]),
     /** D-096 (M4) : séries et charges réalisées, exercice par exercice (séance de musculation). */
     strengthLog: strengthLogSchema,
+    /** Score d’une séance chronométrée (AMRAP, For time) : tours et répétitions, temps, ou répétitions à la limite. */
+    wodScore: wodScoreSchema.nullish().transform((v) => v ?? null),
   })
   .strict()
   .superRefine((value, ctx) => {
