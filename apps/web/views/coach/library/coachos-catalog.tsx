@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import {
   COACHOS_METHOD_HINTS, COACHOS_METHOD_LABELS, COACHOS_SPORTS, coachosMethodsOf, coachosSessionsFor, describeBlock, describeTotals, foldText, SPORT_LABELS,
-  structureTotals, TEMPLATE_LEVEL_LABELS, TEMPLATE_LEVELS, todayIn, type CoachosMethod, type Modules, type Sport, type TemplateLevel, isStrength
+  structureTotals, TEMPLATE_LEVEL_LABELS, TEMPLATE_LEVELS, todayIn, type CoachosMethod, type Modules, type Sport, type TemplateLevel, isHybrid
 } from '@coachos/domain';
 import { mutate, newKey } from '@/components/api-client';
 import { Badge, Button, ChipChoice, Heading, Input, LinkButton, Stack, Text } from '@/design';
@@ -16,7 +16,8 @@ import s from './library.module.css';
 /**
  * D-214 · Séances CoachOS : une cinquantaine de séances de musculation par méthode et par niveau, en lecture seule.
  * Bibliothèque, tranche 2 : aussi vélo, natation, trail, triathlon et duathlon, par objectif ; on choisit d’abord le sport
- * (ceux des modules allumés), puis l’objectif et le niveau.
+ * (ceux des modules allumés), puis l’objectif et le niveau. Décision 2026-12-08-seances-hybrides : aussi remise en forme,
+ * Hyrox et CrossFit, par type de séance.
  * « Utiliser pour un élève » ouvre l’éditeur prérempli (la séance CoachOS ne change pas) ; « Copier dans mes séances »
  * en fait une séance type du coach, qu’il modifie aussitôt.
  */
@@ -51,7 +52,7 @@ export function CoachosCatalog({ wid, athletes, copies, modules = { endurance: t
     <>
       <Badge tone="info">CoachOS</Badge>
       <Badge>{TEMPLATE_LEVEL_LABELS[x.level]}</Badge>
-      <span>{isStrength(x.sport) ? '' : `${SPORT_LABELS[x.sport]} · `}{COACHOS_METHOD_LABELS[x.method]}</span>
+      <span>{x.sport === 'strength' ? '' : `${SPORT_LABELS[x.sport]} · `}{COACHOS_METHOD_LABELS[x.method]}</span>
     </>
   );
 
@@ -84,7 +85,7 @@ export function CoachosCatalog({ wid, athletes, copies, modules = { endurance: t
         </Text>
       </Stack>
       <label className="ds-visually-hidden" htmlFor="cos-q">Chercher parmi les séances CoachOS</label>
-      <Input id="cos-q" type="search" placeholder="Rechercher : fessiers, sweet spot, CSS, côtes…" value={q} onChange={(e) => setQ(e.target.value)} />
+      <Input id="cos-q" type="search" placeholder="Rechercher : fessiers, sweet spot, CSS, wall balls…" value={q} onChange={(e) => setQ(e.target.value)} />
       {sports.length > 1 ? (
         <ChipChoice legend="Sport" name="cos-sport" clearable={false} value={sport ?? 'all'} onChange={(v) => { setSport(!v || v === 'all' ? null : v); setMethod(null); }}
           options={[{ value: 'all' as const, label: 'Tous' }, ...sports.map((x) => ({ value: x, label: `${SPORT_LABELS[x]} · ${all.filter((y) => y.sport === x).length}` }))]} />
@@ -92,8 +93,8 @@ export function CoachosCatalog({ wid, athletes, copies, modules = { endurance: t
       <ChipChoice legend="Niveau" name="cos-level" clearable={false} value={level ?? 'all'} onChange={(v) => setLevel(!v || v === 'all' ? null : v)}
         options={[{ value: 'all' as const, label: 'Tous niveaux' }, ...TEMPLATE_LEVELS.map((l) => ({ value: l, label: TEMPLATE_LEVEL_LABELS[l] }))]} />
       {sport ? (
-        <ChipChoice legend={isStrength(sport) ? 'Méthode' : 'Objectif'} name="cos-method" clearable={false} value={method ?? 'all'} onChange={(v) => setMethod(!v || v === 'all' ? null : v)}
-          options={[{ value: 'all' as const, label: isStrength(sport) ? 'Toutes' : 'Tous' }, ...coachosMethodsOf(sport).map((m) => ({ value: m, label: COACHOS_METHOD_LABELS[m] }))]} />
+        <ChipChoice legend={sport === 'strength' ? 'Méthode' : isHybrid(sport) ? 'Type de séance' : 'Objectif'} name="cos-method" clearable={false} value={method ?? 'all'} onChange={(v) => setMethod(!v || v === 'all' ? null : v)}
+          options={[{ value: 'all' as const, label: sport === 'strength' ? 'Toutes' : 'Tous' }, ...coachosMethodsOf(sport).map((m) => ({ value: m, label: COACHOS_METHOD_LABELS[m] }))]} />
       ) : null}
       {method ? <Text size="sm" muted>{COACHOS_METHOD_HINTS[method]}</Text> : null}
       <Text size="sm" muted role="status">{shown.length === all.length ? `${all.length} séances` : `${shown.length} sur ${all.length}`}</Text>

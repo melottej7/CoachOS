@@ -4,6 +4,7 @@ import {
   COACHOS_SESSION_COUNT, COACHOS_SPORTS, coachosCountFor, coachosMethodsOf, coachosSession, coachosSessionProblems, coachosSessions, coachosSessionsFor,
 } from './coachos-sessions';
 import { TEMPLATE_LEVELS } from './library';
+import { isStrength } from './sports';
 import { usesCss, usesFtp, type Block, type Step } from './structure';
 import { coachosOption, coachosOptions, searchTemplates } from './template-picker';
 
@@ -11,7 +12,7 @@ const steps = (bs: Block[]): Step[] => bs.flatMap((b) => (b.type === 'repeat' ? 
 const swimMeters = (bs: Block[]): number => bs.reduce((n, b) => n + (b.type === 'repeat' ? b.times * swimMeters(b.steps) : b.measure.kind === 'distance' ? b.measure.meters : 0), 0);
 
 describe('séances CoachOS d’endurance (bibliothèque, tranche 2)', () => {
-  const all = coachosSessions().filter((s) => s.sport !== 'strength');
+  const all = coachosSessions().filter((s) => !isStrength(s.sport));
 
   it('vélo, natation, trail, triathlon et duathlon, lisibles sans erreur, avec consignes', () => {
     expect(coachosSessionProblems()).toEqual([]);
@@ -95,12 +96,12 @@ describe('séances CoachOS selon les modules de l’espace', () => {
   it('musculation seule, endurance seule, ou les deux', () => {
     const strength = coachosSessionsFor({ strength: true, endurance: false });
     const endurance = coachosSessionsFor({ strength: false, endurance: true });
-    expect(strength.every((s) => s.sport === 'strength')).toBe(true);
-    expect(endurance.every((s) => s.sport !== 'strength')).toBe(true);
+    expect(strength.every((s) => isStrength(s.sport))).toBe(true);
+    expect(endurance.every((s) => !isStrength(s.sport))).toBe(true);
     expect(strength.length + endurance.length).toBe(COACHOS_SESSION_COUNT);
     expect(coachosCountFor({ strength: true, endurance: false })).toBe(strength.length);
     expect(coachosCountFor({ strength: true, endurance: true })).toBe(COACHOS_SESSION_COUNT);
-    expect(coachosOptions({ strength: false, endurance: true }).every((o) => o.sport !== 'strength')).toBe(true);
+    expect(coachosOptions({ strength: false, endurance: true }).every((o) => !isStrength(o.sport))).toBe(true);
   });
 
   it('chaque sport a ses objectifs ; une séance d’endurance garde son sport et sa catégorie dans la liste', () => {
