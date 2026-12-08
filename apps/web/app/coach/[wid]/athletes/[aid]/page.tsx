@@ -9,6 +9,7 @@ import { athleteFileTab,
   EQUIPMENT_LABELS, PREFERRED_TIME_LABELS, WEEKDAY_MINUTES_LABELS, STRENGTH_FOCUS_LABELS, TRAINING_PLACE_LABELS,
   measureFreshness, assessGoal, bilanEstimates, describeReference, COMMITMENT_HINTS, COMMITMENT_LABELS, INTERVALS_TASTE_LABELS, RECENT_HOURS_LABELS, WEEKEND_MINUTES_LABELS, BILAN_FIELD_LABELS, BILAN_STATUS_LABELS, chronoFromTitle, BREAK_LENGTH_LABELS, DEFAULT_GOAL_KM, distanceFromTitle, FEASIBILITY_LABELS, bilanCompletion, deriveBilan, LONGEST_RECENT_LABELS, PRACTICE_STATUS_LABELS, RESUMED_SINCE_LABELS,
   type ResultState, type Sport, loadProgress, describeGoal, GOAL_KIND_LABELS, usesVma,
+  formatSplit, PACE_TABLE_DISTANCES_M, paceTable,
 } from '@coachos/domain';
 import { readAthleteProfile, readBilanDraft, readBilanVersions } from '@/server/commands/athlete-profile';
 import { goalsAwaitingProgram } from '@/server/commands/programs';
@@ -31,7 +32,7 @@ import { AddRace } from '@/views/coach/calendar/add-race';
 import { PublishDrafts } from '@/views/coach/calendar/publish-drafts';
 import { WeekNav } from '@/views/coach/calendar/week-nav';
 import {
-  Avatar, Badge, Banner, Card, Cluster, Disclosure, EmptyState, Eyebrow, Facts, Heading, LinkButton, SectionTabs, Stack, Text, type Tone,
+  Avatar, Badge, Banner, Card, Cluster, DataTable, Disclosure, EmptyState, Eyebrow, Facts, Heading, LinkButton, SectionTabs, Stack, Text, type Tone,
 } from '@/design';
 import { ActionButton } from '@/views/coach/action-button';
 import { HomeActions } from '@/views/coach/home/home-actions';
@@ -430,6 +431,14 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
                 summary={refs.vmaKmh === null ? `Pas encore de VMA${bilanVma ? ` (≈ ${String(bilanVma).replace('.', ',')} km/h d’après son bilan)` : ''} : planifier un test ou la déduire de ses performances`
                   : 'Mettre à jour la VMA : planifier un test ou la déduire de ses performances'}>
                 <VmaPanel wid={wid} aid={aid} first={first} />
+              </Disclosure>
+            ) : null}
+            {/* Audit par l’usage : le tableau d’allures que les coachs de course connaissent, calculé depuis la VMA validée. */}
+            {paceTable(refs.vmaKmh).length ? (
+              <Disclosure summary={`Tableau d’allures de ${first} · VMA ${String(refs.vmaKmh).replace('.', ',')} km/h`}>
+                <DataTable caption={`Temps de passage de ${first} selon le pourcentage de VMA`}
+                  head={['% VMA', 'Allure', ...PACE_TABLE_DISTANCES_M.map((m) => (m === 1000 ? '1 km' : `${m} m`))]}
+                  rows={paceTable(refs.vmaKmh).map((r) => ({ key: String(r.percent), cells: [`${r.percent} %`, `${formatSplit(r.secPerKm)} /km`, ...r.splits.map(formatSplit)] }))} />
               </Disclosure>
             ) : null}
             <ReferencesForm key={`${refs.vmaKmh ?? 'sans'}-${refs.ftpW ?? ''}-${refs.cssSecPer100 ?? ''}`} wid={wid} aid={aid} first={first} vmaKmh={refs.vmaKmh} ftpW={refs.ftpW} cssSecPer100={refs.cssSecPer100}

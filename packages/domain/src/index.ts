@@ -12,6 +12,7 @@ export * from './athlete-profile';
 export * from './workspace-profile';
 export * from './sports';
 export * from './structure';
+export * from './pace-table';
 export * from './session-profile';
 export * from './notation';
 export * from './presets';
