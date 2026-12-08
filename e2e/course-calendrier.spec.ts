@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page } from './contextes';
 
 /**
  * D-257 · « Ajouter une course dans le calendrier doit être facile » : trois champs (nom, date, sport) depuis la semaine

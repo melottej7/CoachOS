@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page } from './contextes';
 
 /**
  * D-272 · Messages et retours dans la même boîte : l’élève envoie son retour ; le coach (téléphone) le voit dans

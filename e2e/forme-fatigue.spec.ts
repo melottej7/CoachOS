@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page } from './contextes';
 
 /**
  * Analyse concurrentielle du 8 décembre 2026 · Forme et fatigue : la charge des 7 derniers jours comparée à la moyenne des

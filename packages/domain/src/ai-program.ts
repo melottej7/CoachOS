@@ -297,13 +297,18 @@ function simulateFromSkeleton(sk: MethodSkeleton, sport: Sport, chunk: ProgramCh
     const quality = others.slice(0, w.qualite);
     // Séance de qualité à la mesure de la semaine : 25′ d’échauffement et de retour au calme, puis 2 à 4 répétitions.
     const share = Math.round(left / Math.max(1, others.length));
+    // Petite semaine (moins de 39′ par séance) : seuil court de 24′, sans quoi la semaine dépassait son volume visé et la
+    // relecture de la méthode signalait une hausse trop forte (décision 2026-12-08-parcours-en-quatre).
     for (const d of quality) {
       const test = w.test && d === quality[0];
       const reps = clamp(Math.floor((share - 25) / 7), 2, 4);
+      const short = share < 39;
       seances.push(test
         ? { jour: d, sport, ...SIM_TEST(sport) }
-        : { jour: d, sport, titre: w.phase === 'affutage' ? 'Rappel d’allure' : 'Seuil', lignes: ["15' Z2", w.phase === 'affutage' ? "4×(3' Z4 + R1')" : `${reps}×(5' Z4 + R2')`, "10' Z1"] });
-      left -= test ? (sport === 'cycling' ? 55 : 31) : w.phase === 'affutage' ? 41 : 25 + 7 * reps;
+        : w.phase === 'affutage'
+          ? { jour: d, sport, titre: 'Rappel d’allure', lignes: ["15' Z2", "4×(3' Z4 + R1')", "10' Z1"] }
+          : { jour: d, sport, titre: 'Seuil', lignes: short ? ["10' Z2", "3×(2' Z4 + R1')", "5' Z1"] : ["15' Z2", `${reps}×(5' Z4 + R2')`, "10' Z1"] });
+      left -= test ? (sport === 'cycling' ? 55 : 31) : w.phase === 'affutage' ? 41 : short ? 24 : 25 + 7 * reps;
     }
     const easy = others.filter((d) => !quality.includes(d));
     for (const d of easy) seances.push({ jour: d, sport, titre: 'Footing', lignes: [`${Math.max(20, Math.round(left / Math.max(1, easy.length) / 5) * 5)}' Z2 « footing »`] });

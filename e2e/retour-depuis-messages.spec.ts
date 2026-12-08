@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page } from './contextes';
 
 /**
  * Retour ouvert depuis la conversation (Jérôme, 8 déc. 2026) : toucher la séance faite par l’élève dans le fil mène
