@@ -23,3 +23,9 @@
 
 /* « Suivant » reste sous le pouce : collé au bas de l’écran, au-dessus de la barre de navigation. */
 .next { position: sticky; inset-block-end: var(--ds-bottom-bar, 0px); z-index: 2; padding-block: var(--ds-3); background: linear-gradient(to bottom, transparent, var(--ds-bg) 30%); }
+/* Décision 2026-12-08-bilan-grand-chiffre · Un grand chiffre en tête du récapitulatif. */
+.figure { margin: 0; display: flex; flex-direction: column; gap: var(--ds-1); padding: var(--ds-4); border-radius: var(--ds-radius-lg); background: var(--ds-coach-soft, var(--ds-surface)); }
+.figureLabel { font-size: var(--ds-text-sm); font-weight: 600; color: var(--ds-ink-2); }
+.figureValue { font-family: var(--ds-font-display); font-weight: 700; font-size: 3.25rem; line-height: 1; font-variant-numeric: tabular-nums; color: var(--ds-ink); }
+.figureValue small { font-size: var(--ds-text-lg); font-weight: 600; color: var(--ds-ink-2); }
+.figureNote { font-size: var(--ds-text-sm); color: var(--ds-ink-2); }

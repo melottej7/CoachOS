@@ -9,6 +9,7 @@ import {
   STRENGTH_FOCUS, STRENGTH_FOCUS_LABELS, STRENGTH_LEVEL_HINTS, EQUIPMENT, HOME_EQUIPMENT, TRAINING_PLACES, TRAINING_PLACE_HINTS, TRAINING_PLACE_LABELS, type Equipment,
   COMMITMENTS, COMMITMENT_HINTS, COMMITMENT_LABELS, describeReference, INTERVALS_TASTES, INTERVALS_TASTE_LABELS, RECENT_HOURS, RECENT_HOURS_LABELS,
   WEEKEND_MINUTES, WEEKEND_MINUTES_LABELS,
+  formatSplit, paceTable, vmaFromBilan,
   type BilanAnswers, type BilanStep, type Sport,
 } from '@coachos/domain';
 import { mutate, newKey } from '@/components/api-client';
@@ -61,6 +62,8 @@ export function BilanFlow({ wid, mode, initial, startAt, firstName, aid, expecte
   const steps = bilanSteps(a);
   const idx = Math.max(0, steps.indexOf(step));
   const done = bilanCompletion(a);
+  const vma = vmaFromBilan(a);
+  const easy = paceTable(vma).find((r) => r.percent === 70);
   const coach = mode === 'coach';
   const sport = a.sport ?? 'running';
   const strength = sport === 'strength';
@@ -358,6 +361,14 @@ export function BilanFlow({ wid, mode, initial, startAt, firstName, aid, expecte
       hint: you('Touche une ligne pour la modifier. Ton coach le lira puis le confirmera.', 'Les réponses modifiées seront marquées « entretien » ; le bilan sera confirmé.'),
       body: (
         <>
+          {/* Décision 2026-12-08-bilan-grand-chiffre : le repère donné devient un chiffre concret, avant l’envoi. */}
+          {!coach && easy ? (
+            <p className={s.figure}>
+              <span className={s.figureLabel}>Ton allure d’endurance, estimée</span>
+              <span className={s.figureValue}>{formatSplit(easy.secPerKm)}<small> /km</small></span>
+              <span className={s.figureNote}>D’après ton repère : VMA d’environ {String(vma).replace('.', ',')} km/h. Ton coach la confirmera.</span>
+            </p>
+          ) : null}
           <ul className={s.recap}>
             {recapRows(a).map(([at, label, value]) => (
               <li key={at}>
