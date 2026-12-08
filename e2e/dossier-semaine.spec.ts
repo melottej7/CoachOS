@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page } from './contextes';
 
 /**
  * D-256 · Retour du fondateur : « on est sur la page principale et on ne voit pas la semaine de l’élève ». La vue d’ensemble

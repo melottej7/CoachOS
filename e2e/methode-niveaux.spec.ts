@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page } from './contextes';
 
 /**
  * D-275 · Ma méthode, du général au particulier : la méthode générale et ses principes d’abord, puis les quatre niveaux,

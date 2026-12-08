@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page } from './contextes';
 
 /**
  * Analyse concurrentielle du 8 décembre 2026 · La semaine de tout l’effectif d’un coup d’œil : sur la page Élèves, chaque
