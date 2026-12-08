@@ -19,3 +19,8 @@
 .criteria svg { flex: none; margin-top: 3px; }
 .ok svg { color: var(--ds-success); } .watch svg { color: var(--ds-info); } .risk svg { color: var(--ds-warning); } .block svg { color: var(--ds-danger); }
 .params { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: var(--ds-4); }
+/* décision 2026-12-07-telephone-dossier-eleve · Téléphone : les trois actions de l’en-tête tiennent sur une ligne. */
+@media (max-width: 559px) {
+  .headActions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .headActions > * { padding: 0 var(--ds-2); gap: 6px; min-width: 0; }
+}
