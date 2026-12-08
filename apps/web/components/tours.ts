@@ -44,6 +44,8 @@ export const TOURS: Record<TourId, TourStep[]> = {
     { path: 'any', targets: ['tab-messages'], action: 'click', text: 'Touche « Échanges ». Je te suis.' },
     // « Échanges » ouvre la liste, ou directement la conversation avec le coach quand il n’y en a qu’une.
     { path: 'any', targets: ['message-composer', 'messages-list'], text: 'Écris à ton coach ici, ou envoie-lui un vocal avec le micro.', textFor: { 'messages-list': 'Tes conversations : ton coach, et tes groupes. Touche-en une pour écrire ou envoyer un vocal.' } },
+    // Décision 2026-12-08-conseils : l’onglet des fiches conseils, montré sans quitter la page.
+    { path: 'any', targets: ['tab-advice'], optional: true, text: '« Conseils » : les fiches de ton coach sur la nutrition, la récupération, le sommeil et l’avant course.' },
     // D-129, D-141 : chez l’élève, le personnage n’a plus de bouton permanent ; la visite se relance depuis le Profil.
     { path: 'any', targets: ['tab-profile'], text: 'Profil : ton bilan, tes réglages, ton coach, et de quoi revoir cette visite. Tu sais tout. Bonne séance !', mood: 'cheer' },
   ],

@@ -47,7 +47,7 @@ export default async function CoachLayout({ children, params }: { children: Reac
       href: `${base}/messages`, label: 'Messages', short: 'Messages', icon: 'chat', also: [`${base}/review`, `${base}/notifications`], tour: 'nav-review',
       count: waiting, countLabel: [pending && `${pending} retour${pending > 1 ? 's' : ''} à traiter`, unread && `${unread} message${unread > 1 ? 's' : ''} non lu${unread > 1 ? 's' : ''}`, notifs && `${notifs} notification${notifs > 1 ? 's' : ''}`].filter(Boolean).join(', '),
     },
-    { href: `${base}/library`, label: 'Bibliothèque', icon: 'library', also: [`${base}/exercises`, `${base}/methode`], tour: 'nav-library' },
+    { href: `${base}/library`, label: 'Bibliothèque', icon: 'library', also: [`${base}/exercises`, `${base}/methode`, `${base}/conseils`], tour: 'nav-library' },
   ];
   const entries: MenuEntry[] = [
     { href: `${base}/settings`, label: 'Paramètres de l’espace', icon: 'settings' },

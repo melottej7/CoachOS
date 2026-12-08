@@ -1,0 +1,18 @@
+/* Onglet « Conseils » (décision 2026-12-08-conseils) : listes à lignes dépliables, compactes sur téléphone. */
+.list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--ds-rule); border-radius: var(--ds-radius-lg); background: var(--ds-surface); overflow: hidden; }
+.list > li + li { border-top: 1px solid var(--ds-rule); }
+.item { padding: var(--ds-1) var(--ds-3); min-width: 0; }
+.summary { display: inline-flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
+.meta { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--ds-2); font-size: var(--ds-text-sm); font-weight: 400; color: var(--ds-ink-2); }
+.metaText { font-size: var(--ds-text-sm); color: var(--ds-ink-2); font-weight: 400; }
+.body { display: flex; flex-direction: column; gap: 4px; font-size: var(--ds-text-base); line-height: 1.45; overflow-wrap: anywhere; }
+.body p { margin: 0; }
+.bullet { position: relative; padding-left: 1.1em; }
+.bullet::before { content: '•'; position: absolute; left: 0.2em; color: var(--ds-coach); }
+.editor { border: 1px solid var(--ds-rule); }
+.row > * { flex: 1 1 180px; min-width: 0; }
+.pick { display: flex; gap: var(--ds-2); align-items: flex-start; padding: var(--ds-2) 0; cursor: pointer; }
+.pick input { margin-top: 3px; width: 18px; height: 18px; flex: none; }
+.new { margin-left: var(--ds-2); }
+.disclaimer { font-size: var(--ds-text-sm); color: var(--ds-ink-2); }
+.subhead { font-weight: 700; margin-top: var(--ds-2) !important; }
