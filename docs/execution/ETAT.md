@@ -41,6 +41,7 @@ Une ligne par sujet. Le détail de chaque décision est dans DECISIONS.md (numé
 - **« Mon cycle »**, carnet gardé sur le téléphone de l’élève (D-213).
 - **Strava relié par l’élève**, « Séance faite ? » et « Depuis Strava » en tête de la séance ; rien de Strava vers l’IA (D-260, D-276).
 - **Semaine de l’effectif** : sept pastilles par élève sur la page Élèves, faite, en partie, non faite, sans nouvelle, à venir (décision 2026-12-08-semaine-effectif) ; les mêmes pastilles dans la semaine de l’élève et dans son dossier (décision 2026-12-08-pastilles-semaine-eleve).
+- **Retour de séance** : ouvert depuis la conversation, le réalisé d’abord avec « Face au prévu » (écarts, allure face à la cible), le prévu replié (décision 2026-12-08-retour-depuis-messages).
 - **Forme et fatigue** : charge des 7 derniers jours contre la moyenne des 28, dans les statistiques de l’élève, sans montre (décision 2026-12-08-forme-fatigue).
 - **Zones d’allure course** recalées sur les allures du fondateur (VMA 12,2 : Z1 7:30-6:45 à Z7 4:40-4:20), arrondies à 5 s, une fiche par zone sur téléphone (décision 2026-12-08-zones-allure-course).
 - **Conversations en parallèle** : une décision par fichier dans `decisions/`, ETAT.md mis à jour après fusion par une petite PR, fusion automatique ; `main` exige « Tests, types et construction » (2026-12-07-conflits-entre-conversations).
@@ -57,7 +58,7 @@ Une ligne par sujet. Le détail de chaque décision est dans DECISIONS.md (numé
 
 **Plan en vigueur (D-200, validé par le fondateur le 28 novembre)** : utilisable d’abord, vendre ensuite. Étapes 1 à 3 faites côté code (IA réelle en ligne depuis le 28 novembre, boucle quotidienne et « Une idée, un souci ? », temps gagné mesuré). Étape 4 : Strava relié ; Garmin attend le choix du fondateur (point B10). Étape 5 : trois à cinq coachs testeurs gratuits. Étape 6, seulement ensuite : paiement, domaine, textes légaux, prix.
 
-**Suites possibles, sur demande du fondateur** : la semaine suivante proposée d’après les retours, puis l’IA dans le sélecteur d’exercices (D-206) ; Paramètres › Ma voix pour les coachs, avec migration (D-223) ; invitations groupées par e-mail, après le domaine (D-169) ; un vrai coach chronométré sans aide (D-169) ; numéros des machines Basic-Fit (D-179) ; dénivelé avec Strava et Garmin (D-224). Non fait, à dessein : la case « Douleur » (D-084, D-088).
+**Suites possibles, sur demande du fondateur** : allure intervalle par intervalle dans « Face au prévu » (tours des montres et de Strava, migration) ; la semaine suivante proposée d’après les retours, puis l’IA dans le sélecteur d’exercices (D-206) ; Paramètres › Ma voix pour les coachs, avec migration (D-223) ; invitations groupées par e-mail, après le domaine (D-169) ; un vrai coach chronométré sans aide (D-169) ; numéros des machines Basic-Fit (D-179) ; dénivelé avec Strava et Garmin (D-224). Non fait, à dessein : la case « Douleur » (D-084, D-088).
 
 **Sur le Mac** : le dossier de travail `focused-faraday-22115b` (premier essai de « Mon temps », 2 décembre) est remplacé par D-264 et peut être supprimé. La branche locale `ajouter-eleve` (D-195, 28 novembre) n’a jamais été envoyée ; son bouton existe dans `main` sous une forme plus récente (D-217, D-271).
 
