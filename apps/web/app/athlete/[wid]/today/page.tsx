@@ -90,7 +90,7 @@ export default async function Today({ params, searchParams }: { params: Promise<
                 <Cluster gap={3} align="baseline"><Heading level={2} size={1} id={`t-${w.id}`}>{w.title}</Heading>{w.canceled ? <Badge tone="warning">Annulée</Badge> : null}</Cluster>
               </Stack>
               <SessionStats view={view} />
-              <SessionStrip view={view} />
+              <SessionStrip view={view} profile />
               {w.instructions ? <Stack gap={1}><Eyebrow>Consignes de ton coach</Eyebrow><Text prose>{w.instructions}</Text></Stack> : null}
               <SessionRows view={view} />
               {follow ? <Link href={`${base}/workouts/${w.id}`} data-tour={k === 0 ? 'today-open' : undefined}>Voir le détail de la séance</Link> : null}

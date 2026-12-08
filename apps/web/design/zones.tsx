@@ -20,12 +20,14 @@ export function ZoneChip({ zone, size = 'md', label }: { zone: ZoneLevel; size?:
 export interface ZoneSegment { zone: ZoneLevel; seconds: number; label?: string }
 
 /** Bande horizontale : largeur = durée, couleur = zone. `labels` écrit la durée sous chaque segment assez large. */
-export function ZoneStrip({ segments, height = 14, labels, title }: { segments: ZoneSegment[]; height?: number; labels?: boolean; title: string }) {
+export function ZoneStrip({ segments, height = 14, labels, title, profile }: { segments: ZoneSegment[]; height?: number; labels?: boolean; title: string;
+  /** Barres : la hauteur suit la zone, pour lire d’un coup d’œil où sont les efforts. */
+  profile?: boolean }) {
   const total = segments.reduce((n, x) => n + x.seconds, 0) || 1;
   return (
     <div className={s.strip} role="img" aria-label={title}>
-      <div className={s.stripBar} style={{ ['--h' as string]: `${height}px` }}>
-        {segments.map((x, i) => <span key={i} className={zoneClass(x.zone)} style={{ flexGrow: x.seconds, flexBasis: 0 }} />)}
+      <div className={cx(s.stripBar, profile && s.stripProfile)} style={{ ['--h' as string]: `${height}px` }}>
+        {segments.map((x, i) => <span key={i} className={zoneClass(x.zone)} style={{ flexGrow: x.seconds, flexBasis: 0, height: profile ? `${x.zone ? 30 + (x.zone - 1) * (70 / 6) : 22}%` : undefined }} />)}
       </div>
       {labels ? (
         <div className={s.stripLabels} aria-hidden="true">

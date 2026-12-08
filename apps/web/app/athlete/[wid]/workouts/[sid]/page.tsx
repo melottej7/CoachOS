@@ -70,7 +70,7 @@ export default async function AthleteWorkoutPage({ params, searchParams }: { par
         </Stack>
       ) : null}
       {w.intervals.length ? <Stack gap={6} data-tour="structure">
-        <SessionStrip view={view} />
+        <SessionStrip view={view} profile />
         <SessionRows view={view} extra={(r) => r.exerciseIds.length ? (
           <Stack gap={1}>{r.exerciseIds.map((id) => exercises[id] ? <ExerciseHowTo key={id} wid={wid} exercise={exercises[id]} /> : null)}</Stack>
         ) : null} />

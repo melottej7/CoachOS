@@ -72,6 +72,8 @@ export default async function DesignSystem() {
             <Stack gap={5}>
               <ZoneStrip title="Footing facile : 10 minutes en Z1, 20 en Z2, 5 en Z1" labels height={16}
                 segments={[{ zone: 1, seconds: 600, label: '10 min' }, { zone: 2, seconds: 1200, label: '20 min' }, { zone: 1, seconds: 300, label: '5 min' }]} />
+              <ZoneStrip title="Seuil : 15 minutes en Z2, trois fois 8 minutes en Z4, 10 minutes en Z1" labels profile height={44}
+                segments={[{ zone: 2, seconds: 900, label: '15 min' }, { zone: 4, seconds: 480, label: '8 min' }, { zone: 1, seconds: 180 }, { zone: 4, seconds: 480, label: '8 min' }, { zone: 1, seconds: 180 }, { zone: 4, seconds: 480, label: '8 min' }, { zone: 1, seconds: 600, label: '10 min' }]} />
               <ZoneProfile title="30 secondes, 30 secondes, dix fois" bars={intervals} height={72} />
             </Stack>
           </Card>
