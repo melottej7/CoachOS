@@ -1,3 +1,4 @@
+import t2 from '@/views/athlete/today.module.css';
 import { notFound } from 'next/navigation';
 import {
   addDays, addMonths, dayOfMonth, formatDuration, formatMonth, formatWeekRange, isLocalDate, monthStart, monthWeeks,
@@ -158,6 +159,9 @@ export default async function Schedule({ params, searchParams }: { params: Promi
           <IconLinkButton href={`${base}/schedule?week=${addDays(monday, 7)}`} icon="chevronRight" label="Semaine suivante" />
         </Cluster>
       </Cluster>
+      {/* Décision 2026-12-08-eleve-pages-larges : à l’ordinateur, la semaine à gauche, les jours signalés à droite. */}
+      <div className={t2.duo}>
+      <Stack gap={5}>
       <CycleWeekNote userId={actor.userId} from={dates[0]!} to={dates[6]!} today={today} href={`${base}/cycle`} />
       {items.length ? (
         <>
@@ -184,7 +188,9 @@ export default async function Schedule({ params, searchParams }: { params: Promi
           Ton coach n’a encore rien publié pour ces dates. Tu as fait du sport quand même ? Ajoute-le : ton coach le verra.
         </EmptyState>
       )}
+      </Stack>
       <DayFlagsCard base={base} wid={wid} userId={actor.userId} today={today} days={flags} />
+      </div>
     </Stack>
   );
 }
