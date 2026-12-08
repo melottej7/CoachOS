@@ -33,7 +33,7 @@ export function WeekCopy({ wid, aid, first, monday, previousCount, currentCount,
 
   return (
     <>
-      <Cluster gap={2} data-testid="week-copy">
+      <Cluster gap={2} data-testid="week-copy" data-tour="week-copy">
         {previousCount ? (
           <Button size="sm" icon="repeat" loading={busy === 'past'} disabled={pending} onClick={() => void copy('past')}>Refaire la semaine passée</Button>
         ) : null}
