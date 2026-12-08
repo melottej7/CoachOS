@@ -52,6 +52,7 @@ export default async function CoachLayout({ children, params }: { children: Reac
   const entries: MenuEntry[] = [
     { href: `${base}/settings`, label: 'Paramètres de l’espace', icon: 'settings' },
     { href: '/profile', label: 'Mon compte', icon: 'user' },
+    { href: `${base}/notifications`, label: 'Notifications et rappels', icon: 'bell' }, // trouvable même en mode simple (D-169 masque l’onglet)
     { href: '/choose-workspace', label: 'Changer d’espace', icon: 'arrowRight' },
     { href: `${base}/aide`, label: 'Aide', icon: 'info' }, // D-194
     { href: `${base}/idee`, label: 'Une idée, un souci ?', icon: 'send', withFrom: true }, // D-211
