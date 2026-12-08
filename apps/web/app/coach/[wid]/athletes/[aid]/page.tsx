@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { requireActor } from '@/server/auth/session';
 import { athleteFileTab,
   APPOINTMENT_KIND_LABELS, APPOINTMENT_STATUS_LABELS, DAY_LABELS, EXPERIENCE_LABELS, formatLongDate, formatShortDate, formatWeekday, GOAL_STATE_LABELS,
-  addDays, isLocalDate, PUBLISH_BATCH_MAX, weekDates, LEVEL_LABELS, RESULT_STATE_LABELS, SPORT_LABELS, todayIn, weekStart, urgencyLabel, utcToLocal, WEEKLY_HOURS_LABELS, WEEKLY_SESSIONS_LABELS,
+  addDays, isLocalDate, PUBLISH_BATCH_MAX, weekDates, LEVEL_LABELS, RESULT_STATE_LABELS, SPORT_LABELS, todayIn, weekDots, weekStart, urgencyLabel, utcToLocal, WEEKLY_HOURS_LABELS, WEEKLY_SESSIONS_LABELS,
   EQUIPMENT_LABELS, PREFERRED_TIME_LABELS, WEEKDAY_MINUTES_LABELS, STRENGTH_FOCUS_LABELS, TRAINING_PLACE_LABELS,
   measureFreshness, assessGoal, bilanEstimates, describeReference, COMMITMENT_HINTS, COMMITMENT_LABELS, INTERVALS_TASTE_LABELS, RECENT_HOURS_LABELS, WEEKEND_MINUTES_LABELS, BILAN_FIELD_LABELS, BILAN_STATUS_LABELS, chronoFromTitle, BREAK_LENGTH_LABELS, DEFAULT_GOAL_KM, distanceFromTitle, FEASIBILITY_LABELS, bilanCompletion, deriveBilan, LONGEST_RECENT_LABELS, PRACTICE_STATUS_LABELS, RESUMED_SINCE_LABELS,
   type ResultState, type Sport, loadProgress, describeGoal, GOAL_KIND_LABELS, usesVma,
@@ -24,6 +24,7 @@ import { readGoalDecisions } from '@/server/commands/goal-decisions';
 import { dayFlags } from '@/server/commands/day-flags';
 import { athleteDraftsFrom, coachWeek, weekRaces } from '@/server/repo/coach';
 import { WeekGrid } from '@/views/coach/calendar/week-grid';
+import { WeekDotsLine } from '@/views/week-dots';
 import { AddRace } from '@/views/coach/calendar/add-race';
 import { PublishDrafts } from '@/views/coach/calendar/publish-drafts';
 import { WeekNav } from '@/views/coach/calendar/week-nav';
@@ -263,6 +264,8 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
                 <AddRace wid={wid} aid={aid} sport={a.sport} weekParam="semaine" compact />
               </Cluster>
             </Cluster>
+            {/* Les mêmes pastilles que sur la page Élèves, pour la semaine affichée : seules comptent les séances publiées, non annulées. */}
+            <WeekDotsLine today={goalToday} week={weekDots(goalToday, workouts.filter((w) => w.publishedRevision !== null && !w.canceled).map((w) => ({ localDate: w.localDate, state: w.feedback?.state ?? null })), { monday })} />
             {/* D-269 : publier la semaine affichée ou tout le programme, là où le coach regarde. */}
             <PublishDrafts wid={wid} athleteId={aid} first={first} programCapped={pending.length > PUBLISH_BATCH_MAX} program={pending.slice(0, PUBLISH_BATCH_MAX)}
               week={workouts.filter((w) => w.status !== 'published').map((w) => ({ id: w.id, revision: w.workingRevision, title: w.title, localDate: w.localDate, changed: w.status === 'changed', canceled: w.canceled }))} />

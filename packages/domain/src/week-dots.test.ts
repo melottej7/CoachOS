@@ -45,4 +45,20 @@ describe('weekDots', () => {
   it('dit la semaine en une phrase', () => {
     expect(weekDotsSentence(weekDots(today, [on(0, 'completed'), on(2), on(5)]))).toBe('Cette semaine : lundi faite, mercredi sans nouvelle, samedi à venir.');
   });
+
+  it('une autre semaine que celle d’aujourd’hui : tout le passé sans retour est en retard, tout le futur à venir', () => {
+    const past = weekDots(today, [{ localDate: addDays(monday, -7), state: null }, { localDate: addDays(monday, -5), state: 'completed' }, on(0, 'completed')], { monday: addDays(monday, -7) });
+    expect(past.days[0]!.date).toBe(addDays(monday, -7));
+    expect(past.days.map((d) => d.state)).toEqual(['silent', 'none', 'done', 'none', 'none', 'none', 'none']);
+    expect(weekDotsSentence(past)).toBe('Semaine affichée : lundi sans nouvelle, mercredi faite.');
+    const next = weekDots(today, [{ localDate: addDays(monday, 8), state: null }], { monday: addDays(monday, 9) });
+    expect(next.days[1]!.state).toBe('planned');
+    expect(weekDots(today, [], { monday: addDays(monday, 7) }).text).toBe('aucune séance publiée');
+  });
+
+  it('pour l’élève, « sans nouvelle » se dit « retour à envoyer »', () => {
+    const w = weekDots(today, [on(0), on(1), on(2, 'completed')], { viewer: 'athlete' });
+    expect(w.text).toBe('1 faite sur 3 · 2 retours à envoyer');
+    expect(weekDotsSentence(w)).toBe('Cette semaine : lundi retour à envoyer, mardi retour à envoyer, mercredi faite.');
+  });
 });

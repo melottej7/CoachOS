@@ -10,7 +10,12 @@ export type WeekDotState = 'none' | 'planned' | 'done' | 'partial' | 'missed' | 
 
 export interface WeekDotSession { localDate: LocalDate; state: ResultState | null }
 export interface WeekDot { date: LocalDate; state: WeekDotState; sessions: number }
-export interface WeekDots { days: WeekDot[]; due: number; done: number; silent: number; upcoming: number; text: string }
+export interface WeekDots { days: WeekDot[]; due: number; done: number; silent: number; upcoming: number; text: string;
+  /** Pour qui la semaine est écrite : à l’élève, « sans nouvelle » se dit « retour à envoyer ». Absent : le coach. */
+  viewer?: WeekDotsViewer; thisWeek?: boolean }
+export type WeekDotsViewer = 'coach' | 'athlete';
+/** `monday` : une autre semaine que celle d’aujourd’hui (la semaine affichée, côté élève ou dans son dossier). */
+export interface WeekDotsOptions { monday?: LocalDate; viewer?: WeekDotsViewer }
 
 export const WEEK_DOT_LABELS: Record<WeekDotState, string> = {
   none: 'rien de prévu', planned: 'à venir', done: 'faite', partial: 'faite en partie', missed: 'non faite', silent: 'sans nouvelle',
@@ -29,8 +34,13 @@ function sessionState(s: WeekDotSession, today: LocalDate): WeekDotState {
 
 const DAY_NAMES = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
 
-export function weekDots(today: LocalDate, sessions: WeekDotSession[]): WeekDots {
-  const monday = weekStart(today);
+/** Libellé d’un état selon le lecteur (décision 2026-12-08-pastilles-semaine-eleve). */
+export const weekDotLabel = (state: WeekDotState, viewer: WeekDotsViewer = 'coach') => (viewer === 'athlete' && state === 'silent' ? 'retour à envoyer' : WEEK_DOT_LABELS[state]);
+
+export function weekDots(today: LocalDate, sessions: WeekDotSession[], opts: WeekDotsOptions = {}): WeekDots {
+  const viewer = opts.viewer ?? 'coach';
+  const monday = opts.monday ? weekStart(opts.monday) : weekStart(today);
+  const thisWeek = monday === weekStart(today);
   const sunday = addDays(monday, 6);
   const inWeek = sessions.filter((s) => s.localDate >= monday && s.localDate <= sunday);
   const states = inWeek.map((s) => ({ date: s.localDate, state: sessionState(s, today) }));
@@ -46,18 +56,19 @@ export function weekDots(today: LocalDate, sessions: WeekDotSession[]): WeekDots
   const silent = count('silent');
   const missed = count('missed');
   const parts: string[] = [];
-  if (!states.length) parts.push('aucune séance publiée cette semaine');
+  if (!states.length) parts.push(thisWeek ? 'aucune séance publiée cette semaine' : 'aucune séance publiée');
   else {
     if (due) parts.push(`${done} faite${done > 1 ? 's' : ''} sur ${due}`);
-    if (silent) parts.push(`${silent} sans nouvelle`);
+    if (silent) parts.push(viewer === 'athlete' ? `${silent} retour${silent > 1 ? 's' : ''} à envoyer` : `${silent} sans nouvelle`);
     if (missed) parts.push(`${missed} non faite${missed > 1 ? 's' : ''}`);
     if (upcoming) parts.push(`${upcoming} à venir`);
   }
-  return { days, due, done, silent, upcoming, text: parts.join(' · ') };
+  return { days, due, done, silent, upcoming, text: parts.join(' · '), viewer, thisWeek };
 }
 
 /** Phrase lue par un lecteur d’écran : la même information que les pastilles, jour par jour. */
 export function weekDotsSentence(w: WeekDots): string {
-  const named = w.days.map((d, i) => (d.state === 'none' ? null : `${DAY_NAMES[i]} ${WEEK_DOT_LABELS[d.state]}`)).filter(Boolean);
-  return named.length ? `Cette semaine : ${named.join(', ')}.` : 'Cette semaine : aucune séance publiée.';
+  const named = w.days.map((d, i) => (d.state === 'none' ? null : `${DAY_NAMES[i]} ${weekDotLabel(d.state, w.viewer)}`)).filter(Boolean);
+  const lead = w.thisWeek === false ? 'Semaine affichée' : 'Cette semaine';
+  return named.length ? `${lead} : ${named.join(', ')}.` : `${lead} : aucune séance publiée.`;
 }
