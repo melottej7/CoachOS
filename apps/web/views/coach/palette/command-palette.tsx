@@ -84,7 +84,7 @@ export function CommandPalette({ wid, owner, strength }: { wid: string; owner: b
       { id: 'a-tpl', group: 'Actions', label: 'Nouvelle séance type', icon: 'plus', href: `${base}/library/new` },
       { id: 'a-imp', group: 'Actions', label: 'Importer des séances', icon: 'upload', href: `${base}/library/import` },
       { id: 'a-impp', group: 'Actions', label: 'Importer un programme', icon: 'upload', href: `${base}/library/import?mode=programme`, keywords: 'transferer photo pdf word excel eleve' },
-      { id: 'a-prep', group: 'Actions', label: 'Semaines à préparer', icon: 'calendar', href: `${base}/to-plan` },
+      { id: 'a-prep', group: 'Actions', label: 'Préparer la semaine', icon: 'calendar', href: `${base}/to-plan` },
       { id: 'a-theme', group: 'Actions', label: 'Apparence : clair, sombre, densité', icon: 'sun', href: `${base}/settings?onglet=apparence` },
     ];
     const people: Entry[] = (data?.athletes ?? []).flatMap((a) => [

@@ -83,6 +83,7 @@ export * from './vma-deduction';
 export * from './vma-ways';
 export * from './coach-time';
 export * from './week-dots';
+export * from './week-prep';
 export * from './streak';
 export * from './plan-compare';
 export * from './advice';
