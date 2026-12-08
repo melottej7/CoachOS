@@ -22,3 +22,13 @@
   .duo { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; }
   .duo > :only-child, .duo > :has(+ :empty) { grid-column: 1 / -1; max-width: 640px; margin-inline: auto; width: 100%; }
 }
+/* Décision 2026-12-08-seance-deux-colonnes · Page d’une séance : deux colonnes à l’ordinateur, ordre du téléphone gardé par « order ». */
+.mix { display: flex; flex-direction: column; gap: var(--ds-6); }
+.col { display: contents; }
+.cell { min-width: 0; }
+.cell:empty { display: none; }
+@media (min-width: 1024px) {
+  div:has(> main > div > .mix) { max-width: 1040px; }
+  .mix { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; }
+  .col { display: flex; flex-direction: column; gap: var(--ds-6); min-width: 0; }
+}
