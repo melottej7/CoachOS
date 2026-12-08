@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aiCostMicros, aiMonthlyBudgetMicros, aiReserveMicros, aiToolsReserveMicros, budgetPeriod, EMPTY_LEVELS, EMPTY_METHOD, EMPTY_SPORTS, formatUsd, methodPromptText } from './index';
+import { aiCostMicros, aiMonthlyBudgetMicros, aiPerAthleteBudgetMicros, workspaceBudgetMicros, aiReserveMicros, aiToolsReserveMicros, budgetPeriod, EMPTY_LEVELS, EMPTY_METHOD, EMPTY_SPORTS, formatUsd, methodPromptText } from './index';
 
 describe('coût de l’IA (D-081)', () => {
   it('prix par jeton, modèle inconnu estimé, réserve, budget, affichage', () => {
@@ -9,6 +9,9 @@ describe('coût de l’IA (D-081)', () => {
     expect(aiReserveMicros(4000, 3000)).toBe(2000 * 4 + 4000 * 20);
     expect([aiMonthlyBudgetMicros(undefined), aiMonthlyBudgetMicros('2.5'), aiMonthlyBudgetMicros('x'), aiMonthlyBudgetMicros('0')]).toEqual([10_000_000, 2_500_000, 10_000_000, 0]);
     expect([formatUsd(0), formatUsd(5000), formatUsd(1_234_567)]).toEqual(['0,00 $', 'moins de 0,01 $', '1,23 $']);
+    // Décision 2026-12-08-budget-ia-par-eleve : 0,50 $ par élève actif par défaut, jamais sous le plancher de l’espace.
+    expect([aiPerAthleteBudgetMicros(undefined), aiPerAthleteBudgetMicros('0.8'), aiPerAthleteBudgetMicros('-1'), aiPerAthleteBudgetMicros('0')]).toEqual([500_000, 800_000, 500_000, 0]);
+    expect([workspaceBudgetMicros(10_000_000, 500_000, 3), workspaceBudgetMicros(10_000_000, 500_000, 50), workspaceBudgetMicros(0, 500_000, 0)]).toEqual([10_000_000, 25_000_000, 0]);
     expect(budgetPeriod(new Date('2026-11-19T23:30:00Z'))).toBe('2026-11-01');
   });
 
