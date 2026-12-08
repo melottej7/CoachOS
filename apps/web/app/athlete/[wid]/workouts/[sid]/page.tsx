@@ -5,6 +5,7 @@ import {
 } from '@coachos/domain';
 import { requireActor } from '@/server/auth/session';
 import { athleteWorkout } from '@/server/repo/athlete';
+import { MarkSeen } from '@/views/athlete/mark-seen';
 import { athleteContext, isUuid } from '@/server/repo/context';
 import { readEstimateReferences } from '@/server/commands/athlete-references';
 import { exerciseMap } from '@/server/repo/exercises';
@@ -49,6 +50,7 @@ export default async function AthleteWorkoutPage({ params, searchParams }: { par
   return (
     <Stack gap={6}>
       <Cluster><LinkButton href={back.href} variant="ghost" size="sm" icon="chevronLeft">{back.label}</LinkButton></Cluster>
+      <MarkSeen wid={wid} sid={w.id} revision={w.revision} />
       {notice === 'sent' ? <Banner tone="success" title="Retour envoyé">Ton coach le verra dans ses Retours.</Banner> : null}
 
       <Stack gap={1}>

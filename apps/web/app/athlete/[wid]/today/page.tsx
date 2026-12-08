@@ -19,6 +19,7 @@ import {
 import { FeedbackSent, QuickFeedback } from '@/views/athlete/quick-feedback';
 import { FollowButton } from '@/views/athlete/follow-button';
 import t from '@/views/athlete/today.module.css';
+import { MarkSeen } from '@/views/athlete/mark-seen';
 
 export const metadata = { title: 'Aujourd’hui' };
 
@@ -83,6 +84,7 @@ export default async function Today({ params, searchParams }: { params: Promise<
         return (
           <Fragment key={w.id}>
             <Card as="article" pad={4} className={t.card} aria-labelledby={`t-${w.id}`} data-tour={k === 0 ? 'today-card' : undefined}>
+              {w.canceled ? null : <MarkSeen wid={wid} sid={w.id} revision={w.revision} />}
               <Stack gap={1}>
                 <Eyebrow tone="coach">{formatLongDate(today)} · {SPORT_LABELS[w.sport]}</Eyebrow>
                 <Cluster gap={3} align="baseline"><Heading level={2} size={1} id={`t-${w.id}`}>{w.title}</Heading>{w.canceled ? <Badge tone="warning">Annulée</Badge> : null}</Cluster>

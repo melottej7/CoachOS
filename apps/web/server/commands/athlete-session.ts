@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { addDays, ATHLETE_MOVE_AHEAD_DAYS, ATHLETE_MOVE_PAST_DAYS, athleteMoveSchema, athleteSessionSchema, ATHLETE_SESSION_PAST_DAYS, parseWith, SPORT_LABELS, todayIn, type AthleteSessionInput, type Block, type Sport, type WorkoutInput } from '@coachos/domain';
+import { addDays, ATHLETE_MOVE_AHEAD_DAYS, ATHLETE_MOVE_PAST_DAYS, athleteMoveSchema, athleteSeenSchema, athleteSessionSchema, ATHLETE_SESSION_PAST_DAYS, parseWith, SPORT_LABELS, todayIn, type AthleteSessionInput, type Block, type Sport, type WorkoutInput } from '@coachos/domain';
 import { commandAs } from '../db/client';
 import { conflict, invalid, notVisible } from '../errors';
 import { saveFeedback } from './feedback';
@@ -104,5 +104,31 @@ export async function moveMyWorkout(meta: Meta & { workoutId: string }, body: un
       await audit(tx, wid, meta.actorId, 'athlete.workout.move', meta.workoutId, meta.requestId);
       return { status: 200, body: { id: meta.workoutId, publishedRevision: next, previousDate: row.local_date } };
     });
+  });
+}
+
+/**
+ * markWorkoutSeen · A (décision 2026-12-08-vue-par-eleve) : l’élève a ouvert sa séance publiée, sur Aujourd’hui ou sur
+ * sa page. Retient la version vue ; ne revient jamais en arrière. Sans effet sur une version qui n’est plus la publiée.
+ */
+export async function markWorkoutSeen(meta: Meta & { workoutId: string }, body: unknown): Promise<StoredResponse> {
+  const p = parseWith(athleteSeenSchema, body);
+  if (!p.ok) throw invalid(p.fields);
+  const { publishedRevision } = p.value;
+  const wid = meta.workspaceId;
+  return commandAs(meta.actorId, async (tx) => {
+    const a = (await tx.query<{ id: string }>(
+      `select id from public.athletes where workspace_id = $1 and user_id = auth.uid() and state = 'active'`, [wid])).rows[0];
+    if (!a) throw notVisible();
+    const w = (await tx.query<{ published_revision: number | null; athlete_seen_revision: number | null }>(
+      'select published_revision, athlete_seen_revision from public.workouts where workspace_id = $1 and athlete_id = $2 and id = $3',
+      [wid, a.id, meta.workoutId])).rows[0];
+    if (!w || w.published_revision === null) throw notVisible();
+    if (w.published_revision !== publishedRevision || (w.athlete_seen_revision ?? 0) >= publishedRevision) {
+      return { status: 200, body: { seen: (w.athlete_seen_revision ?? 0) >= w.published_revision } };
+    }
+    await tx.query('update public.workouts set athlete_seen_revision = $4, athlete_seen_at = now() where workspace_id = $1 and athlete_id = $2 and id = $3',
+      [wid, a.id, meta.workoutId, publishedRevision]);
+    return { status: 200, body: { seen: true } };
   });
 }
