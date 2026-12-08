@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
-import { formatDistance, formatDuration, formatLongDate, RESULT_STATE_LABELS, sessionView, SPORT_LABELS, usesVma, VMA_ORIGIN_LABELS, weekStart, WORKOUT_STATUS_LABELS, type Block, type References, type VmaDeduction } from '@coachos/domain';
+import { addDays, formatDistance, formatDuration, formatLongDate, RESULT_STATE_LABELS, sessionView, SPORT_LABELS, usesVma, VMA_ORIGIN_LABELS, weekStart, WORKOUT_STATUS_LABELS, type Block, type References, type VmaDeduction } from '@coachos/domain';
 import { requireActor } from '@/server/auth/session';
-import { coachWorkout, type RevisionView } from '@/server/repo/coach';
+import { coachWeek, coachWorkout, type RevisionView } from '@/server/repo/coach';
 import { readEstimateReferences } from '@/server/commands/athlete-references';
 import { exerciseMap } from '@/server/repo/exercises';
 import { athleteLevels } from '@/server/repo/library';
@@ -82,7 +82,14 @@ export default async function CoachWorkout({ params, searchParams }: { params: P
   const actor = await requireActor();
   const [est, w, lv] = await Promise.all([readEstimateReferences(actor.userId, wid, aid), coachWorkout(actor.userId, wid, aid, sid), athleteLevels(actor.userId, wid, aid)]);
   if (!w) notFound();
-  const exercises = await exerciseMap(actor.userId, wid, w.working.intervals, w.published?.intervals ?? []);
+  // Décision 2026-12-08-seance-precedente-suivante : passer d’une séance de l’élève à l’autre sans revenir au calendrier.
+  const [exercises, around] = await Promise.all([
+    exerciseMap(actor.userId, wid, w.working.intervals, w.published?.intervals ?? []),
+    coachWeek(actor.userId, wid, aid, addDays(w.working.localDate, -21), addDays(w.working.localDate, 21)),
+  ]);
+  const at = around.findIndex((x) => x.id === sid);
+  const prev = at > 0 ? around[at - 1] : undefined;
+  const next = at >= 0 ? around[at + 1] : undefined;
   const first = w.athlete.displayName.split(' ')[0] ?? w.athlete.displayName;
   const base = `/coach/${wid}`;
   const back = `${base}/calendar?athlete=${aid}&week=${weekStart(w.working.localDate)}`;
@@ -90,7 +97,15 @@ export default async function CoachWorkout({ params, searchParams }: { params: P
 
   return (
     <Stack gap={6}>
-      <Cluster><LinkButton href={back} variant="ghost" size="sm" icon="chevronLeft">Semaine de {first}</LinkButton></Cluster>
+      <Cluster between>
+        <LinkButton href={back} variant="ghost" size="sm" icon="chevronLeft">Semaine de {first}</LinkButton>
+        {prev || next ? (
+          <Cluster as="nav" gap={1} nowrap aria-label={`Autres séances de ${first}`}>
+            {prev ? <LinkButton href={`${base}/athletes/${aid}/workouts/${prev.id}`} variant="ghost" size="sm" icon="chevronLeft" aria-label={`Séance précédente : ${prev.title}, ${formatLongDate(prev.localDate)}`}>Précédente</LinkButton> : null}
+            {next ? <LinkButton href={`${base}/athletes/${aid}/workouts/${next.id}`} variant="ghost" size="sm" iconRight="chevronRight" aria-label={`Séance suivante : ${next.title}, ${formatLongDate(next.localDate)}`}>Suivante</LinkButton> : null}
+          </Cluster>
+        ) : null}
+      </Cluster>
       {n ? <Banner tone={n.tone ?? 'success'} title={n.title}>{n.text}</Banner> : null}
       <Stack gap={3}>
         <Stack gap={1}>

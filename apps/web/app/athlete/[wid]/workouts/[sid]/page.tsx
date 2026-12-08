@@ -1,10 +1,10 @@
 import { notFound } from 'next/navigation';
 import { stravaStatus } from '@/server/commands/strava';
 import {
-  canGiveFeedback, formatDuration, formatLongDate, RESULT_STATE_LABELS, sessionView, SPORT_LABELS, strengthPlan, todayIn, type Block, type References,
+  addDays, canGiveFeedback, formatDuration, formatLongDate, RESULT_STATE_LABELS, sessionView, SPORT_LABELS, strengthPlan, todayIn, type Block, type References,
 } from '@coachos/domain';
 import { requireActor } from '@/server/auth/session';
-import { athleteWorkout } from '@/server/repo/athlete';
+import { athleteSchedule, athleteWorkout } from '@/server/repo/athlete';
 import { MarkSeen } from '@/views/athlete/mark-seen';
 import { athleteContext, isUuid } from '@/server/repo/context';
 import { readEstimateReferences } from '@/server/commands/athlete-references';
@@ -37,7 +37,14 @@ export default async function AthleteWorkoutPage({ params, searchParams }: { par
   const refs: References = est.refs;
   if (!found) notFound();
   const { workout: w, feedback } = found;
-  const exercises = await exerciseMap(actor.userId, wid, w.intervals);
+  // Décision 2026-12-08-seance-precedente-suivante : passer d’une séance à l’autre sans revenir au Programme (trois semaines de part et d’autre).
+  const [exercises, around] = await Promise.all([
+    exerciseMap(actor.userId, wid, w.intervals),
+    athleteSchedule(actor.userId, wid, aid, addDays(w.localDate, -21), addDays(w.localDate, 21)),
+  ]);
+  const at = around.findIndex((x) => x.id === w.id);
+  const prev = at > 0 ? around[at - 1] : undefined;
+  const next = at >= 0 ? around[at + 1] : undefined;
   const today = todayIn(ctx.athlete.timeZone);
   const open = canGiveFeedback(w.localDate, today, w.canceled);
   const strava = open && !feedback && w.sport !== 'strength' ? await stravaStatus(actor.userId, wid) : null; // D-276
@@ -49,7 +56,15 @@ export default async function AthleteWorkoutPage({ params, searchParams }: { par
 
   return (
     <Stack gap={6}>
-      <Cluster><LinkButton href={back.href} variant="ghost" size="sm" icon="chevronLeft">{back.label}</LinkButton></Cluster>
+      <Cluster between>
+        <LinkButton href={back.href} variant="ghost" size="sm" icon="chevronLeft">{back.label}</LinkButton>
+        {prev || next ? (
+          <Cluster as="nav" gap={1} nowrap aria-label="Autres séances">
+            {prev ? <LinkButton href={`${base}/workouts/${prev.id}`} variant="ghost" size="sm" icon="chevronLeft" aria-label={`Séance précédente : ${prev.title}, ${formatLongDate(prev.localDate)}`}>Précédente</LinkButton> : null}
+            {next ? <LinkButton href={`${base}/workouts/${next.id}`} variant="ghost" size="sm" iconRight="chevronRight" aria-label={`Séance suivante : ${next.title}, ${formatLongDate(next.localDate)}`}>Suivante</LinkButton> : null}
+          </Cluster>
+        ) : null}
+      </Cluster>
       <MarkSeen wid={wid} sid={w.id} revision={w.revision} />
       {notice === 'sent' ? <Banner tone="success" title="Retour envoyé">Ton coach le verra dans ses Retours.</Banner> : null}
 
