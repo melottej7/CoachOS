@@ -7,6 +7,8 @@ import type { FeedbackEvent, ThreadMessage } from './messages';
 export interface UiOptions {
   /** Lien vers une séance selon le lecteur (page coach ou page élève). */
   workoutHref?: (workoutId: string) => string;
+  /** Lien d’un retour de séance (côté coach : le retour réalisé plutôt que le prévu). À défaut, la séance. */
+  feedbackHref?: (f: FeedbackEvent) => string | null;
   /** Retours de séance à intercaler dans la conversation. */
   feedbacks?: FeedbackEvent[];
   /** D-249 : auteur des retours (l’élève) : son nom, et s’il est le lecteur. */
@@ -30,7 +32,7 @@ export function toUi(messages: ThreadMessage[], tz: string, opts: UiOptions = {}
       id: `fb-${f.id}`, body: '', mine: opts.feedbackAuthor?.mine ?? false, senderName: opts.feedbackAuthor?.name ?? '', fromCoach: false, voiceId: null, voiceDurationS: null,
       ...d, at: Date.parse(f.createdAt), appointment: null, workout: null, workoutId: f.workout.id,
       event: {
-        feedbackId: f.id, workoutId: f.workout.id, title: workoutLabel(f.workout), href: opts.workoutHref ? opts.workoutHref(f.workout.id) : null,
+        feedbackId: f.id, workoutId: f.workout.id, title: workoutLabel(f.workout), href: opts.feedbackHref?.(f) ?? (opts.workoutHref ? opts.workoutHref(f.workout.id) : null),
         state: RESULT_STATE_LABELS[f.state as ResultState] ?? f.state, rpe: f.rpe, comment: f.comment, reviewed: f.reviewed, revision: f.revision ?? null, reviewId: f.reviewId ?? null, stateKey: f.state, reasonGiven: f.reasonGiven ?? false,
       },
     };
