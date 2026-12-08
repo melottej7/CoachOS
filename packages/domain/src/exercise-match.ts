@@ -21,9 +21,27 @@ const SYNONYMS: Record<string, string> = {
   gainage: 'Planche', 'planche ventrale': 'Planche', plank: 'Planche',
   pompe: 'Pompes', 'push up': 'Pompes', pushup: 'Pompes', pushups: 'Pompes',
   squat: 'Squat', squats: 'Squat', 'air squat': 'Squat',
-  traction: 'Tractions', 'pull up': 'Tractions', pullup: 'Tractions',
+  traction: 'Tractions', 'pull up': 'Tractions', pullup: 'Tractions', 'pull-up': 'Tractions', 'pull ups': 'Tractions', 'strict pull up': 'Tractions', 'push-up': 'Pompes',
   fente: 'Fentes', lunges: 'Fentes', lunge: 'Fentes',
   abdos: 'Crunch', crunchs: 'Crunch', 'leg extension': 'Leg extension', 'leg ext': 'Leg extension',
+  // Décision 2026-12-08-catalogue-hybride : le vocabulaire de l’Hyrox, du CrossFit et des salles de remise en forme.
+  burpee: 'Burpees', run: 'Course', running: 'Course', footing: 'Course',
+  'sled push': 'Traîneau poussé', 'traineau pousse': 'Traîneau poussé', 'sled pull': 'Traîneau tiré', 'traineau tire': 'Traîneau tiré',
+  bbj: 'Burpee broad jump', 'burpees broad jump': 'Burpee broad jump', 'sandbag lunge': 'Fentes avec sandbag', 'sandbag lunges': 'Fentes avec sandbag',
+  'farmer carry': 'Marche du fermier', 'farmers carry': 'Marche du fermier', 'farmer walk': 'Marche du fermier', 'farmers walk': 'Marche du fermier',
+  wallball: 'Wall ball', wallballs: 'Wall ball', ski: 'SkiErg', skierg: 'SkiErg', 'ski erg': 'SkiErg', row: 'Rameur', 'row erg': 'Rameur',
+  'assault bike': 'Vélo à air', 'echo bike': 'Vélo à air', 'air bike': 'Vélo à air', airbike: 'Vélo à air', 'bike erg': 'Vélo à air',
+  'kipping pull up': 'Pull-up kipping', 'pull up kipping': 'Pull-up kipping', 'chest to bar': 'Chest-to-bar', c2b: 'Chest-to-bar',
+  'toes to bar': 'Toes-to-bar', t2b: 'Toes-to-bar', ttb: 'Toes-to-bar', 'knees to elbows': 'Knees-to-elbows', k2e: 'Knees-to-elbows',
+  'handstand push up': 'Handstand push-up', hspu: 'Handstand push-up', 'ring dips': 'Dips aux anneaux', 'ring dip': 'Dips aux anneaux',
+  'ring row': 'Tirage aux anneaux', 'ring rows': 'Tirage aux anneaux', 'muscle up': 'Muscle-up aux anneaux', 'ring muscle up': 'Muscle-up aux anneaux',
+  'l sit': 'L-sit', 'sit up': 'Sit-up abmat', 'sit-up': 'Sit-up abmat', situp: 'Sit-up abmat', 'sit ups': 'Sit-up abmat', 'sit-ups': 'Sit-up abmat',
+  du: 'Double unders', dus: 'Double unders', 'double under': 'Double unders', 'double-unders': 'Double unders', 'single unders': 'Corde à sauter',
+  'box jumps': 'Box jump', 'box jump overs': 'Box jump over', bjo: 'Box jump over',
+  deadlift: 'Soulevé de terre', deadlifts: 'Soulevé de terre', 'front squat': 'Squat avant barre', 'back squat': 'Squat barre',
+  ohs: 'Overhead squat', sdhp: 'Sumo deadlift high pull', 'american swing': 'Kettlebell swing américain', 'kb swing': 'Kettlebell swing', 'kb swings': 'Kettlebell swing',
+  'db snatch': 'Snatch haltère', 'dumbbell snatch': 'Snatch haltère', 'renegade row': 'Rowing en planche', 'slam ball': 'Ball slam', slams: 'Ball slam',
+  'shuttle run': 'Navette', 'walking lunges': 'Fentes marchées', 'sit to stand': 'Assis-debout',
 };
 
 export interface MineExercise { id: string; name: string; starterKey?: string | null }
