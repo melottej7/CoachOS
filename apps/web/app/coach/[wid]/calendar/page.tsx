@@ -6,7 +6,7 @@ import { athleteDraftsFrom, coachWeek, listAssignedAthletes, openReviews, usualS
 import { dayFlags } from '@/server/commands/day-flags';
 import { weekProposals } from '@/server/commands/week-proposals';
 import { listWeekTemplates } from '@/server/repo/library';
-import { Avatar, Banner, Card, Cluster, EmptyState, Eyebrow, Heading, LinkButton, Stack, Text } from '@/design';
+import { Avatar, Banner, Card, Cluster, EmptyState, Eyebrow, Heading, Icon, LinkButton, Stack, Text } from '@/design';
 import { CalendarChooser } from '@/views/coach/calendar/calendar-chooser';
 import { listTeamRefs } from '@/server/repo/portfolio';
 import { WeekAdapt } from '@/views/coach/calendar/week-adapt';
@@ -86,7 +86,7 @@ export default async function Calendar({ params, searchParams }: { params: Promi
             <AddRace wid={wid} aid={athlete.id} sport={sport} />
             {/* D-259 : un programme se crée aussi d’ici (à la main, bibliothèque ou IA : le point d’entrée unique de D-247). */}
             <LinkButton href={`${base}/athletes/${athlete.id}/creer-programme`} size="sm" icon="calendar">Nouveau programme</LinkButton>
-            <LinkButton href={newHref(tourDay)} variant="primary" icon="plus">Nouvelle séance</LinkButton>
+            <LinkButton href={newHref(tourDay)} variant="primary" icon="plus" className={s.newTop}>Nouvelle séance</LinkButton>
           </Cluster>
         </Cluster>
         <Cluster gap={2}>
@@ -151,6 +151,9 @@ export default async function Calendar({ params, searchParams }: { params: Promi
           ) : <Text muted>Aucun retour à traiter pour {first}.</Text>}
         </Stack>
       </Card>
+      {/* Décision 2026-12-08-plus-calendrier : le « + » toujours sous le pouce sur téléphone (Nolio, Final Surge). */}
+      <Link href={newHref(tourDay)} className={s.fab} aria-label="Nouvelle séance" title="Nouvelle séance" data-testid="calendar-fab"><Icon name="plus" size={24} /></Link>
+      <div className={s.fabSpace} aria-hidden />
     </Stack>
   );
 }
