@@ -41,6 +41,9 @@ export function CoachosCatalog({ wid, athletes, copies, modules = { endurance: t
   const [busy, setBusy] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   /** D-221 : séance CoachOS ouverte en aperçu (lecture seule). */
+  /** Audit par l’usage : douze séances à la fois, la suite à la demande (la page faisait 42 écrans de haut au téléphone). */
+  const PAGE = 12;
+  const [limit, setLimit] = useState(PAGE);
   const [open, setOpen] = useState<string | null>(null);
   const opened = open ? all.find((x) => x.id === open) : undefined;
   const badges = (x: (typeof all)[number]) => (
@@ -95,7 +98,7 @@ export function CoachosCatalog({ wid, athletes, copies, modules = { endurance: t
       <Text size="sm" muted role="status">{shown.length === all.length ? `${all.length} séances` : `${shown.length} sur ${all.length}`}</Text>
       {shown.length ? (
         <ul className={s.grid} aria-labelledby="coachos-title">
-          {shown.map((x) => {
+          {shown.slice(0, limit).map((x) => {
             const mine = copies[x.id];
             return (
               <li key={x.id} className={s.card}>
@@ -128,6 +131,9 @@ export function CoachosCatalog({ wid, athletes, copies, modules = { endurance: t
           })}
         </ul>
       ) : <Text muted>Aucune séance CoachOS ne correspond.</Text>}
+      {shown.length > limit ? (
+        <Button block onClick={() => setLimit((n) => n + PAGE)}>Afficher {Math.min(PAGE, shown.length - limit)} séances de plus · {shown.length - limit} restantes</Button>
+      ) : null}
       {opened ? (
         <TemplatePreview key={opened.id} wid={wid} workout={opened.workout} badges={badges(opened)} editable={false}
           onClose={() => { setOpen(null); setUse(null); }}
