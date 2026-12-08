@@ -465,7 +465,7 @@ export async function listTeamRefs(userId: string, wid: string): Promise<TeamRef
     (await tx.query<TeamRef>('select id, name from public.teams where workspace_id = $1 and archived_at is null order by sort_order, name', [wid])).rows);
 }
 
-export interface CoachDaySession { workoutId: string; athleteId: string; athleteName: string; title: string; sport: Sport }
+export interface CoachDaySession { workoutId: string; athleteId: string; athleteName: string; title: string; sport: Sport; result: ResultState | null }
 export interface CoachDayRace { id: string; athleteId: string; athleteName: string; title: string }
 
 /**
@@ -475,8 +475,11 @@ export interface CoachDayRace { id: string; athleteId: string; athleteName: stri
 export async function coachWeekOverview(userId: string, wid: string, monday: LocalDate): Promise<{ sessions: Map<string, CoachDaySession[]>; races: Map<string, CoachDayRace[]> }> {
   const sunday = addDays(monday, 6);
   return readAs(userId, async (tx) => {
-    const ws = await tx.query<{ local_date: string; workout_id: string; athlete_id: string; display_name: string; title: string; sport_code: Sport }>(
-      `select to_char(r.local_date, 'YYYY-MM-DD') as local_date, w.id as workout_id, w.athlete_id, a.display_name, r.title, r.sport_code
+    const ws = await tx.query<{ local_date: string; workout_id: string; athlete_id: string; display_name: string; title: string; sport_code: Sport; state: ResultState | null }>(
+      `select to_char(r.local_date, 'YYYY-MM-DD') as local_date, w.id as workout_id, w.athlete_id, a.display_name, r.title, r.sport_code,
+              (select res.state from public.workout_results res
+               where res.workspace_id = w.workspace_id and res.athlete_id = w.athlete_id and res.workout_id = w.id
+               order by res.created_at desc limit 1) as state
        from public.workouts w join public.workout_revisions r
          on r.workspace_id = w.workspace_id and r.athlete_id = w.athlete_id and r.workout_id = w.id and r.number = w.published_revision
        join public.athletes a on a.workspace_id = w.workspace_id and a.id = w.athlete_id and a.state <> 'archived'
@@ -492,7 +495,7 @@ export async function coachWeekOverview(userId: string, wid: string, monday: Loc
       [wid, monday, sunday],
     );
     const sessions = new Map<string, CoachDaySession[]>();
-    for (const x of ws.rows) sessions.set(x.local_date, [...(sessions.get(x.local_date) ?? []), { workoutId: x.workout_id, athleteId: x.athlete_id, athleteName: x.display_name, title: x.title, sport: x.sport_code }]);
+    for (const x of ws.rows) sessions.set(x.local_date, [...(sessions.get(x.local_date) ?? []), { workoutId: x.workout_id, athleteId: x.athlete_id, athleteName: x.display_name, title: x.title, sport: x.sport_code, result: x.state }]);
     const races = new Map<string, CoachDayRace[]>();
     for (const x of gs.rows) races.set(x.local_date, [...(races.get(x.local_date) ?? []), { id: x.id, athleteId: x.athlete_id, athleteName: x.display_name, title: x.title }]);
     return { sessions, races };

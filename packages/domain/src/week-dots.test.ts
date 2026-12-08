@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { addDays, weekStart } from './dates';
-import { weekDots, weekDotsSentence } from './week-dots';
+import { daySessionsSummary, weekDots, weekDotsSentence } from './week-dots';
 
 const today = '2026-12-03'; // jeudi
 const monday = weekStart(today);
@@ -60,5 +60,22 @@ describe('weekDots', () => {
     const w = weekDots(today, [on(0), on(1), on(2, 'completed')], { viewer: 'athlete' });
     expect(w.text).toBe('1 faite sur 3 · 2 retours à envoyer');
     expect(weekDotsSentence(w)).toBe('Cette semaine : lundi retour à envoyer, mardi retour à envoyer, mercredi faite.');
+  });
+});
+
+describe('daySessionsSummary (Mon calendrier recentré)', () => {
+  const at = (d: number, state: 'completed' | 'partial' | 'postponed' | 'missed' | null = null) => on(d, state);
+  it('résume une journée passée : faites et à regarder', () => {
+    const r = daySessionsSummary(today, [at(1, 'completed'), at(1, 'completed'), at(1), at(1, 'missed'), at(1, 'partial')]);
+    expect(r).toMatchObject({ total: 5, done: 2, silent: 1, missed: 1, partial: 1, attention: 3 });
+    expect(r.text).toBe('5 séances · 2 faites · 3 à regarder');
+  });
+  it('une journée à venir se dit « prévues »', () => {
+    expect(daySessionsSummary(today, [at(5), at(5)]).text).toBe('2 séances prévues');
+    expect(daySessionsSummary(today, [at(5)]).text).toBe('1 séance prévue');
+  });
+  it('aujourd’hui mêle faites et à venir ; rien de prévu donne un texte vide', () => {
+    expect(daySessionsSummary(today, [at(3, 'completed'), at(3)]).text).toBe('2 séances · 1 faite · 1 à venir');
+    expect(daySessionsSummary(today, []).text).toBe('');
   });
 });

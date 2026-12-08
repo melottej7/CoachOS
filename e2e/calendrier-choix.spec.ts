@@ -32,6 +32,8 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
     await expect(p.getByRole('heading', { level: 1, name: 'Mon calendrier' })).toBeVisible();
     await expect(p.getByRole('list', { name: 'Ma semaine' }).locator(':scope > li')).toHaveCount(7);
     await expect(p.getByLabel('Calendrier de')).toHaveValue('me');
+    // Décision 2026-12-08-mon-calendrier-resume : les séances de l’effectif se résument en une ligne par jour.
+    await expect(p.getByRole('list', { name: 'Ma semaine' }).getByText(/^\d+ séances?( prévues?)?( · .+)?$/).first()).toBeVisible();
     expect(await overflow(p)).toBe(0);
     await shot(p, `calendrier-le-mien-${viewport.width}`);
 
