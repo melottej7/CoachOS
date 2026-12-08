@@ -160,3 +160,8 @@ a.myLine:hover .myText { text-decoration: underline; text-decoration-color: var(
 /* Décision 2026-12-08-semaine-du-groupe : bilan du groupe jour par jour, en pied de tableau. */
 .sumCell { font-size: var(--ds-text-xs); color: var(--ds-ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .sumLook { color: var(--ds-signal-text); font-weight: 600; }
+/* Décision 2026-12-08-preparer-la-semaine : la publication en lot collée en bas, au-dessus de la barre du téléphone. */
+.prepBar { position: sticky; bottom: calc(var(--ds-4) + env(safe-area-inset-bottom)); z-index: 5; padding: var(--ds-4); border: 1px solid var(--ds-rule-strong); border-radius: var(--ds-radius-lg); background: var(--ds-surface); box-shadow: 0 8px 24px rgb(0 0 0 / 0.12); }
+@media (max-width: 767px) { .prepBar { bottom: calc(72px + env(safe-area-inset-bottom)); } }
+.prepSum { font-size: var(--ds-text-sm); color: var(--ds-ink-2); }
+.prepSum strong { font-weight: 600; }

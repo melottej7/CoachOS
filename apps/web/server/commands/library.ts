@@ -292,7 +292,7 @@ export async function weekFromAthlete(meta: Meta, body: unknown): Promise<Stored
 }
 
 /** Séances non annulées d’une semaine (version de travail), en jours décalés depuis le lundi. */
-async function weekDays(tx: Tx, wid: string, aid: string, monday: string, weeks: number): Promise<WeekDay[]> {
+export async function weekDays(tx: Tx, wid: string, aid: string, monday: string, weeks: number): Promise<WeekDay[]> {
   const r = await tx.query<{ local_date: string; sport_code: LibraryWorkout['sport']; title: string; instructions: string | null; duration_seconds: number | null; distance_m: number | null; intervals: LibraryWorkout['intervals'] }>(
     `select to_char(r.local_date, 'YYYY-MM-DD') as local_date, r.sport_code, r.title, nullif(r.instructions, '') as instructions, r.duration_seconds, r.distance_m, r.intervals
      from public.workouts w join public.workout_revisions r
@@ -333,7 +333,7 @@ export async function copyWeek(meta: Meta & { athleteId: string }, body: unknown
 }
 
 /** Un brouillon par séance, à partir du lundi donné ; les consignes générales arrivent avec la première (D-091). */
-async function placeDays(tx: Tx, wid: string, aid: string, timeZone: string, monday: string, p: { days: WeekDay[]; notes?: string | null }): Promise<{ workoutId: string; localDate: string }[]> {
+export async function placeDays(tx: Tx, wid: string, aid: string, timeZone: string, monday: string, p: { days: WeekDay[]; notes?: string | null }): Promise<{ workoutId: string; localDate: string }[]> {
   const created: { workoutId: string; localDate: string }[] = [];
   const order = new Map<number, number>();
   const firstOffset = Math.min(...p.days.map((d) => d.offset));

@@ -7,7 +7,7 @@ const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : 
 
 /**
  * Sous-onglets des sections du coach (D-143, carte de docs/18_REFONTE.md) : la page courante dit dans quelle section on est.
- * Messages (D-272 : messages et retours de séance dans la même boîte) : Messages, Notifications. Calendrier : Élèves, Groupes, À préparer.
+ * Messages (D-272 : messages et retours de séance dans la même boîte) : Messages, Notifications. Calendrier : Élèves, Groupes, Préparer (la semaine).
  * Bibliothèque : Séances types, Exercices (si la musculation est encadrée), Conseils, Ma méthode. Aucune page ne perd son accès.
  * Mode simple (D-169) : Ma méthode et Notifications (sauf non lues) sont masqués ; Notifications reste dans le menu du compte et la palette.
  */
@@ -30,7 +30,7 @@ export function CoachSectionTabs({ base, strength, simple = false, counts }: { b
       { href: `${base}/calendar/moi`, label: 'Le mien', current: under('calendar/moi') },
       { href: `${base}/calendar`, label: 'Élève', current: under('calendar') && !under('calendar/moi') },
       { href: `${base}/group-sessions`, label: 'Groupes', current: under('group-sessions') || under('groups') },
-      { href: `${base}/to-plan`, label: 'À préparer', current: under('to-plan') },
+      { href: `${base}/to-plan`, label: 'Préparer', current: under('to-plan') },
     ];
   } else if (under('library') || under('exercises') || under('methode') || under('conseils')) {
     label = 'Bibliothèque';
