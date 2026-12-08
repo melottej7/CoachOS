@@ -40,6 +40,7 @@ Une ligne par sujet. Le détail de chaque décision est dans DECISIONS.md (numé
 - **Progression et repères** : graphique par sport, score d’endurance (D-220, D-224, D-238) ; bilan plus complet, « Mes zones », tests, VMA déduite et « Renseigner la VMA » (D-262, D-263, D-266, D-270) ; ses façons aussi dans Repères d’entraînement (D-279) ; VMA estimée d’après le chrono du bilan dans « Mes zones » (D-280).
 - **« Mon cycle »**, carnet gardé sur le téléphone de l’élève (D-213).
 - **Strava relié par l’élève**, « Séance faite ? » et « Depuis Strava » en tête de la séance ; rien de Strava vers l’IA (D-260, D-276).
+- **Semaine de l’effectif** : sept pastilles par élève sur la page Élèves, faite, en partie, non faite, sans nouvelle, à venir (décision 2026-12-08-semaine-effectif).
 - **Conversations en parallèle** : une décision par fichier dans `decisions/`, ETAT.md mis à jour après fusion par une petite PR, fusion automatique ; `main` exige « Tests, types et construction » (2026-12-07-conflits-entre-conversations).
 
 ## En cours et à suivre
@@ -49,6 +50,8 @@ Une ligne par sujet. Le détail de chaque décision est dans DECISIONS.md (numé
 **Calendrier (D-274)** :
 1. **Choix d’entrée** : fait, en attente de fusion (point A1).
 2. **Google Agenda dans les deux sens** (choix du fondateur : « le chantier long, c’est plus efficace »), côté coach et côté élève. À prévoir : application Google à créer par le fondateur (comme Strava) ; en mode « Testing », 100 testeurs au plus et autorisation à refaire tous les 7 jours ; pour la vraie vie, validation par Google (portée d’agenda dite sensible), qui demande un site, une page de confidentialité et un domaine vérifié. Code à écrire comme Strava (D-260) : jetons chiffrés et correspondance séance ↔ événement (migration additive), faux Google pour les parcours, interrupteur éteint tant que les clés manquent.
+
+**Plan concurrentiel (8 décembre 2026, décision 2026-12-08-semaine-effectif)** : analyse des 10 concurrents directs faite (rapport remis au fondateur). Suite, dans l’ordre : forme et fatigue (charge des 7 derniers jours contre les 28), filtre « À traiter » dans Messages, mêmes pastilles dans la semaine de l’élève, questionnaire de forme (migration), montres dès l’accord de Garmin.
 
 **Plan en vigueur (D-200, validé par le fondateur le 28 novembre)** : utilisable d’abord, vendre ensuite. Étapes 1 à 3 faites côté code (IA réelle en ligne depuis le 28 novembre, boucle quotidienne et « Une idée, un souci ? », temps gagné mesuré). Étape 4 : Strava relié ; Garmin attend le choix du fondateur (point B10). Étape 5 : trois à cinq coachs testeurs gratuits. Étape 6, seulement ensuite : paiement, domaine, textes légaux, prix.
 
@@ -74,8 +77,8 @@ Liste unique. Chaque point tient en une ligne ; la marche à suivre clic par cli
 - B6. **« Confirm email » dans Supabase** · 2 minutes (ancien point 0 bis) : utile seulement pour l’inscription d’un nouveau coach avant le domaine.
 - B7. **Rappels sur ton iPhone** · 3 minutes (anciens points 8 et 00 bis bis) : CoachOS ouverte depuis son icône › 🔔 Notifications › « Activer les rappels sur cet appareil ».
 - B8. **Sauvegarde** · 2 minutes (ancien point 5) : `npm run db:backup` de temps en temps, et effacer les fichiers de plus de 30 jours.
-- B9. **Textes légaux, éditeur, prix et nom** · 20 minutes (anciens points 7, 7 quater et 18) : relire `/confidentialite`, `/conditions`, `/mentions-legales` ; à faire relire par un professionnel ; le prix et le nom sont à toi.
-- B10. **Strava et Garmin** (ancien point 00 terdecies) : avant de dépasser 10 élèves reliés ou de vendre, envoyer l’e-mail préparé à Strava ; pour Garmin, décider au nom de qui demander l’accès (ta société, ou toi comme indépendant).
+- B9. **Textes légaux, éditeur, prix et nom** · 20 minutes (anciens points 7, 7 quater et 18) : relire `/confidentialite`, `/conditions`, `/mentions-legales` ; à faire relire par un professionnel ; le prix et le nom sont à toi. À trancher aussi, au moment de vendre : « gratuit jusqu’à 3 élèves » à la place de l’essai de 30 jours (rapport « CoachOS face à ses 10 concurrents directs », 8 décembre).
+- B10. **Strava et Garmin** (ancien point 00 terdecies) : avant de dépasser 10 élèves reliés ou de vendre, envoyer l’e-mail préparé à Strava ; pour Garmin, décider au nom de qui demander l’accès (ta société, ou toi comme indépendant). L’analyse des concurrents du 8 décembre en fait notre retard n° 1 : demander l’accès au programme développeur Garmin dès que possible, le délai ne dépend pas de nous.
 - B11. **Paiement en mode test** · 20 minutes (ancien point 9) : compte Stripe et deux clés ; étape 6 du plan, pas avant.
 
 **C. Contenus que toi seul peux fournir**
