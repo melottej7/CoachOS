@@ -57,15 +57,17 @@ export default async function AthleteSetup({ params, searchParams }: { params: P
             ? <LinkButton href={`${base}/today`} variant="ghost" size="sm">Plus tard</LinkButton>
             : <LinkButton href={`${base}/setup`} variant="ghost" size="sm" icon="chevronLeft">Profil, sans rien changer</LinkButton>}
         </Cluster>
-        <Stack gap={1}>
-          <Eyebrow tone="coach">{ctx.workspace.name}</Eyebrow>
-          <Heading level={1} size={1}>{wizard ? 'Faisons connaissance' : profile ? 'Mon bilan' : 'Ton bilan'}</Heading>
-          <Text muted>
-            {draft && !wizard ? `Tu reprends là où tu t’étais arrêté·e (${c.answered} réponse${c.answered > 1 ? 's' : ''} sur ${c.total}). ` : ''}
-            Quelques questions pour que ton coach prépare un programme qui te ressemble. Aucune question sur ta santé.
-          </Text>
-        </Stack>
         <BilanFlow wid={wid} mode="athlete" firstName={firstName} initial={initial} startAt={startAt}
+          intro={(
+            <Stack gap={1}>
+              <Eyebrow tone="coach">{ctx.workspace.name}</Eyebrow>
+              <Heading level={1} size={1}>{wizard ? 'Faisons connaissance' : profile ? 'Mon bilan' : 'Ton bilan'}</Heading>
+              <Text muted>
+                {draft && !wizard ? `Tu reprends là où tu t’étais arrêté·e (${c.answered} réponse${c.answered > 1 ? 's' : ''} sur ${c.total}). ` : ''}
+                Quelques questions pour que ton coach prépare un programme qui te ressemble. Aucune question sur ta santé.
+              </Text>
+            </Stack>
+          )}
           after={wizard ? `${base}/today?notice=joined&tour=start` : `${base}/setup?notice=bilan`} />
       </Stack>
     );

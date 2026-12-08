@@ -33,7 +33,9 @@ const DASH = '—';
 
 const VERB: Record<Sport, string> = { running: 'couru', trail: 'couru', cycling: 'roulé', swimming: 'nagé', triathlon: 'pratiqué', duathlon: 'pratiqué', strength: 'pratiqué' };
 
-export function BilanFlow({ wid, mode, initial, startAt, firstName, aid, expectedRevision, after }: {
+export function BilanFlow({ wid, mode, initial, startAt, firstName, aid, expectedRevision, after, intro }: {
+  /** Titre et phrase d’accueil : montrés à la première question seulement. */
+  intro?: ReactNode;
   wid: string;
   mode: 'athlete' | 'coach';
   initial: BilanAnswers;
@@ -100,7 +102,10 @@ export function BilanFlow({ wid, mode, initial, startAt, firstName, aid, expecte
     void mutate('PUT', `/api/v1/workspaces/${wid}/athlete-profile/draft`, { step: at, answers: clean(next) }, newKey())
       .then((r) => setSaved(r.ok ? 'saved' : 'offline'));
   }
+  /** L’accueil (titre, phrase de reprise) ne se montre qu’à l’arrivée, pas à chaque question. */
+  const [moved, setMoved] = useState(false);
   function go(to: BilanStep, next = a) {
+    setMoved(true);
     setStep(to);
     saveDraft(next, to);
   }
@@ -142,7 +147,7 @@ export function BilanFlow({ wid, mode, initial, startAt, firstName, aid, expecte
   }
 
   const nextButton = (disabled = false) => (
-    <Button variant="coach" size="lg" block iconRight="arrowRight" disabled={disabled} onClick={() => nextStep(a)}>Suivant</Button>
+    <div className={s.next}><Button variant="coach" size="lg" block iconRight="arrowRight" disabled={disabled} onClick={() => nextStep(a)}>Suivant</Button></div>
   );
   /**
    * Une seule réponse : le toucher répond et fait avancer, même sur la réponse déjà choisie.
@@ -385,6 +390,7 @@ export function BilanFlow({ wid, mode, initial, startAt, firstName, aid, expecte
 
   return (
     <div className={s.flow}>
+      {moved ? null : intro}
       <div className={s.top} ref={top}>
         <IconButton icon="chevronLeft" label="Question précédente" variant="secondary" onClick={back} disabled={idx === 0} />
         <div className={s.bar} role="progressbar" aria-label="Avancement du bilan" aria-valuemin={1} aria-valuemax={steps.length} aria-valuenow={idx + 1}
@@ -406,7 +412,7 @@ export function BilanFlow({ wid, mode, initial, startAt, firstName, aid, expecte
         {q.hint ? <Text muted>{q.hint}</Text> : null}
       </Stack>
       <Stack gap={5}>{q.body}</Stack>
-      {!coach && step !== 'recap' ? <Text size="sm" muted>Tu peux t’arrêter à tout moment : tes réponses sont gardées pour la prochaine fois.</Text> : null}
+      {!coach && !moved && step !== 'recap' ? <Text size="sm" muted>Tu peux t’arrêter à tout moment : tes réponses sont gardées pour la prochaine fois.</Text> : null}
     </div>
   );
 }

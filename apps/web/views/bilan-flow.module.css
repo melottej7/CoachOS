@@ -20,3 +20,6 @@
 .rowValue { font-weight: 600; overflow-wrap: anywhere; }
 .rowEdit { flex: none; display: inline-flex; color: var(--ds-ink-2); }
 .row:hover .rowEdit { color: var(--ds-coach-text); }
+
+/* « Suivant » reste sous le pouce : collé au bas de l’écran, au-dessus de la barre de navigation. */
+.next { position: sticky; inset-block-end: var(--ds-bottom-bar, 0px); z-index: 2; padding-block: var(--ds-3); background: linear-gradient(to bottom, transparent, var(--ds-bg) 30%); }
