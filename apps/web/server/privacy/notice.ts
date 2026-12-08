@@ -4,7 +4,7 @@
  * Les tables privacy_notices et privacy_notice_views du contrat restent réservées à un texte propre à chaque espace.
  */
 
-export const PRIVACY_VERSION = '6 · 7 décembre 2026'; // v2 (IA-0) : Anthropic sous-traitant de l’assistant IA ; v3 (D-211) : « Une idée, un souci ? » ; v4 (D-213) : « Mon cycle » sur le téléphone, jours « Pas de grosse séance » ; v5 (D-260) : Strava relié par l’élève ; v6 (D-264) : « Mon temps » du coach. À faire relire par un professionnel
+export const PRIVACY_VERSION = '7 · 8 décembre 2026'; // v2 (IA-0) : Anthropic sous-traitant de l’assistant IA ; v3 (D-211) : « Une idée, un souci ? » ; v4 (D-213) : « Mon cycle » sur le téléphone, jours « Pas de grosse séance » ; v5 (D-260) : Strava relié par l’élève ; v6 (D-264) : « Mon temps » du coach ; v7 (décision 2026-12-08-messages-a-traiter, accord du fondateur) : brouillon de réponse à un message. À faire relire par un professionnel
 
 export interface NoticeSection {
   id: string;
@@ -49,7 +49,7 @@ export const PRIVACY_SECTIONS: NoticeSection[] = [
     id: 'sante',
     title: 'Aucune donnée de santé chez CoachOS',
     paragraphs: [
-      'CoachOS ne te pose aucune question sur ta santé (douleur, blessure, aptitude, fréquence cardiaque maximale) et n’enregistre pas ces informations. Si tu en parles dans un message, elles restent dans l’échange avec ton coach et ne sont pas exploitées par l’outil.',
+      'CoachOS ne te pose aucune question sur ta santé (douleur, blessure, aptitude, fréquence cardiaque maximale) et n’enregistre pas ces informations. Si tu en parles dans un message, elles restent dans l’échange avec ton coach et ne sont pas exploitées par l’outil ; seule exception, si ton coach demande à l’IA un brouillon de réponse à ce message, son texte est lu pour ce brouillon (voir « Qui voit tes données »).',
       '« Mon cycle », si tu choisis de l’utiliser : ton carnet (règles, ressenti, réglages) est enregistré uniquement dans le navigateur de ton téléphone. Il n’est jamais envoyé à CoachOS, ni à ton coach, ni à l’IA. Tu l’exportes, l’importes ou l’effaces toi-même depuis « Mon cycle ». Supprimer ton compte ne l’efface pas de ton téléphone : efface-le depuis « Mon cycle ».',
       'Si tu le décides, ton coach voit seulement « Pas de grosse séance » sur tes jours difficiles : la date, jamais la raison, comme pour un déplacement ou un examen. Tu peux retirer ces jours ou couper ce partage à tout moment.',
     ],
@@ -69,7 +69,7 @@ export const PRIVACY_SECTIONS: NoticeSection[] = [
       'Supabase (Irlande, Union européenne) : base de données et comptes.',
       'Vercel (serveurs à Dublin, Union européenne ; réseau mondial pour la diffusion des pages) : hébergement de l’application.',
       'Resend : envoi des e-mails (invitation, mot de passe oublié, notifications sans le contenu des messages).',
-      'Anthropic (États-Unis), sous-traitant pour l’assistant IA (Claude) : uniquement si l’IA est allumée dans l’espace de ton coach et qu’il lui demande un brouillon. Il reçoit des faits d’entraînement utiles à cette demande (sport, distance visée, niveau, repères comme la VMA ou la FTP, jours disponibles, date de l’objectif, séries et charges réalisées en musculation), où tu es désigné par une référence anonyme. Le commentaire d’un de tes retours ne part que si ton coach demande un brouillon de réponse à ce retour, ton nom remplacé par la référence. Si ton coach lui confie la photo ou le PDF d’un ancien programme, le fichier sert à la recopie et n’est pas conservé par CoachOS. Il ne reçoit ni ton nom, ni ton adresse, ni tes messages, ni tes notes, ni aucune donnée Strava ou de santé. Ton coach relit chaque proposition : rien n’est publié ni envoyé sans lui.',
+      'Anthropic (États-Unis), sous-traitant pour l’assistant IA (Claude) : uniquement si l’IA est allumée dans l’espace de ton coach et qu’il lui demande un brouillon. Il reçoit des faits d’entraînement utiles à cette demande (sport, distance visée, niveau, repères comme la VMA ou la FTP, jours disponibles, date de l’objectif, séries et charges réalisées en musculation), où tu es désigné par une référence anonyme. Le commentaire d’un de tes retours ne part que si ton coach demande un brouillon de réponse à ce retour, ton nom remplacé par la référence. De même, les derniers messages écrits de ta conversation avec ton coach (huit au plus, jamais les vocaux) ne partent que si ton coach demande un brouillon de réponse à ton message, sans ton nom. Si ton coach lui confie la photo ou le PDF d’un ancien programme, le fichier sert à la recopie et n’est pas conservé par CoachOS. Il ne reçoit ni ton nom, ni ton adresse, ni tes messages vocaux ou de groupe, ni tes notes, ni aucune donnée Strava. CoachOS ne lui envoie aucune donnée de santé ; si tu en parles toi-même dans un message écrit, ce texte fait partie de ce que l’IA lit quand ton coach demande un brouillon de réponse. Ton coach relit chaque proposition : rien n’est publié ni envoyé sans lui.',
     ],
   },
   {
@@ -111,7 +111,7 @@ export function privacySummary(): string {
   const lines = [
     'CoachOS garde uniquement ce qui sert à ton suivi sportif : compte, profil et bilan, séances et retours, fichiers de montre importés, échanges avec ton coach, journal technique sans contenu.',
     'Aucune donnée de santé n’est demandée ni enregistrée : le carnet « Mon cycle » reste sur ton téléphone ; ton coach ne voit que des jours « Pas de grosse séance », sans raison. Aucune publicité, aucune revente, aucun traceur.',
-    'Tes données sont vues par ton coach, les coachs qu’il affecte et toi. Prestataires : Supabase et Vercel (Union européenne), Resend (e-mails), Anthropic (assistant IA) seulement si l’IA est allumée dans l’espace, sans ton nom ni tes messages.',
+    'Tes données sont vues par ton coach, les coachs qu’il affecte et toi. Prestataires : Supabase et Vercel (Union européenne), Resend (e-mails), Anthropic (assistant IA) seulement si l’IA est allumée dans l’espace, sans ton nom ; tes derniers messages écrits seulement quand ton coach demande un brouillon de réponse.',
     'Tu peux télécharger tes données, corriger ton profil et demander l’effacement depuis Profil › Mes données. Texte complet : /confidentialite.',
   ];
   const body = lines.join('\n');
