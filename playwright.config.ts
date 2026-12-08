@@ -50,6 +50,8 @@ export default defineConfig({
       RESEND_API_KEY: '',
       EMAIL_FROM: '',
       ANTHROPIC_API_KEY: '',
+      // Brouillon de l’IA pour un message : éteint en production, allumé ici pour son parcours (IA simulée).
+      COACHOS_AI_MESSAGE_REPLY: '1',
       VAPID_PUBLIC_KEY: '',
       VAPID_PRIVATE_KEY: '',
       NEXT_TELEMETRY_DISABLED: '1',

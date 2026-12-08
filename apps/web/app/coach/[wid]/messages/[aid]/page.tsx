@@ -4,7 +4,7 @@ import { requireActor } from '@/server/auth/session';
 import { coachContext, isUuid } from '@/server/repo/context';
 import { coachInbox, directThread } from '@/server/repo/messages';
 import { coachWorkout, pendingReviewsByAthlete } from '@/server/repo/coach';
-import { aiEnabled } from '@/server/ai/settings';
+import { aiEnabled, messageReplyOn } from '@/server/ai/settings';
 import { toUi } from '@/server/repo/message-format';
 import { toRows } from '@/components/messages-shell';
 import { CoachThreadHeader } from '@/views/coach/thread-header';
@@ -39,7 +39,7 @@ export default async function CoachThread({ params, searchParams }: { params: Pr
       <CoachThreadHeader wid={wid} back={base} athlete={{ id: aid, name: t.athleteName, timeZone: t.athleteTimeZone }}
         subtitle={`Conversation privée · ${ctx.workspace.name}`} timeZone={tz} today={todayIn(t.athleteTimeZone)} />
       <Thread wid={wid} target={{ kind: 'direct', athleteId: aid, conversationId: t.conversationId }} messages={toUi(t.messages, tz, { workoutHref: href, feedbackHref: (f) => (f.reviewId ? `/coach/${wid}/review/${f.reviewId}?from=messages` : null), feedbacks: t.feedbacks, feedbackAuthor: { name: t.athleteName, mine: false }, seenThroughAt: t.seenThroughAt ?? null })} showNames={false} otherName={t.athleteName} about={about}
-        review={{ athleteId: aid, detailBase: `/coach/${wid}/review`, first, ai, after: `${base}/${aid}` }}
+        review={{ athleteId: aid, detailBase: `/coach/${wid}/review`, first, ai, aiMessages: ai && messageReplyOn(), after: `${base}/${aid}` }}
         emptyText={`Démarre la discussion avec ${first} : écris-lui ou envoie un vocal.`} />
     </MessagesLayout>
   );
