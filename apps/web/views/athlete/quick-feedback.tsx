@@ -124,12 +124,17 @@ export function QuickFeedback({ wid, aid, sid, revision, intent, detailHref, whe
 }
 
 /** Retour déjà envoyé : rappel du ressenti par rapport à l’intention, et lien pour compléter. */
-export function FeedbackSent({ stateLabel, gap, intent, detailHref }: { stateLabel: string; gap: -1 | 0 | 1 | null; intent: Intent | null; detailHref: string }) {
+export function FeedbackSent({ stateLabel, gap, intent, detailHref, streak }: {
+  stateLabel: string; gap: -1 | 0 | 1 | null; intent: Intent | null; detailHref: string;
+  /** Décision 2026-12-08-audit-interface : semaines complètes d’affilée, à l’élève seul. */
+  streak?: string | null;
+}) {
   const gapText = gap === null || !intent ? null : gap < 0 ? 'Plus facile que prévu.' : gap > 0 ? 'Plus dur que prévu : ton coach le verra.' : 'Ressenti conforme à l’objectif.';
   return (
     <Banner tone="success" title={<Cluster gap={2}><span>Retour envoyé</span><Badge tone="success">{stateLabel}</Badge></Cluster>}
       action={<Link href={detailHref}>Compléter</Link>}>
       {gapText ? `${gapText} (visé : séance ${INTENT_LABELS[intent!]})` : 'Ton coach le verra dans ses Retours.'}
+      {streak ? <Text as="span" size="sm" strong data-testid="streak" style={{ display: 'block', marginBlockStart: 'var(--ds-1)' }}>{streak}</Text> : null}
     </Banner>
   );
 }

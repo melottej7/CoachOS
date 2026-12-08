@@ -13,6 +13,7 @@ import { WeekAdapt } from '@/views/coach/calendar/week-adapt';
 import { WeekGrid } from '@/views/coach/calendar/week-grid';
 import { AddRace } from '@/views/coach/calendar/add-race';
 import { WeekTools } from '@/views/coach/calendar/week-tools';
+import { WeekCopy } from '@/views/coach/calendar/week-copy';
 import { PublishDrafts } from '@/views/coach/calendar/publish-drafts';
 import { WeekNav } from '@/views/coach/calendar/week-nav';
 import s from '@/views/coach/calendar/calendar.module.css';
@@ -46,7 +47,7 @@ export default async function Calendar({ params, searchParams }: { params: Promi
   const monday = weekStart(sp.week && isLocalDate(sp.week) ? sp.week : today);
   const days = weekDates(monday);
   const ahead = addDays(today, 41);
-  const [teams, week, reviews, weekTemplates, adapt, awaiting, flags, races, sport, pending] = await Promise.all([
+  const [teams, week, reviews, weekTemplates, adapt, awaiting, flags, races, sport, pending, lastWeek] = await Promise.all([
     listTeamRefs(actor.userId, wid),
     coachWeek(actor.userId, wid, athlete.id, days[0]!, days[6]!),
     openReviews(actor.userId, wid, athlete.id),
@@ -60,6 +61,8 @@ export default async function Calendar({ params, searchParams }: { params: Promi
     usualSport(actor.userId, wid, athlete.id),
     // D-269 : tout ce qui attend d’être publié à partir de cette semaine (« tout le programme »).
     athleteDraftsFrom(actor.userId, wid, athlete.id, weekStart(today), PUBLISH_BATCH_MAX + 1),
+    // Décision 2026-12-08-audit-interface : « Refaire la semaine passée » seulement si elle a des séances.
+    coachWeek(actor.userId, wid, athlete.id, addDays(monday, -7), addDays(monday, -1)),
   ]);
   const upcomingFlags = flags.filter((d) => d >= today && d <= ahead);
   // Une séance annulée jamais publiée n’a rien à montrer ; annulée après publication, elle attend la republication (D-063).
@@ -92,6 +95,9 @@ export default async function Calendar({ params, searchParams }: { params: Promi
           {/* D-269 : la semaine affichée entre les flèches ; « Revenir à cette semaine » à part, depuis une autre semaine. */}
           <WeekNav monday={monday} today={today} href={weekHref} />
         </Cluster>
+        {/* Décision 2026-12-08-audit-interface : les gestes de la semaine avant la grille, à portée de pouce sur téléphone. */}
+        <WeekCopy wid={wid} aid={athlete.id} first={first} monday={monday} weekHref={weekHref(addDays(monday, 7))}
+          previousCount={lastWeek.filter((w) => !w.canceled).length} currentCount={workouts.filter((w) => !w.canceled).length} />
       </Stack>
 
       {awaiting.map((g) => (
