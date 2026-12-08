@@ -1,6 +1,6 @@
 import {
-  addDays, athleteFileHref, AUTO_RULE_INFO, autoRuleReason, bilanCompletion, deriveBilan, excerpt, resolveRuleSettings, type BilanAnswers, rankTasks, todayIn, urgencyScore, usesVma, utcToLocal,
-  type AppointmentKind, type AppointmentStatus, type AutoRule, type AutoRuleSetting, type TaskRecurrence, type GoalState, type Level, type LocalDate, type Readiness, type Sport, type TaskKind, type TaskStatus,
+  addDays, athleteFileHref, AUTO_RULE_INFO, autoRuleReason, bilanCompletion, deriveBilan, excerpt, resolveRuleSettings, type BilanAnswers, rankTasks, todayIn, urgencyScore, usesVma, utcToLocal, weekDots, weekStart,
+  type AppointmentKind, type AppointmentStatus, type AutoRule, type AutoRuleSetting, type TaskRecurrence, type GoalState, type Level, type LocalDate, type Readiness, type ResultState, type Sport, type TaskKind, type TaskStatus, type WeekDots,
 } from '@coachos/domain';
 import { readAs, type Tx } from '../db/client';
 import { apptCols, toAppt, type AppointmentItem, type ApptRow } from '../commands/tasks';
@@ -56,6 +56,8 @@ export interface RosterEntry {
   openReviews: number;
   /** Régularité des 4 dernières semaines (séances publiées passées, D-043) : faites / prévues, effort moyen déclaré. */
   regularity: { due: number; done: number; pct: number | null; avgRpe: number | null };
+  /** Sa semaine en cours en sept pastilles (séances publiées, non annulées) : faite, en partie, non faite, sans nouvelle, à venir. */
+  week: WeekDots;
   nextWorkout: string | null;
   upcoming7: number;
   /** Prochain objectif prévu (date à venir d’abord, puis sans date), pour filtrer et afficher (D-053). */
@@ -178,6 +180,16 @@ async function loadRoster(tx: Tx, wid: string, today: LocalDate, tz: string): Pr
        and r.local_date between $3::date and $4::date
      group by w.athlete_id`, [addDays(today, -27), today]);
   const regBy = new Map(reg.map((x) => [x.athlete_id, x]));
+  // La semaine en cours de chaque élève, séance par séance, pour les sept pastilles de la page Élèves.
+  const weekRows = await q<{ athlete_id: string; local_date: string; state: ResultState | null }>(
+    `select w.athlete_id, to_char(r.local_date, 'YYYY-MM-DD') as local_date,
+            (select res.state from public.workout_results res
+             where res.workspace_id = w.workspace_id and res.athlete_id = w.athlete_id and res.workout_id = w.id
+             order by res.created_at desc limit 1) as state
+     from public.workouts w
+     join public.workout_revisions r on r.workspace_id = w.workspace_id and r.athlete_id = w.athlete_id and r.workout_id = w.id and r.number = w.published_revision
+     where w.workspace_id = $1 and w.athlete_id = any($2::uuid[]) and w.published_revision is not null and not r.canceled
+       and r.local_date between $3::date and $4::date`, [weekStart(today), addDays(weekStart(today), 6)]);
   // Élèves ayant déjà un rendez-vous (prévu ou fait) : l’appel de bienvenue n’est plus à planifier.
   const drafts = new Map((await q<{ athlete_id: string; answers: BilanAnswers }>(
     `select athlete_id, answers from public.athlete_profile_drafts where workspace_id = $1 and athlete_id = any($2::uuid[])`)).map((d) => [d.athlete_id, bilanCompletion(deriveBilan(d.answers))]));
@@ -264,6 +276,7 @@ async function loadRoster(tx: Tx, wid: string, today: LocalDate, tz: string): Pr
         const x = regBy.get(a.id);
         return x ? { due: x.due, done: x.done, pct: x.due ? Math.round((x.done / x.due) * 100) : null, avgRpe: x.rpe === null ? null : Number(x.rpe) } : { due: 0, done: 0, pct: null, avgRpe: null };
       })(),
+      week: weekDots(today, weekRows.filter((x) => x.athlete_id === a.id).map((x) => ({ localDate: x.local_date, state: x.state }))),
       nextWorkout: upcoming[0] ?? null, upcoming7, nextGoal: goalBy.get(a.id) ?? null, todo,
       readiness: rd ? { value: rd.readiness, on: localDay(rd.created_at) } : null,
       urgency: urgencyScore(todo, today),

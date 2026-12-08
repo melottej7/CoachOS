@@ -17,6 +17,7 @@ import {
 import { cx } from '@/design/cx';
 import { ActionButton } from '@/views/coach/action-button';
 import { CreateTeamForm, TeamTools } from '@/views/coach/roster/team-tools';
+import { WeekDotsLine } from '@/views/coach/roster/week-dots';
 import s from '@/views/coach/roster/roster.module.css';
 
 export const metadata = { title: 'Élèves' };
@@ -198,6 +199,8 @@ export default async function Roster({ params, searchParams }: { params: Promise
                         {a.teams.length ? ` · ${a.teams.map((t) => t.name).join(', ')}` : ''}
                         {' · '}{a.nextWorkout ? `prochaine séance ${formatWeekday(a.nextWorkout).toLowerCase()} ${formatShortDate(a.nextWorkout)}` : 'aucune séance publiée à venir'}
                       </span>
+                      {/* Sa semaine en sept pastilles, visible aussi sur téléphone : qui a fait, qui décroche, sans ouvrir de dossier. */}
+                      {a.state === 'active' ? <WeekDotsLine week={a.week} today={today} /> : null}
                       {/* Audit d’usage (T1) : sur téléphone, le nom, l’urgence et une ligne ; objectif, régularité et suivis restent dans le dossier. */}
                       {a.nextGoal ? <span className={cx(s.line, s.phoneHide)}><Icon name="flag" size={14} />{a.nextGoal.title}{a.nextGoal.targetDate ? ` · ${formatShortDate(a.nextGoal.targetDate)} (J-${daysUntil(today, a.nextGoal.targetDate)})` : ''}</span> : null}
                       {a.state === 'active' ? <div className={s.phoneHide}><Regularity r={a.regularity} /></div> : null}
