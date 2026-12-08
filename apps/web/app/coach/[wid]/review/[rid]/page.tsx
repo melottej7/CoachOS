@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import {
   matchesReviewFilter, parseReviewFilter, reviewFilterQuery, snoozeChoices, todayIn, CHANGE_LABELS, describeBlock, DIFFICULTY_LABELS, FEELING_LABELS,
   READINESS_LABELS, READINESS_QUESTION, readinessAlert, formatDistance, formatPace, formatDuration, formatLongDate, formatShortDate, weekStart,
-  RESULT_STATE_LABELS, sessionView, SPORT_LABELS, formatDuration2, strengthPlan, formatRef, testProposal, zoneTestOf, ZONE_REF_LABELS,
+  RESULT_STATE_LABELS, compareToPlan, sessionView, SPORT_LABELS, formatDuration2, strengthPlan, formatRef, testProposal, zoneTestOf, ZONE_REF_LABELS,
 } from '@coachos/domain';
 import { requireActor } from '@/server/auth/session';
 import { coachWorkout, openReviews, reviewItem, revisionByNumber } from '@/server/repo/coach';
@@ -17,6 +17,7 @@ import { MarkReviewed, QuickReply, ReviewKeys, SnoozeReview, TestResultActions }
 import { GestureClock } from '@/components/gesture-clock';
 import s from '@/views/coach/review/review.module.css';
 import { AthleteLink } from '@/views/coach/athlete-link';
+import { PlanCompare } from '@/views/coach/review/plan-compare';
 import { aiEnabled } from '@/server/ai/settings';
 
 export const metadata = { title: 'Retour' };
@@ -102,12 +103,13 @@ export default async function ReviewDetail({ params, searchParams }: { params: P
   } as const;
 
   // Ce que l’élève a fait d’abord, en grand ; le prévu sert de repère, sous chaque chiffre puis replié plus bas.
-  const plannedMin = view?.minutes ? `prévu ${view.minutesApprox || view.minutesAtLeast ? '~' : ''}${view.minutes} min` : undefined;
-  const plannedKm = view?.km ? `prévu ${view.kmApprox || view.kmAtLeast ? '~' : ''}${view.km}` : undefined;
+  const vsPlan = observed && (fb.state === 'completed' || fb.state === 'partial') && (!fb.actualSport || fb.actualSport === observed.sport)
+    ? compareToPlan({ blocks: observed.intervals, sport: observed.sport, refs: est.estimate ?? refs ?? undefined, seconds: observed.durationSeconds }, { seconds: fb.durationSeconds, meters: fb.distanceM })
+    : null;
   const km = fb.distanceM ? formatDistance(fb.distanceM) : null;
   const doneStats: StatItem[] = [
-    { label: 'Durée', value: fb.durationSeconds ? Math.round(fb.durationSeconds / 60) : '—', unit: fb.durationSeconds ? ' min' : undefined, sub: plannedMin ?? (fb.durationSeconds ? undefined : 'non renseignée') },
-    ...(km ? [{ label: 'Distance', value: km.replace(/\s?(km|m)$/, ''), unit: `\u00a0${km.endsWith('km') ? 'km' : 'm'}`, sub: plannedKm }] : []),
+    { label: 'Durée', value: fb.durationSeconds ? Math.round(fb.durationSeconds / 60) : '—', unit: fb.durationSeconds ? ' min' : undefined, sub: fb.durationSeconds ? undefined : 'non renseignée' },
+    ...(km ? [{ label: 'Distance', value: km.replace(/\s?(km|m)$/, ''), unit: `\u00a0${km.endsWith('km') ? 'km' : 'm'}` }] : []),
     ...(fb.distanceM && fb.durationSeconds ? [{ label: 'Allure', value: formatPace(Math.round(fb.durationSeconds / (fb.distanceM / 1000))).replace(/\s?\/km$/, ''), unit: '/km' }] : []),
     { label: 'Effort', value: fb.rpe ?? '—', unit: fb.rpe !== null ? '/10' : undefined, sub: fb.rpe === null ? 'non renseigné' : undefined },
   ];
@@ -180,6 +182,7 @@ export default async function ReviewDetail({ params, searchParams }: { params: P
           <Stack gap={5}>
             <Cluster between gap={2}><Heading level={2} size={4} id="declared">Fait par {first}</Heading><Badge tone={fb.state === 'completed' ? 'success' : fb.state === 'partial' ? 'warning' : 'neutral'}>{RESULT_STATE_LABELS[fb.state]}</Badge></Cluster>
             {fb.state === 'completed' || fb.state === 'partial' ? <div className={s.doneStats}><Stats items={doneStats} size={26} /></div> : null}
+            {vsPlan ? <PlanCompare c={vsPlan} /> : null}
             <Facts items={facts} />
             {fb.strengthLog.length && observed ? <StrengthLog plan={strengthPlan(observed.intervals)} log={fb.strengthLog} /> : null}
             {fb.changes.length || fb.actualSport || fb.repeatsDone.length ? (

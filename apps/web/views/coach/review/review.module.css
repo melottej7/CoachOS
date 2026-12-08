@@ -31,3 +31,11 @@
 .doneStats dl > div { padding-inline: var(--ds-3); }
 .doneStats dd:first-of-type { white-space: nowrap; }
 @media (max-width: 420px) { .doneStats dl > div { padding-inline: var(--ds-2); } }
+/* Face au prévu : une ligne par mesure, l’écart en pastille à droite. */
+.vsPlan ul { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--ds-rule); }
+.vsPlan li { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'label badge' 'values badge'; align-items: center; column-gap: var(--ds-3); padding: var(--ds-2) 0; border-bottom: 1px solid var(--ds-rule); }
+.vsPlanTitle { margin: 0 0 var(--ds-2); font-size: var(--ds-text-sm); font-weight: 700; color: var(--ds-ink-2); text-transform: uppercase; letter-spacing: 0.08em; font-family: var(--ds-font-display); }
+.vsLabel { grid-area: label; font-size: var(--ds-text-sm); color: var(--ds-ink-2); }
+.vsValues { grid-area: values; }
+.vsPlanned { color: var(--ds-ink-2); font-size: var(--ds-text-sm); }
+.vsPlan li > :last-child { grid-area: badge; }

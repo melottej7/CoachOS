@@ -27,10 +27,7 @@ for (const [label, viewport] of [['390', { width: 390, height: 844 }], ['1440', 
     const camille = await as(browser, /Camille Laurent/, { width: 390, height: 844 });
     const title = `Footing retour ${label} ${Date.now().toString().slice(-5)}`;
 
-    await coach.goto(`/coach/${WS_A}/athletes/${CAMILLE}/workouts/new?date=${today()}`);
-    await coach.locator('#title').fill(title);
-    await coach.locator('#sport').selectOption('running');
-    await coach.locator('#duration').fill('40');
+    await coach.goto(`/coach/${WS_A}/athletes/${CAMILLE}/workouts/new?date=${today()}&sport=running&titre=${encodeURIComponent(title)}&notation=${encodeURIComponent("45' Z2")}`);
     await coach.getByRole('button', { name: 'Enregistrer le brouillon' }).click();
     await coach.waitForURL(/\/workouts\/[0-9a-f-]{36}\?notice=saved/);
     const sid = /\/workouts\/([0-9a-f-]{36})/.exec(coach.url())![1]!;
@@ -54,7 +51,7 @@ for (const [label, viewport] of [['390', { width: 390, height: 844 }], ['1440', 
 
     // Le réalisé d’abord, avec le prévu en repère ; le prévu complet replié dessous.
     const done = coach.getByRole('heading', { name: 'Fait par Camille' });
-    const planned = coach.getByRole('heading', { name: 'Prévu' });
+    const planned = coach.getByRole('heading', { name: 'Prévu', exact: true });
     await expect(done).toBeVisible();
     await expect(planned).toBeVisible();
     // Téléphone : le réalisé au-dessus ; ordinateur : à gauche, le prévu en regard.
@@ -62,13 +59,17 @@ for (const [label, viewport] of [['390', { width: 390, height: 844 }], ['1440', 
     expect(label === '390' ? a.y < b.y : a.x < b.x).toBe(true);
     const declared = coach.locator('section[aria-labelledby="declared"]');
     await expect(declared).toContainText('42');
-    await expect(declared).toContainText('prévu 40 min');
+    // Face au prévu : chaque mesure avec son repère et l’écart.
+    const vs = declared.getByRole('region', { name: 'Face au prévu' });
+    await expect(vs).toContainText('prévu 45 min');
+    await expect(vs).toContainText('−3 min');
+    await expect(vs).toContainText('Allure moyenne');
     await expect(declared).toContainText('7,1');
     await expect(declared).toContainText('5:55');
     await expect(declared).toContainText('Jambes lourdes au début.');
     const details = coach.locator('section[aria-labelledby="planned"] details');
     await expect(details).not.toHaveAttribute('open', '');
-    await expect(details.locator('summary')).toContainText(`${title} · 40 min`);
+    await expect(details.locator('summary')).toContainText(`${title} · 45 min`);
     expect(await overflow(coach)).toBe(0);
     await shot(coach, `retour-depuis-messages-${label}`);
     await details.locator('summary').click();
