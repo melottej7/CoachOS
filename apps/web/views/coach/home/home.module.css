@@ -116,3 +116,8 @@
 .briefLines { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--ds-2); }
 .briefLines li { display: flex; align-items: baseline; gap: var(--ds-2); font-size: var(--ds-text-sm); }
 .briefLines li > span:last-child { min-width: 0; }
+/* Décision 2026-12-08-ajustements-et-regles : ajustements selon les règles du coach, dans « À décider ». */
+.adjustList { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--ds-3); }
+.adjust { padding: var(--ds-3); border: 1px solid var(--ds-rule); border-radius: var(--ds-radius-lg); }
+.adjustChanges { margin: 0; padding-left: 1.2em; font-size: var(--ds-text-sm); color: var(--ds-ink-2); }
+.adjustLink { font-size: var(--ds-text-sm); font-weight: 600; align-self: center; }

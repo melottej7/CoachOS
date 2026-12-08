@@ -16,7 +16,7 @@ import { requireCoach } from './portfolio';
 export interface MethodVersion { version: number; createdAt: string; reason: string | null }
 export interface MethodView { version: number; method: CoachMethod; history: MethodVersion[] }
 
-async function activeIn(tx: Tx, wid: string): Promise<{ version: number; method: CoachMethod }> {
+export async function activeIn(tx: Tx, wid: string): Promise<{ version: number; method: CoachMethod }> {
   const r = await tx.query<{ version: number; profile: unknown }>(
     `select version, profile from public.coach_dna where workspace_id = $1 and coach_id = auth.uid() and state = 'active'`, [wid],
   );
