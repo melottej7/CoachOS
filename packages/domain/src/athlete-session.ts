@@ -30,3 +30,6 @@ export const athleteMoveSchema = z.object({
   publishedRevision: z.number().int().positive(),
   localDate: z.string().refine(isLocalDate, { message: 'Date invalide' }),
 }).strict();
+
+/** Décision 2026-12-08-vue-par-eleve : l’élève a ouvert cette version publiée de sa séance. */
+export const athleteSeenSchema = z.object({ publishedRevision: z.number().int().positive() }).strict();
