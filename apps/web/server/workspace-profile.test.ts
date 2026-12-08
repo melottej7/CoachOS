@@ -124,14 +124,17 @@ describe('invitation enrichie', () => {
 });
 
 describe('modules de l’espace (D-102)', () => {
-  it('les sports encadrés décident des modules : musculation seule, puis les deux', async () => {
+  it('les sports encadrés décident des modules : musculation seule, puis les deux, puis un sport hybride', async () => {
     const { coachContext } = await import('./repo/context');
     await saveWorkspaceProfile(meta(USERS.marine), { ...profile, sports: ['strength'] });
-    expect((await coachContext(USERS.marine, WORKSPACE_A))?.modules).toEqual({ endurance: false, strength: true });
+    expect((await coachContext(USERS.marine, WORKSPACE_A))?.modules).toEqual({ endurance: false, strength: true, hybrid: false, lifting: true });
     await saveWorkspaceProfile(meta(USERS.marine), { ...profile, sports: ['running', 'strength'] });
-    expect((await coachContext(USERS.marine, WORKSPACE_A))?.modules).toEqual({ endurance: true, strength: true });
+    expect((await coachContext(USERS.marine, WORKSPACE_A))?.modules).toEqual({ endurance: true, strength: true, hybrid: false, lifting: true });
+    // Décision 2026-12-08-specialites-fitness : Hyrox passe par les séances par exercices et choisit le pack hybride.
+    await saveWorkspaceProfile(meta(USERS.marine), { ...profile, sports: ['hyrox'] });
+    expect((await coachContext(USERS.marine, WORKSPACE_A))?.modules).toEqual({ endurance: false, strength: true, hybrid: true, lifting: false });
     await saveWorkspaceProfile(meta(USERS.marine), profile);
-    expect((await coachContext(USERS.marine, WORKSPACE_A))?.modules).toEqual({ endurance: true, strength: false });
+    expect((await coachContext(USERS.marine, WORKSPACE_A))?.modules).toEqual({ endurance: true, strength: false, hybrid: false, lifting: false });
   });
 });
 
