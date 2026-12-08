@@ -20,17 +20,18 @@ export interface AdjustmentItem {
 const min = (sec: number) => `${Math.round(sec / 60)} min`;
 const day = (d: string) => `${formatWeekday(d).slice(0, 3).toLowerCase()}. ${formatShortDate(d).replace(/\.$/, '')}`;
 
-function Line({ wid, item }: { wid: string; item: AdjustmentItem }) {
+function Line({ wid, item, onDone }: { wid: string; item: AdjustmentItem; onDone: (text: string) => void }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [msg, setMsg] = useState<{ text: string } | null>(null);
   const first = item.name.split(' ')[0] ?? item.name;
   async function run(path: string, body: unknown, done: (d: { updated?: number; republished?: number }) => string) {
     setBusy(true); setMsg(null);
     const r = await mutate<{ updated?: number; republished?: number }>('POST', `/api/v1/workspaces/${wid}/adjustments/${path}`, body, newKey());
     setBusy(false);
-    if (!r.ok) { setMsg({ ok: false, text: r.kind === 'error' ? r.message : 'Connexion perdue : réessaie.' }); return; }
-    setMsg({ ok: true, text: done(r.data) });
+    if (!r.ok) { setMsg({ text: r.kind === 'error' ? r.message : 'Connexion perdue : réessaie.' }); return; }
+    // La confirmation est gardée par la liste : l’actualisation retire la ligne traitée.
+    onDone(done(r.data));
     router.refresh();
   }
   return (
@@ -42,7 +43,7 @@ function Line({ wid, item }: { wid: string; item: AdjustmentItem }) {
             {item.changes.map((c) => <li key={c.id}>{day(c.localDate)} · {c.title} : {min(c.beforeSeconds)} → {c.afterSeconds === null ? 'retirée' : min(c.afterSeconds)}</li>)}
           </ul>
         ) : null}
-        {msg ? <Text size="sm" role={msg.ok ? 'status' : 'alert'}>{msg.text}</Text> : (
+        {msg ? <Text size="sm" role="alert">{msg.text}</Text> : (
           <Cluster gap={2}>
             {item.level === 'prepare' ? (
               <Button size="sm" variant="primary" disabled={busy} onClick={() => run('apply', { athleteId: item.athleteId, key: item.key, seen: item.changes.map((c) => ({ id: c.id, revision: c.revision })) },
@@ -57,12 +58,18 @@ function Line({ wid, item }: { wid: string; item: AdjustmentItem }) {
 }
 
 export function Adjustments({ wid, items }: { wid: string; items: AdjustmentItem[] }) {
-  if (!items.length) return null;
+  // Lignes traitées : leur confirmation reste affichée après l’actualisation, qui les retire de `items`.
+  const [done, setDone] = useState<{ key: string; text: string }[]>([]);
+  const open = items.filter((i) => !done.some((d) => d.key === i.key));
+  if (!open.length && !done.length) return null;
   return (
     <section aria-labelledby="adjust-title">
       <Stack gap={2}>
-        <Cluster gap={2}><Eyebrow as="h3" id="adjust-title">Ajustements selon tes règles</Eyebrow><Badge tone="warning">{items.length}</Badge></Cluster>
-        <ul className={s.adjustList}>{items.map((i) => <Line key={i.key} wid={wid} item={i} />)}</ul>
+        <Cluster gap={2}><Eyebrow as="h3" id="adjust-title">Ajustements selon tes règles</Eyebrow>{open.length ? <Badge tone="warning">{open.length}</Badge> : null}</Cluster>
+        <ul className={s.adjustList}>
+          {open.map((i) => <Line key={i.key} wid={wid} item={i} onDone={(text) => setDone((d) => [...d, { key: i.key, text }])} />)}
+          {done.map((d) => <li key={d.key} className={s.adjust}><Text size="sm" role="status">{d.text}</Text></li>)}
+        </ul>
       </Stack>
     </section>
   );

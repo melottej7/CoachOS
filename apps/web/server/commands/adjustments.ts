@@ -88,7 +88,9 @@ export async function pendingAdjustments(userId: string, wid: string, tz: string
   for (const a of active) {
     const missedThisWeek = a.week.days.filter((d) => d.state === 'missed' || d.state === 'silent').length;
     const triggers = adjustTriggers(autonomy, {
-      hard: facts.hard.filter((h) => h.athlete_id === a.id).map((h) => ({ resultId: h.result_id, localDate: h.local_date, title: h.title, rpe: Number(h.rpe) })),
+      // Un retour déjà traité (appliqué ou ignoré) ne masque pas un nouveau retour très dur de la même fenêtre.
+      hard: facts.hard.filter((h) => h.athlete_id === a.id).map((h) => ({ resultId: h.result_id, localDate: h.local_date, title: h.title, rpe: Number(h.rpe) }))
+        .filter((h) => !facts.handled.has(triggerKey(a.id, { kind: 'hard', ...h }))),
       missedThisWeek, monday,
     }).filter((t) => !facts.handled.has(triggerKey(a.id, t)));
     for (const t of triggers) {

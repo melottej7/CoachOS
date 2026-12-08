@@ -77,6 +77,12 @@ describe('ajustements après retour', () => {
     expect(await codeOf(dismissAdjustment(meta(USERS.camille), { athleteId: ATHLETES.camille, key: p.key }))).toBe('RESOURCE_NOT_VISIBLE');
     expect((await dismissAdjustment(meta(USERS.marine), { athleteId: ATHLETES.camille, key: p.key })).body).toEqual({ dismissed: true });
     expect((await pendingAdjustments(USERS.marine, WORKSPACE_A, TIME_ZONE)).some((x) => x.key === p.key)).toBe(false);
+    // Un nouveau retour très dur, même moins dur que celui ignoré, revient comme un nouveau signal.
+    await hardFeedback(ATHLETES.camille, USERS.camille, 'Seuil', 9);
+    const next = (await pendingAdjustments(USERS.marine, WORKSPACE_A, TIME_ZONE)).find((x) => x.athleteId === ATHLETES.camille);
+    expect(next?.key).toBeDefined();
+    expect(next!.key).not.toBe(p.key);
+    expect(next!.text).toMatch(/« Seuil » très dure \(effort 9\/10\)/);
     await setRules('off');
     expect(await pendingAdjustments(USERS.marine, WORKSPACE_A, TIME_ZONE)).toEqual([]);
   });
