@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation';
 import { PASSWORD_MIN } from '@coachos/domain';
 import { getActor } from '@/server/auth/session';
 import { safeNext, supabaseConfigured } from '@/server/supabase/server';
-import { Banner, Button, Card, Cluster, Field, Grid, Heading, Input, LinkButton, PasswordInput, PublicShell, Stack, Text } from '@/design';
+import { Banner, Button, Cluster, EntryShell, Field, Grid, Heading, Input, LinkButton, PasswordInput, Stack, Text } from '@/design';
 import { waitSentence } from '@/server/rate-limit';
 
 export const metadata = { title: 'Créer un compte coach' };
@@ -28,15 +28,11 @@ export default async function SignUp({ searchParams }: { searchParams: Promise<{
   const actor = await getActor();
   if (actor?.source === 'supabase') redirect('/choose-workspace');
   return (
-    <PublicShell home="/login">
-      <Stack gap={6}>
+    <EntryShell>
+      <Stack gap={4}>
         <Cluster><LinkButton href="/login" variant="ghost" size="sm" icon="chevronLeft">Connexion</LinkButton></Cluster>
-        <Stack gap={1}>
-          <Heading level={1} size={1}>Créer un compte coach</Heading>
-          <Text muted>Ensuite, tu crées ton espace et tu invites tes élèves.</Text>
-        </Stack>
+        <Heading level={1} size={1}>Créer un compte coach</Heading>
         {errorText(sp) ? <Banner tone="danger">{errorText(sp)}</Banner> : null}
-        <Card pad={5}>
           <form action="/auth/signup" method="post">
             <Stack gap={4}>
               <input type="hidden" name="next" value={next} />
@@ -57,9 +53,8 @@ export default async function SignUp({ searchParams }: { searchParams: Promise<{
               <Button type="submit" variant="primary" size="lg" block>Créer mon compte</Button>
             </Stack>
           </form>
-        </Card>
-        <Text size="sm" muted>En créant ton compte, tu acceptes les <Link href="/conditions">conditions d’utilisation</Link> et le traitement de tes données décrit dans la <Link href="/confidentialite">politique de confidentialité</Link>.</Text>
+        <Text size="sm" muted>En créant ton compte, tu acceptes les <Link href="/conditions">conditions</Link> et la <Link href="/confidentialite">politique de confidentialité</Link>.</Text>
       </Stack>
-    </PublicShell>
+    </EntryShell>
   );
 }

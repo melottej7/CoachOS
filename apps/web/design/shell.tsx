@@ -47,6 +47,41 @@ export function PublicShell({ children, wide, page, aside, home = '/' }: { child
   );
 }
 
+const BRAND_MARK = <><rect width="100" height="100" rx="22" fill="#0E1116" /><rect x="44" y="14" width="12" height="9" rx="2" fill="#fff" /><circle cx="50" cy="54" r="26" fill="none" stroke="#fff" strokeWidth="9" /><path d="M50 28A26 26 0 0 1 76 54" fill="none" stroke="#FF5A1F" strokeWidth="9" strokeLinecap="round" /></>;
+
+/**
+ * Portail d’entrée (connexion, inscription, mot de passe) : un décor de sport plein écran, la marque, une seule carte
+ * centrée. Le décor fond cinq photos libres (squat, course, natation, vélo, barre ; sources dans public/entree/SOURCES.md),
+ * une image large et une image haute pour le téléphone ; les lignes de piste restent visibles pendant le chargement.
+ */
+export function EntryShell({ children, home = '/login' }: { children: ReactNode; home?: string }) {
+  return (
+    <div className={`chrono ${s.athlete} ${s.entry}`} data-accent="emerald">
+      <div className={s.entryScene} aria-hidden="true">
+        <svg className={s.entryTrack} viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice">
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <path key={i} d={`M-100 ${620 + i * 46}C300 ${380 + i * 40} 700 ${300 + i * 34} 1300 ${-60 + i * 58}`} fill="none" stroke={i === 2 ? '#FF5A1F' : '#fff'} strokeOpacity={i === 2 ? 0.55 : 0.13} strokeWidth={i === 2 ? 4 : 2} />
+          ))}
+        </svg>
+        <div className={s.entryPhoto} />
+        <div className={s.entryVeil} />
+      </div>
+      <header className={s.entryHeader}>
+        <Suspense fallback={null}><HistoryBack /></Suspense>
+        <Link href={home} className={`${s.publicBrand} ${s.entryBrand}`}><svg className={s.publicMark} viewBox="0 0 100 100" aria-hidden="true">{BRAND_MARK}</svg>CoachOS</Link>
+      </header>
+      <main id="contenu" className={s.entryMain}><div className={s.entryCard}>{children}</div></main>
+      <footer className={s.entryFooter}>
+        <nav aria-label="Informations">
+          <Link href="/offres">Offres</Link>
+          <Link href="/conditions">Conditions</Link>
+          <Link href="/confidentialite">Confidentialité</Link>
+          <Link href="/mentions-legales">Mentions légales</Link>
+        </nav>
+      </footer>
+    </div>
+  );
+}
 /** Applique la couleur d’un coach à une partie de l’écran (aperçu de son espace). */
 export function AccentScope({ accent, children }: { accent: string; children: ReactNode }) {
   return <div className={`chrono ${s.scope}`} data-accent={accent}>{children}</div>;
