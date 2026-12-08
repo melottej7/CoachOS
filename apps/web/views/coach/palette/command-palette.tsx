@@ -72,6 +72,7 @@ export function CommandPalette({ wid, owner, strength }: { wid: string; owner: b
       ...(strength ? [{ id: 'n-ex', group: 'Aller à', label: 'Exercices', icon: 'library' as IconName, href: `${base}/exercises`, keywords: 'musculation' }] : []),
       { id: 'n-meth', group: 'Aller à', label: 'Ma méthode', icon: 'library', href: `${base}/methode` },
       { id: 'n-grp', group: 'Aller à', label: 'Séances de groupe', icon: 'users', href: `${base}/group-sessions` },
+      { id: 'n-notif', group: 'Aller à', label: 'Notifications et rappels', icon: 'bell', href: `${base}/notifications`, keywords: 'alertes push telephone activer' },
       { id: 'n-set', group: 'Aller à', label: 'Paramètres', icon: 'settings', href: `${base}/settings` },
       { id: 'n-time', group: 'Aller à', label: 'Mon temps', icon: 'settings', href: `${base}/settings?onglet=temps`, keywords: 'temps gagne minutes mesure chronometre' },
       { id: 'n-acc', group: 'Aller à', label: 'Mon compte', icon: 'user', href: '/profile' },
