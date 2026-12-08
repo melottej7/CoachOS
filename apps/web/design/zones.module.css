@@ -9,6 +9,8 @@
 .strip { display: flex; flex-direction: column; gap: 4px; }
 .stripBar { display: flex; gap: 2px; height: var(--h, 14px); border-radius: 5px; overflow: hidden; }
 .stripBar > span { display: block; min-width: 3px; }
+.stripProfile { align-items: flex-end; border-radius: 0; overflow: visible; }
+.stripProfile > span { border-radius: 3px 3px 0 0; }
 .stripLabels { display: flex; gap: 2px; font-family: var(--ds-font-display); font-weight: 600; font-size: var(--ds-text-sm); color: var(--ds-ink-2); }
 .stripLabels > span { min-width: 3px; overflow: hidden; white-space: nowrap; text-overflow: clip; }
 
