@@ -3,12 +3,13 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import {
+  AUTONOMY_LEVELS, AUTONOMY_LEVEL_LABELS, DEFAULT_AUTONOMY, type Autonomy, type AutonomyLevel,
   EMPTY_NOTES, LEVELS, LEVEL_LABELS, METHOD_NOTE_INFO, METHOD_NOTE_KEYS, METHOD_STYLES, METHOD_STYLE_LABELS, QUALITY_KINDS, QUALITY_KIND_LABELS, ruleLabel,
   type CoachMethod, type MethodNoteKey, type MethodNotes, type Level, type MethodCandidate, type MethodRule, type MethodRuleDraft, type MethodStyle, type QualityKind,
 } from '@coachos/domain';
 import { newKey } from '@/components/api-client';
 import { useIntent } from '@/components/use-intent';
-import { Badge, Button, Card, Cluster, Disclosure, Field, Grid, Select, Stack, Text, Textarea } from '@/design';
+import { Badge, Button, Card, Cluster, Disclosure, Field, Grid, Input, Select, Stack, Text, Textarea } from '@/design';
 import s from './library.module.css';
 
 // D-072, refonte Chrono (D-154) : la méthode du coach. Chaque enregistrement crée une nouvelle version ; rien n’est appliqué sans lui.
@@ -214,5 +215,49 @@ export function MethodCandidates({ wid, version, method, items }: { wid: string;
       })}
       <ErrorLine e={error} />
     </Stack>
+  );
+}
+
+/**
+ * Décision 2026-12-08-ajustements-et-regles · Ce que CoachOS fait de lui-même : éteint par défaut, bornes chiffrées.
+ * « Me le préparer » calcule l’ajustement ; il ne s’applique et ne se publie qu’au geste du coach (« À décider »).
+ */
+export function MethodAutonomy({ wid, version, method }: { wid: string; version: number; method: CoachMethod }) {
+  const { save, pending, error } = useSave(wid, version);
+  const [a, setA] = useState<Autonomy>(method.autonomy ?? DEFAULT_AUTONOMY);
+  const num = (v: string, min: number, max: number) => Math.min(max, Math.max(min, Math.round(Number(v) || min)));
+  const levelSelect = (id: string, value: AutonomyLevel, on: (l: AutonomyLevel) => void) => (
+    <Select id={id} value={value} onChange={(e) => on(e.target.value as AutonomyLevel)}>
+      {AUTONOMY_LEVELS.map((l) => <option key={l} value={l}>{AUTONOMY_LEVEL_LABELS[l]}</option>)}
+    </Select>
+  );
+  return (
+    <form onSubmit={async (e) => { e.preventDefault(); await save({ ...method, autonomy: a }, 'Ce que CoachOS fait de lui-même'); }}>
+      <Stack gap={4}>
+        <Card pad={4}>
+          <Stack gap={3}>
+            <Text><strong>Après un retour très dur</strong> : alléger les séances qui suivent.</Text>
+            <Grid min={160} gap={3}>
+              <Field label="Que faire ?" id="auto-hard">{levelSelect('auto-hard', a.hard.level, (level) => setA({ ...a, hard: { ...a.hard, level } }))}</Field>
+              <Field label="Effort ressenti dès (7 à 10)" id="auto-hard-effort"><Input inputMode="numeric" id="auto-hard-effort" type="number" min={7} max={10} value={a.hard.effortMin} onChange={(e) => setA({ ...a, hard: { ...a.hard, effortMin: num(e.target.value, 7, 10) } })} /></Field>
+              <Field label="Jours suivants (1 à 7)" id="auto-hard-days"><Input inputMode="numeric" id="auto-hard-days" type="number" min={1} max={7} value={a.hard.days} onChange={(e) => setA({ ...a, hard: { ...a.hard, days: num(e.target.value, 1, 7) } })} /></Field>
+              <Field label="Allègement en % (10 à 40)" id="auto-hard-cut"><Input inputMode="numeric" id="auto-hard-cut" type="number" min={10} max={40} step={5} value={a.hard.cutPct} onChange={(e) => setA({ ...a, hard: { ...a.hard, cutPct: num(e.target.value, 10, 40) } })} /></Field>
+            </Grid>
+          </Stack>
+        </Card>
+        <Card pad={4}>
+          <Stack gap={3}>
+            <Text><strong>Après des séances manquées</strong> : reprise en douceur pour la fin de la semaine.</Text>
+            <Grid min={160} gap={3}>
+              <Field label="Que faire ?" id="auto-missed">{levelSelect('auto-missed', a.missed.level, (level) => setA({ ...a, missed: { ...a.missed, level } }))}</Field>
+              <Field label="Séances manquées dès (2 à 4)" id="auto-missed-count"><Input inputMode="numeric" id="auto-missed-count" type="number" min={2} max={4} value={a.missed.count} onChange={(e) => setA({ ...a, missed: { ...a.missed, count: num(e.target.value, 2, 4) } })} /></Field>
+            </Grid>
+          </Stack>
+        </Card>
+        <Text size="sm" muted>« Me le signaler » : une ligne dans « À décider » sur ton Accueil. « Me le préparer » : l’ajustement est calculé, tu l’appliques d’un geste ou tu l’ignores. Rien ne change ni ne se publie sans toi ; chaque ajustement appliqué s’annule pendant 7 jours depuis le dossier de l’élève.</Text>
+        <ErrorLine e={error} />
+        <Cluster><Button type="submit" variant="primary" disabled={pending}>Enregistrer</Button></Cluster>
+      </Stack>
+    </form>
   );
 }

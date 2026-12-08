@@ -4,7 +4,7 @@ import { requireActor } from '@/server/auth/session';
 import { coachContext } from '@/server/repo/context';
 import { methodCandidates, readCoachMethod } from '@/server/commands/coach-method';
 import { Disclosure, Eyebrow, Heading, Stack, Text } from '@/design';
-import { MethodCandidates, MethodIdentity, MethodNotesForm, MethodRules } from '@/views/coach/library/method';
+import { MethodAutonomy, MethodCandidates, MethodIdentity, MethodNotesForm, MethodRules } from '@/views/coach/library/method';
 import { MethodFramework } from '@/views/coach/library/method-framework';
 import { aiEnabled } from '@/server/ai/settings';
 
@@ -54,6 +54,15 @@ export default async function MethodPage({ params }: { params: Promise<{ wid: st
             <MethodCandidates wid={wid} version={view.version} method={view.method} items={candidates} />
           </Stack>
         </Disclosure>
+      </Stack>
+
+      {/* Décision 2026-12-08-ajustements-et-regles : ce que CoachOS fait de lui-même, éteint par défaut. */}
+      <Stack as="section" gap={3} aria-labelledby="m-autonomy" id="autonomie">
+        <Stack gap={1}>
+          <Heading level={2} size={3} id="m-autonomy">Ce que CoachOS fait de lui-même</Heading>
+          <Text size="sm" muted>Pour suivre 20 à 100 élèves : CoachOS repère les retours très durs et les séances manquées, et te prépare l’ajustement selon tes bornes.</Text>
+        </Stack>
+        <MethodAutonomy wid={wid} version={view.version} method={view.method} />
       </Stack>
 
       <Stack as="section" gap={3} aria-labelledby="m-identity">
