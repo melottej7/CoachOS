@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import {
-  addDays, adjustmentChanges, adjustTriggers, levelOf, parseWith, todayIn, triggerKey, triggerText, weekStart,
+  addDays, adjustmentChanges, DEFAULT_AUTONOMY, adjustTriggers, levelOf, parseWith, todayIn, triggerKey, triggerText, weekStart,
   type AdjustTrigger, type AutonomyLevel, type Block, type References, type Sport, type WeekSession, type WorkoutInput,
 } from '@coachos/domain';
 import { z } from 'zod';
@@ -64,7 +64,7 @@ async function changesFor(tx: Tx, wid: string, aid: string, t: AdjustTrigger, au
 export async function pendingAdjustments(userId: string, wid: string, tz: string, only?: string): Promise<PendingAdjustment[]> {
   const today = todayIn(tz);
   const monday = weekStart(today);
-  const autonomy = (await readAs(userId, (tx) => activeIn(tx, wid))).method.autonomy;
+  const autonomy = (await readAs(userId, (tx) => activeIn(tx, wid))).method.autonomy ?? DEFAULT_AUTONOMY;
   if (autonomy.hard.level === 'off' && autonomy.missed.level === 'off') return [];
   const { roster } = await portfolio(userId, wid, tz);
   const active = roster.filter((a) => a.state === 'active' && (!only || a.id === only));
@@ -144,7 +144,7 @@ export async function applyAdjustment(meta: Meta, body: unknown): Promise<Stored
       const seen = new Map(v.seen.map((x) => [x.id, x.revision]));
       if (pending.changes.length !== v.seen.length || pending.changes.some((c) => seen.get(c.id) !== c.revision)) throw conflict('Une séance a changé depuis l’aperçu. Recharge la page.');
       const today = todayIn(tz);
-      const autonomy = (await activeIn(tx, wid)).method.autonomy;
+      const autonomy = (await activeIn(tx, wid)).method.autonomy ?? DEFAULT_AUTONOMY;
       const t = keyToTrigger(pending.key);
       const { rows, changes } = await changesFor(tx, wid, v.athleteId, t, autonomy, today, refs);
       await tx.query('select 1 from public.workouts where workspace_id = $1 and id = any($2::uuid[]) for update', [wid, rows.map((r) => r.id)]);

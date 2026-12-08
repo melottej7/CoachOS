@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import {
-  AUTONOMY_LEVELS, AUTONOMY_LEVEL_LABELS, DEFAULT_AUTONOMY, type Autonomy, type AutonomyLevel,
+  AUTONOMY_LEVELS, AUTONOMY_LEVEL_LABELS, type Autonomy, type AutonomyLevel,
   EMPTY_NOTES, LEVELS, LEVEL_LABELS, METHOD_NOTE_INFO, METHOD_NOTE_KEYS, METHOD_STYLES, METHOD_STYLE_LABELS, QUALITY_KINDS, QUALITY_KIND_LABELS, ruleLabel,
   type CoachMethod, type MethodNoteKey, type MethodNotes, type Level, type MethodCandidate, type MethodRule, type MethodRuleDraft, type MethodStyle, type QualityKind,
 } from '@coachos/domain';
@@ -222,9 +222,9 @@ export function MethodCandidates({ wid, version, method, items }: { wid: string;
  * Décision 2026-12-08-ajustements-et-regles · Ce que CoachOS fait de lui-même : éteint par défaut, bornes chiffrées.
  * « Me le préparer » calcule l’ajustement ; il ne s’applique et ne se publie qu’au geste du coach (« À décider »).
  */
-export function MethodAutonomy({ wid, version, method }: { wid: string; version: number; method: CoachMethod }) {
+export function MethodAutonomy({ wid, version, method, defaults }: { wid: string; version: number; method: CoachMethod; defaults: Autonomy }) {
   const { save, pending, error } = useSave(wid, version);
-  const [a, setA] = useState<Autonomy>(method.autonomy ?? DEFAULT_AUTONOMY);
+  const [a, setA] = useState<Autonomy>(method.autonomy ?? defaults);
   const num = (v: string, min: number, max: number) => Math.min(max, Math.max(min, Math.round(Number(v) || min)));
   const levelSelect = (id: string, value: AutonomyLevel, on: (l: AutonomyLevel) => void) => (
     <Select id={id} value={value} onChange={(e) => on(e.target.value as AutonomyLevel)}>

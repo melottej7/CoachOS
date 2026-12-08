@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import { LEARNING } from '@coachos/domain';
+import { defaultAutonomyFor, LEARNING } from '@coachos/domain';
 import { requireActor } from '@/server/auth/session';
 import { coachContext } from '@/server/repo/context';
 import { methodCandidates, readCoachMethod } from '@/server/commands/coach-method';
@@ -62,7 +62,7 @@ export default async function MethodPage({ params }: { params: Promise<{ wid: st
           <Heading level={2} size={3} id="m-autonomy">Ce que CoachOS fait de lui-même</Heading>
           <Text size="sm" muted>Pour suivre 20 à 100 élèves : CoachOS repère les retours très durs et les séances manquées, et te prépare l’ajustement selon tes bornes.</Text>
         </Stack>
-        <MethodAutonomy wid={wid} version={view.version} method={view.method} />
+        <MethodAutonomy wid={wid} version={view.version} method={view.method} defaults={defaultAutonomyFor(ctx.modules)} />
       </Stack>
 
       <Stack as="section" gap={3} aria-labelledby="m-identity">
