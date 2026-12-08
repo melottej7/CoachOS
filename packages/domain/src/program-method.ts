@@ -10,6 +10,7 @@ import type { ProgramRisk } from './program';
 import { intensityMix } from './session-profile';
 import type { Sport } from './sports';
 import { formatClock } from './structure';
+import { isStrength } from './sports';
 
 /**
  * D-261 · Méthode CoachOS pour l’IA de programme. Elle reprend la méthodologie écrite de Foulée (dossier de transmission,
@@ -76,7 +77,8 @@ export const METHOD_PHASE_LABELS: Record<MethodPhase, string> = {
 /** Distance de l’épreuve (km, toutes disciplines) ; D-262 : épreuves du vélo, de la natation, du triathlon et du duathlon. */
 export const GOAL_DISTANCE_KM: Record<GoalDistance, number | null> = {
   '5k': 5, '10k': 10, half: 21.1, marathon: 42.195, trail: null, cyclo: 120, tt: 20, swim_short: 1.5, swim_open: 3,
-  tri_s: 25.75, tri_m: 51.5, tri_l: 113, tri_xl: 226, du_s: 27.5, du_m: 55, other: null,
+  tri_s: 25.75, tri_m: 51.5, tri_l: 113, tri_xl: 226, du_s: 27.5, du_m: 55,
+  hyrox_open: null, hyrox_pro: null, hyrox_doubles: null, hyrox_relay: null, cf_open: null, cf_local: null, other: null,
 };
 
 export interface MethodInput {
@@ -335,7 +337,7 @@ export function checkMethod(c: CheckedProgram, sk: MethodSkeleton, km: number | 
     let easy = 0, hard = 0, quality = 0, hasTest = false;
     for (const x of [...w.sessions].sort((a, b) => a.date.localeCompare(b.date))) {
       if (/^\s*test\b/i.test(x.title)) hasTest = true;
-      if (!x.ok || x.sport === 'strength') continue;
+      if (!x.ok || isStrength(x.sport)) continue;
       const mix = intensityMix(x.blocks, x.sport);
       easy += mix.easy; hard += mix.specific + mix.intense;
       const isQuality = mix.specific + mix.intense >= 600;

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { SPORTS, SPORT_LABELS, type Sport } from './sports';
+import { SPORTS, SPORT_LABELS, type Sport, isStrength } from './sports';
 
 /**
  * Séance structurée (D-023) : une suite de blocs. Un bloc est soit une étape (durée, distance ou libre,
@@ -521,7 +521,7 @@ export function describeSets(s: Step): string | null {
 export function describeBlock(b: Block, sessionSport?: Sport): string {
   if (b.type === 'step') return describeStep(b, sessionSport);
   const varied = (s: Step, text: string) => `${s.exercise ? `${s.exercise.name} · ` : ''}${text}${s.intensity.kind !== 'load' && describeIntensity(s.intensity) ? ` · ${describeIntensity(s.intensity)}` : ''}`;
-  const inner = b.steps.map((s) => (s.type === 'step' && describeSets(s) ? varied(s, describeSets(s)!) : s.type === 'step' && s.cardio ? describeStep(s, sessionSport) : s.type === 'step' ? `${s.exercise ? `${s.exercise.name} · ` : s.phase === 'rest' ? 'repos ' : s.phase === 'recovery' && sessionSport === 'strength' ? 'récup ' : ''}${describeMeasure(s.measure)}${describeIntensity(s.intensity) ? ` · ${describeIntensity(s.intensity)}` : ''}` : describeBlock(s, sessionSport)));
+  const inner = b.steps.map((s) => (s.type === 'step' && describeSets(s) ? varied(s, describeSets(s)!) : s.type === 'step' && s.cardio ? describeStep(s, sessionSport) : s.type === 'step' ? `${s.exercise ? `${s.exercise.name} · ` : s.phase === 'rest' ? 'repos ' : s.phase === 'recovery' && isStrength(sessionSport) ? 'récup ' : ''}${describeMeasure(s.measure)}${describeIntensity(s.intensity) ? ` · ${describeIntensity(s.intensity)}` : ''}` : describeBlock(s, sessionSport)));
   return `${b.times} × (${inner.join(' / ')})`;
 }
 

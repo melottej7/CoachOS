@@ -173,7 +173,10 @@
               "swimming",
               "triathlon",
               "duathlon",
-              "strength"
+              "strength",
+              "fitness",
+              "hyrox",
+              "crossfit"
             ]
           },
           "targetDate": {
@@ -266,7 +269,10 @@
               "swimming",
               "triathlon",
               "duathlon",
-              "strength"
+              "strength",
+              "fitness",
+              "hyrox",
+              "crossfit"
             ]
           },
           "title": {
@@ -511,7 +517,10 @@
                   "swimming",
                   "triathlon",
                   "duathlon",
-                  "strength"
+                  "strength",
+                  "fitness",
+                  "hyrox",
+                  "crossfit"
                 ]
               },
               {
@@ -911,7 +920,10 @@
                   "swimming",
                   "triathlon",
                   "duathlon",
-                  "strength"
+                  "strength",
+                  "fitness",
+                  "hyrox",
+                  "crossfit"
                 ]
               },
               {
@@ -1268,7 +1280,10 @@
               "swimming",
               "triathlon",
               "duathlon",
-              "strength"
+              "strength",
+              "fitness",
+              "hyrox",
+              "crossfit"
             ]
           },
           "level": {
@@ -1595,7 +1610,10 @@
                     "swimming",
                     "triathlon",
                     "duathlon",
-                    "strength"
+                    "strength",
+                    "fitness",
+                    "hyrox",
+                    "crossfit"
                   ]
                 },
                 "maxItems": 7,
@@ -1824,7 +1842,10 @@
                 "swimming",
                 "triathlon",
                 "duathlon",
-                "strength"
+                "strength",
+                "fitness",
+                "hyrox",
+                "crossfit"
               ]
             },
             "maxItems": 7,
@@ -1911,6 +1932,12 @@
                   "tri_xl",
                   "du_s",
                   "du_m",
+                  "hyrox_open",
+                  "hyrox_pro",
+                  "hyrox_doubles",
+                  "hyrox_relay",
+                  "cf_open",
+                  "cf_local",
                   "other"
                 ]
               },
@@ -2170,7 +2197,10 @@
                 "swimming",
                 "triathlon",
                 "duathlon",
-                "strength"
+                "strength",
+                "fitness",
+                "hyrox",
+                "crossfit"
               ]
             }
           },
@@ -2666,7 +2696,10 @@
                   "swimming",
                   "triathlon",
                   "duathlon",
-                  "strength"
+                  "strength",
+                  "fitness",
+                  "hyrox",
+                  "crossfit"
                 ]
               },
               {
@@ -3007,7 +3040,10 @@
               "swimming",
               "triathlon",
               "duathlon",
-              "strength"
+              "strength",
+              "fitness",
+              "hyrox",
+              "crossfit"
             ]
           },
           "level": {
@@ -3309,7 +3345,10 @@
               "swimming",
               "triathlon",
               "duathlon",
-              "strength"
+              "strength",
+              "fitness",
+              "hyrox",
+              "crossfit"
             ]
           },
           "title": {
@@ -3389,7 +3428,10 @@
               "swimming",
               "triathlon",
               "duathlon",
-              "strength"
+              "strength",
+              "fitness",
+              "hyrox",
+              "crossfit"
             ]
           },
           "kind": {
@@ -3695,7 +3737,16 @@
                 "pullup_bar",
                 "bench",
                 "machine",
-                "mat"
+                "mat",
+                "box",
+                "wall_ball",
+                "sled",
+                "rower",
+                "ski_erg",
+                "bike_erg",
+                "jump_rope",
+                "rings",
+                "sandbag"
               ]
             },
             "maxItems": 9
@@ -3780,7 +3831,16 @@
                 "pullup_bar",
                 "bench",
                 "machine",
-                "mat"
+                "mat",
+                "box",
+                "wall_ball",
+                "sled",
+                "rower",
+                "ski_erg",
+                "bike_erg",
+                "jump_rope",
+                "rings",
+                "sandbag"
               ]
             },
             "maxItems": 9
@@ -6885,7 +6945,10 @@
                       "swimming",
                       "triathlon",
                       "duathlon",
-                      "strength"
+                      "strength",
+                      "fitness",
+                      "hyrox",
+                      "crossfit"
                     ]
                   },
                   "targetDate": {
@@ -9470,7 +9533,10 @@
                           "swimming",
                           "triathlon",
                           "duathlon",
-                          "strength"
+                          "strength",
+                          "fitness",
+                          "hyrox",
+                          "crossfit"
                         ]
                       },
                       {
@@ -17151,7 +17217,10 @@
                       "swimming",
                       "triathlon",
                       "duathlon",
-                      "strength"
+                      "strength",
+                      "fitness",
+                      "hyrox",
+                      "crossfit"
                     ]
                   },
                   "level": {
@@ -17405,7 +17474,10 @@
                         "swimming",
                         "triathlon",
                         "duathlon",
-                        "strength"
+                        "strength",
+                        "fitness",
+                        "hyrox",
+                        "crossfit"
                       ]
                     },
                     "maxItems": 7,
@@ -17492,6 +17564,12 @@
                           "tri_xl",
                           "du_s",
                           "du_m",
+                          "hyrox_open",
+                          "hyrox_pro",
+                          "hyrox_doubles",
+                          "hyrox_relay",
+                          "cf_open",
+                          "cf_local",
                           "other"
                         ]
                       },
@@ -17886,7 +17964,10 @@
                         "swimming",
                         "triathlon",
                         "duathlon",
-                        "strength"
+                        "strength",
+                        "fitness",
+                        "hyrox",
+                        "crossfit"
                       ]
                     }
                   },
@@ -19917,7 +19998,10 @@
                       "swimming",
                       "triathlon",
                       "duathlon",
-                      "strength"
+                      "strength",
+                      "fitness",
+                      "hyrox",
+                      "crossfit"
                     ]
                   },
                   "level": {
@@ -23483,7 +23567,10 @@
                       "swimming",
                       "triathlon",
                       "duathlon",
-                      "strength"
+                      "strength",
+                      "fitness",
+                      "hyrox",
+                      "crossfit"
                     ]
                   },
                   "athleteId": {
@@ -24497,7 +24584,10 @@
                                         "swimming",
                                         "triathlon",
                                         "duathlon",
-                                        "strength"
+                                        "strength",
+                                        "fitness",
+                                        "hyrox",
+                                        "crossfit"
                                       ]
                                     },
                                     "title": {
@@ -24983,7 +25073,10 @@
                                         "swimming",
                                         "triathlon",
                                         "duathlon",
-                                        "strength"
+                                        "strength",
+                                        "fitness",
+                                        "hyrox",
+                                        "crossfit"
                                       ]
                                     },
                                     "title": {
@@ -25434,7 +25527,10 @@
                                         "swimming",
                                         "triathlon",
                                         "duathlon",
-                                        "strength"
+                                        "strength",
+                                        "fitness",
+                                        "hyrox",
+                                        "crossfit"
                                       ]
                                     },
                                     "title": {
@@ -26006,7 +26102,10 @@
                             "swimming",
                             "triathlon",
                             "duathlon",
-                            "strength"
+                            "strength",
+                            "fitness",
+                            "hyrox",
+                            "crossfit"
                           ]
                         },
                         "title": {
@@ -26480,7 +26579,10 @@
                               "swimming",
                               "triathlon",
                               "duathlon",
-                              "strength"
+                              "strength",
+                              "fitness",
+                              "hyrox",
+                              "crossfit"
                             ]
                           },
                           "title": {
@@ -29359,7 +29461,10 @@
                               "swimming",
                               "triathlon",
                               "duathlon",
-                              "strength"
+                              "strength",
+                              "fitness",
+                              "hyrox",
+                              "crossfit"
                             ]
                           },
                           {
@@ -29646,7 +29751,10 @@
                             "swimming",
                             "triathlon",
                             "duathlon",
-                            "strength"
+                            "strength",
+                            "fitness",
+                            "hyrox",
+                            "crossfit"
                           ]
                         },
                         "maxItems": 7,
@@ -29733,6 +29841,12 @@
                               "tri_xl",
                               "du_s",
                               "du_m",
+                              "hyrox_open",
+                              "hyrox_pro",
+                              "hyrox_doubles",
+                              "hyrox_relay",
+                              "cf_open",
+                              "cf_local",
                               "other"
                             ]
                           },
@@ -30094,7 +30208,10 @@
                           "swimming",
                           "triathlon",
                           "duathlon",
-                          "strength"
+                          "strength",
+                          "fitness",
+                          "hyrox",
+                          "crossfit"
                         ]
                       },
                       "level": {
@@ -30348,7 +30465,10 @@
                             "swimming",
                             "triathlon",
                             "duathlon",
-                            "strength"
+                            "strength",
+                            "fitness",
+                            "hyrox",
+                            "crossfit"
                           ]
                         },
                         "maxItems": 7,
@@ -30435,6 +30555,12 @@
                               "tri_xl",
                               "du_s",
                               "du_m",
+                              "hyrox_open",
+                              "hyrox_pro",
+                              "hyrox_doubles",
+                              "hyrox_relay",
+                              "cf_open",
+                              "cf_local",
                               "other"
                             ]
                           },
@@ -32242,7 +32368,10 @@
                       "swimming",
                       "triathlon",
                       "duathlon",
-                      "strength"
+                      "strength",
+                      "fitness",
+                      "hyrox",
+                      "crossfit"
                     ]
                   },
                   "kind": {
@@ -34596,7 +34725,10 @@
                           "swimming",
                           "triathlon",
                           "duathlon",
-                          "strength"
+                          "strength",
+                          "fitness",
+                          "hyrox",
+                          "crossfit"
                         ]
                       },
                       {
@@ -39934,7 +40066,10 @@
                       "swimming",
                       "triathlon",
                       "duathlon",
-                      "strength"
+                      "strength",
+                      "fitness",
+                      "hyrox",
+                      "crossfit"
                     ]
                   },
                   "title": {

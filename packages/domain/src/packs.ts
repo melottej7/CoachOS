@@ -6,7 +6,7 @@ import type { Modules } from './sports';
  * l’espace (D-102) : ce que CoachOS regarde, comment il en parle, quelles bornes il propose par défaut. Endurance et
  * musculation d’abord ; une nouvelle spécialité = un pack de plus ici (et ses sports).
  */
-export const PACK_IDS = ['endurance', 'strength'] as const;
+export const PACK_IDS = ['endurance', 'strength', 'hybrid'] as const;
 export type PackId = (typeof PACK_IDS)[number];
 
 export interface Pack {
@@ -32,10 +32,18 @@ export const PACKS: Record<PackId, Pack> = {
     adapts: ['Séances CoachOS de musculation et catalogue d’exercices', 'Charges réalisées et progression par exercice', 'Seule spécialité de l’espace : après un retour très dur, alléger 2 jours de 15 %, dès un effort de 9'],
     autonomy: { hard: { level: 'off', effortMin: 9, days: 2, cutPct: 15 }, missed: { level: 'off', count: 2 } },
   },
+  // Décision 2026-12-08-specialites-fitness : remise en forme, Hyrox, CrossFit.
+  hybrid: {
+    label: 'Fitness et entraînement hybride',
+    focus: 'remise en forme, Hyrox et CrossFit : régularité d’abord, technique des mouvements avant le chrono, séances intenses enchaînées sans récupération, course entre les stations pour Hyrox, objectif de compétition proche',
+    adapts: ['Remise en forme, Hyrox et CrossFit dans le bilan et les objectifs', 'Séances par exercices, avec les formats du métier', 'Après un retour très dur : alléger 2 jours de 20 %, dès un effort de 9'],
+    autonomy: { hard: { level: 'off', effortMin: 9, days: 2, cutPct: 20 }, missed: { level: 'off', count: 2 } },
+  },
 };
 
 export function packsOf(m: Modules): PackId[] {
-  return PACK_IDS.filter((p) => m[p]);
+  const on: Record<PackId, boolean> = { endurance: m.endurance, strength: m.strength && (m.lifting ?? true), hybrid: m.hybrid ?? false };
+  return PACK_IDS.filter((p) => on[p]);
 }
 
 /** Bornes par défaut : celles du pack si l’espace n’en a qu’un, sinon les bornes d’endurance (les plus courantes). */

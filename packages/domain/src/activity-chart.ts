@@ -27,6 +27,7 @@ export const CHART_GROUP_LABELS: Record<ChartGroup, string> = {
 };
 const GROUP_OF: Record<Sport, ChartGroup> = {
   running: 'run', trail: 'trail', cycling: 'bike', swimming: 'swim', triathlon: 'triathlon', duathlon: 'duathlon', strength: 'strength',
+  fitness: 'strength', hyrox: 'strength', crossfit: 'strength',
 };
 export const groupOf = (sport: Sport): ChartGroup => GROUP_OF[sport];
 

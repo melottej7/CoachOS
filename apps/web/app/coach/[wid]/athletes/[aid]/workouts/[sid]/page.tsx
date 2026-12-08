@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import { addDays, formatDistance, formatDuration, formatLongDate, RESULT_STATE_LABELS, sessionView, SPORT_LABELS, usesVma, VMA_ORIGIN_LABELS, weekStart, WORKOUT_STATUS_LABELS, type Block, type References, type VmaDeduction } from '@coachos/domain';
+import { addDays, formatDistance, formatDuration, formatLongDate, RESULT_STATE_LABELS, sessionView, SPORT_LABELS, usesVma, VMA_ORIGIN_LABELS, weekStart, WORKOUT_STATUS_LABELS, type Block, type References, type VmaDeduction, isStrength } from '@coachos/domain';
 import { requireActor } from '@/server/auth/session';
 import { coachWeek, coachWorkout, type RevisionView } from '@/server/repo/coach';
 import { readEstimateReferences } from '@/server/commands/athlete-references';
@@ -120,9 +120,9 @@ export default async function CoachWorkout({ params, searchParams }: { params: P
         <Cluster gap={2}>
           <LinkButton href={`${base}/athletes/${aid}/workouts/${sid}/edit`} variant="primary" icon="edit">Modifier</LinkButton>
           <LinkButton href={`${base}/messages/${aid}?seance=${sid}`} icon="chat">En parler à {first}</LinkButton>
-          <SaveToLibrary wid={wid} aid={aid} sid={sid} level={lv.bySport[w.working.sport] ?? lv.fallback} strength={w.working.sport === 'strength'} />
+          <SaveToLibrary wid={wid} aid={aid} sid={sid} level={lv.bySport[w.working.sport] ?? lv.fallback} strength={isStrength(w.working.sport)} />
           {/* Audit d’usage (T4) : une séance de musculation n’a rien à envoyer à une montre. */}
-          {w.working.canceled || w.working.sport === 'strength' ? null : <AnchorButton href={`/media/workspaces/${wid}/athletes/${aid}/workouts/${sid}/fit`} download icon="watch">Fichier FIT</AnchorButton>}
+          {w.working.canceled || isStrength(w.working.sport) ? null : <AnchorButton href={`/media/workspaces/${wid}/athletes/${aid}/workouts/${sid}/fit`} download icon="watch">Fichier FIT</AnchorButton>}
         </Cluster>
       </Stack>
 

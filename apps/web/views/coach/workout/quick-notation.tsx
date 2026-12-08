@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, useState } from 'react';
-import { describeBlock, describeTotals, parseNotation, structureTotals, toNotation, type Block, type References, type Sport } from '@coachos/domain';
+import { describeBlock, describeTotals, parseNotation, structureTotals, toNotation, type Block, type References, type Sport, isStrength } from '@coachos/domain';
 import { Button, Cluster, DataTable, Disclosure, Icon, Stack, Text } from '@/design';
 import { cx } from '@/design/cx';
 import s from './builder.module.css';
@@ -76,14 +76,14 @@ export function QuickNotation({ sport, blocks, refs, words, onApply }: {
         </Text>
         <label htmlFor={`${id}-t`} className={s.label}>Ta séance en texte</label>
         <textarea id={`${id}-t`} className={cx(s.control, s.qnText)} rows={rows} spellCheck={false} autoCapitalize="off" autoComplete="off"
-          placeholder={sport === 'strength' ? "8' effort 3/10 + 4×(10 squats 20kg + repos 1'30) + 3×(30\" planche + repos 30\")" : words ? "10' très facile + 6×(1' soutenu + R1' marche) + 8' très facile" : "15' Z1 + 8×(400m Z6 + R200m) + 10' Z1"} value={text} onChange={(e) => setText(e.target.value)}
+          placeholder={isStrength(sport) ? "8' effort 3/10 + 4×(10 squats 20kg + repos 1'30) + 3×(30\" planche + repos 30\")" : words ? "10' très facile + 6×(1' soutenu + R1' marche) + 8' très facile" : "15' Z1 + 8×(400m Z6 + R200m) + 10' Z1"} value={text} onChange={(e) => setText(e.target.value)}
           aria-describedby={`${id}-out`} aria-invalid={parsed.errors.length ? true : undefined} />
         <Disclosure summary="Comment l’écrire ?">
           <Stack gap={2}>
             <DataTable caption="Exemples d’écriture" head={['Tu écris', 'Ça donne']}
-              rows={(sport === 'strength' ? STRENGTH_EXAMPLES : words ? WORD_EXAMPLES : EXAMPLES).map(([w, m]) => ({ key: w, cells: [<code key="w">{w}</code>, m] }))} />
-            {sport === 'strength' ? <Text size="sm" muted>Le nom écrit après le nombre de répétitions désigne l’exercice ; s’il existe dans ta bibliothèque, l’élève voit sa vidéo.</Text> : null}
-            <Text size="sm" muted>Aussi : <code>45&quot;</code> secondes, <code>1h30</code>, {sport === 'strength' ? null : <><code>{words ? 'Z2' : 'facile'}</code>, </>}<code>95%FTP</code>, <code>150bpm</code>. <code>x</code> ou <code>*</code> valent <code>×</code>.</Text>
+              rows={(isStrength(sport) ? STRENGTH_EXAMPLES : words ? WORD_EXAMPLES : EXAMPLES).map(([w, m]) => ({ key: w, cells: [<code key="w">{w}</code>, m] }))} />
+            {isStrength(sport) ? <Text size="sm" muted>Le nom écrit après le nombre de répétitions désigne l’exercice ; s’il existe dans ta bibliothèque, l’élève voit sa vidéo.</Text> : null}
+            <Text size="sm" muted>Aussi : <code>45&quot;</code> secondes, <code>1h30</code>, {isStrength(sport) ? null : <><code>{words ? 'Z2' : 'facile'}</code>, </>}<code>95%FTP</code>, <code>150bpm</code>. <code>x</code> ou <code>*</code> valent <code>×</code>.</Text>
           </Stack>
         </Disclosure>
         <div id={`${id}-out`} aria-live="polite">

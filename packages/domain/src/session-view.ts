@@ -4,6 +4,7 @@ import {
   cardioName, describeBlock, describeIntensity, describeMeasure, describeSets, describeStage, describeStageSettings, formatClock, formatKm, PHASE_LABELS,
   personalTarget, roundEstimate, stageProfile, structureTotals, ZONE_GUIDE, type Block, type References, type Step, type Zone,
 } from './structure';
+import { isStrength } from './sports';
 
 /**
  * D-129 · Lecture d’une séance « d’un coup d’œil » (refonte, direction Chrono) : chiffres clés, bande des zones,
@@ -158,7 +159,7 @@ export function sessionView(blocks: Block[], sport: Sport, refs?: References, de
     const target = key ? personalTarget(key, sport, refs) : null;
     return { zone: maxZone(b), title: describeBlock(b, sport).replace(/ · Z\d \([^)]*\)/g, (m) => m.replace(/ \([^)]*\)/, '')), detail: null, target, feel: zoneFeel(maxZone(b), target, key?.sport ?? sport), repeat: true, badge: null, exerciseIds: [], stages: [], stageBars: [] };
   });
-  const strengthSession = sport === 'strength' || blocks.some(hasExercise);
+  const strengthSession = isStrength(sport) || blocks.some(hasExercise);
   // D-196 : l’échauffement et le retour au calme ne comptent pas parmi les exercices.
   const exerciseNames = new Set(flat(blocks).filter((x) => (x.exercise || x.cardio) && !(x.cardio && (x.phase === 'warmup' || x.phase === 'cooldown'))).map((x) => cardioName(x) || x.exercise!.name));
   const sets = blocks.reduce((n, b) => n + (b.type === 'repeat' && hasExercise(b) ? b.times : b.type === 'step' && b.exercise ? 1 : 0), 0);

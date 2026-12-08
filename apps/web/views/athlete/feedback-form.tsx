@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   activityTotals, adjustForChanges, applyFollowLog, asDone, describeFollowChanges, followExercises, followSequence, strengthPlan, type StrengthEntry, CHANGES, formatDuration2, parseDuration, zoneTestOf, CHANGE_LABELS, describeBlock, DIFFICULTIES, DIFFICULTY_LABELS, FEELING_LABELS, READINESS, READINESS_LABELS, READINESS_QUESTION, type Readiness, RESULT_STATES, RESULT_STATE_LABELS, SPORTS, SPORT_LABELS,
-  type ActivityFormat, type Block, type Change, type Difficulty, type FeedbackActivity, type ResultState, type Sport, QUICK_EFFORTS,
+  type ActivityFormat, type Block, type Change, type Difficulty, type FeedbackActivity, type ResultState, type Sport, QUICK_EFFORTS, isStrength
 } from '@coachos/domain';
 import { fieldError, useIntent } from '@/components/use-intent';
 import { forgetFollow, readFollowChanges, readFollowElapsed, readFollowLog } from './follow-store';
@@ -228,11 +228,11 @@ export function FeedbackForm({ wid, aid, sid, publishedRevision, plannedMinutes,
               items={activities} onChange={changeActivities} strava={strava && fromStrava ? { ...strava, autoOpen: true } : strava} />
             {err('activities') ? <Text size="sm" role="alert" tone="danger">{err('activities')}</Text> : null}
             {/* La distance n’a pas de sens pour une séance de renforcement. */}
-            <Grid cols={sport === 'strength' ? 1 : 2} gap={3}>
+            <Grid cols={isStrength(sport) ? 1 : 2} gap={3}>
               <Field id="duration" label="Durée (min)" hint={[timed ? 'D’après ton chronomètre de séance' : null, plannedMinutes ? `prévu ${plannedMinutes} min` : null].filter(Boolean).join(' · ').replace(/^p/, 'P') || 'Facultatif'} error={err('durationSeconds') ?? null}>
                 <Input id="duration" type="number" inputMode="numeric" min={1} max={1440} value={minutes} onChange={(e) => setMinutes(e.target.value)} hasHint invalid={!!err('durationSeconds')} />
               </Field>
-              {sport === 'strength' ? null : (
+              {isStrength(sport) ? null : (
                 <Field id="distance" label="Distance (km)" hint="Facultatif" error={err('distanceM') ?? null}>
                   <Input id="distance" inputMode="decimal" placeholder="8,5" value={km} onChange={(e) => setKm(e.target.value)} hasHint invalid={!!err('distanceM')} />
                 </Field>

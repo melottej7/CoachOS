@@ -26,6 +26,8 @@ describe('Strava (D-260)', () => {
     expect(stravaSport('GravelRide')).toBe('cycling');
     expect(stravaSport('Swim')).toBe('swimming');
     expect(stravaSport('WeightTraining')).toBe('strength');
+    expect(stravaSport('Crossfit')).toBe('crossfit');
+    expect(stravaSport('HighIntensityIntervalTraining')).toBe('fitness');
     expect(stravaSport('Walk')).toBeNull();
     expect(stravaSport(null)).toBeNull();
     expect(sportFits('trail', 'running')).toBe(true);

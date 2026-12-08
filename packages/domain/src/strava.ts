@@ -29,7 +29,8 @@ export interface StravaActivityItem {
 
 const RUN = new Set(['Run', 'VirtualRun']);
 const RIDE = new Set(['Ride', 'VirtualRide', 'GravelRide', 'MountainBikeRide', 'EBikeRide', 'EMountainBikeRide', 'Velomobile', 'Handcycle']);
-const STRENGTH = new Set(['WeightTraining', 'Crossfit']);
+const STRENGTH = new Set(['WeightTraining']);
+const FITNESS = new Set(['HighIntensityIntervalTraining']);
 
 /** Sport CoachOS d’un type Strava ; null pour les autres (marche, rameur, yoga…), gardés comme « autre ». */
 export function stravaSport(type: string | null | undefined): Sport | null {
@@ -39,6 +40,8 @@ export function stravaSport(type: string | null | undefined): Sport | null {
   if (RIDE.has(type)) return 'cycling';
   if (type === 'Swim') return 'swimming';
   if (STRENGTH.has(type)) return 'strength';
+  if (type === 'Crossfit') return 'crossfit';
+  if (FITNESS.has(type)) return 'fitness';
   return null;
 }
 

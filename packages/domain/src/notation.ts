@@ -1,6 +1,7 @@
 import { stepLevel } from './session-profile';
 import type { Sport } from './sports';
 import { cardioName, ZONE_WORDS, type Block, type Cardio, type Intensity, type Machine, type Measure, type Phase, type Stage, type Step, type Zone } from './structure';
+import { isStrength } from './sports';
 
 // CE-B-09 (D-041) : saisie rapide d’une séance en notation texte, comme sur papier, et l’inverse.
 //   « 15' Z1 + 8×(400m Z5 + R200m) + 10' Z1 »
@@ -280,7 +281,7 @@ function parseStep(raw: string, errors: NotationError[], lenient = false, inRepe
   // D-196 : en salle, « vélo » est la machine, pas une étape de vélo.
   for (const [re, s] of SPORT_WORDS) { const m = t.match(re); if (m && !(gym && s === 'cycling')) { sport = s; t = t.slice(m[0].length).replace(/^\s*:?\s*/, ''); break; } }
   // Une étape marquée « renfo » se lit comme de la musculation (répétitions, exercice), même dans une séance de course.
-  if (sport === 'strength') strength = true;
+  if (isStrength(sport)) strength = true;
   let phase: Phase | null = null;
   for (const [re, p] of PHASE_WORDS) { const m = t.match(re); if (m) { phase = p; t = t.slice(m[0].length).replace(/^\s*:?\s*/, ''); break; } }
   if (!phase && /^r\s*(?=\d)/i.test(t)) { phase = 'recovery'; t = t.replace(/^r\s*/i, ''); }
@@ -502,7 +503,7 @@ export function parseNotation(text: string, sport: Sport, opts: NotationOptions 
   const lenient = Boolean(opts.lenient);
   const clean = normalizeQuotes(lenient ? normalizeCoachWriting(text, { shiftedZones: opts.shiftedZones }) : text).replace(/\s+/g, ' ').trim();
   if (!clean) return { blocks: [], errors };
-  const parsed = parseSeq(clean, 0, errors, lenient, sport === 'strength');
+  const parsed = parseSeq(clean, 0, errors, lenient, isStrength(sport));
   return { blocks: settle(parsed, sport, false), errors };
 }
 
@@ -629,7 +630,7 @@ function fmtStep(s: Step, sport: Sport, inRepeat: boolean, explicit: boolean, wo
   if (s.phase === 'recovery') ph = 'R';
   else if (s.phase === 'rest') ph = 'repos ';
   else if (explicit || (inRepeat && s.phase !== 'work') || s.phase === 'other') ph = `${PHASE_WORD[s.phase]} `;
-  const gym = sport === 'strength' || s.sport === 'strength';
+  const gym = isStrength(sport) || isStrength(s.sport);
   const intensity = fmtIntensity(s.intensity, words && !gym);
   // D-096 : « 10 Squat 40kg », « 30" Planche ».
   // D-164 : un cardio en paliers s’écrit par sa durée et son nom ; ses paliers ne passent pas par la notation rapide.
@@ -678,7 +679,7 @@ export const writesInWords = (level: string | null | undefined): boolean => leve
 
 const zoned = (b: Block, sport: Sport): Block => {
   if (b.type === 'repeat') return { ...b, steps: b.steps.map((x) => zoned(x, sport)) };
-  if (b.intensity.kind !== 'rpe' || sport === 'strength' || b.sport === 'strength') return b;
+  if (b.intensity.kind !== 'rpe' || isStrength(sport) || isStrength(b.sport)) return b;
   return { ...b, intensity: { kind: 'zone', zone: stepLevel(b, sport).level } };
 };
 /** D-233 : en endurance, un effort sur 10 écrit par l’IA devient la zone de même niveau (même barème que le profil de séance). */

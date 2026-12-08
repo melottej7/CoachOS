@@ -4,6 +4,7 @@ import type { Sport } from './sports';
 import { ZONE_FTP_PCT, ZONE_TARGET_PCT, type Block, type Zone } from './structure';
 import { SPORTS } from './workout';
 import { aiList, aiText } from './ai-text';
+import { isStrength } from './sports';
 
 /**
  * IA-1 (D-189) · Dicter ou écrire une séance. Le coach écrit (ou dicte avec le micro de son téléphone) en langage
@@ -100,7 +101,7 @@ export function checkDictation(lines: string[], sport: Sport, opts: { words?: bo
   const settled = whole && !whole.errors.length ? whole.blocks : blocks;
   // D-233 : en endurance, le texte rendu au coach suit le niveau (zones, ou mots pour un débutant).
   const final = opts.zonesOnly ? effortToZones(settled, sport) : settled;
-  const notation = sport === 'strength' || !final.length ? ok.join(' + ') : toNotation(final, sport, { words: opts.words });
+  const notation = isStrength(sport) || !final.length ? ok.join(' + ') : toNotation(final, sport, { words: opts.words });
   return { lines: out, notation, blocks: final, exerciseNames: [...new Set(namesOf(final))] };
 }
 
@@ -137,8 +138,8 @@ export function simulateDictation(text: string, sport: Sport, known: string[]): 
     if ((m = p.match(new RegExp(`^(?:échauffement|echauffement|échauf)\\s+(\\d+)\\s*${MIN}\\s*(.*)$`, 'i')))) {
       // D-196 : en salle, « 10 minutes vélo » est l’échauffement sur la machine.
       const on = m[2] ? m[2].trim().replace(/^(?:de|du|sur|au|en)\s+(?:l[ae']\s*)?/i, '') : '';
-      if (sport === 'strength' && on && machineOf(on)) lines.push(`échauffement ${m[1]}' ${on} effort 3/10`);
-      else lines.push(`échauffement ${m[1]}' ${sport === 'strength' ? 'effort 3/10' : 'Z1'}${m[2] ? ` « ${m[2].trim()} »` : ''}`);
+      if (isStrength(sport) && on && machineOf(on)) lines.push(`échauffement ${m[1]}' ${on} effort 3/10`);
+      else lines.push(`échauffement ${m[1]}' ${isStrength(sport) ? 'effort 3/10' : 'Z1'}${m[2] ? ` « ${m[2].trim()} »` : ''}`);
       open = null;
     } else if ((m = p.match(new RegExp(`^(?:(\\d+)\\s*${MIN}\\s*(?:de\\s+)?(?:repos|récup[ée]ration|récup|recup)|(?:repos|récup[ée]ration|récup|recup)\\s+(?:de\\s+)?(\\d+)\\s*${MIN})$`, 'i')))) {
       const r = m[1] ?? m[2];
