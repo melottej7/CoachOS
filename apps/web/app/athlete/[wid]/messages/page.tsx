@@ -31,7 +31,7 @@ export default async function AthleteMessages({ params }: { params: Promise<{ wi
         <Eyebrow tone="coach">{ctx.workspace.name}</Eyebrow>
         <Heading level={1} size={1}>Échanges</Heading>
       </Stack>
-      <ConversationList rows={rows} />
+      <div data-tour="messages-list"><ConversationList rows={rows} /></div>
     </Stack>
   );
 }

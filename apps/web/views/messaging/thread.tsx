@@ -557,7 +557,7 @@ function Composer({ wid, target, about, reply, onCancelReply, onSent, ai }: {
   }
 
   return (
-    <div className={s.composer}>
+    <div className={s.composer} data-tour="message-composer">
       {error ? <Text size="sm" tone="danger" role="alert">{error.kind === 'error' ? error.fields[0]?.rule ?? error.message : 'Connexion perdue. Ton message est conservé : réessaie.'}</Text> : null}
       {reply ? (
         <div className={s.replyBar}>
