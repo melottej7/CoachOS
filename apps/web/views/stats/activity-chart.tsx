@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import {
   activitySeries, axisTicks, CHART_GROUP_LABELS, CHART_METRIC_LABELS, CHART_RANGE_LABELS, CHART_RANGES, chartGroups, defaultMetric, deltaSentence,
@@ -155,5 +156,43 @@ export function ActivityChart({ acts, today, you }: { acts: DoneActivity[]; toda
           rows={[...series.weeks].reverse().map((w) => ({ key: w.monday, cells: [dayMonth(w.monday), String(w.sessions), w.value ? formatMetric(w.value, metric) : '—', ...(metric === 'duration' ? [] : [w.seconds ? formatMetric(w.seconds, 'duration') : '—'])] }))} />
       </Disclosure>
     </div>
+  );
+}
+
+/**
+ * Aujourd’hui de l’élève (9 déc. 2026, retour de Jérôme : « un graphique de progression, puis un aperçu de la séance ») :
+ * le volume des 3 derniers mois en petit, le sport principal, la tendance en une ligne ; le détail est dans Progression.
+ */
+export function ActivityMini({ acts, today, href }: { acts: DoneActivity[]; today: string; href: string }) {
+  const groups = useMemo(() => chartGroups(acts), [acts]);
+  const group = useMemo(() => mainGroup(acts, groups, today), [acts, groups, today]);
+  const metric = defaultMetric(group, acts);
+  const range: ChartRange = '3m';
+  const series = useMemo(() => activitySeries(acts, group, metric, range, today), [acts, group, metric, today]);
+  const [picked, setPicked] = useState<number | null>(null);
+  if (!acts.length || !series.weeks.length) return null;
+  const selected = picked ?? series.weeks.length - 1;
+  const ticks = axisTicks(Math.max(0, ...series.weeks.map((w) => w.value)), metric);
+  const delta = deltaSentence(series, range);
+  const sportName = group === 'all' ? 'toutes activités' : CHART_GROUP_LABELS[group].toLowerCase();
+  return (
+    <section className={s.mini} aria-labelledby="mini-title">
+      <div className={s.miniHead}>
+        <h2 id="mini-title" className={s.miniTitle}><Link href={href}>Ta progression<span aria-hidden="true"> ›</span></Link></h2>
+        <p className={s.sub}>{formatMetric(series.total, metric)} · {plural(series.sessions, 'séance')} · 3 mois</p>
+      </div>
+      {delta && series.deltaPct !== null ? <p className={s.delta} data-dir={series.deltaPct === null || series.deltaPct === 0 ? 'flat' : series.deltaPct > 0 ? 'up' : 'down'}>{delta}</p> : null}
+      <ActivityBars
+        values={series.weeks.map((w) => w.value)}
+        labels={columnLabels(series.weeks, range)}
+        ticks={ticks}
+        tickLabel={(t) => (t ? formatMetric(t, metric) : '0')}
+        selected={selected}
+        onSelect={setPicked}
+        label={`${CHART_METRIC_LABELS[metric]} par semaine sur 3 mois, ${sportName}`}
+        height={88}
+        valueText={(i) => weekLine(series.weeks[i]!, group, metric, today)}
+      />
+    </section>
   );
 }

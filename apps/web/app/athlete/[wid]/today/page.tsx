@@ -1,6 +1,5 @@
 import { InstallGuide } from '@/views/athlete/install-guide';
 import Link from 'next/link';
-import { Fragment } from 'react';
 import { notFound } from 'next/navigation';
 import { KeepOffline } from '@/components/offline';
 import {
@@ -11,10 +10,12 @@ import { myCheckinState } from '@/server/commands/checkins';
 import { requireActor } from '@/server/auth/session';
 import { athleteSchedule, nextWorkout, type AthleteWorkout } from '@/server/repo/athlete';
 import { athleteContext } from '@/server/repo/context';
+import { athleteActivities } from '@/server/repo/stats';
+import { ActivityMini } from '@/views/stats/activity-chart';
 import { readAthleteProfile, readBilanDraft } from '@/server/commands/athlete-profile';
 import { readEstimateReferences } from '@/server/commands/athlete-references';
 import {
-  Badge, Banner, Card, Cluster, EmptyState, Eyebrow, Heading, LinkButton, LinkList, LinkListItem, SessionRows, SessionStats, SessionStrip, Stack, Text, VisuallyHidden, ZoneChip, type ZoneLevel,
+  Badge, Banner, Card, Cluster, EmptyState, Eyebrow, Heading, Icon, LinkButton, LinkList, LinkListItem, SessionStrip, Stack, Text, VisuallyHidden, ZoneChip, type ZoneLevel,
 } from '@/design';
 import { FeedbackSent, QuickFeedback } from '@/views/athlete/quick-feedback';
 import { FollowButton } from '@/views/athlete/follow-button';
@@ -41,7 +42,7 @@ export default async function Today({ params, searchParams }: { params: Promise<
   const today = todayIn(ctx.athlete.timeZone);
   const yesterday = addDays(today, -1);
   const monday = weekStart(today);
-  const [todays, pastDay, week, next, profile, est, point, history] = await Promise.all([
+  const [todays, pastDay, week, next, profile, est, point, history, acts] = await Promise.all([
     athleteSchedule(actor.userId, wid, aid, today, today),
     athleteSchedule(actor.userId, wid, aid, yesterday, yesterday),
     athleteSchedule(actor.userId, wid, aid, addDays(today, 1), addDays(today, 6)),
@@ -51,6 +52,8 @@ export default async function Today({ params, searchParams }: { params: Promise<
     myCheckinState(actor.userId, wid, aid, today), // point de la semaine, si le coach l’a activé
     // Décision 2026-12-08-audit-interface : ses semaines complètes d’affilée, sous le retour envoyé.
     athleteSchedule(actor.userId, wid, aid, addDays(monday, -7 * STREAK_MAX_WEEKS), addDays(monday, 6)),
+    // Retour de Jérôme (9 déc. 2026) : la progression en tête d’Aujourd’hui, la séance en aperçu dessous.
+    athleteActivities(actor.userId, wid, aid, today),
   ]);
   const run = streak(today, history.filter((w) => !w.canceled).map((w) => ({ localDate: w.localDate, state: w.feedbackState })));
   const refs: References = est.refs;
@@ -76,31 +79,36 @@ export default async function Today({ params, searchParams }: { params: Promise<
       {/* Décision 2026-12-08-eleve-deux-colonnes : à l’ordinateur, la séance à gauche, le reste de la semaine à droite. */}
       <div className={t.duo}>
       <Stack gap={6}>
+      <ActivityMini acts={acts ?? []} today={today} href={`${base}/progress`} />
       {todays.length ? todays.map((w, k) => {
         const view = sessionView(w.intervals, w.sport, refs, w.durationSeconds, est.estimate);
         const fb = feedback(w, 'd’aujourd’hui');
         const follow = strength(w) && w.intervals.length > 0 && !w.canceled;
-        // Décision 2026-12-08-audit-interface : un seul bouton plein, collé en bas sur téléphone pour la première séance du jour.
-        const primary = follow
-          ? <FollowButton href={`${base}/workouts/${w.id}/suivre`} sid={w.id} />
-          : <LinkButton href={`${base}/workouts/${w.id}`} variant="coach" size="lg" data-tour={k === 0 ? 'today-open' : undefined}>Voir la séance</LinkButton>;
+        const meta = [
+          view.minutes ? `${view.minutesAtLeast ? 'au moins ' : ''}${view.minutes} min` : null,
+          view.km ? `${view.kmAtLeast ? 'au moins ' : view.kmApprox ? '~' : ''}${view.km}` : null,
+          view.keyZone ? `Z${view.keyZone}` : null,
+        ].filter(Boolean).join(' · ');
+        const href = `${base}/workouts/${w.id}`;
+        // L’essentiel d’abord (9 déc. 2026) : un aperçu qu’on touche pour ouvrir la séance, et « Faite » juste dessous ;
+        // chiffres en grand, consignes et blocs restent dans la séance.
         return (
-          <Fragment key={w.id}>
-            <Card as="article" pad={4} className={t.card} aria-labelledby={`t-${w.id}`} data-tour={k === 0 ? 'today-card' : undefined}>
-              {w.canceled ? null : <MarkSeen wid={wid} sid={w.id} revision={w.revision} />}
-              <Stack gap={1}>
-                <Eyebrow tone="coach">{formatLongDate(today)} · {SPORT_LABELS[w.sport]}</Eyebrow>
-                <Cluster gap={3} align="baseline"><Heading level={2} size={1} id={`t-${w.id}`}>{w.title}</Heading>{w.canceled ? <Badge tone="warning">Annulée</Badge> : null}</Cluster>
-              </Stack>
-              <SessionStats view={view} />
-              <SessionStrip view={view} profile />
-              {w.instructions ? <Stack gap={1}><Eyebrow>Consignes de ton coach</Eyebrow><Text prose>{w.instructions}</Text></Stack> : null}
-              <SessionRows view={view} />
-              {follow ? <Link href={`${base}/workouts/${w.id}`} data-tour={k === 0 ? 'today-open' : undefined}>Voir le détail de la séance</Link> : null}
-              {fb ? <><hr className={t.rule} />{fb}</> : null}
-            </Card>
-            {k === 0 ? <div className={t.thumb} data-testid="today-thumb"><div>{primary}</div></div> : <Cluster gap={2} grow>{primary}</Cluster>}
-          </Fragment>
+          <Card key={w.id} as="article" pad={4} className={t.card} aria-labelledby={`t-${w.id}`} data-tour={k === 0 ? 'today-card' : undefined}>
+            {w.canceled ? null : <MarkSeen wid={wid} sid={w.id} revision={w.revision} />}
+            <div className={t.peek}>
+              <Eyebrow tone="coach">{k === 0 ? 'Aujourd’hui' : formatLongDate(today)} · {SPORT_LABELS[w.sport]}</Eyebrow>
+              <Cluster between gap={2} nowrap>
+                <Heading level={2} size={3} id={`t-${w.id}`}>
+                  <Link href={href} className={t.peekLink} data-tour={k === 0 ? 'today-open' : undefined}>{w.title}</Link>
+                </Heading>
+                {w.canceled ? <Badge tone="warning">Annulée</Badge> : <Icon name="chevronRight" size={20} />}
+              </Cluster>
+              {meta ? <Text size="sm" muted>{meta}</Text> : null}
+              <SessionStrip view={view} />
+            </div>
+            {follow ? <Cluster gap={2} grow><FollowButton href={`${base}/workouts/${w.id}/suivre`} sid={w.id} /></Cluster> : null}
+            {fb ? <><hr className={t.rule} />{fb}</> : null}
+          </Card>
         );
       }) : (
         <Stack gap={4}>
@@ -154,8 +162,6 @@ export default async function Today({ params, searchParams }: { params: Promise<
       ) : null}
       </Stack>
       </div>
-      {/* La place du bouton collé en bas, pour que la fin de la page reste lisible au-dessus. */}
-      {todays.length ? <div className={t.spacer} aria-hidden="true" /> : null}
     </Stack>
   );
 }
