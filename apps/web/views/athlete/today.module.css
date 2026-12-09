@@ -34,3 +34,10 @@
   .mix { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; }
   .col { display: flex; flex-direction: column; gap: var(--ds-6); min-width: 0; }
 }
+/* Aperçu de la séance du jour (9 déc. 2026) : tout l’en-tête ouvre la séance ; les boutons du retour restent au-dessus. */
+.peek { position: relative; display: flex; flex-direction: column; gap: var(--ds-2); border-radius: var(--ds-radius); }
+.peekLink { color: inherit; text-decoration: none; }
+.peekLink::after { content: ''; position: absolute; inset: 0; }
+.peekLink:focus-visible { outline: none; }
+.peek:has(.peekLink:focus-visible) { outline: 2px solid var(--ds-focus); outline-offset: 4px; }
+.peek:has(.peekLink:hover) h2 { text-decoration: underline; }

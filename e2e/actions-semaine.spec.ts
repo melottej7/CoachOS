@@ -49,14 +49,9 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
     await athlete.goto(`/athlete/${WS_A}/today`);
     const card = athlete.locator('article').first();
     await expect(card).toBeVisible();
-    const thumb = athlete.getByTestId('today-thumb');
-    await expect(thumb.getByRole('link', { name: /Voir la séance|Suivre la séance/ })).toBeVisible();
-    if (narrow) {
-      // Collé en bas, au-dessus des onglets, sans défiler.
-      const b = await thumb.boundingBox();
-      expect(b!.y + b!.height).toBeGreaterThan(viewport.height - 160);
-      expect(b!.y + b!.height).toBeLessThanOrEqual(viewport.height);
-    }
+    // Retour du fondateur (9 déc. 2026) : la séance en aperçu qu’on touche pour l’ouvrir, plus de gros bouton collé en bas.
+    await expect(card.locator('a[href*="/workouts/"]').first()).toBeVisible();
+    await expect(athlete.getByTestId('today-thumb')).toHaveCount(0);
     expect(await overflow(athlete)).toBeLessThanOrEqual(0);
     await shot(athlete, `aujourdhui-une-carte-${viewport.width}`);
     if (narrow) return;

@@ -18,3 +18,10 @@
 .delta[data-dir='up'] { color: var(--ds-coach-text); }
 .week { margin: 0; padding: var(--ds-2) var(--ds-3); border-radius: var(--ds-radius-sm); background: var(--ds-surface-2); font-size: var(--ds-text-sm); font-weight: 600; color: var(--ds-ink); font-variant-numeric: tabular-nums; }
 .hint { margin: 0; font-size: var(--ds-text-sm); color: var(--ds-ink-2); }
+/* Aperçu de la progression sur Aujourd’hui (élève). */
+.mini { display: flex; flex-direction: column; gap: var(--ds-2); min-width: 0; }
+.miniHead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px var(--ds-3); }
+.miniTitle { margin: 0; font-size: var(--ds-text-base); font-weight: 700; }
+.miniTitle a { color: var(--ds-ink); text-decoration: none; }
+.miniTitle a:hover { text-decoration: underline; }
+.mini .sub { margin: 0; }
