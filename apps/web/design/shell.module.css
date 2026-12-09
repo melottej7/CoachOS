@@ -28,10 +28,12 @@
 .coach { --ds-bottom-bar: calc(65px + env(safe-area-inset-bottom)); min-height: 100vh; min-height: 100dvh; background: var(--ds-bg); color: var(--ds-ink); font-size: var(--ds-text-md); }
 .rail { display: none; }
 .coachBody { min-width: 0; }
+/* La barre du haut reste visible au téléphone, comme chez l’élève (décision 2026-12-09-entete-conversation-colle). */
+.coachTop { position: sticky; top: 0; z-index: 30; }
 .coachMain { width: 100%; max-width: 1280px; margin: 0 auto; padding: var(--ds-5) var(--ds-4) calc(96px + env(safe-area-inset-bottom)); }
 @media (min-width: 768px) { .coachMain { padding-left: var(--ds-6); padding-right: var(--ds-6); } }
 @media (min-width: 1024px) {
-  .coach { --ds-bottom-bar: 0px; display: grid; grid-template-columns: 248px minmax(0, 1fr); }
+  .coach { --ds-bottom-bar: 0px; --ds-chat-top: 0px; display: grid; grid-template-columns: 248px minmax(0, 1fr); }
   .rail { position: sticky; top: 0; display: flex; flex-direction: column; gap: var(--ds-2); height: 100vh; height: 100dvh; padding: var(--ds-4) var(--ds-3); overflow-y: auto; background: var(--ds-rail); color: var(--ds-rail-ink); border-right: 1px solid var(--ds-rule); }
   .coachTop { display: none; }
   .coachMain { padding: var(--ds-8) var(--ds-8) var(--ds-12); }
