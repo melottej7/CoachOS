@@ -62,6 +62,7 @@ Une ligne par sujet. Le détail de chaque décision est dans DECISIONS.md (numé
 - **Direction « Épure »** (maquettes validées le 9 décembre : https://claude.ai/artifact/QshQBbNJC6ncw94i2eeu7x) : Inter partout, couleurs plus calmes, plus de petites capitales ; menu du coach clair, tuiles de l’Accueil sans cadre ; séance du jour sans cadre au téléphone, chiffres clés resserrés (décisions 2026-12-09-epure-police-couleurs, 2026-12-09-epure-menu-coach, 2026-12-09-epure-eleve). À revoir au fil des pages : celles qui gardent trop de cadres.
 - **Vitesse et fluidité** (9 décembre, Pull Requests n° 185 à 188, sans migration) : une lecture en 3 échanges avec la base au lieu de 5, identité et contexte lus une fois par page, pool de 8 (Accueil coach 121 → 77 échanges) ; onglet allumé au toucher et trait de chargement en haut ; message affiché dès l’envoi, « Faite » confirmé tout de suite, boutons en attente jusqu’à la page relue ; environ 36 % de JavaScript en moins par page (décisions 2026-12-09-vitesse-base, -reponse-au-toucher, -gestes-instantanes, -javascript-allege).
 - **En-tête de conversation collé** en haut pendant la lecture, coach et élève ; barre du haut du coach visible au téléphone (décision 2026-12-09-entete-conversation-colle).
+- **Vercel ne déploie plus que `main`** (9 décembre, Pull Request n° 198) : fin des prévisualisations de branche et de PR, pour rester sous la limite de 100 déploiements par jour du plan gratuit (décision 2026-12-09-deploiements-production-seule).
 
 ## En cours et à suivre
 
