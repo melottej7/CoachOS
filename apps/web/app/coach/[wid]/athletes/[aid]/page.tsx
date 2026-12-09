@@ -32,7 +32,7 @@ import { AddRace } from '@/views/coach/calendar/add-race';
 import { PublishDrafts } from '@/views/coach/calendar/publish-drafts';
 import { WeekNav } from '@/views/coach/calendar/week-nav';
 import {
-  Avatar, Badge, Banner, Card, Cluster, DataTable, Disclosure, EmptyState, Eyebrow, Facts, Heading, LinkButton, SectionTabs, Stack, Text, type Tone,
+  Avatar, Badge, Banner, Card, Cluster, DataTable, Disclosure, EmptyState, Eyebrow, Facts, Heading, LinkButton, PhoneFold, SectionTabs, Stack, Text, type Tone,
 } from '@/design';
 import { ActionButton } from '@/views/coach/action-button';
 import { HomeActions } from '@/views/coach/home/home-actions';
@@ -234,10 +234,10 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
         <Cluster gap={4} nowrap>
           <Avatar name={a.name} size={64} />
           <Stack gap={1}>
-            <Eyebrow tone="coach">Élève · {a.timeZone.replace(/_/g, ' ')}</Eyebrow>
+            <Eyebrow tone="coach" className="ds-hide-narrow">Élève · {a.timeZone.replace(/_/g, ' ')}</Eyebrow>
             <Heading level={1} size={1}>{a.name}</Heading>
             <Cluster gap={2}>
-              {active ? <Badge tone="success" dot>A rejoint l’espace</Badge> : <Badge>Invité·e, pas encore connecté·e</Badge>}
+              {active ? <span className="ds-hide-narrow"><Badge tone="success" dot>A rejoint l’espace</Badge></span> : <Badge>Invité·e, pas encore connecté·e</Badge>}
               <Badge tone={URGENCY_TONE[u] ?? 'neutral'}>{u}</Badge>
             </Cluster>
           </Stack>
@@ -249,7 +249,10 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
           <LinkButton href={`${base}/calendar?athlete=${aid}`} icon="calendar"><span className="ds-hide-narrow">Préparer ses séances</span><span className="ds-only-narrow" aria-hidden="true">Séances</span></LinkButton>
           <LinkButton href={`${base}/messages/${aid}`} icon="chat"><span className="ds-hide-narrow">Écrire à {first}</span><span className="ds-only-narrow" aria-hidden="true">Écrire</span></LinkButton>
         </Cluster>
-        <HomeActions wid={wid} athletes={[self]} teams={[]} today={today} timeZone={a.timeZone} athleteId={a.id} labels={{ task: 'Tâche', appointment: 'Planifier un appel' }} />
+        {/* L’essentiel d’abord (9 déc. 2026) : tâche et appel repliés en une ligne au téléphone, ouverts sur ordinateur. */}
+        <PhoneFold summary="Tâche, appel">
+          <HomeActions wid={wid} athletes={[self]} teams={[]} today={today} timeZone={a.timeZone} athleteId={a.id} labels={{ task: 'Tâche', appointment: 'Planifier un appel' }} />
+        </PhoneFold>
       </Stack>
 
       {/* Onglets soulignés : ils défilent sur téléphone au lieu d’élargir la page. */}
@@ -275,12 +278,13 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
           {/* D-256 : la semaine de l’élève d’un coup d’œil, modifiable comme au calendrier (glisser, déplacer, ajouter). */}
           <Stack as="section" gap={3} id="sa-semaine" aria-labelledby="sa-semaine-title">
             <Cluster between gap={2}>
-              <Heading level={2} size={4} id="sa-semaine-title">Semaine de {first}</Heading>
-              <Cluster gap={2}>
+              <Heading level={2} size={4} id="sa-semaine-title" className="ds-hide-narrow">Semaine de {first}</Heading>
+              {/* Au téléphone : seulement la semaine entre les flèches ; calendrier et course sont sous « Séances ». */}
+              <Cluster gap={2} nowrap>
                 {/* D-269 : la semaine affichée entre les flèches ; « Revenir à cette semaine » à part, depuis une autre semaine. */}
                 <WeekNav monday={monday} today={goalToday} href={weekHref} size="sm" />
-                <Link href={`${base}/calendar?athlete=${aid}&week=${monday}`}>Calendrier</Link>
-                <AddRace wid={wid} aid={aid} sport={a.sport} weekParam="semaine" compact />
+                <Link href={`${base}/calendar?athlete=${aid}&week=${monday}`} className="ds-hide-narrow">Calendrier</Link>
+                <span className="ds-hide-narrow"><AddRace wid={wid} aid={aid} sport={a.sport} weekParam="semaine" compact /></span>
               </Cluster>
             </Cluster>
             {/* Les mêmes pastilles que sur la page Élèves, pour la semaine affichée : seules comptent les séances publiées, non annulées. */}
