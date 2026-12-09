@@ -19,4 +19,4 @@ export { SegmentedLinks, WeekDays, MonthGrid, type CalendarDay, type CalendarIte
 export { WeekBars, type ChartBar, type ChartSeries } from './chart';
 export { DataTable } from './table';
 export { ThemeChoiceGroup, ThemeSwitch, ThemeMenuSwitch, DensityChoiceGroup, ModeChoiceGroup, setSimpleMode, type ThemeChoice, type DensityChoice, type ModeChoice } from './theme';
-export { Popover, MenuItem } from './popover';
+export { Popover, MenuItem, MenuLink } from './popover';

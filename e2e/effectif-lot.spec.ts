@@ -56,7 +56,11 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
     await expect(p.getByRole('list', { name: 'Groupes' }).getByRole('listitem').filter({ hasText: group })).toContainText('1 élève');
 
     // Affichage compact.
-    await p.getByRole('link', { name: 'Compact' }).click();
+    // L’essentiel d’abord : au téléphone, l’affichage se choisit dans « ⋯ ».
+    if (viewport.width < 560) {
+      await p.getByLabel('Plus d’options', { exact: true }).click();
+      await p.getByRole('link', { name: 'Affichage compact' }).click();
+    } else await p.getByRole('link', { name: 'Compact' }).click();
     await p.waitForURL(/vue=compact/);
     expect(await overflow(p)).toBe(0);
   });
