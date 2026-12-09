@@ -26,6 +26,8 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
   test(`à ${viewport.width} px : copier la semaine depuis le haut du calendrier`, async ({ browser }) => {
     const coach = await as(browser, 'Marine Roy', viewport);
     await coach.goto(`/coach/${WS_A}/calendar?athlete=${CAMILLE}`);
+    // L’essentiel d’abord : au téléphone, ces gestes sont repliés en une ligne, juste au-dessus de la grille.
+    if (narrow) await coach.getByText('Course, programme, copier la semaine').click();
     const actions = coach.getByTestId('week-copy');
     const copy = actions.getByRole('button', { name: 'Copier sur la suivante' });
     await expect(copy).toBeVisible();

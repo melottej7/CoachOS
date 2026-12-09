@@ -6,7 +6,7 @@ import { athleteDraftsFrom, coachWeek, listAssignedAthletes, openReviews, usualS
 import { dayFlags } from '@/server/commands/day-flags';
 import { weekProposals } from '@/server/commands/week-proposals';
 import { listWeekTemplates } from '@/server/repo/library';
-import { Avatar, Banner, Card, Cluster, EmptyState, Eyebrow, Heading, Icon, LinkButton, Stack, Text } from '@/design';
+import { Avatar, Banner, PhoneFold, Card, Cluster, EmptyState, Eyebrow, Heading, Icon, LinkButton, Stack, Text } from '@/design';
 import { CalendarChooser } from '@/views/coach/calendar/calendar-chooser';
 import { listTeamRefs } from '@/server/repo/portfolio';
 import { WeekAdapt } from '@/views/coach/calendar/week-adapt';
@@ -79,15 +79,10 @@ export default async function Calendar({ params, searchParams }: { params: Promi
       <Stack gap={4}>
         <Cluster between gap={3} align="end">
           <Stack gap={1}>
-            <Eyebrow tone="coach">{formatWeekRange(monday)} · heure de {first}</Eyebrow>
+            <Eyebrow tone="coach" className="ds-hide-narrow">{formatWeekRange(monday)} · heure de {first}</Eyebrow>
             <Heading level={1} size={1}>Semaine de <AthleteLink wid={wid} id={athlete.id}>{first}</AthleteLink></Heading>
           </Stack>
-          <Cluster gap={2}>
-            <AddRace wid={wid} aid={athlete.id} sport={sport} />
-            {/* D-259 : un programme se crée aussi d’ici (à la main, bibliothèque ou IA : le point d’entrée unique de D-247). */}
-            <LinkButton href={`${base}/athletes/${athlete.id}/creer-programme`} size="sm" icon="calendar">Nouveau programme</LinkButton>
-            <LinkButton href={newHref(tourDay)} variant="primary" icon="plus" className={s.newTop}>Nouvelle séance</LinkButton>
-          </Cluster>
+          <LinkButton href={newHref(tourDay)} variant="primary" icon="plus" className={s.newTop}>Nouvelle séance</LinkButton>
         </Cluster>
         <Cluster gap={2}>
           {/* D-274 : le calendrier de qui ? Moi (coach), un élève ou un groupe. */}
@@ -95,9 +90,16 @@ export default async function Calendar({ params, searchParams }: { params: Promi
           {/* D-269 : la semaine affichée entre les flèches ; « Revenir à cette semaine » à part, depuis une autre semaine. */}
           <WeekNav monday={monday} today={today} href={weekHref} />
         </Cluster>
-        {/* Décision 2026-12-08-audit-interface : les gestes de la semaine avant la grille, à portée de pouce sur téléphone. */}
-        <WeekCopy wid={wid} aid={athlete.id} first={first} monday={monday} weekHref={weekHref(addDays(monday, 7))}
-          previousCount={lastWeek.filter((w) => !w.canceled).length} currentCount={workouts.filter((w) => !w.canceled).length} />
+        {/* L’essentiel d’abord (9 déc. 2026) : course, programme et copies de semaine repliés en une ligne au téléphone. */}
+        <PhoneFold summary="Course, programme, copier la semaine" testId="week-extras">
+          <Cluster gap={2}>
+            <AddRace wid={wid} aid={athlete.id} sport={sport} />
+            {/* D-259 : un programme se crée aussi d’ici (à la main, bibliothèque ou IA : le point d’entrée unique de D-247). */}
+            <LinkButton href={`${base}/athletes/${athlete.id}/creer-programme`} size="sm" icon="calendar">Nouveau programme</LinkButton>
+            <WeekCopy wid={wid} aid={athlete.id} first={first} monday={monday} weekHref={weekHref(addDays(monday, 7))}
+              previousCount={lastWeek.filter((w) => !w.canceled).length} currentCount={workouts.filter((w) => !w.canceled).length} />
+          </Cluster>
+        </PhoneFold>
       </Stack>
 
       {awaiting.map((g) => (
@@ -120,7 +122,7 @@ export default async function Calendar({ params, searchParams }: { params: Promi
         <PublishDrafts wid={wid} athleteId={athlete.id} first={first} programCapped={pending.length > PUBLISH_BATCH_MAX} program={pending.slice(0, PUBLISH_BATCH_MAX)}
           week={drafts.map((w) => ({ id: w.id, revision: w.workingRevision, title: w.title, localDate: w.localDate, changed: w.status === 'changed', canceled: w.canceled }))} />
         <WeekGrid wid={wid} aid={athlete.id} first={first} days={days} workouts={workouts} today={today} tourDay={tourDay} flagged={flags} races={races} />
-        <Text size="sm" muted>Brouillon : invisible pour {first} · Publiée : visible · Modifiée : {first} lit encore la version publiée, à republier · Vue par l’élève : {first} l’a ouverte.</Text>
+        <Text size="sm" muted className="ds-hide-narrow">Brouillon : invisible pour {first} · Publiée : visible · Modifiée : {first} lit encore la version publiée, à republier · Vue par l’élève : {first} l’a ouverte.</Text>
         <WeekTools wid={wid} athleteId={athlete.id} first={first} monday={monday} hasSessions={workouts.some((w) => !w.canceled)}
           templates={weekTemplates.map((t) => ({ id: t.id, title: t.title, weeks: t.weeks, days: t.days.map((d) => ({ offset: d.offset, title: d.workout.title })) }))} />
         {adapt && adapt.sessions.length ? (
