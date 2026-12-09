@@ -18,6 +18,12 @@ export async function openDatabase(dataDir?: string): Promise<Db> {
   await lite.waitReady;
   await migrate(lite);
   const db = lite as unknown as Db;
+  // Même voie que PostgreSQL (prélude joué à l’ouverture) : les tests vérifient ainsi l’instruction réellement envoyée.
+  const liteTransaction = lite.transaction.bind(lite);
+  db.transactionWith = (prelude, fn) => liteTransaction(async (tx) => {
+    await tx.exec(prelude);
+    return fn(tx as unknown as Tx);
+  });
   const users = await db.query<{ n: number }>('select count(*)::int as n from public.users');
   if ((users.rows[0]?.n ?? 0) === 0) await seed(db, { ensureAuthUsers: pgliteAuthUsers(db) });
   return db;
@@ -52,17 +58,36 @@ async function setActor(tx: Tx, userId: string) {
   await tx.query(`select set_config('request.jwt.claim.sub', $1, true)`, [userId]);
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Vitesse : identité (et rôle) posés avec l’ouverture de la transaction, en un seul aller-retour au lieu de trois.
+ * L’identifiant est écrit en clair dans l’instruction : seulement s’il a la forme stricte d’un UUID (aucun guillemet possible) ;
+ * sinon, null, et l’appelant garde la voie à paramètre.
+ */
+export function actorPrelude(userId: string, authenticated: boolean): string | null {
+  if (!UUID.test(userId)) return null;
+  const sub = `select set_config('request.jwt.claim.sub', '${userId}', true)`;
+  return authenticated ? `${sub}; set local role authenticated` : sub;
+}
+
+async function asActor<T>(userId: string, authenticated: boolean, fn: (tx: Tx) => Promise<T>): Promise<T> {
+  const db = await getDb();
+  const prelude = actorPrelude(userId, authenticated);
+  if (prelude && db.transactionWith) return db.transactionWith(prelude, fn);
+  return db.transaction(async (tx) => {
+    await setActor(tx, userId);
+    if (authenticated) await tx.exec('set local role authenticated');
+    return fn(tx);
+  });
+}
+
 /**
  * Lecture sous le rôle `authenticated` : les politiques RLS de la migration s’appliquent.
  * C’est la seule voie de lecture des données d’athlète par les pages.
  */
 export async function readAs<T>(userId: string, fn: (tx: Tx) => Promise<T>): Promise<T> {
-  const db = await getDb();
-  return db.transaction(async (tx) => {
-    await setActor(tx, userId);
-    await tx.exec('set local role authenticated');
-    return fn(tx);
-  });
+  return asActor(userId, true, fn);
 }
 
 /**
@@ -70,11 +95,7 @@ export async function readAs<T>(userId: string, fn: (tx: Tx) => Promise<T>): Pro
  * avec les fonctions private.* dans la même transaction, avant d’écrire.
  */
 export async function commandAs<T>(userId: string, fn: (tx: Tx) => Promise<T>): Promise<T> {
-  const db = await getDb();
-  return db.transaction(async (tx) => {
-    await setActor(tx, userId);
-    return fn(tx);
-  });
+  return asActor(userId, false, fn);
 }
 
 /** Transaction sans identité (vérifications préalables à la création d’un compte). Aucune lecture RLS. */
