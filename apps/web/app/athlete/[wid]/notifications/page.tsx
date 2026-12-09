@@ -27,7 +27,7 @@ export default async function AthleteNotifications({ params }: { params: Promise
       </Stack>
       <NotificationList wid={wid} items={items} timeZone={ctx.athlete.timeZone} />
       <Stack as="section" gap={3} aria-labelledby="rappels">
-        <Heading level={2} size={4} id="rappels">Rappels sur cet appareil</Heading>
+        <Heading level={2} size={4} id="rappels">Sur cet appareil</Heading>
         <PushSettings wid={wid} publicKey={publicVapidKey()} devices={devices} />
       </Stack>
       <Stack as="section" gap={3} aria-labelledby="emails">
