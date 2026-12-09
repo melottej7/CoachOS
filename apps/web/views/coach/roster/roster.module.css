@@ -55,3 +55,14 @@
 .dense .phoneHide, .dense .meta + .meta { display: none; }
 /* Avec la case à cocher, le nom reste sur la même ligne que l’avatar au téléphone. */
 @media (max-width: 767px) { .rowText { flex-basis: 180px; } }
+
+/* L’essentiel d’abord (9 déc. 2026) : le lien d’invitation en une ligne, ses options dans « ⋯ ». */
+.joinRow { display: flex; flex-direction: column; gap: var(--ds-2); padding: var(--ds-2) 0; border-block: 1px solid var(--ds-rule); }
+.joinLine { display: flex; align-items: center; justify-content: space-between; gap: var(--ds-3); }
+.joinText { margin: 0; min-width: 0; font-size: var(--ds-text-sm); color: var(--ds-ink-2); }
+.joinTitle { display: inline; font-size: var(--ds-text-base); color: var(--ds-ink); }
+.joinPaused { color: var(--ds-warning); font-weight: 600; }
+/* En-tête de la page : titre et compte à gauche, « Ajouter » et « ⋯ » à droite, sur la même ligne au téléphone. */
+.head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--ds-3); }
+.searchRow { display: flex; align-items: center; gap: var(--ds-2); }
+.searchRow > :first-child { flex: 1 1 auto; min-width: 0; }

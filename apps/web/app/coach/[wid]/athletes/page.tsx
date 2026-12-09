@@ -19,6 +19,7 @@ import { ActionButton } from '@/views/coach/action-button';
 import { CreateTeamForm, TeamTools } from '@/views/coach/roster/team-tools';
 import { WeekDotsLine } from '@/views/week-dots';
 import { BulkBar, BulkProvider, SelectAll, SelectBox } from '@/views/coach/roster/bulk';
+import { RosterMenus } from '@/views/coach/roster/roster-menus';
 import s from '@/views/coach/roster/roster.module.css';
 
 export const metadata = { title: 'Élèves' };
@@ -125,26 +126,21 @@ export default async function Roster({ params, searchParams }: { params: Promise
         </Banner>
       ) : null}
       {sp.notice === 'erased' ? <Banner tone="success" title="Dossier effacé" /> : sp.notice === 'erased-account' ? <Banner tone="success" title="Dossier effacé">Et compte supprimé : il n’était lié à aucun autre espace.</Banner> : null}
-      <Cluster between gap={3} align="end">
+      <div className={s.head}>
         <Stack gap={1}>
           <Heading level={1} size={1}>Élèves</Heading>
-          <Text muted>{roster.length} élève{roster.length > 1 ? 's' : ''} · {activeTeams.length} groupe{activeTeams.length > 1 ? 's' : ''}{owner ? <> · <Link href={`${base}/aide/inviter-eleves`}>Aide</Link></> : null}</Text>
+          <Text muted>{roster.length} élève{roster.length > 1 ? 's' : ''} · {activeTeams.length} groupe{activeTeams.length > 1 ? 's' : ''}</Text>
         </Stack>
-        {owner ? (
-          <Cluster gap={2}>
-            <LinkButton href={`${base}/athletes/import`} icon="users" size="sm">Ajouter plusieurs élèves</LinkButton>
-            <LinkButton href={`${base}/athletes/new`} variant="primary" icon="plus" size="sm" data-tour="add-athlete-list">Ajouter un élève</LinkButton>
-          </Cluster>
-        ) : null}
-      </Cluster>
+        <RosterMenus base={base} owner={owner} dense={dense} compactHref={href({ vue: 'compact' })} detailedHref={href({ vue: '' })} />
+      </div>
 
-      {/* Audit d’usage (T1) : le lien tient sur deux lignes une fois créé ; la liste vient tout de suite, les groupes après. */}
+      {/* L’essentiel d’abord : le lien tient sur une ligne, ses options dans « ⋯ » ; la liste vient tout de suite. */}
       {owner ? <JoinLinkCard wid={wid} link={joinLink} coachFirstName={actor.displayName.split(' ')[0] ?? actor.displayName} pushDevices={pushDevices} compact /> : null}
 
       <BulkProvider>
       <Stack as="section" gap={4} aria-labelledby="list-title">
         <Cluster between gap={3}>
-          <Heading level={2} size={4} id="list-title">{sp.team ? `Groupe « ${teams.find((t) => t.id === sp.team)?.name ?? ''} »` : 'Tous les élèves'}</Heading>
+          <Heading level={2} size={4} id="list-title" className={sp.team ? undefined : 'ds-hide-narrow'}>{sp.team ? `Groupe « ${teams.find((t) => t.id === sp.team)?.name ?? ''} »` : 'Tous les élèves'}</Heading>
           <div data-tour="roster-group"><SegmentedLinks label="Regrouper par" items={BY.map((b) => ({ href: href({ by: b.k }), label: b.label, current: by === b.k }))} /></div>
         </Cluster>
         {/* Audit d’usage (T1) : jusqu’à six élèves, la liste se lit d’un coup d’œil ; recherche et filtres n’arrivent qu’après. */}
@@ -153,12 +149,10 @@ export default async function Roster({ params, searchParams }: { params: Promise
           {dense ? <input type="hidden" name="vue" value="compact" /> : null}
           {sp.team ? <input type="hidden" name="team" value={sp.team} /> : null}
           <Stack gap={3}>
-            <Cluster gap={2} nowrap>
-              <label className="ds-visually-hidden" htmlFor="q">Rechercher un élève</label>
-              <Input id="q" name="q" type="search" placeholder="Rechercher un élève" defaultValue={sp.q ?? ''} />
-              <Button type="submit" icon="search">Chercher</Button>
-            </Cluster>
-            <Disclosure summary={filtered ? 'Filtres actifs' : 'Filtrer par sport, niveau, statut ou objectif'} open={filtered}>
+            {/* Recherche lancée par la touche Entrée (ou « Rechercher » du clavier du téléphone) : pas de bouton à part. */}
+            <label className="ds-visually-hidden" htmlFor="q">Rechercher un élève</label>
+            <Input id="q" name="q" type="search" enterKeyHint="search" placeholder="Rechercher un élève" defaultValue={sp.q ?? ''} />
+            <Disclosure summary={filtered ? 'Filtres actifs' : 'Filtres'} open={filtered}>
               <div className={s.filters}>
                 <Select name="sport" aria-label="Sport" defaultValue={sp.sport ?? ''}><option value="">Tous les sports</option>{SPORTS.map((x) => <option key={x} value={x}>{SPORT_LABELS[x]}</option>)}</Select>
                 <Select name="level" aria-label="Niveau" defaultValue={sp.level ?? ''}><option value="">Tous les niveaux</option>{LEVELS.map((l) => <option key={l} value={l}>{LEVEL_LABELS[l].label}</option>)}</Select>
@@ -177,11 +171,14 @@ export default async function Roster({ params, searchParams }: { params: Promise
           </Stack>
         </form> : null}
 
+        {/* Au téléphone, chaque élève se coche dans sa ligne ; « Tout sélectionner » et l’affichage restent sur ordinateur (« ⋯ » sinon). */}
         {list.length > 1 ? (
-          <Cluster between gap={2}>
-            <SelectAll ids={list.map((a) => a.id)} />
-            <SegmentedLinks label="Affichage" items={[{ href: href({ vue: '' }), label: 'Détaillé', current: !dense }, { href: href({ vue: 'compact' }), label: 'Compact', current: dense }]} />
-          </Cluster>
+          <div className="ds-hide-narrow">
+            <Cluster between gap={2}>
+              <SelectAll ids={list.map((a) => a.id)} />
+              <SegmentedLinks label="Affichage" items={[{ href: href({ vue: '' }), label: 'Détaillé', current: !dense }, { href: href({ vue: 'compact' }), label: 'Compact', current: dense }]} />
+            </Cluster>
+          </div>
         ) : null}
         {list.length ? groups.filter((g) => g.items.length).map((g) => (
           <Stack as="section" key={g.key} gap={2} aria-label={groups.length > 1 ? g.title : undefined}>
@@ -206,7 +203,7 @@ export default async function Roster({ params, searchParams }: { params: Promise
                           : readinessAlert(a.readiness?.value) ? <Badge tone="warning">{READINESS_COACH[a.readiness!.value]}</Badge> : null}
                       </Cluster>
                       <span className={s.meta}>
-                        {a.sport ? SPORT_LABELS[a.sport] : a.sessionSport ? `${SPORT_LABELS[a.sessionSport]} (d’après ses séances)` : 'Sport non renseigné'}
+                        {a.sport ? SPORT_LABELS[a.sport] : a.sessionSport ? <>{SPORT_LABELS[a.sessionSport]}<span className="ds-hide-narrow"> (d’après ses séances)</span></> : 'Sport non renseigné'}
                         {lv.level ? ` · ${LEVEL_LABELS[lv.level].label}${lv.confirmed ? '' : ' (déclaré, à confirmer)'}` : ''}
                         {a.teams.length ? ` · ${a.teams.map((t) => t.name).join(', ')}` : ''}
                         {' · '}{a.nextWorkout ? `prochaine séance ${formatWeekday(a.nextWorkout).toLowerCase()} ${formatShortDate(a.nextWorkout)}` : 'aucune séance publiée à venir'}
@@ -221,7 +218,8 @@ export default async function Roster({ params, searchParams }: { params: Promise
                       ) : null}
                       {a.todo.length ? <span className={cx(s.meta, s.phoneHide)}>{a.todo.slice(0, 3).map((t) => t.title + (t.source === 'auto' ? '' : ' (tâche)')).join(' · ')}{a.todo.length > 3 ? ` · +${a.todo.length - 3}` : ''}</span> : null}
                     </div>
-                    <LinkButton href={`${base}/calendar?athlete=${a.id}`} size="sm" icon="calendar">Séances</LinkButton>
+                    {/* Au téléphone, l’icône seule (nom lu par le lecteur d’écran) : la ligne garde sa hauteur. */}
+                    <LinkButton href={`${base}/calendar?athlete=${a.id}`} size="sm" icon="calendar" title="Séances"><span className="ds-hide-narrow">Séances</span></LinkButton>
                   </li>
                 );
               })}
@@ -233,7 +231,7 @@ export default async function Roster({ params, searchParams }: { params: Promise
             {filtered || searched ? 'Change ou efface la recherche et les filtres.' : owner ? 'Envoie ton lien d’invitation (en haut de cette page) : tes élèves s’inscrivent eux-mêmes. Ou ajoute un élève toi-même.' : 'Le propriétaire de l’espace ajoute les élèves.'}
           </EmptyState>
         )}
-        <Text size="sm" muted>Urgence calculée à partir des suivis ouverts : retours à traiter, semaine sans séance publiée, invitation en attente, profil ou niveau à confirmer, tâches en retard.</Text>
+        <Text size="sm" muted className="ds-hide-narrow">Urgence calculée à partir des suivis ouverts : retours à traiter, semaine sans séance publiée, invitation en attente, profil ou niveau à confirmer, tâches en retard.</Text>
         <BulkBar wid={wid} canGroup={owner} teams={activeTeams.map((t) => ({ id: t.id, name: t.name }))}
           people={list.map((a) => ({ id: a.id, name: a.name, first: a.name.split(' ')[0] ?? a.name, active: a.state === 'active' }))} />
       </Stack>
