@@ -18,7 +18,7 @@ export function ChatHeader({ back, backLabel = 'Retour', name, avatarName, team,
     </>
   );
   return (
-    <header className={s.head}>
+    <header className={s.head} data-chat-back="">
       <IconLinkButton href={back} icon="chevronLeft" label={backLabel} variant="ghost" />
       {href ? <Link href={href} className={s.identity} title={hrefLabel} aria-label={hrefLabel}>{identity}</Link> : identity}
       {actions ? <div className={s.actions}>{actions}</div> : null}

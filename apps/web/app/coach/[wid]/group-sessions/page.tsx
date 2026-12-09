@@ -26,7 +26,7 @@ export default async function GroupSessionsPage({ params }: { params: Promise<{ 
     <Stack gap={8}>
       <Stack gap={1}>
         <Heading level={1} size={1}>Séances de groupe</Heading>
-        <Text muted>Une base commune pour tout un groupe : un brouillon par élève, à adapter si besoin, puis une publication que tu valides.</Text>
+        <Text muted className="ds-hide-narrow">Une base commune pour tout un groupe : un brouillon par élève, à adapter si besoin, puis une publication que tu valides.</Text>
       </Stack>
       <Stack as="section" gap={3} aria-labelledby="gs-teams">
         <Heading level={2} size={4} id="gs-teams">Préparer pour un groupe</Heading>
@@ -49,6 +49,8 @@ export default async function GroupSessionsPage({ params }: { params: Promise<{ 
           </ul>
         ) : <EmptyState icon="users" title="Aucun groupe pour l’instant" action={<LinkButton href={`${base}/athletes`} variant="primary">Créer un groupe dans Élèves</LinkButton>}>Un groupe permet de préparer une séance une fois pour plusieurs élèves.</EmptyState>}
       </Stack>
+      {/* Petits nettoyages (2026-12-09) : sans groupe ni séance, une seule invitation, pas deux cadres vides. */}
+      {sessions.length || active.length ? (
       <Stack as="section" gap={3} aria-labelledby="gs-list">
         <Heading level={2} size={4} id="gs-list">Récentes et à venir</Heading>
         {sessions.length ? (
@@ -63,8 +65,9 @@ export default async function GroupSessionsPage({ params }: { params: Promise<{ 
               </li>
             ))}
           </ul>
-        ) : <EmptyState icon="calendar" title="Aucune séance de groupe pour l’instant">Choisis un groupe ci-dessus pour en préparer une.</EmptyState>}
+        ) : <Text muted>Aucune séance de groupe pour l’instant.</Text>}
       </Stack>
+      ) : null}
     </Stack>
   );
 }

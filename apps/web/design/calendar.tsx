@@ -49,7 +49,8 @@ export function WeekDays({ days, label, onMove }: { days: CalendarDay[]; label: 
                   const movable = Boolean(onMove && i.movable);
                   const link: ReactNode = (
                     <Link href={i.href} className={cx(s.item, i.canceled && s.canceled)} draggable={movable ? false : undefined}>
-                      <span className={s.lead}>{i.zone || !i.tag ? <ZoneChip zone={zoneLevel(i.zone)} /> : <span className={s.tag}>{i.tag}</span>}</span>
+                      {/* Petits nettoyages (2026-12-09) : sans zone ni étiquette, pas de pastille « — » vide. */}
+                      {i.zone ? <span className={s.lead}><ZoneChip zone={zoneLevel(i.zone)} /></span> : i.tag ? <span className={s.lead}><span className={s.tag}>{i.tag}</span></span> : null}
                       <span className={s.itemText}><span className={s.itemTitle}>{i.title}</span>{i.meta ? <span className={s.itemMeta}>{i.meta}</span> : null}{i.note ? <span className={s.itemMeta}>{i.note}</span> : null}</span>
                       {i.canceled ? <Badge tone="warning">Annulée</Badge> : i.done ? <Badge tone="success" dot>Faite</Badge> : null}
                     </Link>
