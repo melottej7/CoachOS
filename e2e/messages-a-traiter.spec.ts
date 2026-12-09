@@ -30,7 +30,7 @@ test('filtre « À traiter » gardé d’une page à l’autre ; brouillon de l�
   await camille.goto(`/athlete/${WS_A}/messages/coach`);
   await camille.getByLabel('Ton message').fill(question);
   await camille.getByRole('button', { name: 'Envoyer le message' }).click();
-  await expect(camille.getByText(question)).toBeVisible();
+  await expect(camille.locator('[id^="msg-"]').filter({ hasText: question })).toBeVisible(); // message enregistré, pas la bulle « Envoi… »
 
   // Le coach filtre : seules restent les discussions qui attendent quelque chose de lui, Camille en fait partie.
   await coach.goto(`/coach/${WS_A}/messages`);
@@ -63,7 +63,7 @@ test('filtre « À traiter » gardé d’une page à l’autre ; brouillon de l�
   const answer = `Oui, décale-la à vendredi. ${tag}`;
   await field.fill(answer);
   await coach.getByRole('button', { name: 'Envoyer le message' }).click();
-  await expect(coach.getByText(answer)).toBeVisible();
+  await expect(coach.locator('[id^="msg-"]').filter({ hasText: answer })).toBeVisible(); // message enregistré, pas la bulle « Envoi… »
   await expect(coach.getByRole('button', { name: 'Proposer une réponse (IA)' })).toHaveCount(0);
   await camille.reload();
   await expect(camille.getByText(answer)).toBeVisible();
@@ -82,7 +82,7 @@ test('filtre « À traiter » gardé d’une page à l’autre ; brouillon de l�
   const second = `Et pour dimanche, même allure ? ${tag}`;
   await camille.getByLabel('Ton message').fill(second);
   await camille.getByRole('button', { name: 'Envoyer le message' }).click();
-  await expect(camille.getByText(second)).toBeVisible();
+  await expect(camille.locator('[id^="msg-"]').filter({ hasText: second })).toBeVisible(); // message enregistré, pas la bulle « Envoi… »
   const phone = await as(browser, 'Marine Roy', { width: 390, height: 844 });
   await phone.goto(`/coach/${WS_A}/messages`);
   const pside = phone.getByRole('complementary');

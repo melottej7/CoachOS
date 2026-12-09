@@ -162,4 +162,5 @@
 /* D-273 · Vocal illisible : le dire sous le lecteur. */
 .voiceWrap { display: flex; flex-direction: column; gap: 4px; min-inline-size: 0; }
 .voiceError { font-size: var(--ds-text-sm); font-weight: 600; color: inherit; max-inline-size: 260px; }
-
+/* Décision 2026-12-09-gestes-instantanes : message en cours d’envoi. */
+.sending .bubble { opacity: 0.72; }
