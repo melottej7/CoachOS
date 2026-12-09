@@ -7,6 +7,7 @@ export interface FirstStepsState { athletes: number; teams: number; published: b
 /**
  * D-169 : les quatre premiers pas d’un nouveau coach, de l’inscription au premier retour traité, chacun avec son action.
  * La carte disparaît d’elle-même quand le quatrième est fait : aucun réglage à retenir.
+ * L’essentiel d’abord (9 déc. 2026) : au téléphone, seules les étapes restantes ; « 3 sur 4 » dit le reste.
  */
 export function FirstSteps({ base, state }: { base: string; state: FirstStepsState }) {
   const steps: { done: boolean; title: string; text: string; actions: ReactNode }[] = [
@@ -50,11 +51,11 @@ export function FirstSteps({ base, state }: { base: string; state: FirstStepsSta
         </Cluster>
         <ol className={s.steps}>
           {steps.map((x, k) => (
-            <li key={x.title} className={s.step} data-done={x.done ? '' : undefined} aria-current={k === next ? 'step' : undefined}>
+            <li key={x.title} className={x.done ? `${s.step} ds-hide-narrow` : s.step} data-done={x.done ? '' : undefined} aria-current={k === next ? 'step' : undefined}>
               <span className={s.stepMark} aria-hidden="true">{x.done ? <Icon name="check" size={14} /> : k + 1}</span>
               <Stack gap={2} className={s.stepBody}>
                 <Text strong>{x.title}{x.done ? <span className="visually-hidden"> (fait)</span> : null}</Text>
-                {k === next ? <><Text size="sm" muted>{x.text}</Text><Cluster gap={2}>{x.actions}</Cluster></> : null}
+                {k === next ? <><Text size="sm" muted className="ds-hide-narrow">{x.text}</Text><Cluster gap={2}>{x.actions}</Cluster></> : null}
               </Stack>
             </li>
           ))}
