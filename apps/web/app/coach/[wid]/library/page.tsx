@@ -44,20 +44,20 @@ export default async function Library({ params, searchParams }: { params: Promis
       <Cluster between gap={3} align="end">
         <Stack gap={1}>
           <Heading level={1} size={1}>Séances types</Heading>
-          <Text muted>Crée une séance une fois, utilise-la pour n’importe quel élève.</Text>
+          <Text muted className="ds-hide-narrow">Crée une séance une fois, utilise-la pour n’importe quel élève.</Text>
         </Stack>
         <Cluster gap={2}>
           {!items.length ? <StarterButton wid={wid} /> : null}
           {/* Audit d’usage (T6) : la bibliothèque Foulée est une source du fondateur, pas un geste pour un coach. */}
           {isFounder(actor) && ctx.modules.endurance && (foulee.length < 324 || outdated) ? <FouleeButton wid={wid} outdated={outdated} /> : null}
-          <LinkButton href={`/coach/${wid}/library/import`} icon="upload">Importer</LinkButton>
+          <LinkButton href={`/coach/${wid}/library/import`} icon="upload"><span className="ds-hide-narrow">Importer</span></LinkButton>
           <LinkButton href={`/coach/${wid}/library/new`} variant="primary" icon="plus">Nouvelle séance</LinkButton>
         </Cluster>
       </Cluster>
 
       {/* D-205 : trois choses vivent sur cette page ; un sommaire pour sauter à chacune. */}
-      <nav aria-label="Sur cette page">
-        <Cluster gap={2}>
+      <nav aria-label="Sur cette page" className={s.toc}>
+        <Cluster gap={2} nowrap>
           <LinkButton size="sm" variant="ghost" href="#seances">Séances types · {items.length}</LinkButton>
           <LinkButton size="sm" variant="ghost" href="#coachos">Séances CoachOS · {coachosCountFor(ctx.modules)}</LinkButton>
           {ctx.modules.endurance ? <LinkButton size="sm" variant="ghost" href="#educatifs">Éducatifs · {DRILLS.length}</LinkButton> : null}
@@ -92,7 +92,7 @@ export default async function Library({ params, searchParams }: { params: Promis
       <Stack as="section" gap={3} aria-labelledby="weeks-title" id="semaines">
         <Stack gap={1}>
           <Heading level={2} size={3} id="weeks-title">Semaines types</Heading>
-          <Text size="sm" muted>Une semaine ou un programme de plusieurs semaines. « Donner à un élève » l’ajoute dans son calendrier, en brouillons.</Text>
+          <Text size="sm" muted className="ds-hide-narrow">Une semaine ou un programme de plusieurs semaines. « Donner à un élève » l’ajoute dans son calendrier, en brouillons.</Text>
         </Stack>
         <WeekTemplateList wid={wid} athletes={athletes} preselect={pour} items={weeks.map((w) => ({ id: w.id, revision: w.revision, title: w.title, days: w.days, weeks: w.weeks, notes: w.notes }))} />
       </Stack>
@@ -100,7 +100,7 @@ export default async function Library({ params, searchParams }: { params: Promis
       <Stack as="section" gap={3} aria-labelledby="blocs-title" id="blocs">
         <Stack gap={1}>
           <Heading level={2} size={3} id="blocs-title">Mes blocs</Heading>
-          <Text size="sm" muted>Parties de séance à réutiliser : échauffement type, série type…</Text>
+          <Text size="sm" muted className="ds-hide-narrow">Parties de séance à réutiliser : échauffement type, série type…</Text>
         </Stack>
         {myBlocks.length ? (
           <ul className={s.list}>
@@ -117,7 +117,7 @@ export default async function Library({ params, searchParams }: { params: Promis
               </li>
             ))}
           </ul>
-        ) : <Text muted>Aucun bloc pour l’instant. Dans l’éditeur d’une séance, « Ajouter des blocs à ma bibliothèque » enregistre un échauffement ou une série ; « Bloc tout prêt » l’ajoute ensuite à n’importe quelle séance.</Text>}
+        ) : <Text muted>Aucun bloc pour l’instant.<span className="ds-hide-narrow"> Dans l’éditeur d’une séance, « Ajouter des blocs à ma bibliothèque » enregistre un échauffement ou une série ; « Bloc tout prêt » l’ajoute ensuite à n’importe quelle séance.</span></Text>}
       </Stack>
     </Stack>
   );

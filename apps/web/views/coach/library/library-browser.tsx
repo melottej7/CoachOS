@@ -77,8 +77,11 @@ export function LibraryBrowser({ wid, items, athletes, preselect, teams = [] }: 
   if (!items.length) {
     return (
       <EmptyState icon="library" title="Tu n’as pas encore de séance type">
-        Ajoute les séances de départ (fractionné, tempo, côtes, sortie longue, vélo, natation…), copie une séance CoachOS ci-dessous, crée ta
-        première séance ou importe ta base existante. En créant la séance d’un élève, coche « Ajouter aussi à mes séances types » : elle t’attendra ici.
+        <span className="ds-hide-narrow">
+          Ajoute les séances de départ (fractionné, tempo, côtes, sortie longue, vélo, natation…), copie une séance CoachOS ci-dessous, crée ta
+          première séance ou importe ta base existante. En créant la séance d’un élève, coche « Ajouter aussi à mes séances types » : elle t’attendra ici.
+        </span>
+        <span className="ds-only-narrow">Ajoute les séances de départ ou copie une séance CoachOS ci-dessous.</span>
       </EmptyState>
     );
   }

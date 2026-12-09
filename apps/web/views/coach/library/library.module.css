@@ -125,3 +125,7 @@
 .principleN { font-family: var(--ds-font-display); font-weight: 600; font-size: var(--ds-text-xl); color: var(--ds-coach-text); text-align: center; }
 .levels { display: grid; gap: var(--ds-4); }
 @media (min-width: 900px) { .levels { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Téléphone : le sommaire tient sur une ligne qu’on fait glisser. */
+.toc { overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--ds-1)); padding: 0 var(--ds-1); }
+.toc::-webkit-scrollbar { display: none; }
