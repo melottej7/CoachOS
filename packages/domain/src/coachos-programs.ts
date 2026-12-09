@@ -1,7 +1,8 @@
 import { z } from 'zod';
-import { coachosSession, coachosSessionsFor, type CoachosSessionId } from './coachos-sessions';
+import { coachosSession, coachosSessions, coachosSessionsFor, type CoachosSession, type CoachosSessionId } from './coachos-sessions';
 import type { TemplateLevel, WeekDay } from './library';
 import type { Modules, Sport } from './sports';
+import { generatedProgramDefs, LEGERE, type ProgramDef } from './coachos-programs-plans';
 
 /**
  * Décision 2026-12-08-programmes-coachos · Programmes CoachOS : plusieurs semaines de séances CoachOS déjà rangées, par
@@ -9,22 +10,9 @@ import type { Modules, Sport } from './sports';
  * début et à la fin pour mesurer le progrès. Le coach le copie dans ses semaines types ou le donne à un élève à partir d’un
  * lundi : tout arrive en brouillons, rien n’est publié. Chaque séance rappelle à l’élève sa semaine et son but.
  * Revue du 8 décembre 2026 : la musculation, la course (de 30 minutes au marathon), le vélo et le triathlon ont les leurs.
+ * Décision 2026-12-09-programmes-coachos-x10 : aux 19 programmes écrits à la main s’ajoutent ceux construits par règles
+ * (coachos-programs-plans.ts), par objectif, niveau, séances par semaine et durée ; plus de 200 en tout, dans les dix sports.
  */
-
-type Day = 0 | 1 | 2 | 3 | 4 | 5 | 6;
-interface WeekDef { focus: string; days: [Day, string][] }
-interface ProgramDef {
-  /** Identifiant stable, sans le préfixe « coachos-prog- ». Ne jamais renommer : les copies des coachs s’y réfèrent. */
-  id: string;
-  sport: Sport;
-  level: TemplateLevel;
-  title: string;
-  /** Une ou deux phrases pour le coach. */
-  summary: string;
-  /** Consignes du programme, lues par l’élève sur sa première séance. */
-  notes: string;
-  weeks: WeekDef[];
-}
 
 export type CoachosProgramId = `coachos-prog-${string}`;
 export const isCoachosProgramId = (v: string | null | undefined): v is CoachosProgramId => typeof v === 'string' && /^coachos-prog-[a-z0-9-]{2,60}$/.test(v);
@@ -37,6 +25,8 @@ export interface CoachosProgram {
   id: CoachosProgramId;
   sport: Sport;
   level: TemplateLevel;
+  /** Objectif, pour le filtre de la bibliothèque : « 10 km », « Force », « Premier Hyrox »… */
+  goal: string;
   title: string;
   summary: string;
   notes: string;
@@ -52,11 +42,10 @@ export interface CoachosProgram {
 
 const D = 'beginner', I = 'intermediate', C = 'advanced';
 const LUN = 0, MAR = 1, MER = 2, JEU = 3, VEN = 4, SAM = 5, DIM = 6;
-const LEGERE = 'Semaine plus légère : moins de séances pour assimiler';
 
-const DEFS: ProgramDef[] = [
+const HANDMADE: ProgramDef[] = [
   // ——— Musculation (revue du 8 décembre 2026) ———
-  { id: 'muscu-debuter-8', sport: 'strength', level: D, title: 'Débuter la musculation en 8 semaines',
+  { id: 'muscu-debuter-8', goal: 'Débuter', sport: 'strength', level: D, title: 'Débuter la musculation en 8 semaines',
     summary: 'Trois séances full body par semaine : machines guidées d’abord, puis haltères et premières charges plus lourdes. Une semaine plus légère au milieu.',
     notes: 'Trois séances par semaine, un jour de repos entre deux. Note tes charges à chaque séance : quand toutes les séries passent avec 2 à 3 répétitions en réserve, ajoute un peu de poids. Une douleur articulaire : arrête l’exercice et préviens ton coach.',
     weeks: [
@@ -69,7 +58,7 @@ const DEFS: ProgramDef[] = [
       { focus: 'Monter d’un cran', days: [[LUN, 'fb-inter-a'], [MER, 'fb-halteres'], [VEN, 'fb-inter-b']] },
       { focus: 'Monter d’un cran', days: [[LUN, 'fb-inter-b'], [MER, 'force-initiation'], [VEN, 'fb-inter-a']] },
     ] },
-  { id: 'renfo-coureur-8', sport: 'strength', level: D, title: 'Renforcement du coureur en 8 semaines',
+  { id: 'renfo-coureur-8', goal: 'Sportif d’endurance', sport: 'strength', level: D, title: 'Renforcement du coureur en 8 semaines',
     summary: 'Deux séances courtes par semaine à côté de la course : fondations et prévention, puis sauts, puis force en salle. De quoi encaisser plus de kilomètres.',
     notes: 'Deux séances par semaine, un jour de footing facile ou de repos, jamais la veille d’une séance de course dure. Mouvements lents et propres. Une douleur au tendon ou au genou : arrête l’exercice et préviens ton coach.',
     weeks: [
@@ -82,7 +71,7 @@ const DEFS: ProgramDef[] = [
       { focus: 'La force en salle', days: [[MAR, 'run-force'], [VEN, 'run-pliometrie']] },
       { focus: 'La force en salle', days: [[MAR, 'run-force'], [VEN, 'run-prevention']] },
     ] },
-  { id: 'muscu-force-8', sport: 'strength', level: I, title: 'Force 5 × 5 en 8 semaines',
+  { id: 'muscu-force-8', goal: 'Force', sport: 'strength', level: I, title: 'Force 5 × 5 en 8 semaines',
     summary: 'Trois séances par semaine en alternant A et B : squat à chaque séance, développés, rowing et soulevé de terre jambes tendues. Une semaine plus légère après trois semaines de montée.',
     notes: 'Lundi, mercredi, vendredi en alternant A et B. Même charge sur les cinq séries ; quand les 5 × 5 passent, ajoute 2,5 kg la séance suivante (1 à 2 kg au développé épaules). Deux séances ratées de suite : baisse de 10 % et remonte.',
     weeks: [
@@ -95,7 +84,7 @@ const DEFS: ProgramDef[] = [
       { focus: 'Charges plus lourdes', days: [[LUN, 'force-5x5-b'], [MER, 'force-5x5-a'], [VEN, 'force-5x5-b']] },
       { focus: 'Consolider ses nouvelles charges', days: [[LUN, 'force-5x5-a'], [MER, 'force-5x5-b'], [VEN, 'force-5x5-a']] },
     ] },
-  { id: 'muscu-masse-8', sport: 'strength', level: I, title: 'Prise de muscle haut et bas en 8 semaines',
+  { id: 'muscu-masse-8', goal: 'Prise de muscle', sport: 'strength', level: I, title: 'Prise de muscle haut et bas en 8 semaines',
     summary: 'Quatre séances par semaine : haut et bas du corps en début de semaine, supersets et fessiers en volume ensuite. Chaque muscle travaille deux fois par semaine.',
     notes: 'Lundi haut, mardi bas, jeudi haut en supersets, vendredi fessiers et ischios. Finis chaque série à 1 ou 2 répétitions de l’échec et note tes charges : on monte quand le haut de la fourchette passe partout. Dors bien : le muscle se construit au repos.',
     weeks: [
@@ -108,7 +97,7 @@ const DEFS: ProgramDef[] = [
       { focus: 'Plus de charge', days: [[LUN, 'hb-haut-i'], [MAR, 'hb-bas-i'], [JEU, 'hyp-supersets'], [VEN, 'hyp-fessiers-i']] },
       { focus: 'Battre ses charges de la semaine 1', days: [[LUN, 'hb-haut-i'], [MAR, 'hb-bas-i'], [JEU, 'hyp-supersets'], [VEN, 'hyp-fessiers-i']] },
     ] },
-  { id: 'muscu-ppl-6', sport: 'strength', level: C, title: 'Push-pull-legs en 6 semaines',
+  { id: 'muscu-ppl-6', goal: 'Prise de muscle', sport: 'strength', level: C, title: 'Push-pull-legs en 6 semaines',
     summary: 'Six séances par semaine pour les pratiquants réguliers : poussée, tirage, jambes, deux fois. Une semaine plus légère à trois séances.',
     notes: 'Push, pull, legs, push, pull, legs, puis un jour de repos. Effort 8 à 9 sur 10 sur les séries de travail ; échauffe-toi par paliers sur le premier exercice. Grosse fatigue qui s’installe : passe à trois séances cette semaine-là.',
     weeks: [
@@ -120,7 +109,7 @@ const DEFS: ProgramDef[] = [
       { focus: 'Battre ses records', days: [[LUN, 'ppl-push-c'], [MAR, 'ppl-pull-c'], [MER, 'ppl-legs-c'], [JEU, 'ppl-push-c'], [VEN, 'ppl-pull-c'], [SAM, 'ppl-legs-c']] },
     ] },
   // ——— Remise en forme ———
-  { id: 'rf-reprise-8', sport: 'fitness', level: D, title: 'Reprise en 8 semaines',
+  { id: 'rf-reprise-8', goal: 'Reprise', sport: 'fitness', level: D, title: 'Reprise en 8 semaines',
     summary: 'Trois séances par semaine pour reprendre sans se blesser : marche, premiers renforcements, puis course et circuits. Une semaine plus légère au milieu.',
     notes: 'Trois séances par semaine, jamais deux jours de suite. Tu dois pouvoir parler pendant la marche et la course. Une douleur qui dure, un essoufflement inhabituel ou un malaise : arrête et préviens ton coach.',
     weeks: [
@@ -133,7 +122,7 @@ const DEFS: ProgramDef[] = [
       { focus: 'Monter d’un cran', days: [[LUN, 'rf-reprise-marche-active'], [MER, 'rf-renfo-jambes'], [SAM, 'rf-maison-20']] },
       { focus: 'Monter d’un cran', days: [[LUN, 'rf-reprise-marche-active'], [MER, 'rf-renfo-haut'], [SAM, 'rf-circuit-decouverte']] },
     ] },
-  { id: 'rf-tonique-6', sport: 'fitness', level: I, title: 'Tonique en 6 semaines',
+  { id: 'rf-tonique-6', goal: 'Tonique', sport: 'fitness', level: I, title: 'Tonique en 6 semaines',
     summary: 'Quatre séances par semaine : renforcement en supersets, fractionné, circuit haltères et cardio à la maison. Défi chronométré en fin de programme.',
     notes: 'Quatre séances par semaine, un jour de repos après deux séances de suite. Note tes charges et tes tours : on monte quand tout passe facilement. Le défi de la dernière semaine se refait plus tard pour mesurer tes progrès.',
     weeks: [
@@ -144,7 +133,7 @@ const DEFS: ProgramDef[] = [
       { focus: 'Intensifier', days: [[LUN, 'rf-renfo-supersets'], [MAR, 'rf-cardio-30-30'], [JEU, 'rf-circuit-halteres'], [SAM, 'rf-maison-cardio']] },
       { focus: 'Le défi de fin', days: [[LUN, 'rf-renfo-supersets'], [MAR, 'rf-cardio-30-30'], [JEU, 'rf-circuit-halteres'], [SAM, 'rf-maison-defi']] },
     ] },
-  { id: 'rf-autonomie-6', sport: 'fitness', level: D, title: 'Équilibre et autonomie en 6 semaines',
+  { id: 'rf-autonomie-6', goal: 'Autonomie', sport: 'fitness', level: D, title: 'Équilibre et autonomie en 6 semaines',
     summary: 'Pour les plus de 65 ans ou une reprise fragile : équilibre et force trois fois par semaine (repère de l’OMS), plus la marche.',
     notes: 'Trois séances par semaine, une chaise ou un mur toujours à portée de main. Les autres jours, marche un peu. Un vertige, une douleur ou une chute : arrête et préviens ton coach.',
     weeks: [
@@ -157,7 +146,7 @@ const DEFS: ProgramDef[] = [
     ] },
 
   // ——— Hyrox ———
-  { id: 'hyrox-premier-10', sport: 'hyrox', level: D, title: 'Premier Hyrox en 10 semaines',
+  { id: 'hyrox-premier-10', goal: 'Premier Hyrox', sport: 'hyrox', level: D, title: 'Premier Hyrox en 10 semaines',
     summary: 'Quatre séances par semaine : ateliers, course sous fatigue, force et endurance ; deux demi-simulations, affûtage la dernière semaine. Pour qui court déjà 20 à 30 minutes.',
     notes: 'À commencer 10 semaines avant ta course. Quatre séances par semaine ; les semaines plus légères servent à assimiler, ne les remplis pas. La dernière semaine, on garde la fraîcheur pour le jour J, en fin de semaine 10.',
     weeks: [
@@ -172,7 +161,7 @@ const DEFS: ProgramDef[] = [
       { focus: 'La seconde moitié de la course', days: [[LUN, 'hyrox-allure-tempo'], [MAR, 'hyrox-fatigue-traineaux'], [SAM, 'hyrox-simulation-seconde-moitie']] },
       { focus: 'Affûtage : frais pour le jour J', days: [[LUN, 'hyrox-allure-base'], [MER, 'hyrox-fatigue-premiere']] },
     ] },
-  { id: 'hyrox-chrono-8', sport: 'hyrox', level: C, title: 'Hyrox chrono en 8 semaines',
+  { id: 'hyrox-chrono-8', goal: 'Battre son temps', sport: 'hyrox', level: C, title: 'Hyrox chrono en 8 semaines',
     summary: 'Cinq séances par semaine pour battre son temps : seuil, force lourde, kilomètres compromis, ergomètres ; simulation complète en semaine 5, affûtage en semaine 8.',
     notes: 'Cinq séances par semaine, repos le mercredi ou le dimanche selon la semaine. La simulation complète de la semaine 5 donne tes repères : temps de chaque kilomètre et de chaque atelier. Note-les dans ton retour.',
     weeks: [
@@ -187,7 +176,7 @@ const DEFS: ProgramDef[] = [
     ] },
 
   // ——— CrossFit ———
-  { id: 'cf-debuter-6', sport: 'crossfit', level: D, title: 'Débuter le CrossFit en 6 semaines',
+  { id: 'cf-debuter-6', goal: 'Débuter', sport: 'crossfit', level: D, title: 'Débuter le CrossFit en 6 semaines',
     summary: 'Trois séances par semaine : les gestes de base d’abord, puis les premiers WOD, la traction et le cardio. Premier WOD de référence (Cindy) en fin de programme.',
     notes: 'Trois séances par semaine, un jour de repos entre deux. Charges légères et mouvements adaptés (élastique, box basse) : c’est prévu. Fin de programme : Cindy, ton premier WOD de référence, à refaire dans 2 à 3 mois.',
     weeks: [
@@ -198,7 +187,7 @@ const DEFS: ProgramDef[] = [
       { focus: 'Enchaîner', days: [[LUN, 'cf-fond-squats'], [MER, 'cf-wod-couplet'], [VEN, 'cf-gym-traction']] },
       { focus: 'Ton premier WOD de référence', days: [[LUN, 'cf-fond-developpes'], [MER, 'cf-wod-triplet'], [SAM, 'cf-ref-cindy']] },
     ] },
-  { id: 'cf-complet-8', sport: 'crossfit', level: I, title: 'CrossFit complet en 8 semaines',
+  { id: 'cf-complet-8', goal: 'Complet', sport: 'crossfit', level: I, title: 'CrossFit complet en 8 semaines',
     summary: 'Cinq séances par semaine : force, WOD, gymnastique, haltérophilie, engine. Cindy en semaine 1 et en semaine 8 pour mesurer le progrès ; Helen et Karen en route.',
     notes: 'Cinq séances par semaine, repos le jeudi et le dimanche. Cindy en semaine 1 et en semaine 8 : même version (tractions, élastique), compare tes tours. Monte le squat d’une semaine à l’autre si les 5 × 5 passent.',
     weeks: [
@@ -211,7 +200,7 @@ const DEFS: ProgramDef[] = [
       { focus: 'Dernier bloc', days: [[LUN, 'cf-force-squat'], [MAR, 'cf-wod-e2mom'], [MER, 'cf-engine-intervalles'], [VEN, 'cf-halt-arrache'], [SAM, 'cf-engine-base']] },
       { focus: 'Re-tester : Cindy', days: [[LUN, 'cf-engine-base'], [MER, 'cf-gym-kipping'], [SAM, 'cf-ref-cindy']] },
     ] },
-  { id: 'cf-competiteur-6', sport: 'crossfit', level: C, title: 'CrossFit confirmé en 6 semaines',
+  { id: 'cf-competiteur-6', goal: 'Compétiteur', sport: 'crossfit', level: C, title: 'CrossFit confirmé en 6 semaines',
     summary: 'Cinq séances par semaine : force lourde, haltérophilie en complexe, gymnastique avancée, WOD longs et lourds. Fran en semaine 1 et en semaine 6.',
     notes: 'Cinq séances par semaine, à fond sur les WOD, propre sur l’haltérophilie. Fran en semaine 1 et en semaine 6 : même charge, compare ton temps. La semaine 4 est plus légère, respecte-la.',
     weeks: [
@@ -223,7 +212,7 @@ const DEFS: ProgramDef[] = [
       { focus: 'Re-tester : Fran', days: [[LUN, 'cf-engine-base'], [MER, 'cf-halt-complexe'], [SAM, 'cf-ref-fran']] },
     ] },
   // ——— Course à pied, vélo et triathlon (revue du 8 décembre 2026) ———
-  { id: 'course-debuter-8', sport: 'running', level: D, title: 'Courir 30 minutes en 8 semaines',
+  { id: 'course-debuter-8', goal: 'Débuter', sport: 'running', level: D, title: 'Courir 30 minutes en 8 semaines',
     summary: 'Trois séances par semaine, de la marche-course à 30 minutes de course sans s’arrêter. Le temps de course grandit chaque semaine, jamais trop vite.',
     notes: 'Trois séances par semaine, jamais deux jours de suite. Cours si lentement que tu pourrais parler : c’est la bonne allure. Une séance trop dure se refait avant d’avancer. Douleur qui dure ou essoufflement inhabituel : arrête et préviens ton coach.',
     weeks: [
@@ -236,7 +225,7 @@ const DEFS: ProgramDef[] = [
       { focus: 'Courir 15 minutes d’affilée', days: [[LUN, 'course-marche-course-4'], [MER, 'course-marche-course-4'], [SAM, 'course-marche-course-4']] },
       { focus: 'Les 30 minutes', days: [[LUN, 'course-marche-course-4'], [MER, 'course-30-min'], [SAM, 'course-30-min']] },
     ] },
-  { id: 'course-10k-8', sport: 'running', level: I, title: '10 km en 8 semaines',
+  { id: 'course-10k-8', goal: '10 km', sport: 'running', level: I, title: '10 km en 8 semaines',
     summary: 'Quatre séances par semaine : VMA le mardi, footing le jeudi, seuil ou allure 10 km le samedi, sortie longue le dimanche. Test de VMA au départ, affûtage la dernière semaine.',
     notes: 'Le test de la première semaine fixe tes allures : saisis ta VMA dans « Mes zones ». Footings en aisance, en parlant ; la qualité est le mardi et le samedi. La course se court le dimanche de la semaine 8.',
     weeks: [
@@ -249,7 +238,7 @@ const DEFS: ProgramDef[] = [
       { focus: 'Dernier gros bloc', days: [[MAR, 'course-vma-1000'], [JEU, 'course-footing-lignes'], [SAM, 'course-allure-10k'], [DIM, 'course-sl-1h']] },
       { focus: 'Affûtage : moins de volume, des jambes vives', days: [[MAR, 'course-vma-30-30'], [JEU, 'course-footing-40'], [SAM, 'course-veille']] },
     ] },
-  { id: 'course-semi-10', sport: 'running', level: I, title: 'Semi-marathon en 10 semaines',
+  { id: 'course-semi-10', goal: 'Semi-marathon', sport: 'running', level: I, title: 'Semi-marathon en 10 semaines',
     summary: 'Quatre séances par semaine : VMA, footing, seuil puis allure semi, et une sortie longue qui monte à 1 h 30. Deux semaines plus légères, affûtage la dernière.',
     notes: 'Saisis ta VMA dans « Mes zones » après le test de la première semaine. Le seuil se court à allure semi : régulier, jamais à fond. Sortie longue lente ; essaies-y ta boisson et tes gels de course. Le semi se court le dimanche de la semaine 10.',
     weeks: [
@@ -264,7 +253,7 @@ const DEFS: ProgramDef[] = [
       { focus: 'Dernier gros bloc', days: [[MAR, 'course-vma-1000'], [JEU, 'course-footing-lignes'], [SAM, 'course-allure-semi'], [DIM, 'course-sl-1h30']] },
       { focus: 'Affûtage : moins de volume, des jambes vives', days: [[MAR, 'course-seuil-3x8'], [JEU, 'course-footing-40'], [SAM, 'course-veille']] },
     ] },
-  { id: 'course-marathon-12', sport: 'running', level: C, title: 'Marathon en 12 semaines',
+  { id: 'course-marathon-12', goal: 'Marathon', sport: 'running', level: C, title: 'Marathon en 12 semaines',
     summary: 'Cinq séances par semaine pour un coureur déjà entraîné : VMA ou seuil, allure marathon, footings et une sortie longue qui monte à 2 h 20. Affûtage sur les deux dernières semaines.',
     notes: 'Pour qui court déjà quatre fois par semaine et a fini un semi. Saisis ta VMA dans « Mes zones » après le test. L’allure marathon doit paraître facile à l’entraînement. Teste tes gels en sortie longue, jamais de nouveauté le jour J. Marathon le dimanche de la semaine 12.',
     weeks: [
@@ -281,7 +270,7 @@ const DEFS: ProgramDef[] = [
       { focus: 'Affûtage : on réduit le volume', days: [[MAR, 'course-seuil-3x8'], [JEU, 'course-allure-marathon'], [SAM, 'course-footing-40'], [DIM, 'course-sl-1h30']] },
       { focus: 'Semaine du marathon', days: [[MAR, 'course-tempo-d'], [JEU, 'course-footing-40'], [SAM, 'course-veille']] },
     ] },
-  { id: 'velo-ftp-8', sport: 'cycling', level: I, title: 'Progresser à vélo en 8 semaines',
+  { id: 'velo-ftp-8', goal: 'FTP', sport: 'cycling', level: I, title: 'Progresser à vélo en 8 semaines',
     summary: 'Quatre sorties par semaine : test FTP au départ et à la fin, sweet spot, seuil et PMA en semaine, sortie longue le dimanche.',
     notes: 'Saisis ta FTP dans « Mes zones » après le test : tous les watts des séances en découlent. Environ 80 % du temps reste facile ; la qualité est le mardi et le samedi. Le test de la semaine 8 mesure ton progrès.',
     weeks: [
@@ -294,7 +283,7 @@ const DEFS: ProgramDef[] = [
       { focus: 'Seuil et PMA', days: [[MAR, 'velo-pma-5x3'], [JEU, 'velo-recup'], [SAM, 'velo-seuil-2x15'], [DIM, 'velo-ef-2h']] },
       { focus: 'Nouveau test FTP', days: [[MAR, 'velo-velocite'], [JEU, 'velo-recup'], [SAM, 'velo-test-ftp'], [DIM, 'velo-ef-1h']] },
     ] },
-  { id: 'tri-sprint-10', sport: 'triathlon', level: D, title: 'Premier triathlon sprint en 10 semaines',
+  { id: 'tri-sprint-10', goal: 'Sprint (S)', sport: 'triathlon', level: D, title: 'Premier triathlon sprint en 10 semaines',
     summary: 'Cinq séances par semaine : deux en natation, une en course, une à vélo et un enchaînement ou une sortie longue à vélo le dimanche. Transitions et simulation avant la course.',
     notes: 'Format S : 750 m de natation, 20 km de vélo, 5 km de course. La natation demande le plus de temps : ne saute pas ces séances. Les enchaînements apprennent aux jambes à courir après le vélo. La course se fait le dimanche de la semaine 10.',
     weeks: [
@@ -314,37 +303,65 @@ const DEFS: ProgramDef[] = [
 /** Consigne de semaine ajoutée en tête de chaque séance : l’élève sait où il en est. */
 const weekLine = (week: number, total: number, focus: string) => `Semaine ${week} sur ${total} · ${focus}`;
 
+let index: Map<string, CoachosSession> | null = null;
+/** Les séances par identifiant : le catalogue en lit plus de dix mille. */
+const session = (id: string): CoachosSession | undefined => (index ??= new Map(coachosSessions().map((x) => [x.id, x]))).get(id);
+
 function build(d: ProgramDef): CoachosProgram {
   const plan: CoachosProgramWeek[] = [];
-  const days: WeekDay[] = [];
-  const keys = new Set<string>();
   d.weeks.forEach((w, k) => {
     const sessions: CoachosProgramWeek['sessions'] = [];
     for (const [day, sid] of w.days) {
-      const s = coachosSession(`coachos-${sid}`);
-      if (!s) continue;
-      const offset = k * 7 + day;
-      sessions.push({ offset, sessionId: s.id, title: s.workout.title });
-      s.keys.forEach((x) => keys.add(x));
-      const instructions = [weekLine(k + 1, d.weeks.length, w.focus), s.workout.instructions].filter(Boolean).join('\n\n');
-      days.push({ offset, workout: { ...s.workout, instructions } } as WeekDay);
+      const s = session(`coachos-${sid}`);
+      if (s) sessions.push({ offset: k * 7 + day, sessionId: s.id, title: s.workout.title });
     }
     plan.push({ week: k + 1, focus: w.focus, sessions });
   });
-  // Les semaines courantes : ni allégées, ni d’affûtage ou de test (une séance de moins que les plus chargées, au plus).
-  const counts = d.weeks.filter((w) => w.focus !== LEGERE).map((w) => w.days.length);
+  // Les semaines courantes : ni allégées, ni la dernière (course, test ou défi, souvent plus légère) ; une séance de moins
+  // que les plus chargées, au plus.
+  const counts = d.weeks.filter((w, k) => w.focus !== LEGERE && (k < d.weeks.length - 1 || d.weeks.length === 1)).map((w) => w.days.length);
   const top = Math.max(...counts);
   const usual = counts.filter((n) => n >= top - 1);
+  // Les séances complètes (une dizaine de milliers pour tout le catalogue) ne sont construites qu’à la demande : la
+  // bibliothèque n’affiche que le plan, seule la copie chez le coach a besoin des jours.
+  let full: { days: WeekDay[]; keys: string[] } | null = null;
+  const expand = () => {
+    if (full) return full;
+    const days: WeekDay[] = [];
+    const keys = new Set<string>();
+    for (const w of plan) for (const x of w.sessions) {
+      const s = session(x.sessionId)!;
+      s.keys.forEach((k) => keys.add(k));
+      const instructions = [weekLine(w.week, d.weeks.length, w.focus), s.workout.instructions].filter(Boolean).join('\n\n');
+      days.push({ offset: x.offset, workout: { ...s.workout, instructions } } as WeekDay);
+    }
+    return (full = { days, keys: [...keys] });
+  };
   return {
-    id: `coachos-prog-${d.id}`, sport: d.sport, level: d.level, title: d.title, summary: d.summary, notes: d.notes,
-    weeks: d.weeks.length, perWeek: { min: Math.min(...usual), max: top }, plan, days, keys: [...keys],
+    id: `coachos-prog-${d.id}`, sport: d.sport, level: d.level, goal: d.goal, title: d.title, summary: d.summary, notes: d.notes,
+    weeks: d.weeks.length, perWeek: { min: Math.min(...usual), max: top }, plan,
+    get days() { return expand().days; },
+    get keys() { return expand().keys; },
   };
 }
 
+let generated: ProgramDef[] | null = null;
+const allDefs = (): ProgramDef[] => [...HANDMADE, ...(generated ??= generatedProgramDefs())];
+/** Ordre des objectifs : celui du catalogue construit (Débuter, 5 km, 10 km…), puis ceux des seuls programmes écrits à la main. */
+const goalOrder = (): string[] => [...new Set([...(generated ??= generatedProgramDefs()), ...HANDMADE].map((d) => `${d.sport}:${d.goal}`))];
+const SPORT_ORDER: Sport[] = ['running', 'trail', 'cycling', 'swimming', 'triathlon', 'duathlon', 'strength', 'fitness', 'hyrox', 'crossfit'];
+const LEVEL_ORDER: TemplateLevel[] = ['beginner', 'intermediate', 'advanced'];
+
 let cache: CoachosProgram[] | null = null;
-/** Les programmes CoachOS, par spécialité puis par niveau. */
+/** Les programmes CoachOS, par spécialité, objectif, niveau, séances par semaine et durée. */
 export function coachosPrograms(): CoachosProgram[] {
-  cache ??= DEFS.map(build);
+  if (cache) return cache;
+  const built = allDefs().map(build);
+  const goalRank = new Map(goalOrder().map((k, i) => [k, i]));
+  cache = built.sort((a, b) => SPORT_ORDER.indexOf(a.sport) - SPORT_ORDER.indexOf(b.sport)
+    || goalRank.get(`${a.sport}:${a.goal}`)! - goalRank.get(`${b.sport}:${b.goal}`)!
+    || LEVEL_ORDER.indexOf(a.level) - LEVEL_ORDER.indexOf(b.level)
+    || a.perWeek.max - b.perWeek.max || a.weeks - b.weeks);
   return cache;
 }
 /** Les programmes des modules de l’espace : ceux dont les séances sont proposées (rien coché = tout). */
@@ -359,13 +376,14 @@ export function coachosProgram(id: string | null | undefined): CoachosProgram | 
 export const describePerWeek = (p: Pick<CoachosProgram, 'perWeek'>): string =>
   `${p.perWeek.min === p.perWeek.max ? p.perWeek.min : `${p.perWeek.min} à ${p.perWeek.max}`} séances par semaine`;
 
-/** Sports dont un programme peut prendre les séances : le triathlon et le duathlon reprennent celles de chaque sport. */
+/** Sports dont un programme peut prendre les séances : le triathlon et le duathlon reprennent celles de chaque sport, le trail celles de la course. */
 export const sportsOf = (sport: Sport): Sport[] =>
-  sport === 'triathlon' ? ['triathlon', 'swimming', 'cycling', 'running'] : sport === 'duathlon' ? ['duathlon', 'cycling', 'running'] : [sport];
+  sport === 'triathlon' ? ['triathlon', 'swimming', 'cycling', 'running'] : sport === 'duathlon' ? ['duathlon', 'cycling', 'running']
+    : sport === 'trail' ? ['trail', 'running'] : [sport];
 
 /** Pour les tests : séances introuvables, semaines vides ou jours en double. */
 export function coachosProgramProblems(): { id: string; problems: string[] }[] {
-  return DEFS.map((d) => {
+  return allDefs().map((d) => {
     const problems: string[] = [];
     d.weeks.forEach((w, k) => {
       if (!w.days.length) problems.push(`semaine ${k + 1} vide`);
