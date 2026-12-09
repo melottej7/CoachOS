@@ -1,11 +1,12 @@
 import Link from 'next/link';
 import { Suspense, type ReactNode } from 'react';
 import { HistoryBack } from './back-link';
+import { NavProgress } from './nav-progress';
 import s from './shell.module.css';
 
 /** Cadre de l’espace élève : couleur du coach, colonne lisible sur téléphone et sur ordinateur. */
 export function AthleteShell({ accent, children }: { accent: string; children: ReactNode }) {
-  return <div className={`chrono ${s.athlete}`} data-accent={accent}>{children}</div>;
+  return <div className={`chrono ${s.athlete}`} data-accent={accent}><Suspense fallback={null}><NavProgress /></Suspense>{children}</div>;
 }
 
 export function AthleteColumn({ children }: { children: ReactNode }) {
@@ -94,6 +95,7 @@ export function AccentScope({ accent, children }: { accent: string; children: Re
 export function CoachShell({ accent, rail, top, bottom, children }: { accent: string; rail: ReactNode; top: ReactNode; bottom: ReactNode; children: ReactNode }) {
   return (
     <div className={`chrono ${s.coach}`} data-accent={accent}>
+      <Suspense fallback={null}><NavProgress /></Suspense>
       <aside className={s.rail}>{rail}</aside>
       <div className={s.coachBody}>
         <div className={s.coachTop}>{top}</div>

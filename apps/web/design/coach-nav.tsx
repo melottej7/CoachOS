@@ -8,19 +8,22 @@ import { Icon, type IconName } from './icons';
 import { cx } from './cx';
 import s from './coach-nav.module.css';
 import { ThemeMenuSwitch } from './theme';
+import { useTapped } from './nav-progress';
 
 export interface NavItem { href: string; label: string; short?: string; icon: IconName; count?: number; countLabel?: string; also?: string[]; tour?: string }
 
 function useActive() {
   const path = usePathname() ?? '';
-  return (t: { href: string; also?: string[] }) => [t.href, ...(t.also ?? [])].some((p) => path === p || path.startsWith(`${p}/`));
+  const [tapped, tap] = useTapped();
+  const active = (t: { href: string; also?: string[] }) => (tapped ? t.href === tapped : [t.href, ...(t.also ?? [])].some((p) => path === p || path.startsWith(`${p}/`)));
+  return { active, tap };
 }
 
 /** Barre latérale du coach (ordinateur) : marque de l’espace, destinations, réglages et compte en bas. */
 export function CoachRail({ brand, items, footer, account, label, home }: { brand: ReactNode; items: NavItem[]; footer: NavItem[]; account: ReactNode; label: string; home?: string }) {
-  const active = useActive();
+  const { active, tap } = useActive();
   const link = (t: NavItem) => (
-    <Link key={t.href} href={t.href} className={s.railItem} aria-current={active(t) ? 'page' : undefined} data-tour={t.tour}>
+    <Link key={t.href} href={t.href} className={s.railItem} aria-current={active(t) ? 'page' : undefined} data-tour={t.tour} onClick={(e) => tap(t.href, e)}>
       <Icon name={t.icon} size={20} />
       <span>{t.label}</span>
       {t.count ? <span className={s.railCount} aria-label={t.countLabel ?? String(t.count)}>{t.count}</span> : null}
@@ -64,11 +67,11 @@ export function RailBrand({ href, mark, name, role }: { href: string; mark: Reac
 
 /** Barre basse du coach (téléphone et tablette) : les cinq destinations. */
 export function BottomNav({ items, label }: { items: NavItem[]; label: string }) {
-  const active = useActive();
+  const { active, tap } = useActive();
   return (
     <nav className={s.bottom} aria-label={label} style={{ '--n': items.length } as CSSProperties}>
       {items.map((t) => (
-        <Link key={t.href} href={t.href} className={s.tab} aria-current={active(t) ? 'page' : undefined} data-tour={t.tour}>
+        <Link key={t.href} href={t.href} className={s.tab} aria-current={active(t) ? 'page' : undefined} data-tour={t.tour} onClick={(e) => tap(t.href, e)}>
           <Icon name={t.icon} size={22} />
           <span>{t.short ?? t.label}</span>
           {t.count ? <span className={s.tabCount} aria-label={t.countLabel ?? String(t.count)}>{t.count}</span> : null}
