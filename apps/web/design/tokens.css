@@ -67,10 +67,12 @@
   --ds-shadow: 0 1px 2px rgba(22, 24, 29, 0.04), 0 6px 20px rgba(22, 24, 29, 0.06);
   --ds-shadow-lg: 0 12px 40px rgba(22, 24, 29, 0.14);
 
-  --ds-rail: #0E1116;
-  --ds-rail-ink: #AEB5C0;
-  --ds-rail-active: #FFFFFF;
-  --ds-rail-hover: rgba(255, 255, 255, 0.08);
+  /* Épure : menu du coach clair, séparé du contenu par un filet. */
+  --ds-rail: #F7F7F5;
+  --ds-rail-ink: #5F646C;
+  --ds-rail-active: #16181D;
+  --ds-rail-hover: rgba(22, 24, 29, 0.05);
+  --ds-rail-current: #FFFFFF;
 
   --ds-primary: #16181D;
   --ds-primary-hover: #30333A;
@@ -127,8 +129,11 @@ html[data-theme='dark'] .chrono {
   --ds-overlay: rgba(0, 0, 0, 0.6);
   --ds-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.35);
   --ds-shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.55);
-  --ds-rail: #050608;
-  --ds-rail-ink: #8E97A6;
+  --ds-rail: #0B0C0E;
+  --ds-rail-ink: #9EA2AA;
+  --ds-rail-active: #F2F3F5;
+  --ds-rail-hover: rgba(255, 255, 255, 0.06);
+  --ds-rail-current: #1B1C20;
   --ds-primary: #F2F4F7;
   --ds-primary-hover: #D5DAE2;
   --ds-on-primary: #0B0D10;
@@ -170,8 +175,11 @@ html[data-theme='dark'] .chrono {
     --ds-overlay: rgba(0, 0, 0, 0.6);
     --ds-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.35);
     --ds-shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.55);
-    --ds-rail: #050608;
-    --ds-rail-ink: #8E97A6;
+    --ds-rail: #0B0C0E;
+    --ds-rail-ink: #9EA2AA;
+    --ds-rail-active: #F2F3F5;
+    --ds-rail-hover: rgba(255, 255, 255, 0.06);
+    --ds-rail-current: #1B1C20;
     --ds-primary: #F2F4F7;
     --ds-primary-hover: #D5DAE2;
     --ds-on-primary: #0B0D10;

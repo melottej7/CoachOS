@@ -1,16 +1,16 @@
-/* Navigation du coach (D-143) : barre latérale sombre sur ordinateur, barre basse sur téléphone, sous-onglets de section. */
+/* Navigation du coach (D-143, Épure) : barre latérale claire sur ordinateur, barre basse sur téléphone, sous-onglets de section. */
 .railBrand { display: flex; align-items: center; gap: var(--ds-3); min-height: 48px; padding: var(--ds-2); margin-bottom: var(--ds-4); border-radius: var(--ds-radius); color: var(--ds-rail-active); text-decoration: none; }
 .railBrand:hover { background: var(--ds-rail-hover); }
 .railBrand:focus-visible { outline: 2px solid var(--ds-focus); outline-offset: -2px; }
 .railBrandText { display: flex; flex-direction: column; min-width: 0; }
-.railBrandName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--ds-font-display); font-size: var(--ds-text-lg); font-weight: 600; }
+.railBrandName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--ds-font-display); font-size: var(--ds-text-base); font-weight: 600; }
 .railBrandRole { font-size: var(--ds-text-xs); color: var(--ds-rail-ink); }
 .railNav { display: flex; flex-direction: column; gap: 2px; }
-.railItem { display: flex; align-items: center; gap: var(--ds-3); min-height: 44px; padding: 0 var(--ds-3); border-radius: var(--ds-radius); color: var(--ds-rail-ink); font-size: var(--ds-text-base); font-weight: 600; text-decoration: none; transition: background-color var(--ds-fast) var(--ds-ease), color var(--ds-fast) var(--ds-ease); }
+.railItem { display: flex; align-items: center; gap: var(--ds-3); min-height: 40px; padding: 0 var(--ds-3); border-radius: var(--ds-radius); color: var(--ds-rail-ink); font-size: var(--ds-text-base); font-weight: 500; text-decoration: none; transition: background-color var(--ds-fast) var(--ds-ease), color var(--ds-fast) var(--ds-ease); }
 .railItem:hover { background: var(--ds-rail-hover); color: var(--ds-rail-active); }
 .railItem:focus-visible { outline: 2px solid var(--ds-focus); outline-offset: -2px; }
-.railItem[aria-current='page'] { background: var(--ds-rail-hover); color: var(--ds-rail-active); box-shadow: inset 3px 0 0 var(--ds-coach); }
-.railBack { width: 100%; margin-bottom: var(--ds-3); border: 0; background: transparent; font: inherit; font-weight: 600; cursor: pointer; text-align: left; }
+.railItem[aria-current='page'] { background: var(--ds-rail-current); color: var(--ds-rail-active); box-shadow: 0 0 0 1px var(--ds-rule), 0 1px 2px rgba(22, 24, 29, 0.04); }
+.railBack { width: 100%; margin-bottom: var(--ds-3); border: 0; background: transparent; font: inherit; font-weight: 500; cursor: pointer; text-align: left; }
 .railBack:disabled { opacity: .45; cursor: default; background: transparent; color: var(--ds-rail-ink); }
 .railCount { margin-left: auto; display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--ds-signal); color: #FFFFFF; font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .railSpacer { flex: 1; min-height: var(--ds-6); }
