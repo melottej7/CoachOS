@@ -21,8 +21,8 @@ export default async function CoachAdvicePage({ params }: { params: Promise<{ wi
     <Stack gap={6} className="ds-narrow-wide">
       <Stack gap={1}>
         <Heading level={1} size={1}>Conseils</Heading>
-        <Text muted>Nutrition, récupération, sommeil, avant course : tes élèves les retrouvent dans leur onglet « Conseils ».</Text>
-        <Text size="sm" muted>{ADVICE_DISCLAIMER} Ce rappel s’affiche sous les fiches de tes élèves.</Text>
+        <Text muted className="ds-hide-narrow">Nutrition, récupération, sommeil, avant course : tes élèves les retrouvent dans leur onglet « Conseils ».</Text>
+        <Text size="sm" muted className="ds-hide-narrow">{ADVICE_DISCLAIMER} Ce rappel s’affiche sous les fiches de tes élèves.</Text>
       </Stack>
       <AdviceManager wid={wid} mine={mine} ai={ai}
         teams={p.teams.filter((t) => !t.archived && t.members > 0).map((t) => ({ id: t.id, name: t.name }))}

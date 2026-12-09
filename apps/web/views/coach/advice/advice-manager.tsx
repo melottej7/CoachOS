@@ -6,7 +6,7 @@ import {
   ADVICE_BODY_MAX, ADVICE_CATALOG, ADVICE_THEME_LABELS, ADVICE_THEMES, ADVICE_TITLE_MAX,
   type AdviceAudience, type AdviceCard, type AdviceCatalogCard, type AdviceTheme,
 } from '@coachos/domain';
-import { Badge, Banner, Button, Card, Cluster, Disclosure, Field, Heading, Input, Select, Stack, Text, Textarea } from '@/design';
+import { Badge, Banner, Button, Card, Cluster, Disclosure, Field, Heading, Input, PhoneFold, Select, Stack, Text, Textarea } from '@/design';
 import { mutate, newKey } from '@/components/api-client';
 import { fieldError } from '@/components/use-intent';
 import { useAction } from '@/views/coach/use-action';
@@ -241,20 +241,23 @@ export function AdviceManager({ wid, mine, teams, athletes, ai }: { wid: string;
       </Stack>
 
       <Stack as="section" gap={3} aria-labelledby="advice-pdf-title">
-        <Heading level={2} size={3} id="advice-pdf-title">Depuis un PDF</Heading>
-        <PdfToCards wid={wid} ai={ai} />
+        <Heading level={2} size={3} id="advice-pdf-title" className="ds-hide-narrow">Depuis un PDF</Heading>
+        {/* L’essentiel d’abord (9 déc. 2026) : au téléphone, repliés en une ligne ; ouverts sur ordinateur. */}
+        <PhoneFold summary="Depuis un PDF"><PdfToCards wid={wid} ai={ai} /></PhoneFold>
       </Stack>
 
       <Stack as="section" gap={3} aria-labelledby="advice-catalog-title">
         <Stack gap={1}>
           <Heading level={2} size={3} id="advice-catalog-title">Fiches CoachOS · {ADVICE_CATALOG.length}</Heading>
-          <Text size="sm" muted>Des conseils généraux prêts à l’emploi. Ajoute-les à tes fiches, modifie-les si tu veux, puis publie.</Text>
+          <Text size="sm" muted className="ds-hide-narrow">Des conseils généraux prêts à l’emploi. Ajoute-les à tes fiches, modifie-les si tu veux, puis publie.</Text>
         </Stack>
         {ADVICE_THEMES.filter((t) => ADVICE_CATALOG.some((c) => c.theme === t)).map((t) => (
-          <Stack key={t} gap={2}>
-            <Heading level={3} size={4}>{ADVICE_THEME_LABELS[t]}</Heading>
-            <ul className={s.list}>{ADVICE_CATALOG.filter((c) => c.theme === t).map((c) => <CatalogCard key={c.key} wid={wid} c={c} copied={copied.has(c.key)} />)}</ul>
-          </Stack>
+          <PhoneFold key={t} summary={`${ADVICE_THEME_LABELS[t]} · ${ADVICE_CATALOG.filter((c) => c.theme === t).length}`}>
+            <Stack gap={2}>
+              <Heading level={3} size={4} className="ds-hide-narrow">{ADVICE_THEME_LABELS[t]}</Heading>
+              <ul className={s.list}>{ADVICE_CATALOG.filter((c) => c.theme === t).map((c) => <CatalogCard key={c.key} wid={wid} c={c} copied={copied.has(c.key)} />)}</ul>
+            </Stack>
+          </PhoneFold>
         ))}
       </Stack>
     </Stack>

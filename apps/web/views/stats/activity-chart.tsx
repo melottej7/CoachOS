@@ -130,7 +130,8 @@ export function ActivityChart({ acts, today, you }: { acts: DoneActivity[]; toda
           <span className={s.big}>{formatMetric(series.total, metric)}</span>
           <span className={s.sub}>{plural(series.sessions, 'séance')} · {CHART_RANGE_LABELS[range]}{showChips || group !== 'all' ? ` · ${sportName}` : ''}</span>
         </p>
-        {delta ? (
+        {/* L’essentiel d’abord : « Rien à comparer » n’apprend rien, on ne montre l’écart que s’il existe. */}
+        {delta && series.deltaPct !== null ? (
           <p className={s.delta} data-dir={series.deltaPct === null || series.deltaPct === 0 ? 'flat' : series.deltaPct > 0 ? 'up' : 'down'}>
             {series.deltaPct !== null && series.deltaPct !== 0 ? <span aria-hidden="true">{series.deltaPct > 0 ? '↑ ' : '↓ '}</span> : null}{delta}
           </p>

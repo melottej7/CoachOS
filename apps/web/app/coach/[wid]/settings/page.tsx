@@ -11,7 +11,7 @@ import { aiEnabled } from '@/server/ai/settings';
 import { AiSwitch } from '@/views/coach/settings/ai-switch';
 import { readRelanceTemplates } from '@/server/commands/relance-templates';
 import { listMyPrivacyRequests } from '@/server/commands/privacy';
-import { Badge, Banner, Card, Cluster, DensityChoiceGroup, Eyebrow, Heading, Meter, ModeChoiceGroup, SectionTabs, Stack, Text, ThemeChoiceGroup } from '@/design';
+import { Badge, Banner, Card, Cluster, DensityChoiceGroup, Disclosure, Eyebrow, Heading, Meter, ModeChoiceGroup, SectionTabs, Stack, Text, ThemeChoiceGroup } from '@/design';
 import { CoachDetails, CoachIdentity } from '@/views/coach-profile';
 import { SpaceForm } from '@/views/coach/settings/space-form';
 import { AutoRulesForm, RelanceTemplates } from '@/views/coach/settings/follow-ups';
@@ -41,7 +41,8 @@ function Intro({ title, children }: { title: string; children?: React.ReactNode 
   return (
     <>
       <h2 className="ds-visually-hidden">{title}</h2>
-      {children ? <Text muted>{children}</Text> : null}
+      {/* L’essentiel d’abord (9 déc. 2026) : au téléphone, l’onglet suffit ; la phrase reste sur ordinateur. */}
+      {children ? <Text muted className="ds-hide-narrow">{children}</Text> : null}
     </>
   );
 }
@@ -109,18 +110,20 @@ export default async function Settings({ params, searchParams }: { params: Promi
             <Stack gap={4}>
               <Intro title="Mon espace">Tes sports encadrés (ils décident de ce que CoachOS te montre), puis ce que voient tes élèves et les personnes que tu invites.</Intro>
               {/* Décision 2026-12-08-packs-metier : ce que les sports encadrés changent, dit en clair. */}
-              <Card as="section" pad={5} aria-labelledby="packs-title">
-                <Stack gap={3}>
-                  <Heading level={2} size={4} id="packs-title">{packsOf(ctx.modules).length > 1 ? 'Tes packs métier' : 'Ton pack métier'} : {packsOf(ctx.modules).map((x) => PACKS[x].label).join(' et ')}</Heading>
-                  {packsOf(ctx.modules).map((x) => (
-                    <Stack key={x} gap={1}>
-                      {packsOf(ctx.modules).length > 1 ? <Text size="sm"><strong>{PACKS[x].label}</strong></Text> : null}
-                      <ul className={st.packList}>{PACKS[x].adapts.map((t) => <li key={t}>{t}</li>)}</ul>
-                    </Stack>
-                  ))}
-                  <Text size="sm" muted>Le brief du matin et l’IA regardent d’abord ce qui compte dans ta spécialité. Change tes sports encadrés ci-dessous pour changer de pack.</Text>
-                </Stack>
-              </Card>
+              {/* L’essentiel d’abord : le pack en une ligne repliée ; ce qu’il change, au toucher. */}
+              <section aria-labelledby="packs-title">
+                <Disclosure summary={<span id="packs-title">{packsOf(ctx.modules).length > 1 ? 'Tes packs métier' : 'Ton pack métier'} : {packsOf(ctx.modules).map((x) => PACKS[x].label).join(' et ')}</span>}>
+                  <Stack gap={3}>
+                    {packsOf(ctx.modules).map((x) => (
+                      <Stack key={x} gap={1}>
+                        {packsOf(ctx.modules).length > 1 ? <Text size="sm"><strong>{PACKS[x].label}</strong></Text> : null}
+                        <ul className={st.packList}>{PACKS[x].adapts.map((t) => <li key={t}>{t}</li>)}</ul>
+                      </Stack>
+                    ))}
+                    <Text size="sm" muted>Le brief du matin et l’IA regardent d’abord ce qui compte dans ta spécialité. Change tes sports encadrés ci-dessous pour changer de pack.</Text>
+                  </Stack>
+                </Disclosure>
+              </section>
               <SpaceForm wid={wid} mode="single" after={`${base}?notice=saved`} initial={spaceInitial(ws)} />
             </Stack>
           ) : (
