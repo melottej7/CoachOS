@@ -26,8 +26,8 @@
 .miniTitle a:hover { text-decoration: underline; }
 .mini .sub { margin: 0; }
 
-/* Téléphone : période et mesure tiennent sur une ligne. */
+/* Téléphone : période et mesure tiennent sur une ligne quand il y a la place, passent à la ligne sinon. */
 @media (max-width: 559px) {
-  .controls { flex-wrap: nowrap; gap: var(--ds-2); }
+  .controls { gap: var(--ds-2); }
   .segment { padding: 0 var(--ds-2); }
 }
