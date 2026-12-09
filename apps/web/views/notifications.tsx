@@ -1,12 +1,13 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { EMAIL_PREFERENCES, EMAIL_PREFERENCE_LABELS, type EmailPreference, type NotificationKind } from '@coachos/domain';
 import { useIntent } from '@/components/use-intent';
 import { Badge, Button, ChoiceGroup, Cluster, EmptyState, Icon, Stack, Text, type IconName } from '@/design';
 import { cx } from '@/design/cx';
 import s from './notifications.module.css';
+import d from '@/design/disclosure.module.css';
 
 // D-067, D-118, refonte Chrono (D-137) : centre de notifications, rappels sur l’appareil et e-mails. Aucun contenu de message.
 
@@ -20,6 +21,8 @@ export function NotificationList({ wid, items, timeZone, role = 'athlete' }: {
   const router = useRouter();
   const all = useIntent<unknown>();
   const unread = items.filter((n) => !n.read).length;
+  // L’essentiel d’abord (9 déc. 2026) : les 10 plus récentes, les suivantes à la demande.
+  const [shown, setShown] = useState(10);
   if (!items.length) return <EmptyState icon="bell" title="Rien de neuf">{role === 'coach' ? 'Tu seras prévenu·e ici quand un élève arrive par ton lien, envoie un retour, un bilan ou un message.' : 'Tu seras prévenu·e ici quand ton coach publie une séance ou t’écrit.'}</EmptyState>;
   return (
     <Stack gap={3}>
@@ -29,7 +32,7 @@ export function NotificationList({ wid, items, timeZone, role = 'athlete' }: {
           onClick={async () => { if (await all.run('POST', `/api/v1/workspaces/${wid}/notifications/read-all`, {})) router.refresh(); }}>Tout marquer lu</Button> : null}
       </Cluster>
       <ul className={s.list}>
-        {items.map((n) => (
+        {items.slice(0, shown).map((n) => (
           <li key={n.id}>
             <a href={`/n/${wid}/${n.id}`} className={cx(s.row, !n.read && s.unread)}>
               <span className={s.icon} aria-hidden="true"><Icon name={ICON[n.kind]} size={18} /></span>
@@ -42,7 +45,29 @@ export function NotificationList({ wid, items, timeZone, role = 'athlete' }: {
           </li>
         ))}
       </ul>
+      {items.length > shown ? (
+        <Cluster><Button size="sm" variant="ghost" onClick={() => setShown((v) => v + 20)}>Voir plus ({items.length - shown})</Button></Cluster>
+      ) : null}
     </Stack>
+  );
+}
+
+/**
+ * L’essentiel d’abord (9 déc. 2026, retour de Jérôme : « je dois descendre tout en bas ») : les réglages en haut de la
+ * page, repliés en une ligne qui dit l’état ; ouverts d’office si l’adresse vise #rappels ou #emails.
+ */
+export function SettingsFold({ summary, children }: { summary: ReactNode; children: ReactNode }) {
+  const ref = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    if (!ref.current || !['#rappels', '#emails'].includes(window.location.hash)) return;
+    ref.current.open = true;
+    document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
+  }, []);
+  return (
+    <details ref={ref} className={d.details}>
+      <summary className={d.summary}><Icon name="chevronRight" size={18} />{summary}</summary>
+      <div className={d.body}><Stack gap={6}>{children}</Stack></div>
+    </details>
   );
 }
 

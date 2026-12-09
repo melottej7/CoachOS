@@ -4,7 +4,7 @@ import { coachContext } from '@/server/repo/context';
 import { listNotifications, readNotificationSettings } from '@/server/commands/notifications';
 import { countMyPushDevices, publicVapidKey } from '@/server/commands/push';
 import { Heading, Stack, Text } from '@/design';
-import { NotificationList, NotificationSettings, PushSettings } from '@/views/notifications';
+import { NotificationList, NotificationSettings, PushSettings, SettingsFold } from '@/views/notifications';
 
 export const metadata = { title: 'Notifications' };
 
@@ -19,17 +19,19 @@ export default async function CoachNotifications({ params }: { params: Promise<{
     <Stack gap={8} className="ds-narrow">
       <Stack gap={1}>
         <Heading level={1} size={1}>Notifications</Heading>
-        <Text muted>Nouveaux élèves, retours reçus, messages et bilans de tes élèves. Une notification ouvre l’écran où agir.</Text>
+        <Text muted className="ds-hide-narrow">Nouveaux élèves, retours reçus, messages et bilans de tes élèves. Une notification ouvre l’écran où agir.</Text>
       </Stack>
+      <SettingsFold summary={`Réglages · alertes ${devices ? 'activées' : 'coupées'} · ${settings.email === 'none' ? 'sans e-mail' : 'e-mails'}`}>
+        <Stack as="section" gap={3} aria-labelledby="rappels">
+          <Heading level={2} size={4} id="rappels">Sur cet appareil</Heading>
+          <PushSettings wid={wid} publicKey={publicVapidKey()} devices={devices} role="coach" />
+        </Stack>
+        <Stack as="section" gap={3} aria-labelledby="emails">
+          <Heading level={2} size={4} id="emails">E-mails</Heading>
+          <NotificationSettings wid={wid} email={settings.email} />
+        </Stack>
+      </SettingsFold>
       <NotificationList wid={wid} items={items} timeZone={ctx.workspace.timeZone} role="coach" />
-      <Stack as="section" gap={3} aria-labelledby="rappels">
-        <Heading level={2} size={4} id="rappels">Sur cet appareil</Heading>
-        <PushSettings wid={wid} publicKey={publicVapidKey()} devices={devices} role="coach" />
-      </Stack>
-      <Stack as="section" gap={3} aria-labelledby="emails">
-        <Heading level={2} size={4} id="emails">E-mails</Heading>
-        <NotificationSettings wid={wid} email={settings.email} />
-      </Stack>
     </Stack>
   );
 }

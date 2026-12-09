@@ -11,6 +11,8 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 
     await p.locator('summary[aria-label^="Menu du compte"]:visible').click();
     await p.locator('a:visible', { hasText: /^Notifications$/ }).click();
     await p.waitForURL(/\/notifications$/);
+    // Les réglages sont en haut, repliés en une ligne qui dit l’état (retour du fondateur, 9 déc. 2026).
+    await p.getByText(/^Réglages · alertes/).click();
     await expect(p.getByRole('heading', { name: 'Sur cet appareil' })).toBeVisible();
     if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/notif-${viewport.width}.png` });
     await context.close();
