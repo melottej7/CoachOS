@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import {
   athleteFileHref,
   EMAIL_KINDS, EMAIL_WINDOW_HOURS, notificationEmail, notificationSettingsSchema, notificationText, parseWith, PUSH_KINDS,
@@ -198,7 +199,7 @@ export async function listNotifications(userId: string, wid: string, limit = 50)
   });
 }
 
-export async function unreadNotificationCount(userId: string, wid: string): Promise<number> {
+async function unreadNotificationCountUncached(userId: string, wid: string): Promise<number> {
   return readAs(userId, async (tx) => (await tx.query<{ n: number }>('select count(*)::int as n from public.notifications where workspace_id = $1 and read_at is null', [wid])).rows[0]?.n ?? 0);
 }
 
@@ -289,3 +290,6 @@ export async function saveNotificationSettings(meta: Meta, body: unknown): Promi
     });
   });
 }
+
+/** Vitesse : lu une seule fois par rendu, même si le cadre et la page le demandent tous deux (React cache, propre à chaque requête). */
+export const unreadNotificationCount = cache(unreadNotificationCountUncached);

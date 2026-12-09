@@ -11,6 +11,11 @@ export interface Tx {
 
 export interface Db extends Tx {
   transaction<T>(fn: (tx: Tx) => Promise<T>): Promise<T>;
+  /**
+   * Vitesse : ouvre la transaction et y joue `prelude` (instructions sans paramètre) en un seul aller-retour
+   * avec la base. Facultatif : PGlite n’en a pas, l’appelant repasse alors par `transaction`.
+   */
+  transactionWith?<T>(prelude: string, fn: (tx: Tx) => Promise<T>): Promise<T>;
   close(): Promise<void>;
 }
 
@@ -39,7 +44,9 @@ export function poolConfig(raw: string): pg.PoolConfig {
   const explicit = /[?&]sslmode=/.test(connectionString);
   return {
     connectionString,
-    max: local ? 10 : 3,
+    // Vitesse : un rendu lit en parallèle (cadre et page) ; à 3, ces lectures faisaient la queue. Le pooler Supabase
+    // (mode transaction) accepte bien plus de clients qu’il n’ouvre de connexions vers la base.
+    max: local ? 10 : 8,
     application_name: 'coachos-web',
     ...(local || explicit ? {} : { ssl: { rejectUnauthorized: false } }),
   };
@@ -47,24 +54,31 @@ export function poolConfig(raw: string): pg.PoolConfig {
 
 /** PostgreSQL via pg. Une transaction = une connexion du pool, rendue propre (role et réglages locaux). */
 export function postgresDb(connectionString: string): Db {
-  const pool = new pg.Pool(poolConfig(connectionString));
-  const base = wrap(pool);
+  return poolDb(new pg.Pool(poolConfig(connectionString)));
+}
+
+/** Séparé pour les tests : un pool factice suffit à compter les allers-retours. */
+export function poolDb(pool: Pick<pg.Pool, 'connect' | 'query' | 'end'>): Db {
+  const base = wrap(pool as pg.Pool);
+  async function run<T>(begin: string, fn: (tx: Tx) => Promise<T>) {
+    const client = await pool.connect();
+    try {
+      // Sans paramètre, plusieurs instructions partent en une seule requête (protocole simple).
+      await client.query(begin);
+      const result = await fn(wrap(client));
+      await client.query('commit');
+      return result;
+    } catch (error) {
+      await client.query('rollback').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
   return {
     ...base,
-    async transaction<T>(fn: (tx: Tx) => Promise<T>) {
-      const client = await pool.connect();
-      try {
-        await client.query('begin');
-        const result = await fn(wrap(client));
-        await client.query('commit');
-        return result;
-      } catch (error) {
-        await client.query('rollback').catch(() => undefined);
-        throw error;
-      } finally {
-        client.release();
-      }
-    },
+    transaction: (fn) => run('begin', fn),
+    transactionWith: (prelude, fn) => run(`begin; ${prelude}`, fn),
     async close() {
       await pool.end();
     },

@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import { workoutStatus, type Block, type Change, type ActivityFormat, type Difficulty, type FeedbackActivity, type Readiness, type ResultState, type Sport, type WorkoutStatus , type StrengthEntry, type WodScore } from '@coachos/domain';
 import { readAs, type Tx } from '../db/client';
 
@@ -401,7 +402,7 @@ export async function openReviews(userId: string, wid: string, athleteId?: strin
   });
 }
 
-export async function openReviewCount(userId: string, wid: string): Promise<number> {
+async function openReviewCountUncached(userId: string, wid: string): Promise<number> {
   return (await openReviews(userId, wid)).length;
 }
 
@@ -477,3 +478,6 @@ export async function archivedAthletes(userId: string, wid: string): Promise<{ i
     return r.rows.map((x) => ({ id: x.id, name: x.display_name }));
   });
 }
+
+/** Vitesse : lu une seule fois par rendu, même si le cadre et la page le demandent tous deux (React cache, propre à chaque requête). */
+export const openReviewCount = cache(openReviewCountUncached);

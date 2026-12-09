@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import { commandAs, readAs, type Tx } from '../db/client';
 
 // Lectures de la messagerie (D-033), sous RLS : fil privé (coach affecté ou élève lui-même),
@@ -70,7 +71,7 @@ async function me(tx: Tx): Promise<string> {
 }
 
 /** Boîte de réception du coach : un fil par élève affecté, puis un fil par groupe actif. */
-export async function coachInbox(userId: string, wid: string): Promise<InboxEntry[]> {
+async function coachInboxUncached(userId: string, wid: string): Promise<InboxEntry[]> {
   return readAs(userId, async (tx) => {
     const athletes = await tx.query<{ id: string; display_name: string; state: 'invited' | 'active'; body: string | null; created_at: Date | null; sender_id: string | null; unread: number }>(
       `select a.id, a.display_name, a.state, lm.body, lm.created_at, lm.sender_id,
@@ -278,7 +279,7 @@ export async function teamThread(userId: string, wid: string, tid: string): Prom
 }
 
 /** Côté élève : fil avec le coach et fils des groupes dont il est membre. */
-export async function athleteInbox(userId: string, wid: string, aid: string): Promise<InboxEntry[]> {
+async function athleteInboxUncached(userId: string, wid: string, aid: string): Promise<InboxEntry[]> {
   return readAs(userId, async (tx) => {
     const unread = await tx.query<{ n: number; body: string | null; created_at: Date | null; sender_id: string | null }>(
       `select (select count(*)::int from public.messages m where m.workspace_id = c.workspace_id and m.conversation_id = c.id and m.sender_id is distinct from auth.uid()
@@ -323,3 +324,7 @@ export async function readVoice(userId: string, wid: string, vid: string): Promi
     return x ? { type: x.content_type, bytes: Buffer.from(x.bytes) } : null;
   });
 }
+
+/** Vitesse : lu une seule fois par rendu, même si le cadre et la page le demandent tous deux (React cache, propre à chaque requête). */
+export const coachInbox = cache(coachInboxUncached);
+export const athleteInbox = cache(athleteInboxUncached);
