@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, useTransition, type ReactNode } from 'react';
 import { formatVoiceDuration, MESSAGE_REACTIONS, VOICE_MAX_SECONDS, type ResultState } from '@coachos/domain';
 import { mutate, newKey } from '@/components/api-client';
 import { useIntent } from '@/components/use-intent';
@@ -194,6 +194,21 @@ export function Thread({ wid, target, messages, showNames, emptyText, otherName,
   const [copied, setCopied] = useState<string | null>(null);
   const [mine, setMine] = useState<Record<string, string | null>>({});
   const [reactError, setReactError] = useState<string | null>(null);
+  // Décision 2026-12-09-gestes-instantanes : le message envoyé s’affiche tout de suite (« Envoi… ») ; il s’efface quand
+  // la page relue contient un message de toi de plus avec ce texte, ou quand l’envoi échoue (le texte revient dans le champ).
+  const [outbox, setOutbox] = useState<{ key: string; body: string; before: number }[]>([]);
+  const mineWith = (body: string) => messages.filter((m) => m.mine && !m.event && m.body.trim() === body).length;
+  useEffect(() => {
+    setOutbox((o) => (o.length ? o.filter((x) => mineWith(x.body) <= x.before) : o));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [messages]);
+  // Filtré au rendu aussi : jamais la bulle « Envoi… » et le message reçu du serveur à l’écran en même temps.
+  const pendingOut = outbox.filter((x) => mineWith(x.body) <= x.before);
+  useEffect(() => { if (outbox.length) end.current?.scrollIntoView({ block: 'end' }); }, [outbox.length]);
+  const sending = {
+    start: (body: string) => { const key = newKey(); setOutbox((o) => [...o, { key, body, before: mineWith(body) }]); return key; },
+    fail: (key: string) => setOutbox((o) => o.filter((x) => x.key !== key)),
+  };
 
   // Amène le dernier message en vue et marque comme lu le dernier message reçu (avec ses notifications, D-253).
   useEffect(() => {
@@ -336,7 +351,15 @@ export function Thread({ wid, target, messages, showNames, emptyText, otherName,
               {m.seen !== undefined && m.seen !== null ? <p className={s.seen}>{m.seen ? <><Icon name="check" size={12} /> Vu</> : 'Envoyé'}</p> : null}
             </div>
           );
-        }) : <p className={s.empty}>{emptyText}</p>}
+        }) : pendingOut.length ? null : <p className={s.empty}>{emptyText}</p>}
+        {pendingOut.map((o) => (
+          <div key={o.key} data-sending="">
+            <div className={cx(s.row, s.mine, s.first, s.last, s.sending)}>
+              <div className={s.slide}><div className={s.bubble}><Linkified text={o.body} /></div></div>
+            </div>
+            <p className={s.seen}>Envoi…</p>
+          </div>
+        ))}
         <div ref={end} className={s.end} />
       </div>
       {reactError ? <Text size="sm" tone="danger" role="alert">{reactError}</Text> : null}
@@ -350,7 +373,7 @@ export function Thread({ wid, target, messages, showNames, emptyText, otherName,
           </div>
         </div>
       ) : null}
-      <Composer wid={wid} target={target} about={about ?? null} reply={reply} onCancelReply={() => setReply(null)} onSent={() => setReply(null)} ai={answering ? null : aiReply} />
+      <Composer wid={wid} target={target} about={about ?? null} reply={reply} onCancelReply={() => setReply(null)} onSent={() => setReply(null)} ai={answering ? null : aiReply} sending={sending} />
     </div>
   );
 }
@@ -449,6 +472,8 @@ function FeedbackBubble({ m }: { m: UiMessage }) {
 function FeedbackActions({ wid, review, e, open, onToggle }: { wid: string; review: ThreadReview; e: NonNullable<UiMessage['event']>; open: boolean; onToggle: () => void }) {
   const router = useRouter();
   const { run, pending, error } = useIntent<{ reviewedAt: string }>();
+  // Décision 2026-12-09-gestes-instantanes : le bouton reste en attente jusqu’à la page relue.
+  const [refreshing, startRefresh] = useTransition();
   const panel = useRef<HTMLDivElement>(null);
   // Le panneau s’ouvre sous le retour : l’amener à l’écran, au-dessus de la barre d’écriture.
   useEffect(() => { if (open) panel.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, [open]);
@@ -458,8 +483,8 @@ function FeedbackActions({ wid, review, e, open, onToggle }: { wid: string; revi
     <div className={s.fbBlock}>
       <div className={s.fbActions}>
         <Button size="sm" variant="primary" icon="reply" aria-expanded={open} onClick={onToggle}>Répondre</Button>
-        <Button size="sm" icon="check" loading={pending} aria-label="Marquer comme traité" title="Marquer comme traité, sans message"
-          onClick={async () => { if (await run('POST', reviewUrl(wid, review.athleteId, e.workoutId), { expectedRevision: revision })) router.refresh(); }}>Traité</Button>
+        <Button size="sm" icon="check" loading={pending || refreshing} aria-label="Marquer comme traité" title="Marquer comme traité, sans message"
+          onClick={async () => { if (await run('POST', reviewUrl(wid, review.athleteId, e.workoutId), { expectedRevision: revision })) startRefresh(() => router.refresh()); }}>Traité</Button>
         {e.reviewId ? <LinkButton size="sm" variant="ghost" href={`${review.detailBase}/${e.reviewId}?from=messages`}>Détail</LinkButton> : null}
         {error ? <Text size="sm" tone="danger" role="alert">{error.kind === 'error' ? 'Ce retour a changé : recharge la page.' : 'Connexion perdue : réessaie.'}</Text> : null}
       </div>
@@ -477,9 +502,11 @@ function FeedbackActions({ wid, review, e, open, onToggle }: { wid: string; revi
 /** Barre d’écriture : réponse citée, micro, champ en pastille, envoi. Entrée envoie, Maj + Entrée passe à la ligne. */
 type AiDraft = { id: string; text: string; adjustment: string; caution: string; source: string };
 
-function Composer({ wid, target, about, reply, onCancelReply, onSent, ai }: {
+function Composer({ wid, target, about, reply, onCancelReply, onSent, ai, sending }: {
   wid: string; target: Target; about: { workoutId: string; label: string } | null;
   reply: ReplyDraft | null; onCancelReply: () => void; onSent: () => void;
+  /** Décision 2026-12-09-gestes-instantanes : bulle « Envoi… » affichée par le fil dès le toucher. */
+  sending?: { start: (body: string) => string; fail: (key: string) => void };
   /** Coach, IA allumée, dernier message écrit par l’élève : « Proposer une réponse (IA) ». Le brouillon arrive dans le champ, rien ne part seul. */
   ai?: { athleteId: string; first: string } | null;
 }) {
@@ -534,12 +561,17 @@ function Composer({ wid, target, about, reply, onCancelReply, onSent, ai }: {
 
   async function send() {
     if (!text.trim() || pending || opening) return;
+    // Décision 2026-12-09-gestes-instantanes : la bulle part tout de suite et le champ se vide ; en cas d’échec, le texte revient.
+    const body = text;
+    const outKey = sending?.start(body.trim()) ?? null;
+    if (outKey) setText('');
+    const failed = () => { if (outKey) { sending?.fail(outKey); setText((t) => t || body); } };
     setOpening(true);
     const cid = await ensureConversation(wid, target);
     setOpening(false);
-    if (target.kind === 'direct' && !cid) { setError({ ok: false, kind: 'network' }); return; }
+    if (target.kind === 'direct' && !cid) { failed(); setError({ ok: false, kind: 'network' }); return; }
     const ok = await run('POST', sendUrl(wid, target, cid, 'messages'), {
-      body: text,
+      body,
       workoutId: target.kind === 'direct' ? reply?.workoutId ?? context?.workoutId ?? null : null,
       replyToId: reply && !reply.feedback ? reply.id : null,
       replyToFeedbackId: reply?.feedback ? reply.id : null,
@@ -548,12 +580,12 @@ function Composer({ wid, target, about, reply, onCancelReply, onSent, ai }: {
       // D-272 : répondre à un retour non traité le marque traité, comme sur la page du retour.
       if (reply?.treat && target.kind === 'direct') await mutate('POST', reviewUrl(wid, target.athleteId, reply.treat.workoutId), { expectedRevision: reply.treat.revision }, newKey());
       if (draft) {
-        settle(draft, text.trim() === draft.text.trim() ? 'sent' : 'edited');
+        settle(draft, body.trim() === draft.text.trim() ? 'sent' : 'edited');
         noteGestureMethod('ai'); // D-264 : réponse écrite avec l’IA (« Mon temps »)
         setDraft(null);
       }
-      setText(''); setContext(null); onSent(); router.refresh(); area.current?.focus();
-    }
+      setText((t) => (outKey ? t : '')); setContext(null); onSent(); router.refresh(); area.current?.focus();
+    } else failed();
   }
 
   return (

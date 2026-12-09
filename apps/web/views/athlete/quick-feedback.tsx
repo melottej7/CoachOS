@@ -29,6 +29,8 @@ export function QuickFeedback({ wid, aid, sid, revision, intent, detailHref, whe
   const router = useRouter();
   const [state, setState] = useState<ResultState | null>(null);
   const [sending, setSending] = useState<string | null>(null);
+  // Décision 2026-12-09-gestes-instantanes : la réponse est confirmée dès l’accord du serveur, sans attendre la page relue.
+  const [sent, setSent] = useState<ResultState | null>(null);
   const { run, pending, error } = useIntent<{ item: { id: string } }>();
   // D-178 · « Pas faite » : compte à rebours avant l’envoi, pour rattraper un mauvais toucher.
   const [missedIn, setMissedIn] = useState<number | null>(null);
@@ -59,7 +61,15 @@ export function QuickFeedback({ wid, aid, sid, revision, intent, detailHref, whe
     setSending(key);
     const ok = await run('PUT', `/api/v1/workspaces/${wid}/athletes/${aid}/workouts/${sid}/feedback`, quickFeedbackBody(revision, s, rpe, { ...notedOnPhone(s), difficulties: reasons, changes }));
     setSending(null);
-    if (ok) router.refresh();
+    if (ok) { setSent(s); router.refresh(); }
+  }
+
+  if (sent) {
+    return (
+      <Banner tone="success" title={sent === 'missed' ? 'Séance marquée « Pas faite »' : sent === 'postponed' ? 'Séance à refaire un autre jour' : 'Bien noté'}>
+        C’est envoyé à ton coach.
+      </Banner>
+    );
   }
 
   return (
