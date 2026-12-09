@@ -149,9 +149,9 @@ export function PushSettings({ wid, publicKey, devices, role = 'athlete' }: { wi
     setState('off');
   }
 
-  const note = !publicKey ? 'Les rappels sur téléphone ne sont pas encore réglés sur ce serveur.'
+  const note = !publicKey ? 'Les notifications sur téléphone ne sont pas encore réglées sur ce serveur.'
     : state === 'checking' ? 'Vérification…'
-    : state === 'unsupported' ? 'Ce navigateur ne permet pas les rappels. Essaie Chrome, Edge, Firefox ou Safari récent.'
+    : state === 'unsupported' ? 'Ce navigateur ne permet pas les notifications. Essaie Chrome, Edge, Firefox ou Safari récent.'
     : state === 'ios-install' ? 'Sur iPhone, installe d’abord CoachOS sur l’écran d’accueil (les étapes sont dans ton Profil), puis ouvre-la depuis son icône et reviens ici.'
     : state === 'denied' ? 'Les notifications sont bloquées pour CoachOS dans les réglages de ton téléphone ou de ton navigateur.'
     : null;
@@ -161,11 +161,11 @@ export function PushSettings({ wid, publicKey, devices, role = 'athlete' }: { wi
       <Text size="sm" muted>{role === 'coach' ? 'Une alerte courte quand un élève arrive par ton lien, envoie un retour, un bilan ou un message. Jamais le texte du message.' : 'Une alerte courte quand ton coach publie une séance, t’écrit ou écrit au groupe. Jamais le texte du message.'}</Text>
       {note ? <Text size="sm">{note}</Text> : state === 'on' ? (
         <Cluster between gap={2}>
-          <Badge tone="success" dot>Activés sur cet appareil{count > 1 ? ` · ${count} appareils` : ''}</Badge>
-          <Button size="sm" variant="ghost" loading={pending} onClick={() => void disable()}>Désactiver ici</Button>
+          <Badge tone="success" dot>Notifications activées{count > 1 ? ` · ${count} appareils` : ''}</Badge>
+          <Button size="sm" variant="ghost" loading={pending} onClick={() => void disable()}>Désactiver</Button>
         </Cluster>
       ) : (
-        <Cluster><Button icon="bell" variant={role === 'coach' ? 'primary' : 'coach'} loading={pending || busy} onClick={() => void enable()}>{pending || busy ? 'Activation…' : 'Activer les rappels sur cet appareil'}</Button></Cluster>
+        <Cluster between gap={2}><Badge tone="neutral">Notifications désactivées</Badge><Button icon="bell" variant={role === 'coach' ? 'primary' : 'coach'} loading={pending || busy} onClick={() => void enable()}>{pending || busy ? 'Activation…' : 'Activer'}</Button></Cluster>
       )}
       {problem ? <Text size="sm" tone="danger" role="alert">{problem}</Text> : null}
       {error ? <Text size="sm" tone="danger" role="alert">{error.kind === 'error' ? error.message : 'Connexion perdue. Réessaie.'}</Text> : null}

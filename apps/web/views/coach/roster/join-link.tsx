@@ -94,11 +94,11 @@ export function JoinLinkCard({ wid, link, coachFirstName, pushDevices = 0, foote
             </Text>
             {/* D-218 : comment le coach est prévenu d’une arrivée, et ce qu’il manque pour l’être sur son téléphone. */}
             {short ? null : pushDevices ? (
-              <Text size="sm" muted>À chaque arrivée, tu es prévenu·e : notification dans CoachOS, e-mail et rappel sur ton téléphone.</Text>
+              <Text size="sm" muted>À chaque arrivée, tu es prévenu·e : notification dans CoachOS, e-mail et notification sur ton téléphone.</Text>
             ) : (
               <Banner tone="info" title="Être prévenu·e sur ton téléphone">
-                À chaque arrivée, tu reçois déjà une notification dans CoachOS et un e-mail. Pour une alerte sur ton téléphone : ouvre CoachOS installée sur ton écran d’accueil › Notifications › « Activer les rappels sur cet appareil ».{' '}
-                <Link href={`/coach/${wid}/notifications#rappels`}>Activer les rappels</Link>
+                À chaque arrivée, tu reçois déjà une notification dans CoachOS et un e-mail. Pour une alerte sur ton téléphone : ouvre CoachOS installée sur ton écran d’accueil › Notifications › « Activer ».{' '}
+                <Link href={`/coach/${wid}/notifications#rappels`}>Activer les notifications</Link>
               </Banner>
             )}
             <Disclosure summary="Mettre en pause ou changer de lien">
