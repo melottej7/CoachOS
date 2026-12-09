@@ -47,7 +47,7 @@ textarea.control { padding: var(--ds-3); min-height: 96px; resize: vertical; lin
 .scale { display: grid; grid-template-columns: repeat(var(--n, 11), minmax(24px, 1fr)); gap: 4px; }
 .scaleStep { position: relative; }
 .scaleStep input { position: absolute; z-index: 1; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
-.scaleFace { display: flex; align-items: center; justify-content: center; min-height: 48px; border-radius: var(--ds-radius-sm); border: 1px solid var(--ds-rule-strong); background: var(--ds-surface); font-family: var(--ds-font-display); font-weight: 700; font-size: var(--ds-text-lg); font-variant-numeric: tabular-nums; transition: border-color var(--ds-fast) var(--ds-ease), background-color var(--ds-fast) var(--ds-ease); }
+.scaleFace { display: flex; align-items: center; justify-content: center; min-height: 48px; border-radius: var(--ds-radius-sm); border: 1px solid var(--ds-rule-strong); background: var(--ds-surface); font-family: var(--ds-font-display); font-weight: 600; font-size: var(--ds-text-lg); font-variant-numeric: tabular-nums; transition: border-color var(--ds-fast) var(--ds-ease), background-color var(--ds-fast) var(--ds-ease); }
 .scaleStep input:hover + .scaleFace { border-color: var(--ds-ink-2); }
 .scaleStep input:focus-visible + .scaleFace { outline: 2px solid var(--ds-focus); outline-offset: 2px; }
 .scaleStep input:checked + .scaleFace { background: var(--ds-coach); border-color: var(--ds-coach); color: var(--ds-on-coach); }

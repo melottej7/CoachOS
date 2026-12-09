@@ -11,7 +11,7 @@
 .tile:hover { border-color: var(--ds-rule-strong); }
 .tile:active { transform: translateY(1px); }
 .tile:focus-visible { outline: 2px solid var(--ds-focus); outline-offset: 2px; }
-.tileCount { min-width: 1ch; font-family: var(--ds-font-display); font-weight: 700; font-size: var(--ds-text-3xl); line-height: 1; font-variant-numeric: tabular-nums; text-align: center; color: var(--ds-coach-text); }
+.tileCount { min-width: 1ch; font-family: var(--ds-font-display); font-weight: 600; font-size: var(--ds-text-3xl); line-height: 1; font-variant-numeric: tabular-nums; text-align: center; color: var(--ds-coach-text); }
 .tile[data-tone='urgent'] .tileCount { color: var(--ds-signal-text); }
 .tile[data-tone='quiet'] .tileCount { color: var(--ds-ink-2); }
 .tileText { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
@@ -83,7 +83,7 @@
 .day { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: var(--ds-3); padding: var(--ds-3) 0; border-top: 1px solid var(--ds-rule); }
 .day:first-child { border-top: 0; padding-top: 0; }
 .dayDate { display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
-.dayDate span { font-size: var(--ds-text-xs); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ds-ink-2); }
+.dayDate span { font-size: var(--ds-text-xs); font-weight: 600; color: var(--ds-ink-2); }
 .dayDate strong { font-family: var(--ds-font-display); font-size: var(--ds-text-2xl); font-variant-numeric: tabular-nums; }
 .dayToday .dayDate span, .dayToday .dayDate strong { color: var(--ds-coach-text); }
 .dayPast .dayDate strong { color: var(--ds-ink-2); }

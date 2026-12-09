@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Barlow, Barlow_Condensed, Inter } from 'next/font/google';
+import { Inter } from 'next/font/google';
 import { cookies } from 'next/headers';
 import './globals.css';
 import '@/design/tokens.css';
@@ -10,9 +10,7 @@ import { PullToRefresh } from '@/components/pull-to-refresh';
 
 // D-121 · Police déclarée depuis le début mais jamais chargée : rendu homogène sur tous les appareils.
 const inter = Inter({ subsets: ['latin'], display: 'swap', variable: '--font-inter' });
-// D-128 · Direction « Chrono » : Barlow pour le texte, Barlow Condensed pour les titres et les chiffres.
-const barlow = Barlow({ subsets: ['latin'], weight: ['400', '500', '600', '700'], display: 'swap', variable: '--font-barlow' });
-const barlowCondensed = Barlow_Condensed({ subsets: ['latin'], weight: ['500', '600', '700'], display: 'swap', variable: '--font-barlow-condensed' });
+// Direction « Épure » (2026-12-09) : Inter pour tout, titres et chiffres compris.
 
 export const metadata: Metadata = {
   title: { default: 'CoachOS', template: '%s · CoachOS' },
@@ -34,7 +32,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const theme = jar.get('coachos_theme')?.value;
   const density = jar.get('coachos_density')?.value;
   return (
-    <html lang="fr-BE" className={`${inter.variable} ${barlow.variable} ${barlowCondensed.variable}`}
+    <html lang="fr-BE" className={`${inter.variable}`}
       data-theme={theme === 'light' || theme === 'dark' ? theme : undefined} data-density={density === 'compact' ? 'compact' : undefined}>
       <body>
         <a className="skip" href="#contenu">Aller au contenu</a>

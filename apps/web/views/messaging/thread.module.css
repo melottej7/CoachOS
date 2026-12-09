@@ -82,7 +82,7 @@
 .feedback:not(:has(.fbComment)) { padding-bottom: 6px; }
 .fbCard { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 14px; background: var(--ds-surface-2); color: var(--ds-ink); white-space: normal; }
 .mine .fbCard { background: color-mix(in srgb, var(--ds-on-coach) 16%, transparent); color: var(--ds-on-coach); }
-.fbHead { display: inline-flex; align-items: center; gap: 5px; font-family: var(--ds-font-display); font-weight: 600; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.75; }
+.fbHead { display: inline-flex; align-items: center; gap: 5px; font-family: var(--ds-font-display); font-weight: 600; font-size: 11px; opacity: 0.75; }
 .fbTitle { font-weight: 700; }
 .fbTitle a { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 2px; }
 .fbMeta { display: flex; flex-wrap: wrap; gap: 4px 10px; justify-content: space-between; font-size: var(--ds-text-sm); opacity: 0.85; }
@@ -120,7 +120,7 @@
 .apptCanceled { opacity: 0.6; }
 .apptTop { display: flex; gap: var(--ds-3); align-items: center; }
 .apptIcon { inline-size: 40px; block-size: 40px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--ds-radius); background: var(--ds-coach-soft); color: var(--ds-coach-text); }
-.apptKind { font-size: var(--ds-text-xs); font-weight: 700; color: var(--ds-ink-2); text-transform: uppercase; letter-spacing: 0.06em; }
+.apptKind { font-size: var(--ds-text-xs); font-weight: 700; color: var(--ds-ink-2); }
 .apptTitle { font-weight: 700; }
 .apptWhen { font-size: var(--ds-text-sm); }
 .apptActions { display: flex; flex-wrap: wrap; gap: var(--ds-2); }
