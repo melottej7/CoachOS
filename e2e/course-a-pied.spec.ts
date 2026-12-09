@@ -43,7 +43,7 @@ test('course à pied : séances par objectif, programme débutant au téléphone
   await phone.goto(`/coach/${WS_A}/library#programmes-coachos`);
   const progs = phone.getByRole('region', { name: /Programmes CoachOS/ });
   await progs.getByRole('group', { name: 'Sport' }).getByRole('radio', { name: /^Course à pied · \d+/ }).check();
-  const debut = progs.getByRole('listitem').filter({ has: phone.getByRole('heading', { name: 'Courir 30 minutes en 8 semaines' }) });
+  const debut = progs.getByRole('listitem').filter({ has: phone.getByRole('heading', { name: 'Courir 30 minutes en 8 semaines', exact: true }) });
   await expect(debut).toContainText('8 semaines · 3 séances par semaine');
   await debut.getByText('Voir les 8 semaines').click();
   await expect(debut).toContainText('Semaine 1 · Alterner marche et course');
@@ -55,7 +55,10 @@ test('course à pied : séances par objectif, programme débutant au téléphone
   // À l’ordinateur : « 10 km en 8 semaines » pour Camille, à partir d’un lundi lointain.
   await coach.goto(`/coach/${WS_A}/library#programmes-coachos`);
   const region = coach.getByRole('region', { name: /Programmes CoachOS/ });
-  const tenk = region.getByRole('listitem').filter({ has: coach.getByRole('heading', { name: '10 km en 8 semaines' }) });
+  // Décision 2026-12-09-programmes-coachos-x10 : plus de 200 programmes, on filtre par sport puis par objectif.
+  await region.getByRole('group', { name: 'Sport' }).getByRole('radio', { name: /^Course à pied · \d+/ }).check();
+  await region.getByRole('group', { name: 'Objectif' }).getByRole('radio', { name: '10 km' }).check();
+  const tenk = region.getByRole('listitem').filter({ has: coach.getByRole('heading', { name: '10 km en 8 semaines', exact: true }) });
   await expect(tenk).toContainText('Course à pied');
   await tenk.getByRole('button', { name: 'Donner à un élève' }).click();
   await tenk.getByLabel('Quel élève ?').selectOption(CAMILLE);

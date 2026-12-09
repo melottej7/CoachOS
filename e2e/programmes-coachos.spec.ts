@@ -27,7 +27,7 @@ test('programmes CoachOS : lus au téléphone, donnés et publiés à l’ordina
   await phone.getByRole('link', { name: /^Programmes CoachOS · \d+/ }).click();
   const progs = phone.getByRole('region', { name: /Programmes CoachOS/ });
   await progs.getByRole('group', { name: 'Sport' }).getByRole('radio', { name: /^Hyrox · \d+/ }).check();
-  const hyrox = progs.getByRole('listitem').filter({ has: phone.getByRole('heading', { name: 'Premier Hyrox en 10 semaines' }) });
+  const hyrox = progs.getByRole('listitem').filter({ has: phone.getByRole('heading', { name: 'Premier Hyrox en 10 semaines', exact: true }) });
   await expect(hyrox).toContainText('10 semaines · 3 à 4 séances par semaine');
   await hyrox.getByText('Voir les 10 semaines').click();
   await expect(hyrox).toContainText('Semaine 7 · La première moitié de la course');
@@ -40,7 +40,11 @@ test('programmes CoachOS : lus au téléphone, donnés et publiés à l’ordina
   const coach = await as(browser, 'Marine Roy', { width: 1440, height: 900 });
   await coach.goto(`/coach/${WS_A}/library#programmes-coachos`);
   const region = coach.getByRole('region', { name: /Programmes CoachOS/ });
-  const cf = region.getByRole('listitem').filter({ has: coach.getByRole('heading', { name: 'Débuter le CrossFit en 6 semaines' }) });
+  // Décision 2026-12-09-programmes-coachos-x10 : sport, objectif, niveau et séances par semaine resserrent la liste.
+  await region.getByRole('group', { name: 'Sport' }).getByRole('radio', { name: /^CrossFit · \d+/ }).check();
+  await region.getByRole('group', { name: 'Objectif' }).getByRole('radio', { name: 'Débuter' }).check();
+  await expect(region.getByText(/^3 programmes$/)).toBeVisible();
+  const cf = region.getByRole('listitem').filter({ has: coach.getByRole('heading', { name: 'Débuter le CrossFit en 6 semaines', exact: true }) });
   await expect(cf).toContainText('CrossFit');
   await expect(cf).toContainText('6 semaines · 3 séances par semaine');
   await cf.getByRole('button', { name: 'Donner à un élève' }).click();
@@ -57,8 +61,9 @@ test('programmes CoachOS : lus au téléphone, donnés et publiés à l’ordina
 
   // La copie est rangée une seule fois dans les semaines types.
   await coach.goto(`/coach/${WS_A}/library`);
-  await expect(coach.locator('#semaines li').filter({ has: coach.getByRole('heading', { name: 'Débuter le CrossFit en 6 semaines' }) })).toHaveCount(1);
-  await expect(region.getByRole('listitem').filter({ has: coach.getByRole('heading', { name: 'Débuter le CrossFit en 6 semaines' }) }).getByRole('link', { name: 'Dans mes semaines types' })).toBeVisible();
+  await region.getByRole('group', { name: 'Sport' }).getByRole('radio', { name: /^CrossFit · \d+/ }).check();
+  await expect(coach.locator('#semaines li').filter({ has: coach.getByRole('heading', { name: 'Débuter le CrossFit en 6 semaines', exact: true }) })).toHaveCount(1);
+  await expect(region.getByRole('listitem').filter({ has: coach.getByRole('heading', { name: 'Débuter le CrossFit en 6 semaines', exact: true }) }).getByRole('link', { name: 'Dans mes semaines types' })).toBeVisible();
 
   // Noah lit sa première séance : sa semaine, son but, les consignes du programme.
   const noah = await as(browser, 'Noah Dubois', { width: 390, height: 844 });

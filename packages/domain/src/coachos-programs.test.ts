@@ -6,6 +6,8 @@ import { isHybrid, isStrength, modulesOf } from './sports';
 
 describe('programmes CoachOS (décision 2026-12-08-programmes-coachos)', () => {
   const all = coachosPrograms();
+  /** Les programmes construits par règles finissent par leur niveau, leurs séances et leur durée : « -i4-12 ». */
+  const GENERATED = /-[bia]\d-\d+$/;
 
   it('faits de séances CoachOS du même sport, une par jour au plus, chaque jour valide pour une semaine type', () => {
     expect(coachosProgramProblems()).toEqual([]);
@@ -37,7 +39,7 @@ describe('programmes CoachOS (décision 2026-12-08-programmes-coachos)', () => {
   });
 
   it('Hyrox : affûtage la dernière semaine ; CrossFit : le même WOD de référence au début et à la fin', () => {
-    for (const p of all.filter((x) => x.sport === 'hyrox')) {
+    for (const p of all.filter((x) => x.sport === 'hyrox' && x.goal !== 'Hors saison')) {
       const last = p.plan[p.plan.length - 1]!;
       expect(last.sessions.length).toBeLessThan(Math.max(...p.plan.map((w) => w.sessions.length)));
     }
@@ -81,5 +83,48 @@ describe('programmes CoachOS (décision 2026-12-08-programmes-coachos)', () => {
     const tri = coachosProgram('coachos-prog-tri-sprint-10')!;
     expect(new Set(tri.days.map((d) => d.workout.sport))).toEqual(new Set(['swimming', 'cycling', 'running', 'triathlon']));
     expect(describePerWeek(coachosProgram('coachos-prog-renfo-coureur-8')!)).toBe('2 séances par semaine');
+  });
+
+  it('catalogue x10 (décision 2026-12-09-programmes-coachos-x10) : plus de 200 programmes, les dix sports, titres uniques', () => {
+    expect(all.length).toBeGreaterThanOrEqual(200);
+    const per = (sp: string) => all.filter((p) => p.sport === sp).length;
+    for (const sp of ['running', 'trail', 'cycling', 'swimming', 'triathlon', 'duathlon', 'strength', 'fitness', 'hyrox', 'crossfit']) expect([sp, per(sp) >= 8]).toEqual([sp, true]);
+    expect(new Set(all.map((p) => p.title)).size).toBe(all.length);
+    for (const p of all) {
+      expect([p.id, p.goal.length > 0, p.title.length <= 90, p.summary.length <= 400]).toEqual([p.id, true, true, true]);
+      // Programmes construits : une séance de qualité n’est jamais deux fois dans la semaine ; deux footings ou deux sorties
+      // faciles, oui. En salle, l’alternance A, B, A est voulue.
+      const gym = ['strength', 'fitness', 'crossfit'].includes(p.sport);
+      const easy = /footing|ef-1h|recup|endurance|allure-base/;
+      if (GENERATED.test(p.id) && !gym) for (const w of p.plan) {
+        const ids = w.sessions.map((x) => x.sessionId).filter((x) => !easy.test(x));
+        expect([p.id, w.week, new Set(ids).size]).toEqual([p.id, w.week, ids.length]);
+      }
+    }
+  });
+
+  it('une course au bout : test au départ (sauf débutant), semaine de course plus légère finie par la veille', () => {
+    const races = all.filter((p) => ['running', 'trail', 'triathlon', 'duathlon'].includes(p.sport) && p.plan.at(-1)!.sessions.some((x) => x.sessionId === 'coachos-course-veille'));
+    expect(races.length).toBeGreaterThan(100);
+    for (const p of races) {
+      const last = p.plan.at(-1)!;
+      expect([p.id, last.sessions.length < Math.max(...p.plan.map((w) => w.sessions.length))]).toEqual([p.id, true]);
+      expect([p.id, last.sessions.at(-1)!.sessionId]).toEqual([p.id, 'coachos-course-veille']);
+      if (p.level !== 'beginner') expect([p.id, p.plan[0]!.sessions.some((x) => /test/.test(x.sessionId))]).toEqual([p.id, true]);
+    }
+    // Le marathon : sortie longue spécifique avant l’affûtage ; le triathlon : simulation au dernier gros bloc.
+    const m = coachosProgram('coachos-prog-course-marathon-i5-16')!;
+    expect(m.plan.flatMap((w) => w.sessions).some((x) => x.sessionId === 'coachos-course-sl-marathon-long')).toBe(true);
+    const t = coachosProgram('coachos-prog-tri-olympique-a7-16')!;
+    expect(t.plan.at(-2)!.sessions.some((x) => x.sessionId === 'coachos-tri-simulation-olympique')).toBe(true);
+    expect(t.plan[0]!.sessions.map((x) => x.sessionId)).toEqual(expect.arrayContaining(['coachos-nat-test-css', 'coachos-velo-test-ftp', 'coachos-course-test-vma']));
+  });
+
+  it('une semaine plus légère toutes les quatre semaines, jamais juste avant l’affûtage', () => {
+    for (const p of all.filter((x) => x.weeks >= 8 && GENERATED.test(x.id))) {
+      const light = p.plan.filter((w) => w.focus.startsWith('Semaine plus légère')).map((w) => w.week);
+      expect([p.id, light.length >= Math.floor((p.weeks - 2) / 5)]).toEqual([p.id, true]);
+      expect([p.id, light.includes(p.weeks - 1)]).toEqual([p.id, false]);
+    }
   });
 });
