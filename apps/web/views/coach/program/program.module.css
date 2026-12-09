@@ -2,7 +2,7 @@
 .facts { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--ds-2); }
 .stats { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--ds-3); }
 .stat { display: flex; flex-direction: column; gap: 2px; padding: var(--ds-3); border-radius: var(--ds-radius); background: var(--ds-surface-2); }
-.statN { font-family: var(--ds-font-display); font-size: var(--ds-text-xl); font-weight: 700; font-variant-numeric: tabular-nums; }
+.statN { font-family: var(--ds-font-display); font-size: var(--ds-text-xl); font-weight: 600; font-variant-numeric: tabular-nums; }
 
 /* Phases : couleur et nom écrit, jamais la couleur seule. */
 .tremplin { --phase: var(--ds-ink-2); }
@@ -32,7 +32,7 @@
 .weeks { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--ds-3); }
 .week { display: flex; flex-direction: column; gap: var(--ds-2); padding: var(--ds-3); border: 1px solid var(--ds-rule); border-radius: var(--ds-radius-lg); background: var(--ds-surface); scroll-margin-top: 80px; }
 .weekHead { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--ds-1) var(--ds-2); }
-.weekN { font-family: var(--ds-font-display); font-weight: 700; font-size: var(--ds-text-lg); }
+.weekN { font-family: var(--ds-font-display); font-weight: 600; font-size: var(--ds-text-lg); }
 .tiles { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--ds-1); }
 .tile summary { display: grid; grid-template-columns: 2.6em minmax(0, 1fr) auto; gap: var(--ds-2); align-items: baseline; padding: 6px var(--ds-2); border-radius: var(--ds-radius); background: var(--ds-surface-2); cursor: pointer; list-style: none; font-size: var(--ds-text-sm); }
 .tile summary::-webkit-details-marker { display: none; }

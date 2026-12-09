@@ -1,7 +1,7 @@
 /* D-174 · Page publique, offres et pages légales : quelques mises en page propres à la présentation, sur les jetons Chrono. */
 .hero { display: grid; gap: var(--ds-8); align-items: center; padding-bottom: var(--ds-6); }
 @media (min-width: 960px) { .hero { grid-template-columns: 1.1fr 0.9fr; gap: var(--ds-10); padding-bottom: var(--ds-10); } }
-.title { margin: 0; font-family: var(--ds-font-display); font-weight: 700; font-size: clamp(36px, 8vw, var(--ds-text-display)); line-height: 1.02; letter-spacing: -0.01em; color: var(--ds-ink); }
+.title { margin: 0; font-family: var(--ds-font-display); font-weight: 600; font-size: clamp(36px, 8vw, var(--ds-text-display)); line-height: 1.02; letter-spacing: -0.02em; color: var(--ds-ink); }
 .lead { margin: 0; font-size: var(--ds-text-lg); line-height: 1.55; color: var(--ds-ink-2); max-width: 56ch; }
 
 /* Aperçu de la séance du jour, dessiné avec les pièces du produit (aucune image à charger). */
@@ -31,7 +31,7 @@
 @media (min-width: 860px) { .offers { grid-template-columns: repeat(3, 1fr); } }
 .offer { display: flex; flex-direction: column; gap: var(--ds-3); height: 100%; }
 .offerFeatured { border-color: var(--ds-coach); box-shadow: inset 0 0 0 1px var(--ds-coach); }
-.price { display: flex; align-items: baseline; gap: var(--ds-1); font-family: var(--ds-font-display); font-weight: 700; font-size: var(--ds-text-3xl); line-height: 1; font-variant-numeric: tabular-nums; }
+.price { display: flex; align-items: baseline; gap: var(--ds-1); font-family: var(--ds-font-display); font-weight: 600; font-size: var(--ds-text-3xl); line-height: 1; font-variant-numeric: tabular-nums; }
 .price small { font-family: var(--ds-font); font-weight: 400; font-size: var(--ds-text-sm); color: var(--ds-ink-2); }
 
 .faq { display: flex; flex-direction: column; gap: var(--ds-2); }

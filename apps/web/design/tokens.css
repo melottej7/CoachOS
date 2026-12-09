@@ -9,17 +9,18 @@
 
 .chrono {
   /* Typographie */
-  --ds-font: var(--font-barlow), 'Barlow', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --ds-font-display: var(--font-barlow-condensed), 'Barlow Condensed', var(--ds-font);
+  /* Direction « Épure » (2026-12-09) : une seule police, Inter ; les titres se distinguent par la taille et la graisse. */
+  --ds-font: var(--font-inter), 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --ds-font-display: var(--ds-font);
   --ds-text-xs: 12px;
   --ds-text-sm: 13px;
   --ds-text-base: 15px;
   --ds-text-md: 16px;
   --ds-text-lg: 18px;
-  --ds-text-xl: 22px;
-  --ds-text-2xl: 28px;
-  --ds-text-3xl: 36px;
-  --ds-text-4xl: 44px;
+  --ds-text-xl: 20px;
+  --ds-text-2xl: 24px;
+  --ds-text-3xl: 30px;
+  --ds-text-4xl: 36px;
   --ds-text-display: 64px;
 
   /* Espacements (base 4) */
@@ -53,25 +54,26 @@
   --ds-slow: 320ms;
 
   /* Couleurs, thème clair */
-  --ds-bg: #F4F5F7;
+  /* Épure : fond blanc, gris chauds très légers, filets fins plutôt que cadres marqués. */
+  --ds-bg: #FFFFFF;
   --ds-surface: #FFFFFF;
-  --ds-surface-2: #EEF0F3;
-  --ds-surface-3: #E3E6EB;
-  --ds-ink: #0E1116;
-  --ds-ink-2: #5A6372;
-  --ds-rule: #DDE1E7;
-  --ds-rule-strong: #C3C9D2;
-  --ds-overlay: rgba(14, 17, 22, 0.42);
-  --ds-shadow: 0 1px 2px rgba(14, 17, 22, 0.06), 0 8px 24px rgba(14, 17, 22, 0.08);
-  --ds-shadow-lg: 0 12px 40px rgba(14, 17, 22, 0.18);
+  --ds-surface-2: #F5F5F3;
+  --ds-surface-3: #EBEBE8;
+  --ds-ink: #16181D;
+  --ds-ink-2: #5F646C;
+  --ds-rule: #E9E9E5;
+  --ds-rule-strong: #D2D2CD;
+  --ds-overlay: rgba(22, 24, 29, 0.38);
+  --ds-shadow: 0 1px 2px rgba(22, 24, 29, 0.04), 0 6px 20px rgba(22, 24, 29, 0.06);
+  --ds-shadow-lg: 0 12px 40px rgba(22, 24, 29, 0.14);
 
   --ds-rail: #0E1116;
   --ds-rail-ink: #AEB5C0;
   --ds-rail-active: #FFFFFF;
   --ds-rail-hover: rgba(255, 255, 255, 0.08);
 
-  --ds-primary: #0E1116;
-  --ds-primary-hover: #2A2F38;
+  --ds-primary: #16181D;
+  --ds-primary-hover: #30333A;
   --ds-on-primary: #FFFFFF;
   --ds-signal: #FF5A1F;
   --ds-signal-text: #C2410C;
@@ -114,14 +116,14 @@
 
 /* Thème sombre : choisi, ou celui du système quand rien n’est choisi. Mêmes valeurs dans les deux blocs. */
 html[data-theme='dark'] .chrono {
-  --ds-bg: #0B0D10;
-  --ds-surface: #14171C;
-  --ds-surface-2: #1B1F26;
-  --ds-surface-3: #252A33;
-  --ds-ink: #F2F4F7;
-  --ds-ink-2: #9AA3B2;
-  --ds-rule: #262B33;
-  --ds-rule-strong: #3A414D;
+  --ds-bg: #0F1012;
+  --ds-surface: #141518;
+  --ds-surface-2: #1B1C20;
+  --ds-surface-3: #25272B;
+  --ds-ink: #F2F3F5;
+  --ds-ink-2: #9EA2AA;
+  --ds-rule: #25272B;
+  --ds-rule-strong: #383A40;
   --ds-overlay: rgba(0, 0, 0, 0.6);
   --ds-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.35);
   --ds-shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.55);
@@ -157,14 +159,14 @@ html[data-theme='dark'] .chrono {
 }
 @media (prefers-color-scheme: dark) {
   html:not([data-theme='light']) .chrono {
-    --ds-bg: #0B0D10;
-    --ds-surface: #14171C;
-    --ds-surface-2: #1B1F26;
-    --ds-surface-3: #252A33;
-    --ds-ink: #F2F4F7;
-    --ds-ink-2: #9AA3B2;
-    --ds-rule: #262B33;
-    --ds-rule-strong: #3A414D;
+    --ds-bg: #0F1012;
+    --ds-surface: #141518;
+    --ds-surface-2: #1B1C20;
+    --ds-surface-3: #25272B;
+    --ds-ink: #F2F3F5;
+    --ds-ink-2: #9EA2AA;
+    --ds-rule: #25272B;
+    --ds-rule-strong: #383A40;
     --ds-overlay: rgba(0, 0, 0, 0.6);
     --ds-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.35);
     --ds-shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.55);
@@ -231,9 +233,9 @@ html[data-density='compact'] .chrono {
    cibles tactiles gardent leur taille. Une seule règle pour toutes les pages. */
 @media (max-width: 559px) {
   .chrono {
-    --ds-text-2xl: 24px;
-    --ds-text-3xl: 28px;
-    --ds-text-4xl: 32px;
+    --ds-text-2xl: 22px;
+    --ds-text-3xl: 26px;
+    --ds-text-4xl: 28px;
     --ds-text-display: 52px;
     --ds-5: 16px;
     --ds-6: 18px;

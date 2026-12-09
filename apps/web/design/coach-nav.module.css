@@ -3,7 +3,7 @@
 .railBrand:hover { background: var(--ds-rail-hover); }
 .railBrand:focus-visible { outline: 2px solid var(--ds-focus); outline-offset: -2px; }
 .railBrandText { display: flex; flex-direction: column; min-width: 0; }
-.railBrandName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--ds-font-display); font-size: var(--ds-text-lg); font-weight: 700; }
+.railBrandName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--ds-font-display); font-size: var(--ds-text-lg); font-weight: 600; }
 .railBrandRole { font-size: var(--ds-text-xs); color: var(--ds-rail-ink); }
 .railNav { display: flex; flex-direction: column; gap: 2px; }
 .railItem { display: flex; align-items: center; gap: var(--ds-3); min-height: 44px; padding: 0 var(--ds-3); border-radius: var(--ds-radius); color: var(--ds-rail-ink); font-size: var(--ds-text-base); font-weight: 600; text-decoration: none; transition: background-color var(--ds-fast) var(--ds-ease), color var(--ds-fast) var(--ds-ease); }
