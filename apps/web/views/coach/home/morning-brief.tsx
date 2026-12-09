@@ -57,7 +57,7 @@ export function MorningBrief({ wid, today }: { wid: string; today: string }) {
             ) : null}
             <Text size="sm" muted>Proposé par l’IA d’après les faits chiffrés de la semaine, sans nom : tu décides.</Text>
           </>
-        ) : !busy ? <Text size="sm" muted>Qui va mal, qui décroche, qui progresse, et quoi décider aujourd’hui, en deux minutes.</Text> : null}
+        ) : !busy ? <Text size="sm" muted className="ds-hide-narrow">Qui va mal, qui décroche, qui progresse, et quoi décider aujourd’hui, en deux minutes.</Text> : null}
       </Stack>
     </Card>
   );
