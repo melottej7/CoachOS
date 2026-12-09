@@ -132,8 +132,13 @@ export function AccountMenu({ trigger, name, role, entries, signOut, placement =
     document.addEventListener('keydown', close);
     return () => { document.removeEventListener('click', close); document.removeEventListener('keydown', close); };
   }, []);
-  // Une navigation referme le menu.
-  useEffect(() => { if (ref.current) ref.current.open = false; }, [path]);
+  // Une navigation referme le menu ; pas au premier rendu, qui refermerait un menu ouvert avant l’hydratation.
+  const lastPath = useRef(path);
+  useEffect(() => {
+    if (lastPath.current === path) return;
+    lastPath.current = path;
+    if (ref.current) ref.current.open = false;
+  }, [path]);
   return (
     <details ref={ref} className={cx(s.account, variant === 'rail' && s.accountRail)} data-tour={tour}>
       <summary className={s.accountSummary} aria-label={`Menu du compte, ${name}`}>{trigger}</summary>
