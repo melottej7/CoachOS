@@ -25,3 +25,9 @@
 .miniTitle a { color: var(--ds-ink); text-decoration: none; }
 .miniTitle a:hover { text-decoration: underline; }
 .mini .sub { margin: 0; }
+
+/* Téléphone : période et mesure tiennent sur une ligne. */
+@media (max-width: 559px) {
+  .controls { flex-wrap: nowrap; gap: var(--ds-2); }
+  .segment { padding: 0 var(--ds-2); }
+}

@@ -23,6 +23,8 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
     await p.goto(`/coach/${WS_A}/settings`);
     const pack = p.getByRole('region', { name: /^Tes? packs? métier : / });
     await expect(pack).toBeVisible();
+    // L’essentiel d’abord (9 déc. 2026) : le pack en une ligne repliée, le détail au toucher.
+    await pack.locator('summary').click();
     await expect(pack.getByRole('listitem').first()).toBeVisible();
     expect(await overflow(p)).toBe(0);
     await shot(p, `packs-metier-${viewport.width}`);
