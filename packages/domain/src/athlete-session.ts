@@ -15,6 +15,8 @@ export const athleteSessionSchema = z.object({
   durationMinutes: z.number({ message: 'Indique la durée' }).int({ message: 'Minutes entières' }).min(1, { message: '1 minute au moins' }).max(1440, { message: '24 h au plus' }),
   distanceKm: z.number().min(0.01, { message: 'Distance positive' }).max(1000, { message: '1000 km au plus' }).nullish().transform((v) => v ?? null),
   comment: z.string().trim().max(1000, { message: '1000 caractères au plus' }).nullish().transform((v) => (v ? v : null)),
+  /** Décision 2026-12-10-seance-libre-rapide : le ressenti en un toucher (échelle d’effort 0 à 10), facultatif. */
+  rpe: z.number().int({ message: 'Nombre entier' }).min(0, { message: 'Entre 0 et 10' }).max(10, { message: 'Entre 0 et 10' }).nullish().transform((v) => v ?? null),
 }).strict();
 export type AthleteSessionInput = z.output<typeof athleteSessionSchema>;
 

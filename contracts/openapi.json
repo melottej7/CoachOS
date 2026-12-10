@@ -40326,7 +40326,7 @@
     "/workspaces/{wid}/athlete-sessions": {
       "post": {
         "operationId": "addAthleteSession",
-        "summary": "L’élève ajoute une séance faite hors programme (sport, jour, durée, distance, un mot) : séance publiée à son nom, marquée « ajoutée par l’élève », avec son retour « Faite » (D-255).",
+        "summary": "L’élève ajoute une séance faite hors programme (sport, jour, durée, ressenti, distance, un mot) : séance publiée à son nom, marquée « ajoutée par l’élève », avec son retour « Faite » (D-255).",
         "tags": [
           "feedback"
         ],
@@ -40416,6 +40416,14 @@
                       "null"
                     ],
                     "maxLength": 1000
+                  },
+                  "rpe": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 10
                   }
                 }
               }

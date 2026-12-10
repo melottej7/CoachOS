@@ -452,7 +452,7 @@ function FeedbackBubble({ m }: { m: UiMessage }) {
   return (
     <div className={cx(s.bubble, s.feedback)} title={`${m.day} · ${m.time}`}>
       <span className={s.fbCard}>
-        <span className={s.fbHead}><Icon name="flag" size={12} /> Retour de séance</span>
+        <span className={s.fbHead}><Icon name="flag" size={12} /> {e.unplanned ? 'Séance hors programme, ajoutée par l’élève' : 'Retour de séance'}</span>
         <span className={s.fbTitle}>{e.href ? <a href={e.href}>{e.title}</a> : e.title}</span>
         <span className={s.fbMeta}>
           <span>{e.state}{e.rpe !== null ? ` · effort ${e.rpe}/10` : ''}</span>

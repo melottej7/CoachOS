@@ -33,7 +33,7 @@ export function toUi(messages: ThreadMessage[], tz: string, opts: UiOptions = {}
       ...d, at: Date.parse(f.createdAt), appointment: null, workout: null, workoutId: f.workout.id,
       event: {
         feedbackId: f.id, workoutId: f.workout.id, title: workoutLabel(f.workout), href: opts.feedbackHref?.(f) ?? (opts.workoutHref ? opts.workoutHref(f.workout.id) : null),
-        state: RESULT_STATE_LABELS[f.state as ResultState] ?? f.state, rpe: f.rpe, comment: f.comment, reviewed: f.reviewed, revision: f.revision ?? null, reviewId: f.reviewId ?? null, stateKey: f.state, reasonGiven: f.reasonGiven ?? false,
+        state: RESULT_STATE_LABELS[f.state as ResultState] ?? f.state, rpe: f.rpe, comment: f.comment, reviewed: f.reviewed, revision: f.revision ?? null, reviewId: f.reviewId ?? null, stateKey: f.state, reasonGiven: f.reasonGiven ?? false, unplanned: f.unplanned ?? false,
       },
     };
   });

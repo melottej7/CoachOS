@@ -1,7 +1,9 @@
 import t2 from '@/views/athlete/today.module.css';
+import a from '@/views/athlete/add-session.module.css';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import {
-  addDays, addMonths, dayOfMonth, formatDuration, formatMonth, formatWeekRange, isLocalDate, monthStart, monthWeeks,
+  addDays, addMonths, ATHLETE_SESSION_PAST_DAYS, dayOfMonth, formatDuration, formatMonth, formatWeekRange, isLocalDate, monthStart, monthWeeks,
   sessionView, todayIn, weekDates, weekDots, weekStart, SPORT_LABELS, type LocalDate, isStrength
 } from '@coachos/domain';
 import { requireActor } from '@/server/auth/session';
@@ -13,7 +15,7 @@ import { MovableWeek } from '@/views/athlete/movable-week';
 import { DayFlagsEditor } from '@/views/athlete/cycle/day-flags-editor';
 import { WeekDotsLine } from '@/views/week-dots';
 import {
-  Card, Cluster, EmptyState, Eyebrow, Heading, IconLinkButton, LinkButton, MonthGrid, SegmentedLinks, Stack, Stats, Text,
+  Banner, Card, Cluster, EmptyState, Icon, Eyebrow, Heading, IconLinkButton, LinkButton, MonthGrid, SegmentedLinks, Stack, Stats, Text,
   type CalendarDay, type CalendarItem,
 } from '@/design';
 
@@ -65,9 +67,9 @@ function DayFlagsCard({ base, wid, userId, today, days }: { base: string; wid: s
  * X41 · Programme (refonte Chrono, D-131) : la semaine jour par jour, repos compris, ou le mois en grille.
  * Seules les séances publiées apparaissent ; les brouillons du coach jamais.
  */
-export default async function Schedule({ params, searchParams }: { params: Promise<{ wid: string }>; searchParams: Promise<{ week?: string; month?: string; view?: string }> }) {
+export default async function Schedule({ params, searchParams }: { params: Promise<{ wid: string }>; searchParams: Promise<{ week?: string; month?: string; view?: string; ajoutee?: string }> }) {
   const { wid } = await params;
-  const { week, month, view } = await searchParams;
+  const { week, month, view, ajoutee } = await searchParams;
   const actor = await requireActor();
   const ctx = await athleteContext(actor.userId, wid);
   if (!ctx) notFound();
@@ -142,6 +144,8 @@ export default async function Schedule({ params, searchParams }: { params: Promi
   const days: CalendarDay[] = dates.map((d: LocalDate, k) => ({
     date: d, name: SHORT[k]!, num: String(dayOfMonth(d)), today: d === today,
     items: items.filter((w) => w.localDate === d).map((w) => item(base, w)),
+    // Décision 2026-12-10-seance-libre-rapide : un jour de repos passé ou du jour se remplit en un toucher.
+    addHref: d <= today && d >= addDays(today, -ATHLETE_SESSION_PAST_DAYS) ? `${base}/workouts/new?date=${d}` : undefined,
   }));
   const isThisWeek = monday === weekStart(today);
 
@@ -151,6 +155,7 @@ export default async function Schedule({ params, searchParams }: { params: Promi
         <Eyebrow tone="coach">{isThisWeek ? 'Cette semaine · ' : ''}{formatWeekRange(monday)}</Eyebrow>
         <Heading level={1} size={1}>Programme</Heading>
       </Stack>
+      {ajoutee ? <Banner tone="success" title="Séance ajoutée">Elle compte dans ta progression, et ton coach la voit.</Banner> : null}
       <Cluster between gap={3} data-tour="schedule-nav">
         {toggle}
         <Cluster gap={2} nowrap>
@@ -191,6 +196,9 @@ export default async function Schedule({ params, searchParams }: { params: Promi
       </Stack>
       <DayFlagsCard base={base} wid={wid} userId={actor.userId} today={today} days={flags} />
       </div>
+      {/* Décision 2026-12-10-seance-libre-rapide : au téléphone, « + » rond toujours visible au-dessus des onglets. */}
+      <Link href={`${base}/workouts/new`} className={a.fab} aria-label="Ajouter une séance faite" title="Ajouter une séance faite" data-testid="schedule-fab"><Icon name="plus" size={24} /></Link>
+      <div className={a.fabSpace} aria-hidden />
     </Stack>
   );
 }

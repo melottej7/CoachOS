@@ -236,12 +236,14 @@ export interface CoachWorkoutDetail {
   published: RevisionView | null;
   feedback: FeedbackView | null;
   reviewItemId: string | null;
+  /** D-255 : séance faite par l’élève hors programme (décision 2026-12-10-seance-libre-rapide : « Hors programme »). */
+  addedByAthlete: boolean;
 }
 
 export async function coachWorkout(userId: string, wid: string, aid: string, sid: string): Promise<CoachWorkoutDetail | null> {
   return readAs(userId, async (tx) => {
-    const w = await tx.query<{ working_revision: number; published_revision: number | null; display_name: string; time_zone: string }>(
-      `select w.working_revision, w.published_revision, a.display_name, a.time_zone
+    const w = await tx.query<{ working_revision: number; published_revision: number | null; display_name: string; time_zone: string; added_by_athlete: boolean }>(
+      `select w.working_revision, w.published_revision, a.display_name, a.time_zone, w.added_by_athlete
        from public.workouts w join public.athletes a on a.workspace_id = w.workspace_id and a.id = w.athlete_id
        where w.workspace_id = $1 and w.athlete_id = $2 and w.id = $3`,
       [wid, aid, sid],
@@ -269,6 +271,7 @@ export async function coachWorkout(userId: string, wid: string, aid: string, sid
       published: head.published_revision === null ? null : byNumber.get(head.published_revision)!,
       feedback,
       reviewItemId: item?.rows[0]?.id ?? null,
+      addedByAthlete: Boolean(head.added_by_athlete),
     };
   });
 }
