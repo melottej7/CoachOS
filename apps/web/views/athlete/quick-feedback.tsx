@@ -10,6 +10,7 @@ import {
 import { Badge, Banner, Button, ChipChecks, Cluster, Grid, Stack, Text } from '@/design';
 import { useIntent } from '@/components/use-intent';
 import { readFollowChanges, readFollowLog } from './follow-store';
+import q from './quick-feedback.module.css';
 
 /**
  * Retour en 15 secondes (CE-C-03, D-039 ; refonte D-129) : Faite / En partie / Pas faite, puis le ressenti,
@@ -73,7 +74,7 @@ export function QuickFeedback({ wid, aid, sid, revision, intent, detailHref, whe
   }
 
   return (
-    <Stack gap={3} aria-live="polite">
+    <Stack gap={state === null && missedIn === null && !missedHold ? 2 : 3} aria-live="polite">
       {missedIn !== null || missedHold || sending === 'missed' ? (
         <Stack gap={2}>
           <Text strong size="md">Séance marquée « Pas faite »</Text>
@@ -91,14 +92,13 @@ export function QuickFeedback({ wid, aid, sid, revision, intent, detailHref, whe
           </Cluster>
         </Stack>
       ) : state === null ? (
-        <Stack gap={2}>
-          <Text strong size="md">Ta séance {when} ?</Text>
-          <Grid cols={3} gap={2}>
-            <Button size="lg" icon="check" disabled={pending} onClick={() => setState('completed')}>Faite</Button>
-            <Button size="lg" icon="half" disabled={pending} onClick={() => setState('partial')}>En partie</Button>
-            <Button size="lg" icon="close" disabled={pending} onClick={() => setMissedIn(MISSED_DELAY)}>Pas faite</Button>
-          </Grid>
-        </Stack>
+        // Retour de Jérôme (10 déc. 2026) : trois petites pastilles sur une ligne, le détail en lien court au bout.
+        <div role="group" aria-label={`Ta séance ${when} ?`} className={q.row}>
+          <Button size="sm" icon="check" disabled={pending} onClick={() => setState('completed')}>Faite</Button>
+          <Button size="sm" disabled={pending} onClick={() => setState('partial')}>En partie</Button>
+          <Button size="sm" disabled={pending} onClick={() => setMissedIn(MISSED_DELAY)}>Pas faite</Button>
+          <Link href={detailHref} className={q.more} aria-label="Raconter en détail : durée, distance, ce qui a changé, un mot pour ton coach">Détailler</Link>
+        </div>
       ) : (
         <Stack gap={2}>
           {state === 'partial' ? (
@@ -128,7 +128,7 @@ export function QuickFeedback({ wid, aid, sid, revision, intent, detailHref, whe
           Ta réponse n’est pas partie. Réessaie, ou <Link href={detailHref}>ouvre le retour complet</Link>.
         </Banner>
       ) : null}
-      <Text size="sm" muted><Link href={detailHref}>Raconter en détail</Link> : durée, distance, ce qui a changé, un mot pour ton coach.</Text>
+      {state !== null ? <Text size="sm" muted><Link href={detailHref}>Raconter en détail</Link></Text> : null}
     </Stack>
   );
 }

@@ -65,8 +65,10 @@ test('kilos notés pendant « Suivre », emportés par « Faite », évolution d
   // Aujourd’hui : la séance du jour garde sa carte (« Retour envoyé ») ; celle d’hier quitte la liste une fois répondue.
   const quickDone = async (title: string, stays: boolean) => {
     await camille.goto(`/athlete/${WS_A}/today`);
-    const heading = camille.getByRole('heading', { name: title, exact: true });
+    // Retour de Jérôme (10 déc. 2026) : la séance d’hier est une ligne repliée, qu’on touche pour répondre.
+    const heading = stays ? camille.getByRole('heading', { name: title, exact: true }) : camille.locator('summary').filter({ hasText: title });
     const card = camille.locator('article, section').filter({ has: heading });
+    if (!stays) await heading.click();
     await card.getByRole('button', { name: 'Faite', exact: true }).click();
     await card.getByRole('button', { name: 'Moyen', exact: true }).click();
     if (stays) await expect(card.getByText('Retour envoyé')).toBeVisible();

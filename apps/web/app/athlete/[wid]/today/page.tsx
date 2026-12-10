@@ -15,7 +15,7 @@ import { ActivityMini } from '@/views/stats/activity-chart';
 import { readAthleteProfile, readBilanDraft } from '@/server/commands/athlete-profile';
 import { readEstimateReferences } from '@/server/commands/athlete-references';
 import {
-  Badge, Banner, Card, Cluster, EmptyState, Eyebrow, Heading, Icon, LinkButton, LinkList, LinkListItem, SessionStrip, Stack, Text, VisuallyHidden, ZoneChip, type ZoneLevel,
+  Badge, Banner, Card, Cluster, Disclosure, EmptyState, Eyebrow, Heading, Icon, LinkButton, LinkList, LinkListItem, SessionStrip, Stack, Text, VisuallyHidden, ZoneChip, type ZoneLevel,
 } from '@/design';
 import { FeedbackSent, QuickFeedback } from '@/views/athlete/quick-feedback';
 import { FollowButton } from '@/views/athlete/follow-button';
@@ -125,14 +125,16 @@ export default async function Today({ params, searchParams }: { params: Promise<
         </Stack>
       )}
 
-      {pending.map((w) => (
-        <Card as="section" key={w.id} pad={4} aria-labelledby={`p-${w.id}`}>
-          <Stack gap={3}>
-            <Stack gap={1}><Eyebrow>Hier · {SPORT_LABELS[w.sport]}</Eyebrow><Heading level={2} size={4} id={`p-${w.id}`}>{w.title}</Heading></Stack>
-            {feedback(w, 'd’hier')}
-          </Stack>
-        </Card>
-      ))}
+      {/* Retour de Jérôme (10 déc. 2026) : les boutons du retour ne s’affichent d’office que pour la séance du jour ;
+          celle d’hier tient en une ligne, qu’on touche pour faire apparaître Faite / En partie / Pas faite. */}
+      {pending.map((w) => {
+        const fb = feedback(w, 'd’hier');
+        return fb ? (
+          <section key={w.id} aria-labelledby={`p-${w.id}`} className={t.yesterday}>
+            <Disclosure summary={<span id={`p-${w.id}`} className={t.yesterdayTitle}>Hier · {w.title}<Text as="span" size="sm" muted> · faite ?</Text></span>}>{fb}</Disclosure>
+          </section>
+        ) : null;
+      })}
 
       </Stack>
       <Stack gap={6}>
