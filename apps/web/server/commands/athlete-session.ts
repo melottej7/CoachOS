@@ -51,7 +51,7 @@ export async function addAthleteSession(meta: Meta, body: unknown): Promise<Stor
   });
   const { id, athleteId } = made.body as { id: string; athleteId: string };
   await saveFeedback({ actorId: meta.actorId, workspaceId: wid, athleteId, workoutId: id, idempotencyKey: derivedKey(meta.idempotencyKey), requestId: meta.requestId }, {
-    publishedRevision: 1, state: 'completed', durationSeconds: v.durationMinutes * 60, distanceM: v.distanceKm ? Math.round(v.distanceKm * 1000) : null, comment: v.comment,
+    publishedRevision: 1, state: 'completed', durationSeconds: v.durationMinutes * 60, distanceM: v.distanceKm ? Math.round(v.distanceKm * 1000) : null, comment: v.comment, rpe: v.rpe,
   });
   return { status: 201, body: { id } };
 }

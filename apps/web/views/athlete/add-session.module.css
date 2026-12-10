@@ -1,0 +1,18 @@
+/* Décision 2026-12-10-seance-libre-rapide : durées courantes en un toucher, détails repliés. */
+.quick { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+.quickBtn { min-height: 44px; padding: 0 2px; border-radius: var(--ds-radius); border: 1px solid var(--ds-rule-strong); background: var(--ds-surface); color: inherit; font: inherit; font-weight: 600; font-size: var(--ds-text-sm); cursor: pointer; }
+.quickBtn:hover { border-color: var(--ds-ink-2); }
+.quickBtn:focus-visible { outline: 2px solid var(--ds-focus); outline-offset: 2px; }
+.quickBtn[aria-pressed='true'] { border-color: var(--ds-coach); background: var(--ds-coach-soft); color: var(--ds-coach-text); box-shadow: inset 0 0 0 1px var(--ds-coach); }
+.more { border-top: 1px solid var(--ds-rule); padding-top: var(--ds-3); }
+.moreSummary { cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: var(--ds-2); flex-wrap: wrap; font-weight: 600; }
+.moreBody { padding-top: var(--ds-3); }
+@media (min-width: 560px) { .quick { display: flex; flex-wrap: wrap; } .quickBtn { padding: 0 var(--ds-4); border-radius: var(--ds-radius-full); } }
+/* « + » rond du Programme, au téléphone seulement (comme le calendrier du coach, décision 2026-12-08-plus-calendrier). */
+.fab { display: none; }
+.fabSpace { display: none; }
+@media (max-width: 767px) {
+  .fab { position: fixed; right: var(--ds-4); bottom: calc(var(--ds-bottom-bar, 0px) + var(--ds-4)); z-index: 35; display: grid; place-items: center; inline-size: 56px; block-size: 56px; border-radius: 50%; background: var(--ds-primary); color: var(--ds-on-primary); box-shadow: var(--ds-shadow-lg); }
+  .fab:focus-visible { outline: 3px solid var(--ds-focus, var(--ds-coach)); outline-offset: 3px; }
+  .fabSpace { display: block; block-size: 72px; }
+}

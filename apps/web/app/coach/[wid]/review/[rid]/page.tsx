@@ -105,14 +105,19 @@ export default async function ReviewDetail({ params, searchParams }: { params: P
   } as const;
 
   // Ce que l’élève a fait d’abord, en grand ; le prévu sert de repère, sous chaque chiffre puis replié plus bas.
-  const vsPlan = observed && (fb.state === 'completed' || fb.state === 'partial') && (!fb.actualSport || fb.actualSport === observed.sport)
+  // Décision 2026-12-10-seance-libre-rapide : séance ajoutée par l’élève, rien de prévu à comparer.
+  const unplanned = w.addedByAthlete;
+  const vsPlan = !unplanned && observed && (fb.state === 'completed' || fb.state === 'partial') && (!fb.actualSport || fb.actualSport === observed.sport)
     ? compareToPlan({ blocks: observed.intervals, sport: observed.sport, refs: est.estimate ?? refs ?? undefined, seconds: observed.durationSeconds }, { seconds: fb.durationSeconds, meters: fb.distanceM })
     : null;
   const km = fb.distanceM ? formatDistance(fb.distanceM) : null;
+  const doneSport = fb.actualSport ?? observed?.sport ?? null;
   const doneStats: StatItem[] = [
     { label: 'Durée', value: fb.durationSeconds ? Math.round(fb.durationSeconds / 60) : '—', unit: fb.durationSeconds ? ' min' : undefined, sub: fb.durationSeconds ? undefined : 'non renseignée' },
     ...(km ? [{ label: 'Distance', value: km.replace(/\s?(km|m)$/, ''), unit: `\u00a0${km.endsWith('km') ? 'km' : 'm'}` }] : []),
-    ...(fb.distanceM && fb.durationSeconds ? [{ label: 'Allure', value: formatPace(Math.round(fb.durationSeconds / (fb.distanceM / 1000))).replace(/\s?\/km$/, ''), unit: '/km' }] : []),
+    // Une allure au kilomètre pour la course ; une vitesse pour le vélo (2:18 /km n’a pas de sens à vélo).
+    ...(fb.distanceM && fb.durationSeconds && doneSport === 'cycling' ? [{ label: 'Vitesse', value: (fb.distanceM / fb.durationSeconds * 3.6).toFixed(1).replace('.', ','), unit: '\u00a0km/h' }] : []),
+    ...(fb.distanceM && fb.durationSeconds && doneSport !== 'cycling' && doneSport !== 'swimming' ? [{ label: 'Allure', value: formatPace(Math.round(fb.durationSeconds / (fb.distanceM / 1000))).replace(/\s?\/km$/, ''), unit: '/km' }] : []),
     { label: 'Effort', value: fb.rpe ?? '—', unit: fb.rpe !== null ? '/10' : undefined, sub: fb.rpe === null ? 'non renseigné' : undefined },
   ];
   const facts: Fact[] = [
@@ -156,9 +161,17 @@ export default async function ReviewDetail({ params, searchParams }: { params: P
         <Heading level={1} size={1}>Retour de {first}</Heading>
         <Cluster gap={2}>
           {done ? <Badge tone="success" dot>Traité</Badge> : <Badge tone="signal" dot>À traiter</Badge>}
+          {unplanned ? <Badge tone="info">Hors programme</Badge> : null}
           <Text size="sm" muted>Envoyé le {formatShortDate(fb.createdAt.slice(0, 10))}{fb.revision > 1 ? ` · corrigé par ${first} (version ${fb.revision} du retour)` : ''}</Text>
         </Cluster>
       </Stack>
+
+      {unplanned ? (
+        <Banner tone="info" title={`Séance non prévue, ajoutée par ${first}`}
+          action={<Link href={calendarHref}>Ajuster sa semaine</Link>}>
+          Elle compte dans sa charge et sa progression. Allège ou décale la suite si besoin.
+        </Banner>
+      ) : null}
 
       {zt && measured && observed ? (
         <Card as="section" pad={5} tinted aria-labelledby="test-title">
@@ -179,7 +192,7 @@ export default async function ReviewDetail({ params, searchParams }: { params: P
         </Card>
       ) : null}
 
-      <div className={s.compare}>
+      <div className={unplanned ? undefined : s.compare}>
         <Card as="section" pad={5} aria-labelledby="declared">
           <Stack gap={5}>
             <Cluster between gap={2}><Heading level={2} size={4} id="declared">Fait par {first}</Heading><Badge tone={fb.state === 'completed' ? 'success' : fb.state === 'partial' ? 'warning' : 'neutral'}>{RESULT_STATE_LABELS[fb.state]}</Badge></Cluster>
@@ -215,7 +228,7 @@ export default async function ReviewDetail({ params, searchParams }: { params: P
             </Stack>
           </Stack>
         </Card>
-        <Card as="section" pad={5} aria-labelledby="planned">
+        {unplanned ? null : <Card as="section" pad={5} aria-labelledby="planned">
           <Stack gap={4}>
             <details className={s.planned}>
               <summary>
@@ -236,7 +249,7 @@ export default async function ReviewDetail({ params, searchParams }: { params: P
               <Banner tone="warning">Depuis ce retour, la version {current.number} a été publiée. Ce retour porte sur la version {fb.observedRevision}.</Banner>
             ) : null}
           </Stack>
-        </Card>
+        </Card>}
       </div>
 
       <Card as="section" pad={5} aria-labelledby="treat">

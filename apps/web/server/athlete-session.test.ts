@@ -5,7 +5,8 @@ import { commandAs, openDatabase, setDb } from './db/client';
 import { ATHLETES, TIME_ZONE, USERS, WORKSPACE_A, WORKSPACE_B } from './db/fixtures';
 import { AppError } from './errors';
 import { addAthleteSession } from './commands/athlete-session';
-import { coachWeek } from './repo/coach';
+import { coachWeek, coachWorkout } from './repo/coach';
+import { directThread } from './repo/messages';
 import { athleteSchedule } from './repo/athlete';
 
 // D-255 : l’élève ajoute une séance faite hors programme ; son coach la voit, avec son retour.
@@ -37,6 +38,18 @@ describe('séance ajoutée par l’élève (D-255)', () => {
     const res = (await commandAs(USERS.marine, (tx) => tx.query<{ distance_m: number; duration_seconds: number }>(
       'select distance_m, duration_seconds from public.workout_results where workspace_id = $1 and workout_id = $2', [WORKSPACE_A, id]))).rows;
     expect(res).toEqual([{ distance_m: 32500, duration_seconds: 4500 }]);
+  });
+
+  it('décision 2026-12-10-seance-libre-rapide : le ressenti part avec ; le coach la voit « hors programme », l’élève jamais le drapeau', async () => {
+    const r = await addAthleteSession(meta(USERS.camille), { localDate: today, sport: 'running', durationMinutes: 45, rpe: 6 });
+    const id = (r.body as { id: string }).id;
+    const detail = await coachWorkout(USERS.marine, WORKSPACE_A, ATHLETES.camille, id);
+    expect(detail).toMatchObject({ addedByAthlete: true, feedback: { rpe: 6, durationSeconds: 2700 } });
+    const coachThread = await directThread(USERS.marine, WORKSPACE_A, ATHLETES.camille);
+    expect(coachThread!.feedbacks.find((f) => f.workout.id === id)).toMatchObject({ unplanned: true, rpe: 6 });
+    const athleteThread = await directThread(USERS.camille, WORKSPACE_A, ATHLETES.camille);
+    expect(athleteThread!.feedbacks.find((f) => f.workout.id === id)).toMatchObject({ unplanned: false, rpe: 6 });
+    expect(await codeOf(addAthleteSession(meta(USERS.camille), { localDate: today, sport: 'running', durationMinutes: 30, rpe: 11 }))).toBe('INVALID_FIELDS');
   });
 
   it('jamais dans le futur ni plus de 60 jours en arrière ; ni le coach, ni un autre espace', async () => {
