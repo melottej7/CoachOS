@@ -117,7 +117,7 @@ export default async function Today({ params, searchParams }: { params: Promise<
             <EmptyState icon="calendar" title="Pas de séance aujourd’hui" action={<Cluster gap={2}>
               {next ? <LinkButton href={`${base}/workouts/${next.id}`} variant="coach">Voir la prochaine</LinkButton> : null}
               {/* D-255 : du sport fait quand même, son coach le voit. */}
-              <LinkButton href={`${base}/workouts/new`} variant="secondary" icon="plus">Ajouter une séance faite</LinkButton>
+              <LinkButton href={`${base}/workouts/new`} variant="secondary" icon="plus">J’ai fait une séance</LinkButton>
             </Cluster>}>
               {next ? `Prochaine séance : ${next.title}, ${dayLabel(next.localDate)}.` : 'Ton coach n’a pas encore publié la suite. Tu seras prévenu·e.'}
             </EmptyState>
@@ -135,6 +135,9 @@ export default async function Today({ params, searchParams }: { params: Promise<
           </section>
         ) : null;
       })}
+
+      {/* Retour de Jérôme (10 déc. 2026) : un petit « J’ai fait une séance », du programme ou une autre. */}
+      {todays.length ? <div><LinkButton href={`${base}/workouts/new`} variant="ghost" size="sm" icon="plus" data-testid="today-did">J’ai fait une séance</LinkButton></div> : null}
 
       </Stack>
       <Stack gap={6}>
