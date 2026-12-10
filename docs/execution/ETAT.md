@@ -64,7 +64,7 @@ Une ligne par sujet. Le détail de chaque décision est dans DECISIONS.md (numé
 - **En-tête de conversation collé** en haut pendant la lecture, coach et élève ; barre du haut du coach visible au téléphone (décision 2026-12-09-entete-conversation-colle).
 - **Aujourd’hui élève, retour rapide compact** (10 décembre, Pull Request n° 215) : Faite / En partie / Pas faite en pastilles sur une ligne ; séance d’hier repliée en une ligne (décision 2026-12-10-retour-rapide-compact).
 - **Vercel ne déploie plus que `main`** (9 décembre, Pull Request n° 198) : fin des prévisualisations de branche et de PR, pour rester sous la limite de 100 déploiements par jour du plan gratuit (décision 2026-12-09-deploiements-production-seule).
-- **Séance libre de l’élève** : « + » sur Programme et « Ajouter » sur les jours de repos, saisie en quatre touchers avec ressenti ; « Hors programme » chez le coach (calendrier, conversation, retour) (décision 2026-12-10-seance-libre-rapide).
+- **Séance libre de l’élève** : « + » sur Programme et « Ajouter » sur les jours de repos, saisie en quatre touchers avec ressenti ; « Hors programme » chez le coach (calendrier, conversation, retour) (décision 2026-12-10-seance-libre-rapide) ; « J’ai fait une séance » sur Aujourd’hui, qui demande d’abord si c’est une séance du programme (laquelle) ou une autre (décision 2026-12-10-jai-fait-une-seance).
 
 ## En cours et à suivre
 
