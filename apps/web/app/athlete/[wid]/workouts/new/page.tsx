@@ -3,6 +3,7 @@ import { addDays, canGiveFeedback, formatLongDate, isLocalDate, SPORT_LABELS, to
 import { requireActor } from '@/server/auth/session';
 import { athleteSchedule } from '@/server/repo/athlete';
 import { athleteContext } from '@/server/repo/context';
+import { stravaStatus } from '@/server/commands/strava';
 import { Card, Heading, LinkList, LinkListItem, Stack, Text } from '@/design';
 import { AddSessionForm } from '@/views/athlete/add-session-form';
 
@@ -52,13 +53,15 @@ export default async function AddSession({ params, searchParams }: { params: Pro
       </Stack>
     );
   }
+  const strava = await stravaStatus(actor.userId, wid);
   return (
     <Stack gap={4}>
       <Stack gap={1}>
         <Heading level={1} size={1}>Ajouter une séance</Heading>
         <Text muted>Faite en plus de ton programme ? Dis-le en quelques touchers : elle compte dans ta progression et ton coach la voit.</Text>
       </Stack>
-      <Card pad={5}><AddSessionForm wid={wid} today={today} sports={mySports(recent)} initialDate={date && isLocalDate(date) ? date : undefined} /></Card>
+      <Card pad={5}><AddSessionForm wid={wid} today={today} timeZone={ctx.athlete.timeZone} sports={mySports(recent)} initialDate={date && isLocalDate(date) ? date : undefined}
+        strava={strava.available ? { available: true, connected: strava.connected, profileHref: `/athlete/${wid}/setup#strava` } : undefined} /></Card>
     </Stack>
   );
 }

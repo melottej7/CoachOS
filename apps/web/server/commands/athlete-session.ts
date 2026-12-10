@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { addDays, ATHLETE_MOVE_AHEAD_DAYS, ATHLETE_MOVE_PAST_DAYS, athleteMoveSchema, athleteSeenSchema, athleteSessionSchema, ATHLETE_SESSION_PAST_DAYS, parseWith, SPORT_LABELS, todayIn, type AthleteSessionInput, type Block, type Sport, type WorkoutInput } from '@coachos/domain';
 import { commandAs } from '../db/client';
 import { conflict, invalid, notVisible } from '../errors';
-import { saveFeedback } from './feedback';
+import { assertActivitiesFree, saveFeedback } from './feedback';
 import { audit, idempotent, type StoredResponse } from './idempotency';
 import { insertRevision } from './workouts';
 
@@ -31,6 +31,8 @@ export async function addAthleteSession(meta: Meta, body: unknown): Promise<Stor
     const today = todayIn(a.time_zone);
     if (v.localDate > today) throw invalid([{ path: 'localDate', rule: 'Une séance faite : aujourd’hui ou avant' }]);
     if (v.localDate < addDays(today, -ATHLETE_SESSION_PAST_DAYS)) throw invalid([{ path: 'localDate', rule: `${ATHLETE_SESSION_PAST_DAYS} jours en arrière au plus` }]);
+    // Décision 2026-12-10-seance-libre-strava : une activité déjà rattachée ailleurs est refusée avant de créer la séance.
+    await assertActivitiesFree(tx, wid, a.id, null, v.activities);
     return idempotent(tx, { workspaceId: wid, actorId: meta.actorId, action: 'athlete.session.add', key: meta.idempotencyKey, body: v }, async () => {
       const order = (await tx.query<{ n: number }>(
         `select coalesce(max(r.sort_order) + 1, 0)::int as n from public.workouts w
@@ -52,6 +54,7 @@ export async function addAthleteSession(meta: Meta, body: unknown): Promise<Stor
   const { id, athleteId } = made.body as { id: string; athleteId: string };
   await saveFeedback({ actorId: meta.actorId, workspaceId: wid, athleteId, workoutId: id, idempotencyKey: derivedKey(meta.idempotencyKey), requestId: meta.requestId }, {
     publishedRevision: 1, state: 'completed', durationSeconds: v.durationMinutes * 60, distanceM: v.distanceKm ? Math.round(v.distanceKm * 1000) : null, comment: v.comment, rpe: v.rpe,
+    activities: v.activities, measureFile: v.activities.length ? v.measureFile : null,
   });
   return { status: 201, body: { id } };
 }

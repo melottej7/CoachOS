@@ -3,6 +3,9 @@
 .hint { font-size: var(--ds-text-sm); color: var(--ds-ink-2); }
 .error { font-size: var(--ds-text-sm); color: var(--ds-danger); font-weight: 600; }
 .control { min-height: var(--ds-control); width: 100%; padding: 0 var(--ds-3); border-radius: var(--ds-radius); border: 1px solid var(--ds-rule-strong); background: var(--ds-surface); color: var(--ds-ink); font-size: var(--ds-text-md); transition: border-color var(--ds-fast) var(--ds-ease), box-shadow var(--ds-fast) var(--ds-ease); }
+/* iPhone : un champ date garde une largeur propre et déborde de sa carte ; on le tient à la largeur de son cadre. */
+input.control[type='date'] { -webkit-appearance: none; appearance: none; min-width: 0; max-width: 100%; display: block; text-align: left; }
+input.control[type='date']::-webkit-date-and-time-value { text-align: left; }
 .control::placeholder { color: var(--ds-ink-2); opacity: 0.8; }
 .control:hover:not(:disabled) { border-color: var(--ds-ink-2); }
 .control:focus-visible { outline: none; border-color: var(--ds-focus); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ds-focus) 25%, transparent); }
