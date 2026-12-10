@@ -1,9 +1,9 @@
 import { notFound } from 'next/navigation';
-import { addDays, isLocalDate, todayIn, type Sport } from '@coachos/domain';
+import { addDays, canGiveFeedback, formatLongDate, isLocalDate, SPORT_LABELS, todayIn, type Sport } from '@coachos/domain';
 import { requireActor } from '@/server/auth/session';
 import { athleteSchedule } from '@/server/repo/athlete';
 import { athleteContext } from '@/server/repo/context';
-import { Card, Heading, Stack, Text } from '@/design';
+import { Card, Heading, LinkList, LinkListItem, Stack, Text } from '@/design';
 import { AddSessionForm } from '@/views/athlete/add-session-form';
 
 export const metadata = { title: 'Ajouter une séance' };
@@ -18,14 +18,40 @@ function mySports(list: { sport: Sport; canceled: boolean }[]): Sport[] {
 }
 
 /** D-255 · Ajouter une séance faite, prévue ou non : son coach la voit (décision 2026-12-10-seance-libre-rapide). */
-export default async function AddSession({ params, searchParams }: { params: Promise<{ wid: string }>; searchParams: Promise<{ date?: string }> }) {
+export default async function AddSession({ params, searchParams }: { params: Promise<{ wid: string }>; searchParams: Promise<{ date?: string; autre?: string }> }) {
   const { wid } = await params;
-  const { date } = await searchParams;
+  const { date, autre } = await searchParams;
   const actor = await requireActor();
   const ctx = await athleteContext(actor.userId, wid);
   if (!ctx) notFound();
   const today = todayIn(ctx.athlete.timeZone);
   const recent = await athleteSchedule(actor.userId, wid, ctx.athlete.id, addDays(today, -60), addDays(today, 14));
+  const base = `/athlete/${wid}`;
+  // Retour de Jérôme (10 déc. 2026) : « J’ai fait une séance » demande d’abord si c’était une séance du programme
+  // (celles des 7 derniers jours encore sans retour) ou une autre. Un jour de repos touché (`date`) va droit au formulaire.
+  const planned = date || autre ? [] : recent
+    .filter((w) => !w.canceled && !w.feedbackState && w.localDate >= addDays(today, -7) && canGiveFeedback(w.localDate, today, w.canceled))
+    .sort((a, b) => b.localDate.localeCompare(a.localDate));
+  const when = (d: string) => (d === today ? 'Aujourd’hui' : d === addDays(today, -1) ? 'Hier' : formatLongDate(d));
+  if (planned.length) {
+    return (
+      <Stack gap={4}>
+        <Heading level={1} size={1}>J’ai fait une séance</Heading>
+        <Stack as="section" gap={2} aria-labelledby="prevue">
+          <Heading level={2} size={4} id="prevue">Une séance de ton programme ?</Heading>
+          <LinkList label="Séances du programme sans retour">
+            {planned.map((w) => <LinkListItem key={w.id} href={`${base}/workouts/${w.id}/feedback`} title={w.title} meta={`${when(w.localDate)} · ${SPORT_LABELS[w.sport]}`} />)}
+          </LinkList>
+        </Stack>
+        <Stack as="section" gap={2} aria-labelledby="autre">
+          <Heading level={2} size={4} id="autre">Ou autre chose ?</Heading>
+          <LinkList label="Autre séance">
+            <LinkListItem href={`${base}/workouts/new?autre=1`} title="Une autre séance" meta="Hors programme" />
+          </LinkList>
+        </Stack>
+      </Stack>
+    );
+  }
   return (
     <Stack gap={4}>
       <Stack gap={1}>

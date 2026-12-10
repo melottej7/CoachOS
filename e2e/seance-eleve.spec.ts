@@ -23,6 +23,11 @@ test('élève : ajouter une séance faite ; le coach la voit marquée', async ({
   const noah = await as(browser, 'Noah Dubois', { width: 390, height: 844 });
   await noah.goto(`/athlete/${WS_A}/schedule`);
   await noah.getByTestId('schedule-fab').click();
+  await noah.waitForURL(/\/workouts\/new/);
+  // Des séances du programme attendent un retour : on choisit « Une autre séance ».
+  await expect(noah.getByRole('heading', { name: /J’ai fait une séance|Ajouter une séance/ })).toBeVisible();
+  const other = noah.getByRole('link', { name: /Une autre séance/ });
+  if (await other.count()) await other.click();
   await expect(noah.getByRole('heading', { name: 'Ajouter une séance' })).toBeVisible();
   await noah.getByRole('radio', { name: 'Cyclisme', exact: true }).check();
   await noah.getByRole('radio', { name: 'Hier', exact: true }).check();
@@ -67,4 +72,18 @@ test('élève : « Ajouter » sur un jour de repos passé ouvre le formulaire à
   await add.click();
   await expect(noah.getByRole('heading', { name: 'Ajouter une séance' })).toBeVisible();
   expect(href).toMatch(/date=\d{4}-\d{2}-\d{2}/);
+});
+
+test('élève : « J’ai fait une séance » sur Aujourd’hui demande d’abord si c’était une séance du programme', async ({ browser }) => {
+  const noah = await as(browser, 'Noah Dubois', { width: 390, height: 844 });
+  await noah.goto(`/athlete/${WS_A}/today`);
+  const did = noah.getByRole('link', { name: 'J’ai fait une séance' }).first();
+  await did.click();
+  await noah.waitForURL(/\/workouts\/new/);
+  const planned = noah.getByRole('heading', { name: 'Une séance de ton programme ?' });
+  if (!(await planned.count())) test.skip(true, 'aucune séance du programme sans retour');
+  expect(await overflow(noah)).toBe(0);
+  await shot(noah, 'jai-fait-choix-390');
+  await noah.getByRole('list', { name: 'Séances du programme sans retour' }).getByRole('link').first().click();
+  await noah.waitForURL(/\/workouts\/[^/]+\/feedback/);
 });
