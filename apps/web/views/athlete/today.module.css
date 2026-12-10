@@ -41,3 +41,7 @@
 .peekLink:focus-visible { outline: none; }
 .peek:has(.peekLink:focus-visible) { outline: 2px solid var(--ds-focus); outline-offset: 4px; }
 .peek:has(.peekLink:hover) h2 { text-decoration: underline; }
+/* Retour de Jérôme (10 déc. 2026) : la séance d’hier sans retour, une ligne qu’on touche pour répondre. */
+.yesterday { border-top: 1px solid var(--ds-rule); }
+.yesterday summary { min-width: 0; }
+.yesterdayTitle { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
