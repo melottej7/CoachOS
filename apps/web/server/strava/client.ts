@@ -1,4 +1,4 @@
-import type { StravaRawActivity } from '@coachos/domain';
+import type { StravaRawActivity, StravaRawLap } from '@coachos/domain';
 import { demoAuthEnabled } from '../auth/session';
 
 /**
@@ -30,6 +30,8 @@ export interface StravaApi {
   refresh(refreshToken: string): Promise<StravaTokens>;
   deauthorize(accessToken: string): Promise<void>;
   activities(accessToken: string, after: number, before: number): Promise<StravaRawActivity[]>;
+  /** Décision 2026-12-10-blocs-de-seance : les tours d’une activité de l’élève. */
+  laps(accessToken: string, activityId: string): Promise<StravaRawLap[]>;
 }
 
 export class StravaError extends Error {
@@ -90,6 +92,10 @@ function liveStrava(clientId: string, clientSecret: string, base: string): Strav
       const json = await call(`/api/v3/athlete/activities?${q.toString()}`, { headers: { authorization: `Bearer ${accessToken}` } });
       return Array.isArray(json) ? (json as StravaRawActivity[]) : [];
     },
+    laps: async (accessToken, activityId) => {
+      const json = await call(`/api/v3/activities/${encodeURIComponent(activityId)}/laps`, { headers: { authorization: `Bearer ${accessToken}` } });
+      return Array.isArray(json) ? (json as StravaRawLap[]) : [];
+    },
   };
 }
 
@@ -110,11 +116,18 @@ export function fakeActivities(now: Date = new Date()): StravaRawActivity[] {
   return [
     { id: Number(`${stamp(0)}1`), name: 'Footing du matin', sport_type: 'Run', start_date: day(0, 6, 30), moving_time: 2712, elapsed_time: 2790, distance: 8123.4, total_elevation_gain: 64 },
     { id: Number(`${stamp(1)}1`), name: 'Sortie vélo', sport_type: 'Ride', start_date: day(1, 16, 10), moving_time: 4860, elapsed_time: 5100, distance: 32410, total_elevation_gain: 310 },
+    { id: Number(`${stamp(2)}2`), name: 'Fractionné 3 × 1000', sport_type: 'Run', start_date: day(2, 17, 30), moving_time: 2460, elapsed_time: 2520, distance: 7330, total_elevation_gain: 12 },
     { id: Number(`${stamp(2)}1`), name: 'Récup', sport_type: 'Run', start_date: day(2, 6, 45), moving_time: 1925, elapsed_time: 1960, distance: 5602, total_elevation_gain: 22 },
     { id: Number(`${stamp(3)}1`), name: 'Trail des crêtes', sport_type: 'TrailRun', start_date: day(3, 8, 0), moving_time: 3900, elapsed_time: 4300, distance: 10230, total_elevation_gain: 420 },
     { id: Number(`${stamp(5)}1`), name: 'Sortie longue', sport_type: 'Run', start_date: day(5, 7, 15), moving_time: 4020, elapsed_time: 4100, distance: 13050, total_elevation_gain: 95 },
   ];
 }
+
+/** Tours de « Fractionné 3 × 1000 » : échauffement, trois 1000 m vers 3:50 avec 2 min de récupération, retour au calme. */
+export const FAKE_INTERVAL_LAPS: StravaRawLap[] = [
+  { moving_time: 900, distance: 2500 }, { moving_time: 232, distance: 1000 }, { moving_time: 120, distance: 300 },
+  { moving_time: 229, distance: 1000 }, { moving_time: 120, distance: 310 }, { moving_time: 231, distance: 1000 }, { moving_time: 628, distance: 1220 },
+];
 
 function fakeStrava(): StravaApi {
   const tokens = (): StravaTokens => ({ accessToken: `demo-access-${Date.now()}`, refreshToken: 'demo-refresh', expiresAt: new Date(Date.now() + 6 * 3600_000) });
@@ -131,5 +144,6 @@ function fakeStrava(): StravaApi {
       const t = Date.parse(a.start_date!) / 1000;
       return t >= after && t < before;
     }),
+    laps: async (_token, activityId) => (activityId.endsWith('2') ? FAKE_INTERVAL_LAPS : []),
   };
 }

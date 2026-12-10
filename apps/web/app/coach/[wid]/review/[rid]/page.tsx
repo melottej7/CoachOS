@@ -19,6 +19,7 @@ import { GestureClock } from '@/components/gesture-clock';
 import s from '@/views/coach/review/review.module.css';
 import { AthleteLink } from '@/views/coach/athlete-link';
 import { PlanCompare } from '@/views/coach/review/plan-compare';
+import { LapBlocksView } from '@/views/coach/review/lap-blocks';
 import { aiEnabled } from '@/server/ai/settings';
 
 export const metadata = { title: 'Retour' };
@@ -198,6 +199,10 @@ export default async function ReviewDetail({ params, searchParams }: { params: P
             <Cluster between gap={2}><Heading level={2} size={4} id="declared">Fait par {first}</Heading><Badge tone={fb.state === 'completed' ? 'success' : fb.state === 'partial' ? 'warning' : 'neutral'}>{RESULT_STATE_LABELS[fb.state]}</Badge></Cluster>
             {fb.state === 'completed' || fb.state === 'partial' ? <div className={s.doneStats}><Stats items={doneStats} size={26} /></div> : null}
             {vsPlan ? <PlanCompare c={vsPlan} /> : null}
+            {/* Décision 2026-12-10-blocs-de-seance : les tours de la montre ou de Strava, lus en blocs, sans IA. */}
+            {fb.activities.filter((a) => a.laps.length >= 2).slice(0, 1).map((a) => (
+              <LapBlocksView key="blocs" laps={a.laps} sport={a.sport ?? doneSport} source={a.format === 'strava' ? 'tours Strava' : 'tours de la montre'} />
+            ))}
             {fb.wodScore && observed ? (
               <Stack gap={1} data-wod-score>
                 <Text size="sm" muted>Score{wodOf ? ` · ${wodTitle(wodOf)}` : ''}</Text>

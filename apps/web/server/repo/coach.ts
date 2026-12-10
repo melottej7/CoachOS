@@ -1,5 +1,5 @@
 import { cache } from 'react';
-import { workoutStatus, type Block, type Change, type ActivityFormat, type Difficulty, type FeedbackActivity, type Readiness, type ResultState, type Sport, type WorkoutStatus , type StrengthEntry, type WodScore } from '@coachos/domain';
+import { workoutStatus, type Block, type Change, type ActivityFormat, type ActivityLap, type Difficulty, type FeedbackActivity, type Readiness, type ResultState, type Sport, type WorkoutStatus , type StrengthEntry, type WodScore } from '@coachos/domain';
 import { readAs, type Tx } from '../db/client';
 
 // Lectures du coach, toutes sous RLS (affectation active obligatoire).
@@ -298,15 +298,15 @@ export async function readFeedback(
   );
   const x = r.rows[0];
   if (!x) return null;
-  const acts = await tx.query<{ format: ActivityFormat; sport_code: Sport | null; started_at: Date | null; duration_seconds: number | null; distance_m: number | null; elevation_m: number | null; external_id: string | null }>(
-    `select format, sport_code, started_at, duration_seconds, distance_m, elevation_m, external_id from public.workout_activities
+  const acts = await tx.query<{ format: ActivityFormat; sport_code: Sport | null; started_at: Date | null; duration_seconds: number | null; distance_m: number | null; elevation_m: number | null; external_id: string | null; laps: ActivityLap[] | null }>(
+    `select format, sport_code, started_at, duration_seconds, distance_m, elevation_m, external_id, laps from public.workout_activities
      where workspace_id = $1 and athlete_id = $2 and workout_id = $3 order by started_at nulls last, created_at`,
     [wid, aid, sid],
   );
   return {
     activities: acts.rows.map((a) => ({
       format: a.format, sport: a.sport_code, startedAt: a.started_at ? new Date(a.started_at).toISOString() : null, seconds: a.duration_seconds, distanceM: a.distance_m,
-      elevationM: a.elevation_m, externalId: a.external_id,
+      elevationM: a.elevation_m, externalId: a.external_id, laps: Array.isArray(a.laps) ? a.laps : [],
     })),
     id: x.id,
     revision: x.revision,

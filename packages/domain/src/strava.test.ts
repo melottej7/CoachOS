@@ -12,7 +12,7 @@ describe('Strava (D-260)', () => {
   it('lit une activité : temps en mouvement, mètres arrondis, dénivelé, identifiant ; le reste est ignoré', () => {
     const it0 = fromStrava({ ...raw, map: { summary_polyline: 'abc' } } as never)!;
     expect(it0.name).toBe('Footing du matin');
-    expect(it0.activity).toEqual({ format: 'strava', sport: 'running', startedAt: '2026-12-06T06:30:00.000Z', seconds: 2712, distanceM: 8123, elevationM: 64, externalId: '12345678901' });
+    expect(it0.activity).toEqual({ format: 'strava', sport: 'running', startedAt: '2026-12-06T06:30:00.000Z', seconds: 2712, distanceM: 8123, elevationM: 64, externalId: '12345678901', laps: [] });
     expect(fromStrava({ ...raw, moving_time: 0 })!.activity.seconds).toBe(2790);
     expect(fromStrava({ ...raw, name: '  ' })!.name).toBe('Activité Strava');
     expect(fromStrava({ ...raw, id: undefined })).toBeNull();
