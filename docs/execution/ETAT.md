@@ -63,6 +63,7 @@ Une ligne par sujet. Le détail de chaque décision est dans DECISIONS.md (numé
 - **Vitesse et fluidité** (9 décembre, Pull Requests n° 185 à 188, sans migration) : une lecture en 3 échanges avec la base au lieu de 5, identité et contexte lus une fois par page, pool de 8 (Accueil coach 121 → 77 échanges) ; onglet allumé au toucher et trait de chargement en haut ; message affiché dès l’envoi, « Faite » confirmé tout de suite, boutons en attente jusqu’à la page relue ; environ 36 % de JavaScript en moins par page (décisions 2026-12-09-vitesse-base, -reponse-au-toucher, -gestes-instantanes, -javascript-allege).
 - **En-tête de conversation collé** en haut pendant la lecture, coach et élève ; barre du haut du coach visible au téléphone (décision 2026-12-09-entete-conversation-colle).
 - **Vercel ne déploie plus que `main`** (9 décembre, Pull Request n° 198) : fin des prévisualisations de branche et de PR, pour rester sous la limite de 100 déploiements par jour du plan gratuit (décision 2026-12-09-deploiements-production-seule).
+- **Séance libre de l’élève** : « + » sur Programme et « Ajouter » sur les jours de repos, saisie en quatre touchers avec ressenti ; « Hors programme » chez le coach (calendrier, conversation, retour) (décision 2026-12-10-seance-libre-rapide).
 
 ## En cours et à suivre
 
@@ -132,6 +133,7 @@ Liste unique. Chaque point tient en une ligne ; la marche à suivre clic par cli
 
 Dis-moi ce qui accroche, avec une photo d’écran ; un point essayé se retire de cette liste.
 
+- **Du 10 décembre** : « + » sur Programme avec ton compte élève de test, puis le retour côté coach (« Hors programme ») (décision 2026-12-10-seance-libre-rapide).
 - **Du 8 décembre au soir** : Accueil « À décider » et brief du matin ; Élèves › sélection et actions en lot ; « Préparer la semaine » ; Bibliothèque › Programmes CoachOS, à donner à un élève de test ; un élève en Hyrox ou CrossFit avec une séance AMRAP ou EMOM, chrono et score (décisions 2026-12-08 du plan « côté coach » et des packs).
 - **Du 8 décembre** : côté élève, Aujourd’hui en une carte et la ligne de régularité après « Faite » ; côté coach, Calendrier › « Copier sur la suivante » (décision 2026-12-08-audit-interface).
 - **Du 7 décembre** : « Séance faite ? » puis « Depuis Strava » sous la durée de la séance, avec ton compte élève de test (D-276) ; Messages et retours dans la même boîte (D-272, D-249) ; Accueil en tuiles (D-271) ; « Renseigner la VMA » de quatre façons (D-270), aussi dans Repères d’entraînement (D-279) ; côté élève, Progression › Mes zones affiche la VMA estimée d’après le chrono du bilan (D-280 ; bilan d’avant D-262 : remplir « Ton repère récent ») ; « Retour » sur chaque écran et distance juste (D-265 à D-268) ; publier la semaine ou tout le programme (D-269) ; bilan plus complet, programme par phases et « Mes zones » (D-261 à D-263) ; cartes de tâches, semaine du dossier, course au calendrier, élève qui glisse une séance, programme IA de 20 semaines (D-248 à D-259).
