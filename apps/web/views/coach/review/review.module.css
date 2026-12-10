@@ -39,3 +39,12 @@
 .vsValues { grid-area: values; }
 .vsPlanned { color: var(--ds-ink-2); font-size: var(--ds-text-sm); }
 .vsPlan li > :last-child { grid-area: badge; }
+/* Décision 2026-12-10-blocs-de-seance : blocs de la séance, tirés des tours. */
+.blocs { display: flex; flex-direction: column; }
+.blocsLead { margin: 0 0 var(--ds-2); }
+.blocsMore summary { cursor: pointer; min-height: 36px; display: flex; align-items: center; gap: 4px; font-size: var(--ds-text-sm); font-weight: 600; }
+.blocsList { list-style: none; margin: var(--ds-2) 0 0; padding: 0; display: flex; flex-direction: column; }
+.blocsList li { display: grid; grid-template-columns: 24px 1fr 1fr 1.2fr; gap: var(--ds-2); padding: 6px 0; border-top: 1px solid var(--ds-rule); font-variant-numeric: tabular-nums; font-size: var(--ds-text-sm); }
+.blocN { color: var(--ds-ink-2); }
+.blocFast { font-weight: 700; color: var(--ds-coach-text); }
+.blocPace { text-align: right; }
