@@ -131,3 +131,40 @@ test('relier Strava, choisir sa sortie dans son retour, le coach la lit, puis d�
   expect(await overflow(outside)).toBe(0);
   await outside.close();
 });
+
+/** Décision 2026-12-10-seance-libre-strava : une séance hors programme se remplit depuis Strava ; le coach voit d’où viennent les chiffres. */
+test('séance hors programme depuis Strava : formulaire rempli, provenance chez le coach', async ({ browser }) => {
+  const camille = await as(browser, 'Camille Laurent', 390);
+  await camille.goto(`/athlete/${WS_A}/setup`);
+  await camille.locator('#strava').getByRole('link', { name: 'Relier mon compte Strava' }).click();
+  await camille.getByRole('link', { name: 'Autoriser' }).click();
+  await camille.waitForURL(/strava=ok/);
+
+  await camille.goto(`/athlete/${WS_A}/workouts/new?autre=1`);
+  await expect(camille.getByText('Déjà sur Strava ?')).toBeVisible();
+  await camille.getByRole('button', { name: 'Depuis Strava' }).click();
+  const list = camille.locator('#strava-list');
+  await expect(list.getByText(/du .* au /)).toBeVisible(); // 14 jours en arrière, rien de « prévu » à suggérer
+  await expect(list.getByText('Ta séance ?')).toHaveCount(0);
+  // « Footing du matin » est déjà rattachée par le parcours précédent : on prend la sortie vélo de la veille.
+  await list.getByRole('listitem').filter({ hasText: 'Sortie vélo' }).getByRole('button', { name: /^Ajouter Sortie vélo/ }).click();
+  await expect(camille.getByLabel('Durée (minutes)')).toHaveValue('81');
+  await expect(camille.getByRole('radio', { name: 'Cyclisme', exact: true })).toBeChecked();
+  await expect(camille.getByRole('radio', { name: 'Hier', exact: true })).toBeChecked();
+  expect(await overflow(camille)).toBe(0);
+  await shot(camille, 'seance-libre-strava-390');
+  await camille.getByRole('button', { name: 'Ajouter la séance' }).click();
+  await camille.waitForURL(/ajoutee=1/);
+
+  const coach = await as(browser, 'Marine Roy', 1440);
+  await coach.goto(`/coach/${WS_A}/review`);
+  await coach.getByRole('list', { name: 'Retours à traiter' }).getByRole('link').filter({ hasText: 'Camille' }).filter({ hasText: 'Sortie vélo' }).first().click();
+  await expect(coach.getByText('Séance non prévue, ajoutée par Camille')).toBeVisible();
+  await expect(coach.getByText('Choisie dans son compte Strava')).toBeVisible();
+  await shot(coach, 'seance-libre-strava-coach-1440');
+
+  await camille.goto(`/athlete/${WS_A}/setup`);
+  await camille.locator('#strava').getByRole('button', { name: 'Délier Strava' }).click();
+  await camille.locator('#strava').getByRole('button', { name: 'Délier Strava' }).click();
+  await expect(camille.locator('#strava').getByRole('link', { name: 'Relier mon compte Strava' })).toBeVisible();
+});

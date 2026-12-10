@@ -37,8 +37,12 @@ export interface StravaLink {
 
 type Listed = FeedbackActivity & { name: string };
 
-export function ActivityImport({ wid, plannedDate, plannedSport, plannedSeconds = null, timeZone, items, onChange, strava }: {
+export function ActivityImport({ wid, plannedDate, plannedSport, plannedSeconds = null, timeZone, items, onChange, strava, free, onStravaName }: {
   wid: string;
+  /** Décision 2026-12-10-seance-libre-strava : séance ajoutée hors programme : rien de prévu à comparer, Strava lu sur les 14 derniers jours. */
+  free?: { from: string; to: string };
+  /** Le nom de l’activité Strava choisie (pour nommer la séance ajoutée). */
+  onStravaName?: (name: string) => void;
   plannedDate: string; plannedSport: Sport; plannedSeconds?: number | null; timeZone: string;
   items: FeedbackActivity[];
   onChange: (next: FeedbackActivity[]) => void;
@@ -76,7 +80,7 @@ export function ActivityImport({ wid, plannedDate, plannedSport, plannedSeconds 
 
   async function openStrava() {
     setPicker({ state: 'loading' });
-    const win = stravaWindow(plannedDate);
+    const win = free ?? stravaWindow(plannedDate);
     try {
       const res = await fetch(`/api/v1/workspaces/${wid}/strava/activities?from=${win.from}&to=${win.to}`, { credentials: 'same-origin', cache: 'no-store' });
       const body = (await res.json().catch(() => null)) as { activities?: Listed[]; error?: { message?: string } } | null;
@@ -91,7 +95,8 @@ export function ActivityImport({ wid, plannedDate, plannedSport, plannedSeconds 
     }
   }
 
-  function addStrava(a: FeedbackActivity) {
+  function addStrava(a: FeedbackActivity, name?: string) {
+    if (name) onStravaName?.(name);
     if (items.length >= 10) { setErrors(['10 activités au plus par séance.']); return; }
     const next = [...items, a].sort((x, y) => (x.startedAt ?? '').localeCompare(y.startedAt ?? ''));
     setErrors([]);
@@ -109,7 +114,7 @@ export function ActivityImport({ wid, plannedDate, plannedSport, plannedSeconds 
   }, []);
 
   const taken = new Set(items.map(activityFingerprint));
-  const win = stravaWindow(plannedDate);
+  const win = free ?? stravaWindow(plannedDate);
   const day = (d: string) => formatLongDate(d).toLowerCase();
 
   return (
@@ -153,10 +158,10 @@ export function ActivityImport({ wid, plannedDate, plannedSport, plannedSeconds 
                 return (
                   <li key={x.activity.externalId} className={s.choice}>
                     <span className={s.text}>
-                      <span><strong>{x.name}</strong>{x.suggested ? <> <Badge tone="success">Ta séance ?</Badge></> : null}</span>
+                      <span><strong>{x.name}</strong>{x.suggested && !free ? <> <Badge tone="success">Ta séance ?</Badge></> : null}</span>
                       <span className={s.meta}>{describe(x.activity, timeZone)}</span>
                     </span>
-                    <Button size="sm" variant={x.suggested ? 'coach' : 'secondary'} disabled={added} onClick={() => addStrava(x.activity)}
+                    <Button size="sm" variant={x.suggested && !free ? 'coach' : 'secondary'} disabled={added} onClick={() => addStrava(x.activity, x.name)}
                       aria-label={added ? `${x.name} : déjà ajoutée` : `Ajouter ${x.name} à mon retour`}>{added ? 'Ajoutée' : 'Ajouter'}</Button>
                   </li>
                 );
@@ -176,8 +181,8 @@ export function ActivityImport({ wid, plannedDate, plannedSport, plannedSeconds 
           <ul className={s.list}>
             {items.map((a) => {
               const local = a.startedAt ? utcToLocal(new Date(a.startedAt), timeZone) : null;
-              const otherDay = local && local.date !== plannedDate;
-              const otherSport = a.sport && a.sport !== plannedSport && !(plannedSport === 'trail' && a.sport === 'running');
+              const otherDay = !free && local && local.date !== plannedDate;
+              const otherSport = !free && a.sport && a.sport !== plannedSport && !(plannedSport === 'trail' && a.sport === 'running');
               return (
                 <li key={activityFingerprint(a)} className={s.item}>
                   <Icon name={a.format === 'strava' ? 'download' : 'watch'} size={18} />

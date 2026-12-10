@@ -52,6 +52,19 @@ describe('séance ajoutée par l’élève (D-255)', () => {
     expect(await codeOf(addAthleteSession(meta(USERS.camille), { localDate: today, sport: 'running', durationMinutes: 30, rpe: 11 }))).toBe('INVALID_FIELDS');
   });
 
+  it('décision 2026-12-10-seance-libre-strava : l’activité Strava choisie part avec la séance ; le coach voit sa provenance', async () => {
+    const act = { format: 'strava', sport: 'running', startedAt: `${yesterday}T07:30:00Z`, seconds: 2400, distanceM: 8000, elevationM: 40, externalId: '987654' };
+    const r = await addAthleteSession(meta(USERS.camille), { localDate: yesterday, sport: 'running', durationMinutes: 40, distanceKm: 8, activities: [act], measureFile: 'strava' });
+    const id = (r.body as { id: string }).id;
+    const detail = await coachWorkout(USERS.marine, WORKSPACE_A, ATHLETES.camille, id);
+    expect(detail!.feedback).toMatchObject({ measureFile: 'strava', durationSeconds: 2400, distanceM: 8000 });
+    expect(detail!.feedback!.activities).toHaveLength(1);
+    // La même activité une seconde fois : refusée, et aucune séance vide n’est créée.
+    const before = (await coachWeek(USERS.marine, WORKSPACE_A, ATHLETES.camille, yesterday, yesterday)).length;
+    expect(await codeOf(addAthleteSession(meta(USERS.camille), { localDate: yesterday, sport: 'running', durationMinutes: 40, activities: [act] }))).toBe('CONFLICT_OR_QUOTA');
+    expect((await coachWeek(USERS.marine, WORKSPACE_A, ATHLETES.camille, yesterday, yesterday)).length).toBe(before);
+  });
+
   it('jamais dans le futur ni plus de 60 jours en arrière ; ni le coach, ni un autre espace', async () => {
     const ok = { sport: 'running', durationMinutes: 30 };
     expect(await codeOf(addAthleteSession(meta(USERS.camille), { ...ok, localDate: addDays(today, 1) }))).toBe('INVALID_FIELDS');

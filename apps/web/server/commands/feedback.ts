@@ -147,23 +147,28 @@ export async function saveFeedback(meta: Meta, body: unknown): Promise<StoredRes
  * CE-X-03 (D-064) : les activités envoyées remplacent celles de la séance. Une activité déjà rattachée à une autre
  * séance est refusée (aucun double comptage) : l’élève la retire d’abord de cette séance.
  */
+/** Refuse une activité déjà rattachée à une autre séance que `sid` (null : à n’importe quelle séance, avant d’en créer une). */
+export async function assertActivitiesFree(tx: Tx, wid: string, aid: string, sid: string | null, list: FeedbackActivity[]) {
+  const prints = list.map(activityFingerprint);
+  if (!prints.length) return;
+  const elsewhere = await tx.query<{ title: string; local_date: string }>(
+    `select r.title, to_char(r.local_date, 'YYYY-MM-DD') as local_date
+     from public.workout_activities a
+     join public.workouts w on w.workspace_id = a.workspace_id and w.athlete_id = a.athlete_id and w.id = a.workout_id
+     join public.workout_revisions r on r.workspace_id = w.workspace_id and r.athlete_id = w.athlete_id and r.workout_id = w.id
+          and r.number = coalesce(w.published_revision, w.working_revision)
+     where a.workspace_id = $1 and a.athlete_id = $2 and ($3::uuid is null or a.workout_id <> $3::uuid) and a.fingerprint = any($4::text[])`,
+    [wid, aid, sid, prints],
+  );
+  const o = elsewhere.rows[0];
+  if (o) {
+    throw conflict(`Cette activité est déjà rattachée à « ${o.title} » du ${formatShortDate(o.local_date)}. Retire-la d’abord de cette séance pour la déplacer ici.`, {});
+  }
+}
+
 async function syncActivities(tx: Tx, wid: string, aid: string, sid: string, list: FeedbackActivity[]) {
   const prints = list.map(activityFingerprint);
-  if (prints.length) {
-    const elsewhere = await tx.query<{ title: string; local_date: string }>(
-      `select r.title, to_char(r.local_date, 'YYYY-MM-DD') as local_date
-       from public.workout_activities a
-       join public.workouts w on w.workspace_id = a.workspace_id and w.athlete_id = a.athlete_id and w.id = a.workout_id
-       join public.workout_revisions r on r.workspace_id = w.workspace_id and r.athlete_id = w.athlete_id and r.workout_id = w.id
-            and r.number = coalesce(w.published_revision, w.working_revision)
-       where a.workspace_id = $1 and a.athlete_id = $2 and a.workout_id <> $3 and a.fingerprint = any($4::text[])`,
-      [wid, aid, sid, prints],
-    );
-    const o = elsewhere.rows[0];
-    if (o) {
-      throw conflict(`Cette activité est déjà rattachée à « ${o.title} » du ${formatShortDate(o.local_date)}. Retire-la d’abord de cette séance pour la déplacer ici.`, {});
-    }
-  }
+  await assertActivitiesFree(tx, wid, aid, sid, list);
   await tx.query('delete from public.workout_activities where workspace_id = $1 and athlete_id = $2 and workout_id = $3 and not (fingerprint = any($4::text[]))', [wid, aid, sid, prints]);
   for (const [i, a] of list.entries()) {
     await tx.query(

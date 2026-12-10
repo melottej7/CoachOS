@@ -2,9 +2,10 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { ATHLETE_SESSION_PAST_DAYS, addDays, isStrength, QUICK_EFFORTS, SPORT_LABELS, SPORTS, weekStart, type Sport } from '@coachos/domain';
+import { ATHLETE_SESSION_PAST_DAYS, addDays, isStrength, QUICK_EFFORTS, SPORT_LABELS, SPORTS, utcToLocal, weekStart, type ActivityFormat, type FeedbackActivity, type Sport } from '@coachos/domain';
 import { useIntent } from '@/components/use-intent';
 import { Button, ChipChoice, Cluster, Field, Input, Select, Stack, Text, Textarea } from '@/design';
+import { ActivityImport, type StravaLink } from './activity-import';
 import s from './add-session.module.css';
 
 /**
@@ -16,8 +17,10 @@ const DURATIONS = [20, 30, 45, 60, 90] as const;
 const durationLabel = (m: number) => (m < 60 ? `${m} min` : m % 60 ? `${Math.floor(m / 60)} h ${m % 60}` : `${m / 60} h`);
 const EFFORTS = QUICK_EFFORTS.map((e) => ({ value: e.rpe, label: e.label }));
 
-export function AddSessionForm({ wid, today, sports, initialDate }: {
-  wid: string; today: string;
+export function AddSessionForm({ wid, today, sports, initialDate, timeZone, strava }: {
+  wid: string; today: string; timeZone: string;
+  /** Décision 2026-12-10-seance-libre-strava : Strava relié, l’activité se choisit et remplit le formulaire. */
+  strava?: StravaLink;
   /** Les sports de l’élève, le plus pratiqué d’abord (3 ou 4) ; les autres sous « Autre ». */
   sports: Sport[];
   /** Jour touché dans le programme (sinon aujourd’hui). */
@@ -35,15 +38,36 @@ export function AddSessionForm({ wid, today, sports, initialDate }: {
   const [km, setKm] = useState('');
   const [title, setTitle] = useState('');
   const [comment, setComment] = useState('');
+  const [activities, setActivities] = useState<FeedbackActivity[]>([]);
+  const [imported, setImported] = useState<{ file: ActivityFormat; minutes: string; km: string } | null>(null);
   const add = useIntent<{ id: string }>();
   const endurance = !isStrength(sport);
   const n = (v: string) => (v.trim() ? Number(v.replace(',', '.')) : null);
   const mins = n(minutes);
 
+  // Activités choisies (Strava ou montre) : sport, jour, durée et distance remplis, corrigeables.
+  function takeActivities(next: FeedbackActivity[]) {
+    setActivities(next);
+    if (!next.length) { setImported(null); return; }
+    const sec = next.reduce((t, a) => t + (a.seconds ?? 0), 0);
+    const m = next.reduce((t, a) => t + (a.distanceM ?? 0), 0);
+    const mm = sec ? String(Math.max(1, Math.round(sec / 60))) : '';
+    const kk = m ? String(Math.round(m / 10) / 100).replace('.', ',') : '';
+    setMinutes(mm); setKm(kk);
+    const first = next[0]!;
+    if (first.sport) { setSport(first.sport); setOtherSport(!sports.includes(first.sport)); }
+    const d = first.startedAt ? utcToLocal(new Date(first.startedAt), timeZone).date : null;
+    if (d && d <= today && d >= addDays(today, -ATHLETE_SESSION_PAST_DAYS)) {
+      setDate(d); setDayPick(d === today ? 'today' : d === yesterday ? 'yesterday' : 'other');
+    }
+    setImported({ file: first.format, minutes: mm, km: kk });
+  }
+
   async function submit() {
     const r = await add.run('POST', `/api/v1/workspaces/${wid}/athlete-sessions`, {
       localDate: date, sport, durationMinutes: mins === null ? undefined : Math.round(mins), distanceKm: endurance ? n(km) : null,
       title: title || null, comment: comment || null, rpe,
+      activities, measureFile: imported && imported.minutes === minutes && imported.km === km && (minutes || km) ? imported.file : null,
     });
     if (r) { router.push(`/athlete/${wid}/schedule?week=${weekStart(date)}&ajoutee=1`); router.refresh(); }
   }
@@ -54,6 +78,15 @@ export function AddSessionForm({ wid, today, sports, initialDate }: {
   return (
     <form onSubmit={(e) => { e.preventDefault(); void submit(); }}>
       <Stack gap={5}>
+        {strava?.available && strava.connected ? (
+          <Stack gap={2}>
+            <Text strong>Déjà sur Strava ?</Text>
+            <ActivityImport wid={wid} plannedDate={date} plannedSport={sport} timeZone={timeZone} items={activities} onChange={takeActivities} strava={strava}
+              free={{ from: addDays(today, -13), to: today }} onStravaName={(name) => setTitle((t) => t || name.slice(0, 120))} />
+          </Stack>
+        ) : strava?.available ? (
+          <Text size="sm" muted>Sur Strava ? <a href={strava.profileHref}>Relie ton compte</a> : tes sorties se choisiront ici, sans rien recopier.</Text>
+        ) : null}
         <ChipChoice legend="Sport" name="as-sport" clearable={false} options={sportOptions} value={otherSport ? 'other' : sport}
           onChange={(v) => { if (v === 'other') { setOtherSport(true); return; } if (v) { setOtherSport(false); setSport(v as Sport); } }}>
           {otherSport ? (
