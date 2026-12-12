@@ -1,5 +1,21 @@
 /* D-174 · Page publique, offres et pages légales : quelques mises en page propres à la présentation, sur les jetons Chrono. */
 .hero { display: grid; gap: var(--ds-8); align-items: center; padding-bottom: var(--ds-6); }
+/* Haut de page sur le décor du portail d’entrée (mêmes photos fondues que /login et /signup, public/entree/). */
+.heroPhoto { position: relative; isolation: isolate; padding-bottom: var(--ds-10); }
+.heroPhoto + .section { border-top: 0; }
+.heroPhoto::before {
+  content: ''; position: absolute; z-index: -1; left: 50%; width: 100vw; margin-left: -50vw; top: calc(-1 * var(--ds-6)); bottom: 0;
+  background: linear-gradient(180deg, rgb(8 10 14 / 0.62) 0%, rgb(8 10 14 / 0.42) 45%, rgb(8 10 14 / 0.74) 100%), url(/entree/portail-haut.jpg) center / cover no-repeat, #0b0e13;
+}
+@media (min-width: 768px) {
+  .heroPhoto::before { top: calc(-1 * var(--ds-10)); background-image: linear-gradient(90deg, rgb(8 10 14 / 0.72) 0%, rgb(8 10 14 / 0.45) 60%, rgb(8 10 14 / 0.35) 100%), url(/entree/portail-large.jpg); }
+}
+.heroText {
+  --ds-ink: #fff; --ds-ink-2: rgb(255 255 255 / 0.84); --ds-coach-text: #9be7c0;
+  --ds-primary: #fff; --ds-primary-hover: #e9ecef; --ds-on-primary: #0e1116;
+  --ds-surface: rgb(255 255 255 / 0.08); --ds-surface-2: rgb(255 255 255 / 0.16); --ds-rule-strong: rgb(255 255 255 / 0.55);
+}
+@media (min-width: 960px) { .heroPhoto { padding-block: var(--ds-4) var(--ds-12); } }
 @media (min-width: 960px) { .hero { grid-template-columns: 1.1fr 0.9fr; gap: var(--ds-10); padding-bottom: var(--ds-10); } }
 .title { margin: 0; font-family: var(--ds-font-display); font-weight: 600; font-size: clamp(36px, 8vw, var(--ds-text-display)); line-height: 1.02; letter-spacing: -0.02em; color: var(--ds-ink); }
 .lead { margin: 0; font-size: var(--ds-text-lg); line-height: 1.55; color: var(--ds-ink-2); max-width: 56ch; }

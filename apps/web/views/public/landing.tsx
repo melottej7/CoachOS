@@ -13,7 +13,8 @@ export function Landing() {
   const billing = billingEnabled();
   return (
     <PublicShell page aside={<LinkButton href="/login" variant="ghost" size="sm">Se connecter</LinkButton>}>
-      <section className={s.hero} aria-labelledby="titre">
+      <section className={`${s.hero} ${s.heroPhoto}`} aria-labelledby="titre">
+        <div className={s.heroText}>
         <Stack gap={5}>
           <Eyebrow tone="coach">Pour les coachs de course, vélo, natation, trail et musculation</Eyebrow>
           <h1 id="titre" className={s.title}>Tes élèves trouvent leur séance. Tu lis leurs retours.</h1>
@@ -29,6 +30,7 @@ export function Landing() {
             {billing ? `Essai gratuit de ${trialDays()} jours, sans carte bancaire.` : 'Gratuit pendant la phase pilote, sans carte bancaire.'} Tes élèves ne paient rien.
           </Text>
         </Stack>
+        </div>
         <TodayPreview />
       </section>
 
