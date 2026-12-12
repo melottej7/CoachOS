@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  catalogKeyOf, COACHOS_METHODS, COACHOS_SESSION_COUNT, coachosSession, coachosSessionProblems, coachosSessions, copyCoachosSchema, isCoachosSessionId, linkCatalogExercises,
+  catalogKeyOf, coachosMethodSport, COACHOS_METHODS, COACHOS_SESSION_COUNT, coachosSession, coachosSessionProblems, coachosSessions, copyCoachosSchema, isCoachosSessionId, linkCatalogExercises,
 } from './coachos-sessions';
 import { createTemplateSchema, templateFromWorkoutSchema, templateLevelOf, TEMPLATE_LEVELS, updateTemplateSchema } from './library';
 import { parseNotation } from './notation';
@@ -12,11 +12,11 @@ const reps = (bs: Block[]) => steps(bs).flatMap((s) => (s.measure.kind === 'reps
 const efforts = (bs: Block[]) => steps(bs).flatMap((s) => (s.intensity.kind === 'rpe' ? [s.intensity.min] : []));
 
 describe('séances CoachOS (D-214)', () => {
-  const all = coachosSessions();
+  const all = coachosSessions().filter((s) => s.sport === 'strength');
 
   it('une cinquantaine, chacune lisible sans erreur et faite d’exercices du catalogue', () => {
     expect(all).toHaveLength(50);
-    expect(COACHOS_SESSION_COUNT).toBe(50);
+    expect(COACHOS_SESSION_COUNT).toBe(coachosSessions().length);
     expect(coachosSessionProblems()).toEqual([]);
     for (const s of all) {
       expect(s.workout.sport).toBe('strength');
@@ -30,7 +30,7 @@ describe('séances CoachOS (D-214)', () => {
   it('identifiants et titres uniques, toutes les méthodes et les trois niveaux bien fournis', () => {
     expect(new Set(all.map((s) => s.id)).size).toBe(all.length);
     expect(new Set(all.map((s) => s.workout.title.toLowerCase())).size).toBe(all.length);
-    for (const m of COACHOS_METHODS) expect(all.some((s) => s.method === m)).toBe(true);
+    for (const m of COACHOS_METHODS.filter((x) => coachosMethodSport(x) === 'strength')) expect(all.some((s) => s.method === m)).toBe(true);
     for (const l of TEMPLATE_LEVELS) expect(all.filter((s) => s.level === l).length).toBeGreaterThanOrEqual(12);
     expect(all.every((s) => isCoachosSessionId(s.id))).toBe(true);
   });
@@ -102,7 +102,7 @@ describe('niveau des séances types (D-214)', () => {
   });
 
   it('filtre par niveau et cherche par méthode, sans mélanger mes séances et celles de CoachOS', () => {
-    const cos = coachosOptions();
+    const cos = coachosOptions({ strength: true, endurance: false });
     expect(cos.every((o) => o.origin === 'coachos' && o.levels.length === 1 && o.method)).toBe(true);
     expect(searchTemplates(cos, '', null, 'beginner').every((o) => o.levels.includes('beginner'))).toBe(true);
     expect(searchTemplates(cos, 'push pull').length).toBe(6);

@@ -6,10 +6,13 @@
 .trigger:focus-visible { outline: 2px solid var(--ds-focus); outline-offset: 2px; }
 .popover[open] > .trigger { background: var(--ds-surface-2); }
 .iconOnly { width: 36px; padding: 0; }
+.primary { background: var(--ds-primary); border-color: transparent; color: var(--ds-on-primary); }
+.primary:hover { background: var(--ds-primary-hover); border-color: transparent; }
+.popover[open] > .primary { background: var(--ds-primary-hover); }
 .panel { position: absolute; z-index: 45; top: calc(100% + 6px); min-width: 220px; max-width: calc(100vw - 16px); padding: var(--ds-2); background: var(--ds-surface); color: var(--ds-ink); border: 1px solid var(--ds-rule-strong); border-radius: var(--ds-radius-lg); box-shadow: var(--ds-shadow-lg); }
 .end { right: 0; }
 .start { left: 0; }
-.item { display: flex; align-items: center; gap: var(--ds-2); width: 100%; min-height: 40px; padding: 0 var(--ds-3); border: 0; border-radius: var(--ds-radius); background: transparent; color: var(--ds-ink); font: inherit; font-size: var(--ds-text-base); font-weight: 600; text-align: left; cursor: pointer; }
+.item { display: flex; align-items: center; gap: var(--ds-2); width: 100%; min-height: 40px; padding: 0 var(--ds-3); border: 0; border-radius: var(--ds-radius); background: transparent; color: var(--ds-ink); font: inherit; font-size: var(--ds-text-base); font-weight: 600; text-align: left; text-decoration: none; cursor: pointer; }
 .item:hover { background: var(--ds-surface-2); }
 .item:focus-visible { outline: 2px solid var(--ds-focus); outline-offset: -2px; }
 .item:disabled { opacity: 0.5; cursor: not-allowed; }

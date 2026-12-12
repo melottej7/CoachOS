@@ -1,4 +1,4 @@
-import { addDays, checkDictation, isLocalDate, namesToRefs, SPORTS, todayIn, weekStart, writesInWords, type PersonRef, type ResultState, type Sport } from '@coachos/domain';
+import { ASSISTANT_CHANGE_ACTIONS, addDays, checkDictation, type AssistantChangeAction, isLocalDate, namesToRefs, SPORTS, todayIn, weekStart, writesInWords, type PersonRef, type ResultState, type Sport } from '@coachos/domain';
 import { z } from 'zod';
 import { readAs } from '../db/client';
 import type { AiReadTool, AiScope } from './tools';
@@ -14,6 +14,8 @@ export interface AssistantDrafts {
   replies: { retour: string; text: string }[];
   sessions: { eleve: string; date: string; sport: Sport; title: string; notation: string; unread: string[] }[];
   tasks: { title: string; eleve: string | null; dueOn: string | null }[];
+  /** Décision 2026-12-08-assistant-qui-agit : changements proposés, à valider par le coach (rien n’est modifié ici). */
+  changes: { seance: string; action: AssistantChangeAction; date: string | null; pct: number | null }[];
 }
 
 export interface AssistantScope extends AiScope {
@@ -36,7 +38,7 @@ export async function assistantScope(base: AiScope, timeZone: string): Promise<A
   const rows = await readAs(base.actorId, (tx) => tx.query<{ id: string; display_name: string }>(
     `select id, display_name from public.athletes where workspace_id = $1 and state <> 'archived' and private.assigned(workspace_id, id) order by created_at, id`, [base.workspaceId]));
   const people = rows.rows.map((r) => ({ id: r.id, name: r.display_name, ref: base.refs.ref(r.id) }));
-  return { ...base, timeZone, people, seances: new Map(), retours: new Map(), drafts: { replies: [], sessions: [], tasks: [] } };
+  return { ...base, timeZone, people, seances: new Map(), retours: new Map(), drafts: { replies: [], sessions: [], tasks: [], changes: [] } };
 }
 
 const listerEleves: AiReadTool<Record<string, never>> = {
@@ -215,5 +217,23 @@ const proposerTache: AiReadTool<{ titre: string; eleve: string | null; echeance:
   },
 };
 
+const proposerChangement: AiReadTool<{ seance: string; action: AssistantChangeAction; date: string | null; pourcentage: number | null }> = {
+  name: 'proposerChangement',
+  description: 'Propose un changement d’une séance lue avec lireSemaine (S1…) : « decaler » à une date (AAAA-MM-JJ), « alleger » de 10 à 50 %, ou « retirer ». Rien ne change : le coach voit l’avant et l’après et valide.',
+  input: z.object({ seance: z.string().trim().regex(/^S\d{1,3}$/i), action: z.enum(ASSISTANT_CHANGE_ACTIONS), date: z.string().refine(isLocalDate).nullable(), pourcentage: z.number().int().min(10).max(50).nullable() }).strict(),
+  wire: z.object({ seance: z.string().describe('Référence de séance, par exemple « S2 »'), action: z.enum(ASSISTANT_CHANGE_ACTIONS), date: z.string().nullable().describe('AAAA-MM-JJ pour decaler, sinon null'), pourcentage: z.number().nullable().describe('10 à 50 pour alleger, sinon null') }).strict(),
+  run: async (scope, { seance, action, date, pourcentage }) => {
+    const s = as(scope);
+    const ref = seance.toUpperCase();
+    if (!s.seances.has(ref)) return { refuse: true, aide: 'Séance inconnue : lis d’abord la semaine avec lireSemaine.' };
+    if (action === 'decaler' && !date) return { refuse: true, aide: 'Donne la nouvelle date (AAAA-MM-JJ).' };
+    if (action === 'alleger' && !pourcentage) return { refuse: true, aide: 'Donne le pourcentage (10 à 50).' };
+    if (s.drafts.changes.length >= 10) return { refuse: true, aide: 'Dix changements au plus par demande.' };
+    if (s.drafts.changes.some((c) => c.seance === ref)) return { refuse: true, aide: 'Un seul changement par séance.' };
+    s.drafts.changes.push({ seance: ref, action, date: action === 'decaler' ? date : null, pct: action === 'alleger' ? pourcentage : null });
+    return { propose: true };
+  },
+};
+
 /** Outils de l’assistant, ajoutés après les outils en lecture communs, dans un ordre fixe. */
-export const ASSISTANT_TOOLS: readonly AiReadTool<never>[] = [listerEleves, lireSemaine, lireRetours, lireRetour, lireTaches, brouillonReponse, brouillonSeance, proposerTache] as unknown as AiReadTool<never>[];
+export const ASSISTANT_TOOLS: readonly AiReadTool<never>[] = [listerEleves, lireSemaine, lireRetours, lireRetour, lireTaches, brouillonReponse, brouillonSeance, proposerTache, proposerChangement] as unknown as AiReadTool<never>[];

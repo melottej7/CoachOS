@@ -1,6 +1,6 @@
 import {
-  addDays, athleteFileHref, AUTO_RULE_INFO, autoRuleReason, bilanCompletion, deriveBilan, excerpt, resolveRuleSettings, type BilanAnswers, rankTasks, todayIn, urgencyScore, usesVma, utcToLocal,
-  type AppointmentKind, type AppointmentStatus, type AutoRule, type AutoRuleSetting, type TaskRecurrence, type GoalState, type Level, type LocalDate, type Readiness, type Sport, type TaskKind, type TaskStatus,
+  addDays, athleteFileHref, AUTO_RULE_INFO, autoRuleReason, bilanCompletion, checkinTrend, type Checkin, deriveBilan, excerpt, resolveRuleSettings, type BilanAnswers, rankTasks, todayIn, urgencyScore, usesVma, utcToLocal, weekDots, weekStart,
+  type AppointmentKind, type AppointmentStatus, type AutoRule, type AutoRuleSetting, type TaskRecurrence, type GoalState, type Level, type LocalDate, type Readiness, type ResultState, type Sport, type TaskKind, type TaskStatus, type WeekDots,
 } from '@coachos/domain';
 import { readAs, type Tx } from '../db/client';
 import { apptCols, toAppt, type AppointmentItem, type ApptRow } from '../commands/tasks';
@@ -56,6 +56,8 @@ export interface RosterEntry {
   openReviews: number;
   /** Régularité des 4 dernières semaines (séances publiées passées, D-043) : faites / prévues, effort moyen déclaré. */
   regularity: { due: number; done: number; pct: number | null; avgRpe: number | null };
+  /** Sa semaine en cours en sept pastilles (séances publiées, non annulées) : faite, en partie, non faite, sans nouvelle, à venir. */
+  week: WeekDots;
   nextWorkout: string | null;
   upcoming7: number;
   /** Prochain objectif prévu (date à venir d’abord, puis sans date), pour filtrer et afficher (D-053). */
@@ -178,6 +180,16 @@ async function loadRoster(tx: Tx, wid: string, today: LocalDate, tz: string): Pr
        and r.local_date between $3::date and $4::date
      group by w.athlete_id`, [addDays(today, -27), today]);
   const regBy = new Map(reg.map((x) => [x.athlete_id, x]));
+  // La semaine en cours de chaque élève, séance par séance, pour les sept pastilles de la page Élèves.
+  const weekRows = await q<{ athlete_id: string; local_date: string; state: ResultState | null }>(
+    `select w.athlete_id, to_char(r.local_date, 'YYYY-MM-DD') as local_date,
+            (select res.state from public.workout_results res
+             where res.workspace_id = w.workspace_id and res.athlete_id = w.athlete_id and res.workout_id = w.id
+             order by res.created_at desc limit 1) as state
+     from public.workouts w
+     join public.workout_revisions r on r.workspace_id = w.workspace_id and r.athlete_id = w.athlete_id and r.workout_id = w.id and r.number = w.published_revision
+     where w.workspace_id = $1 and w.athlete_id = any($2::uuid[]) and w.published_revision is not null and not r.canceled
+       and r.local_date between $3::date and $4::date`, [weekStart(today), addDays(weekStart(today), 6)]);
   // Élèves ayant déjà un rendez-vous (prévu ou fait) : l’appel de bienvenue n’est plus à planifier.
   const drafts = new Map((await q<{ athlete_id: string; answers: BilanAnswers }>(
     `select athlete_id, answers from public.athlete_profile_drafts where workspace_id = $1 and athlete_id = any($2::uuid[])`)).map((d) => [d.athlete_id, bilanCompletion(deriveBilan(d.answers))]));
@@ -199,6 +211,13 @@ async function loadRoster(tx: Tx, wid: string, today: LocalDate, tz: string): Pr
      from public.conversations c join public.messages m on m.workspace_id = c.workspace_id and m.conversation_id = c.id
      join public.memberships mb on mb.workspace_id = c.workspace_id and mb.user_id = m.sender_id and mb.active
      where c.workspace_id = $1 and c.athlete_id = any($2::uuid[]) group by c.athlete_id`)).map((x) => [x.athlete_id, x.at]));
+  // Décision 2026-12-08-point-de-la-semaine : derniers points des élèves pour qui le coach l’a activé (quatre semaines au plus).
+  const checkinRows = await q<{ athlete_id: string; week_start: string; energy: number; drive: number; load: number; time_available: number; updated_at: Date }>(
+    `select c.athlete_id, to_char(c.week_start, 'YYYY-MM-DD') as week_start, c.energy, c.drive, c.load, c.time_available, c.updated_at
+     from public.athlete_checkins c join public.athletes a on a.workspace_id = c.workspace_id and a.id = c.athlete_id and a.weekly_checkin
+     where c.workspace_id = $1 and c.athlete_id = any($2::uuid[]) and c.week_start >= ($3::date - 35) order by c.athlete_id, c.week_start desc`, [today]);
+  const checkinsBy = new Map<string, (Checkin & { updatedAt: Date })[]>();
+  for (const x of checkinRows) checkinsBy.set(x.athlete_id, [...(checkinsBy.get(x.athlete_id) ?? []), { weekStart: x.week_start, energy: x.energy, drive: x.drive, load: x.load, time: x.time_available, updatedAt: x.updated_at }]);
   const met = new Set((await q<{ athlete_id: string }>(
     `select distinct athlete_id from public.appointments where workspace_id = $1 and athlete_id = any($2::uuid[]) and status <> 'canceled'`)).map((x) => x.athlete_id));
   const snooze = await snoozed(tx, wid);
@@ -240,6 +259,13 @@ async function loadRoster(tx: Tx, wid: string, today: LocalDate, tz: string): Pr
     if (rd && (rd.readiness === 'not_quite' || rd.readiness === 'no') && !((coachSpoke.get(a.id)?.getTime() ?? 0) > rd.created_at.getTime())) {
       push('readiness_talk', rd.feedback_id, addDays(localDay(rd.created_at), delay('readiness_talk')), `${base}/messages/${a.id}`, rd.readiness === 'no' ? 'réponse « Non »' : 'réponse « Pas tout à fait »');
     }
+    // Point de la semaine en baisse : tant que le point date de moins de deux semaines et que le coach n’a pas écrit depuis.
+    const points = checkinsBy.get(a.id) ?? [];
+    const lastPoint = points[0];
+    if (lastPoint && lastPoint.weekStart >= addDays(weekStart(today), -14) && !((coachSpoke.get(a.id)?.getTime() ?? 0) > lastPoint.updatedAt.getTime())) {
+      const trend = checkinTrend(points);
+      if (trend.drop) push('checkin_drop', a.id, addDays(localDay(lastPoint.updatedAt), delay('checkin_drop')), athleteFileHref(wid, a.id, 'point-semaine'), trend.reasons[0] ?? null);
+    }
     if (a.state === 'invited') push('invite_pending', a.id, addDays(localDay(a.created_at), delay('invite_pending')), athleteFileHref(wid, a.id, 'inv-title'));
     if (a.state === 'active') {
       if (!upcoming.some((d) => d > today && d <= addDays(horizonEnd, 1))) push('no_upcoming', a.id, today, `${base}/calendar?athlete=${a.id}`);
@@ -264,6 +290,7 @@ async function loadRoster(tx: Tx, wid: string, today: LocalDate, tz: string): Pr
         const x = regBy.get(a.id);
         return x ? { due: x.due, done: x.done, pct: x.due ? Math.round((x.done / x.due) * 100) : null, avgRpe: x.rpe === null ? null : Number(x.rpe) } : { due: 0, done: 0, pct: null, avgRpe: null };
       })(),
+      week: weekDots(today, weekRows.filter((x) => x.athlete_id === a.id).map((x) => ({ localDate: x.local_date, state: x.state }))),
       nextWorkout: upcoming[0] ?? null, upcoming7, nextGoal: goalBy.get(a.id) ?? null, todo,
       readiness: rd ? { value: rd.readiness, on: localDay(rd.created_at) } : null,
       urgency: urgencyScore(todo, today),
@@ -438,7 +465,7 @@ export async function listTeamRefs(userId: string, wid: string): Promise<TeamRef
     (await tx.query<TeamRef>('select id, name from public.teams where workspace_id = $1 and archived_at is null order by sort_order, name', [wid])).rows);
 }
 
-export interface CoachDaySession { workoutId: string; athleteId: string; athleteName: string; title: string; sport: Sport }
+export interface CoachDaySession { workoutId: string; athleteId: string; athleteName: string; title: string; sport: Sport; result: ResultState | null }
 export interface CoachDayRace { id: string; athleteId: string; athleteName: string; title: string }
 
 /**
@@ -448,8 +475,11 @@ export interface CoachDayRace { id: string; athleteId: string; athleteName: stri
 export async function coachWeekOverview(userId: string, wid: string, monday: LocalDate): Promise<{ sessions: Map<string, CoachDaySession[]>; races: Map<string, CoachDayRace[]> }> {
   const sunday = addDays(monday, 6);
   return readAs(userId, async (tx) => {
-    const ws = await tx.query<{ local_date: string; workout_id: string; athlete_id: string; display_name: string; title: string; sport_code: Sport }>(
-      `select to_char(r.local_date, 'YYYY-MM-DD') as local_date, w.id as workout_id, w.athlete_id, a.display_name, r.title, r.sport_code
+    const ws = await tx.query<{ local_date: string; workout_id: string; athlete_id: string; display_name: string; title: string; sport_code: Sport; state: ResultState | null }>(
+      `select to_char(r.local_date, 'YYYY-MM-DD') as local_date, w.id as workout_id, w.athlete_id, a.display_name, r.title, r.sport_code,
+              (select res.state from public.workout_results res
+               where res.workspace_id = w.workspace_id and res.athlete_id = w.athlete_id and res.workout_id = w.id
+               order by res.created_at desc limit 1) as state
        from public.workouts w join public.workout_revisions r
          on r.workspace_id = w.workspace_id and r.athlete_id = w.athlete_id and r.workout_id = w.id and r.number = w.published_revision
        join public.athletes a on a.workspace_id = w.workspace_id and a.id = w.athlete_id and a.state <> 'archived'
@@ -465,7 +495,7 @@ export async function coachWeekOverview(userId: string, wid: string, monday: Loc
       [wid, monday, sunday],
     );
     const sessions = new Map<string, CoachDaySession[]>();
-    for (const x of ws.rows) sessions.set(x.local_date, [...(sessions.get(x.local_date) ?? []), { workoutId: x.workout_id, athleteId: x.athlete_id, athleteName: x.display_name, title: x.title, sport: x.sport_code }]);
+    for (const x of ws.rows) sessions.set(x.local_date, [...(sessions.get(x.local_date) ?? []), { workoutId: x.workout_id, athleteId: x.athlete_id, athleteName: x.display_name, title: x.title, sport: x.sport_code, result: x.state }]);
     const races = new Map<string, CoachDayRace[]>();
     for (const x of gs.rows) races.set(x.local_date, [...(races.get(x.local_date) ?? []), { id: x.id, athleteId: x.athlete_id, athleteName: x.display_name, title: x.title }]);
     return { sessions, races };

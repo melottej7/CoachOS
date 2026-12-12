@@ -136,12 +136,57 @@ export function summarize(items: StatItem[], from: LocalDate, to: LocalDate, tod
   };
 }
 
+/**
+ * Forme et fatigue (analyse concurrentielle du 8 décembre 2026) : la charge des 7 derniers jours comparée à la moyenne
+ * hebdomadaire des 28 derniers. Calculée sur la charge déclarée (minutes × effort), donc sans montre. C’est un repère pour
+ * le coach, pas un diagnostic : il faut au moins trois séances avec effort noté dans les trois semaines d’avant.
+ */
+export type LoadTrendLevel = 'spike' | 'up' | 'steady' | 'down';
+export interface LoadTrend { acute: number; weekly: number; ratio: number; pct: number; level: LoadTrendLevel }
+
+export function loadTrend(items: StatItem[], today: LocalDate): LoadTrend | null {
+  const from28 = addDays(today, -27), from7 = addDays(today, -6);
+  const live = items.filter((i) => !i.canceled && i.localDate >= from28 && i.localDate <= today && loadOf(i) > 0);
+  if (live.filter((i) => i.localDate < from7).length < 3) return null;
+  const sum = (xs: StatItem[]) => xs.reduce((n, i) => n + loadOf(i), 0);
+  const acute = sum(live.filter((i) => i.localDate >= from7));
+  const weekly = Math.round(sum(live) / 4);
+  if (!weekly) return null;
+  const ratio = Math.round((acute / weekly) * 100) / 100;
+  return { acute, weekly, ratio, pct: Math.round((ratio - 1) * 100), level: ratio >= 1.5 ? 'spike' : ratio >= 1.3 ? 'up' : ratio >= 0.8 ? 'steady' : 'down' };
+}
+
+const TREND_TITLE: Record<LoadTrendLevel, string> = { spike: 'Charge en forte hausse', up: 'Charge en hausse', steady: 'Charge stable', down: 'Charge en baisse' };
+const TREND_COACH: Record<LoadTrendLevel, string> = {
+  spike: 'À surveiller : fatigue possible, semaine suivante à alléger.',
+  up: 'Progression soutenue : garder un œil sur la récupération.',
+  steady: 'Dans sa moyenne.',
+  down: 'Récupération voulue, ou élève qui décroche.',
+};
+const TREND_YOU: Record<LoadTrendLevel, string> = {
+  spike: 'Tu en as fait nettement plus que d’habitude : pense à récupérer et dis à ton coach comment tu te sens.',
+  up: 'Tu en fais un peu plus que d’habitude : soigne ta récupération.',
+  steady: 'Tu es dans ta moyenne.',
+  down: 'Tu en as fait moins que d’habitude.',
+};
+
+/** Le même repère dit au coach et à l’élève : un titre court, puis les chiffres et quoi en penser. */
+export function loadTrendText(t: LoadTrend, you: boolean): { title: string; text: string } {
+  const n = (x: number) => x.toLocaleString('fr-BE');
+  const gap = t.pct === 0 ? 'comme' : `${t.pct > 0 ? '+' : '−'}${Math.abs(t.pct)} % par rapport à`;
+  return {
+    title: TREND_TITLE[t.level],
+    text: `${n(t.acute)} points sur 7 jours, ${gap} ${you ? 'ta' : 'sa'} moyenne des 4 dernières semaines (${n(t.weekly)} par semaine). ${(you ? TREND_YOU : TREND_COACH)[t.level]}`,
+  };
+}
+
 /** Définitions affichées sous les statistiques (CE-S-03). */
 export const STAT_DEFINITIONS = [
   ['Régularité', 'séances faites (en entier ou en partie) parmi les séances publiées déjà passées, annulées exclues'],
   ['Volume réalisé', 'durée déclarée par l’élève ; à défaut, durée prévue pour une séance faite en entier'],
   ['Effort ressenti', 'moyenne de l’effort de 0 à 10 donné dans les retours'],
   ['Charge d’entraînement', 'minutes réalisées multipliées par l’effort ressenti (0 à 10), séance par séance, puis additionnées ; une séance sans effort noté ne compte pas. Rien à voir avec les charges en kilos de la musculation'],
+  ['Forme et fatigue', 'charge des 7 derniers jours comparée à la moyenne par semaine des 28 derniers jours ; « forte hausse » à partir de +50 %, « hausse » à partir de +30 %, « baisse » sous −20 %. Affichée seulement avec au moins trois séances à effort noté dans les trois semaines d’avant. Un repère, pas un diagnostic'],
   ['Par sport', 'part de chaque sport dans le volume réalisé de la période'],
   ['Série', 'semaines consécutives avec au moins une séance faite ; la semaine en cours ne la coupe pas'],
   ['Comparaison', 'avec la période de même durée juste avant ; la semaine en cours, pas encore terminée, est comprise dans la période actuelle'],

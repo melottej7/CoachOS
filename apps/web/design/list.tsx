@@ -8,9 +8,9 @@ export function LinkList({ children, label }: { children: ReactNode; label?: str
   return <ul className={s.list} aria-label={label}>{children}</ul>;
 }
 
-export function LinkListItem({ href, leading, title, meta }: { href: string; leading?: ReactNode; title: ReactNode; meta?: ReactNode }) {
+export function LinkListItem({ href, leading, title, meta, tour }: { href: string; leading?: ReactNode; title: ReactNode; meta?: ReactNode; /** Repère de la visite guidée. */ tour?: string }) {
   return (
-    <li className={s.item}>
+    <li className={s.item} data-tour={tour}>
       <Link href={href} className={s.link}>
         {leading}
         <span className={s.title}>{title}</span>

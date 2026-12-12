@@ -11,7 +11,7 @@ import {
 } from './commands/google-calendar';
 import { fakeGoogle, fakeGoogleDelete, fakeGoogleMove, fakeGoogleState, GOOGLE_SCOPES, setGoogleApi } from './google/client';
 
-// D-282 · Google Agenda dans les deux sens : chacun relie son compte ; l’agenda « CoachOS » reçoit ce que la personne
+// décision 2026-12-12-google-agenda · Google Agenda dans les deux sens : chacun relie son compte ; l’agenda « CoachOS » reçoit ce que la personne
 // voit ; un déplacement fait dans Google revient selon les règles de l’écran, sinon il est remis ; tables fermées.
 
 const ORIGIN = 'https://coachos.exemple';
@@ -41,7 +41,7 @@ beforeAll(async () => {
 });
 afterAll(() => setGoogleApi(undefined));
 
-describe('D-282 · Google Agenda éteint', () => {
+describe('décision 2026-12-12-google-agenda · Google Agenda éteint', () => {
   it('sans clés : indisponible, rien ne part', async () => {
     setGoogleApi(null);
     expect(await googleCalendarStatus(USERS.camille, WORKSPACE_A)).toMatchObject({ available: false, connected: false });
@@ -50,7 +50,7 @@ describe('D-282 · Google Agenda éteint', () => {
   });
 });
 
-describe('D-282 · Google Agenda relié', () => {
+describe('décision 2026-12-12-google-agenda · Google Agenda relié', () => {
   let camilleCal = '';
   let marineCal = '';
 
@@ -183,7 +183,7 @@ describe('D-282 · Google Agenda relié', () => {
   });
 });
 
-describe('D-282 · contrat', () => {
+describe('Google Agenda · contrat', () => {
   it('les deux routes sont décrites, réponses conformes', async () => {
     const fs = await import('node:fs');
     const path = await import('node:path');

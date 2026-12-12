@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState } from 'react';
-import { describeBlock, DICTATION_MAX_CHARS, parseNotation, type Block, type Sport } from '@coachos/domain';
+import { describeBlock, DICTATION_MAX_CHARS, parseNotation, type Block, type Sport, isStrength } from '@coachos/domain';
 import { useIntent } from '@/components/use-intent';
 import { Badge, Button, Cluster, Icon, Stack, Text } from '@/design';
 import { cx } from '@/design/cx';
@@ -87,12 +87,12 @@ export function AiDictation({ wid, sport, athleteId, hasBlocks, onApply }: {
       <summary className={s.qnSummary}><Icon name="mic" size={16} />Dicter ou écrire avec l’IA</summary>
       <Stack gap={3} className={s.qnBody}>
         <Text size="sm" muted>
-          Dis ta séance comme à un collègue : {sport === 'strength' ? '« échauffement 10 minutes vélo, puis presse 4 séries de 10 à 60 kilos, 2 minutes de repos, gainage 3 fois 45 secondes »' : '« 15 minutes tranquille, puis 3 fois 8 minutes à 90 % de VMA, récup 2 minutes »'}.
+          Dis ta séance comme à un collègue : {isStrength(sport) ? '« échauffement 10 minutes vélo, puis presse 4 séries de 10 à 60 kilos, 2 minutes de repos, gainage 3 fois 45 secondes »' : '« 15 minutes tranquille, puis 3 fois 8 minutes à 90 % de VMA, récup 2 minutes »'}.
           L’IA l’écrit en texte de séance ; tu relis, tu corriges, puis tu l’insères. Rien n’est publié. Sur téléphone, le micro du clavier suffit.
         </Text>
         <label htmlFor={`${id}-in`} className={s.label}>Ta séance, en langage courant</label>
         <textarea id={`${id}-in`} className={cx(s.control, s.qnText, s.aiInput)} rows={4} maxLength={DICTATION_MAX_CHARS} value={text}
-          onChange={(e) => setText(e.target.value)} placeholder={sport === 'strength' ? 'presse 4 séries de 10 à 60 kilos, 2 minutes de repos…' : '3 fois 8 minutes à 90 % de VMA, récup 2 minutes…'} />
+          onChange={(e) => setText(e.target.value)} placeholder={isStrength(sport) ? 'presse 4 séries de 10 à 60 kilos, 2 minutes de repos…' : '3 fois 8 minutes à 90 % de VMA, récup 2 minutes…'} />
         <Cluster gap={2}>
           <Button variant="primary" icon="bolt" loading={pending} disabled={text.trim().length < 3} onClick={() => void propose()}>Proposer la séance</Button>
           {canListen ? <Button icon="mic" aria-pressed={listening} onClick={listen}>{listening ? 'Arrêter la dictée' : 'Dicter'}</Button> : null}

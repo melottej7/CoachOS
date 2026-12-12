@@ -1,0 +1,8 @@
+.bar {
+  position: fixed; inset: 0 0 auto 0; z-index: 90; height: 3px; pointer-events: none;
+  background: var(--ds-coach, var(--ds-primary)); transform-origin: left center; transform: scaleX(0); opacity: 0;
+  animation: navIn 120ms linear 100ms forwards, navGrow 6s cubic-bezier(0.1, 0.7, 0.2, 1) 100ms forwards;
+}
+@keyframes navIn { to { opacity: 1; } }
+@keyframes navGrow { from { transform: scaleX(0.08); } to { transform: scaleX(0.92); } }
+@media (prefers-reduced-motion: reduce) { .bar { animation: navIn 1ms linear 100ms forwards; transform: scaleX(0.5); } }

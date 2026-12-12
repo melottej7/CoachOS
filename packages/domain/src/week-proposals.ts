@@ -113,7 +113,7 @@ export function scaleBlocks(blocks: Block[], factor: number): Block[] {
   });
 }
 
-function shorter(s: WeekSession, factor: number, refs?: References): ProposedSession {
+export function shorter(s: WeekSession, factor: number, refs?: References): ProposedSession {
   if (!s.blocks.length) {
     const sec = s.durationSeconds ? round5((s.durationSeconds * factor) / 60) * 60 : null;
     return { title: s.title, seconds: sec ?? 0, blocks: [], durationSeconds: sec };

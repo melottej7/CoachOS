@@ -1,6 +1,6 @@
 .head { display: flex; align-items: center; justify-content: space-between; gap: var(--ds-4); }
 .value { margin: 0; display: flex; align-items: baseline; gap: var(--ds-2); }
-.big { font-family: var(--ds-font-display); font-weight: 700; font-size: clamp(48px, 14vw, 64px); line-height: 0.95; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; color: var(--ds-coach-text); }
+.big { font-family: var(--ds-font-display); font-weight: 600; font-size: clamp(48px, 14vw, 64px); line-height: 0.95; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; color: var(--ds-coach-text); }
 .max { color: var(--ds-ink-2); font-size: var(--ds-text-sm); }
 .delta { margin: 0; font-size: var(--ds-text-sm); font-weight: 600; color: var(--ds-ink-2); }
 .delta[data-dir='up'] { color: var(--ds-coach-text); }

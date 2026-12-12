@@ -9,7 +9,7 @@ export { Stats, Meter, KpiGrid, Facts, type StatItem, type KpiItem, type Fact } 
 export { Field, Input, Textarea, Select, ChoiceGroup, ChipChoice, ChipChecks, ScaleChoice, AnswerList, PasswordInput, Checkbox, type ChoiceOption, type ChipOption, type AnswerOption } from './form';
 export { AppHeader, BrandName, BellLink, HelpLink } from './header';
 export type { BackRoot } from './back-link';
-export { AthleteShell, AthleteColumn, ProfileLink, PublicShell, AccentScope, CoachShell } from './shell';
+export { AthleteShell, AthleteColumn, ProfileLink, PublicShell, EntryShell, AccentScope, CoachShell } from './shell';
 export { CoachRail, RailBrand, BottomNav, SectionTabs, AccountMenu, type NavItem, type SectionTab, type MenuEntry } from './coach-nav';
 export { SessionStats, SessionStrip, SessionRows } from './session';
 export { LinkList, LinkListItem } from './list';
@@ -19,4 +19,5 @@ export { SegmentedLinks, WeekDays, MonthGrid, type CalendarDay, type CalendarIte
 export { WeekBars, type ChartBar, type ChartSeries } from './chart';
 export { DataTable } from './table';
 export { ThemeChoiceGroup, ThemeSwitch, ThemeMenuSwitch, DensityChoiceGroup, ModeChoiceGroup, setSimpleMode, type ThemeChoice, type DensityChoice, type ModeChoice } from './theme';
-export { Popover, MenuItem } from './popover';
+export { Popover, MenuItem, MenuLink } from './popover';
+export { PhoneFold } from './fold';

@@ -1,4 +1,4 @@
--- D-282 · Google Agenda dans les deux sens, côté coach et côté élève. Chaque compte relie son Google ; CoachOS crée dans
+-- décision 2026-12-12-google-agenda · Google Agenda dans les deux sens, côté coach et côté élève. Chaque compte relie son Google ; CoachOS crée dans
 -- ce Google un agenda à lui, « CoachOS », et y tient ses événements (séances publiées, courses, rendez-vous). Ce que la
 -- personne y déplace revient dans CoachOS quand c’est permis (élève : sa séance ; coach : son rendez-vous). Ses
 -- autres agendas ne sont jamais lus en détail : seules les plages « occupé » sont gardées, pour le planning.

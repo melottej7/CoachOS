@@ -11,7 +11,8 @@ export function CoachThreadHeader({ wid, back, athlete, subtitle, timeZone, toda
 }) {
   const [open, setOpen] = useState(false);
   return (
-    <Stack gap={4}>
+    // Pas d’enveloppe : l’en-tête collé doit être enfant direct de la colonne qui défile (décision 2026-12-09-entete-conversation-colle).
+    <>
       <ChatHeader back={back} backLabel="Toutes les discussions" name={athlete.name} people subtitle={subtitle}
         href={`/coach/${wid}/athletes/${athlete.id}`} hrefLabel={`Ouvrir la fiche de ${athlete.name}`}
         actions={<>
@@ -27,6 +28,6 @@ export function CoachThreadHeader({ wid, back, athlete, subtitle, timeZone, toda
           </Stack>
         </Card>
       ) : null}
-    </Stack>
+    </>
   );
 }

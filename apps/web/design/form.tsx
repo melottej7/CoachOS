@@ -65,20 +65,22 @@ export function ChoiceGroup<V extends string>({ legend, hint, name, options, val
 export interface ChipOption<V extends string | number> { value: V; label: string }
 
 /** Pastilles : une seule réponse ; effaçable quand la réponse est facultative (`clearable`, par défaut). */
-export function ChipChoice<V extends string | number>({ legend, hint, name, options, value, onChange, clearLabel = 'Effacer', clearable = true, idPrefix, children }:
-  { legend: ReactNode; hint?: ReactNode; name: string; options: ChipOption<V>[]; value: V | null; onChange: (v: V | null) => void; clearLabel?: string; clearable?: boolean; idPrefix?: string; children?: ReactNode }) {
+export function ChipChoice<V extends string | number>({ legend, hint, name, options, value, onChange, clearLabel = 'Effacer', clearable = true, idPrefix, children, row }:
+  { legend: ReactNode; hint?: ReactNode; name: string; options: ChipOption<V>[]; value: V | null; onChange: (v: V | null) => void; clearLabel?: string; clearable?: boolean; idPrefix?: string; children?: ReactNode; row?: boolean }) {
   const uid = useId();
+  // `row` : toutes les réponses sur une seule ligne à parts égales (échelle courte) ; retoucher la réponse choisie l’efface.
   return (
     <fieldset className={s.chipSet}>
       <Legend hint={hint}>{legend}</Legend>
-      <div className={s.chips}>
+      <div className={row ? s.chipRow : s.chips} style={row ? { ['--n' as string]: options.length } : undefined}>
         {options.map((o) => (
           <label key={String(o.value)} className={s.chip}>
-            <input type="radio" id={idPrefix ? `${idPrefix}-${o.value}` : undefined} name={`${name}-${uid}`} checked={value === o.value} onChange={() => onChange(o.value)} />
+            <input type="radio" id={idPrefix ? `${idPrefix}-${o.value}` : undefined} name={`${name}-${uid}`} checked={value === o.value} onChange={() => onChange(o.value)}
+              onClick={row && clearable && value === o.value ? () => onChange(null) : undefined} />
             <span className={s.chipFace}>{o.label}</span>
           </label>
         ))}
-        {clearable && value !== null ? <button type="button" className={s.clear} onClick={() => onChange(null)}>{clearLabel}</button> : null}
+        {clearable && value !== null ? <button type="button" className={row ? 'ds-visually-hidden' : s.clear} onClick={() => onChange(null)}>{clearLabel}</button> : null}
       </div>
       {children}
     </fieldset>

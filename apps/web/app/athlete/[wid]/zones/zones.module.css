@@ -3,7 +3,7 @@
 .zone + .zone { border-top: 1px solid var(--ds-rule); }
 .chips { display: flex; gap: 2px; }
 .text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.target { font-family: var(--ds-font-display); font-weight: 700; font-size: var(--ds-text-lg); font-variant-numeric: tabular-nums; text-align: right; }
+.target { font-family: var(--ds-font-display); font-weight: 600; font-size: var(--ds-text-lg); font-variant-numeric: tabular-nums; text-align: right; }
 .steps { margin: 0; padding-left: 1.25em; display: flex; flex-direction: column; gap: var(--ds-1); }
 @media (max-width: 520px) {
   .zone { grid-template-columns: auto minmax(0, 1fr); }

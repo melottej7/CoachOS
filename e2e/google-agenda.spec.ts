@@ -2,7 +2,7 @@ import { expect, test } from './contextes';
 import type { Browser, Page } from '@playwright/test';
 
 /**
- * D-282 · Google Agenda dans les deux sens, avec le faux Google de la démonstration : le coach relie le sien depuis
+ * décision 2026-12-12-google-agenda · Google Agenda dans les deux sens, avec le faux Google de la démonstration : le coach relie le sien depuis
  * Calendrier › « Le mien » et y voit ses heures occupées ; l’élève relie le sien depuis son Profil ; le coach voit alors
  * les heures occupées de l’élève en préparant sa semaine. 1440 et 390 px.
  */

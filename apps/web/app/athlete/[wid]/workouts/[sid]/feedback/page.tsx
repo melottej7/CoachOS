@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import { canGiveFeedback, formatLongDate, SPORT_LABELS, todayIn } from '@coachos/domain';
+import { canGiveFeedback, formatLongDate, SPORT_LABELS, todayIn, isStrength } from '@coachos/domain';
 import { requireActor } from '@/server/auth/session';
 import { athleteWorkout } from '@/server/repo/athlete';
 import { athleteContext, isUuid } from '@/server/repo/context';
@@ -21,7 +21,7 @@ export default async function FeedbackPage({ params, searchParams }: { params: P
   const { workout: w, feedback } = found;
   const back = `/athlete/${wid}/workouts/${sid}`;
   const open = canGiveFeedback(w.localDate, todayIn(ctx.athlete.timeZone), w.canceled);
-  const strava = open && w.sport !== 'strength' ? await stravaStatus(actor.userId, wid) : null; // D-260
+  const strava = open && !isStrength(w.sport) ? await stravaStatus(actor.userId, wid) : null; // D-260
 
   return (
     <Stack gap={6}>
@@ -37,7 +37,7 @@ export default async function FeedbackPage({ params, searchParams }: { params: P
           intervals={w.intervals} title={w.title} sport={w.sport} plannedDate={w.localDate} timeZone={ctx.athlete.timeZone}
           fromStrava={fromStrava}
           strava={strava?.available ? { available: true, connected: strava.connected, profileHref: `/athlete/${wid}/setup#strava` } : undefined}
-          existing={feedback ? { revision: feedback.revision, state: feedback.state, durationSeconds: feedback.durationSeconds, distanceM: feedback.distanceM, rpe: feedback.rpe, comment: feedback.comment, overallFeeling: feedback.overallFeeling, readiness: feedback.readiness, difficulties: feedback.difficulties, changes: feedback.changes, actualSport: feedback.actualSport, repeatsDone: feedback.repeatsDone, measureFile: feedback.measureFile, activities: feedback.activities, testSeconds: feedback.testSeconds, testMeters: feedback.testMeters, testWatts: feedback.testWatts, testSeconds200: feedback.testSeconds200, strengthLog: feedback.strengthLog } : null} />
+          existing={feedback ? { revision: feedback.revision, state: feedback.state, durationSeconds: feedback.durationSeconds, distanceM: feedback.distanceM, rpe: feedback.rpe, comment: feedback.comment, overallFeeling: feedback.overallFeeling, readiness: feedback.readiness, difficulties: feedback.difficulties, changes: feedback.changes, actualSport: feedback.actualSport, repeatsDone: feedback.repeatsDone, measureFile: feedback.measureFile, activities: feedback.activities, testSeconds: feedback.testSeconds, testMeters: feedback.testMeters, testWatts: feedback.testWatts, testSeconds200: feedback.testSeconds200, strengthLog: feedback.strengthLog, wodScore: feedback.wodScore } : null} />
       ) : (
         <EmptyState icon="clock" title={w.canceled ? 'Séance annulée' : 'Pas encore'} action={<LinkButton href={back}>Voir la séance</LinkButton>}>
           {w.canceled ? 'Pas de retour attendu pour une séance annulée.' : 'Le retour s’ouvre le jour de la séance.'}

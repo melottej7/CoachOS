@@ -1,0 +1,9 @@
+/* Point de la semaine : un petit tableau lisible à 390 px (six semaines au plus, chiffres alignés). */
+.wrap { overflow-x: auto; }
+.table { border-collapse: collapse; font-size: var(--ds-text-sm); font-variant-numeric: tabular-nums; }
+.table th, .table td { padding: 4px 6px; text-align: center; white-space: nowrap; }
+.table thead th { font-size: var(--ds-text-xs); font-weight: 600; color: var(--ds-ink-2); }
+.table tbody th { text-align: start; font-weight: 600; padding-inline-start: 0; }
+.value { display: inline-flex; align-items: center; justify-content: center; min-inline-size: 24px; block-size: 24px; border-radius: 12px; }
+.low { background: var(--ds-warning-soft); color: var(--ds-ink); font-weight: 700; outline: 1.5px solid var(--ds-warning); }
+.mean td, .mean th { border-top: 1px solid var(--ds-rule); color: var(--ds-ink-2); }

@@ -9,7 +9,9 @@ import { Cluster, Heading, LinkButton, Stack, Text } from '@/design';
 import { ActionButton } from '@/views/coach/action-button';
 import { FouleeButton, LibraryBrowser, StarterButton } from '@/views/coach/library/library-browser';
 import { CoachosCatalog } from '@/views/coach/library/coachos-catalog';
-import { coachosSessions } from '@coachos/domain';
+import { CoachosPrograms } from '@/views/coach/library/coachos-programs';
+import { DrillCatalog } from '@/views/coach/library/drill-catalog';
+import { coachosCountFor, coachosProgramsFor, DRILL_SPORTS, DRILLS } from '@coachos/domain';
 import { WeekTemplateList } from '@/views/coach/library/week-templates';
 import s from '@/views/coach/library/library.module.css';
 
@@ -33,28 +35,33 @@ export default async function Library({ params, searchParams }: { params: Promis
   const foulee = items.filter((i) => i.meta?.source === 'foulee');
   // D-214 : séances CoachOS déjà copiées par le coach (une seule copie active par séance).
   const copies = Object.fromEntries(items.flatMap((i) => (i.meta?.source === 'coachos' && i.mine ? [[i.meta.session, i.id]] : [])));
+  // Décision 2026-12-08-programmes-coachos : programmes CoachOS déjà copiés dans les semaines types.
+  const programCopies = Object.fromEntries(weeks.flatMap((w) => (w.program ? [[w.program, { id: w.id, offsets: w.days.map((d) => d.offset) }]] : [])));
+  const programs = coachosProgramsFor(ctx.modules).length;
   const outdated = fouleeOutdated(foulee.map((i) => ({ title: i.workout.title, intervals: i.workout.intervals })));
   return (
     <Stack gap={8}>
       <Cluster between gap={3} align="end">
         <Stack gap={1}>
           <Heading level={1} size={1}>Séances types</Heading>
-          <Text muted>Crée une séance une fois, utilise-la pour n’importe quel élève.</Text>
+          <Text muted className="ds-hide-narrow">Crée une séance une fois, utilise-la pour n’importe quel élève.</Text>
         </Stack>
         <Cluster gap={2}>
           {!items.length ? <StarterButton wid={wid} /> : null}
           {/* Audit d’usage (T6) : la bibliothèque Foulée est une source du fondateur, pas un geste pour un coach. */}
           {isFounder(actor) && ctx.modules.endurance && (foulee.length < 324 || outdated) ? <FouleeButton wid={wid} outdated={outdated} /> : null}
-          <LinkButton href={`/coach/${wid}/library/import`} icon="upload">Importer</LinkButton>
+          <LinkButton href={`/coach/${wid}/library/import`} icon="upload"><span className="ds-hide-narrow">Importer</span></LinkButton>
           <LinkButton href={`/coach/${wid}/library/new`} variant="primary" icon="plus">Nouvelle séance</LinkButton>
         </Cluster>
       </Cluster>
 
       {/* D-205 : trois choses vivent sur cette page ; un sommaire pour sauter à chacune. */}
-      <nav aria-label="Sur cette page">
-        <Cluster gap={2}>
+      <nav aria-label="Sur cette page" className={s.toc}>
+        <Cluster gap={2} nowrap>
           <LinkButton size="sm" variant="ghost" href="#seances">Séances types · {items.length}</LinkButton>
-          {ctx.modules.strength ? <LinkButton size="sm" variant="ghost" href="#coachos">Séances CoachOS · {coachosSessions().length}</LinkButton> : null}
+          <LinkButton size="sm" variant="ghost" href="#coachos">Séances CoachOS · {coachosCountFor(ctx.modules)}</LinkButton>
+          {ctx.modules.endurance ? <LinkButton size="sm" variant="ghost" href="#educatifs">Éducatifs · {DRILLS.length}</LinkButton> : null}
+          {programs ? <LinkButton size="sm" variant="ghost" href="#programmes-coachos">Programmes CoachOS · {programs}</LinkButton> : null}
           <LinkButton size="sm" variant="ghost" href="#semaines">Semaines types · {weeks.length}</LinkButton>
           <LinkButton size="sm" variant="ghost" href="#blocs">Mes blocs · {myBlocks.length}</LinkButton>
         </Cluster>
@@ -66,16 +73,26 @@ export default async function Library({ params, searchParams }: { params: Promis
           items={items.map((i) => ({ id: i.id, revision: i.revision, category: i.category, workout: i.workout, meta: fouleeMeta(i.meta), favorite: i.favorite, level: i.level, coachos: i.meta?.source === 'coachos', mine: i.mine }))} />
       </Stack>
 
-      {ctx.modules.strength ? (
-        <Stack as="section" gap={3} aria-labelledby="coachos-title" id="coachos">
-          <CoachosCatalog wid={wid} athletes={athletes} copies={copies} />
+      <Stack as="section" gap={3} aria-labelledby="coachos-title" id="coachos">
+        <CoachosCatalog wid={wid} athletes={athletes} copies={copies} modules={ctx.modules} />
+      </Stack>
+
+      {ctx.modules.endurance ? (
+        <Stack as="section" gap={3} aria-labelledby="educatifs-title" id="educatifs">
+          <DrillCatalog sports={DRILL_SPORTS} />
+        </Stack>
+      ) : null}
+
+      {programs ? (
+        <Stack as="section" gap={3} aria-labelledby="coachos-programs-title" id="programmes-coachos">
+          <CoachosPrograms wid={wid} athletes={athletes} copies={programCopies} modules={ctx.modules} preselect={pour} />
         </Stack>
       ) : null}
 
       <Stack as="section" gap={3} aria-labelledby="weeks-title" id="semaines">
         <Stack gap={1}>
           <Heading level={2} size={3} id="weeks-title">Semaines types</Heading>
-          <Text size="sm" muted>Une semaine ou un programme de plusieurs semaines. « Donner à un élève » l’ajoute dans son calendrier, en brouillons.</Text>
+          <Text size="sm" muted className="ds-hide-narrow">Une semaine ou un programme de plusieurs semaines. « Donner à un élève » l’ajoute dans son calendrier, en brouillons.</Text>
         </Stack>
         <WeekTemplateList wid={wid} athletes={athletes} preselect={pour} items={weeks.map((w) => ({ id: w.id, revision: w.revision, title: w.title, days: w.days, weeks: w.weeks, notes: w.notes }))} />
       </Stack>
@@ -83,7 +100,7 @@ export default async function Library({ params, searchParams }: { params: Promis
       <Stack as="section" gap={3} aria-labelledby="blocs-title" id="blocs">
         <Stack gap={1}>
           <Heading level={2} size={3} id="blocs-title">Mes blocs</Heading>
-          <Text size="sm" muted>Parties de séance à réutiliser : échauffement type, série type…</Text>
+          <Text size="sm" muted className="ds-hide-narrow">Parties de séance à réutiliser : échauffement type, série type…</Text>
         </Stack>
         {myBlocks.length ? (
           <ul className={s.list}>
@@ -100,7 +117,7 @@ export default async function Library({ params, searchParams }: { params: Promis
               </li>
             ))}
           </ul>
-        ) : <Text muted>Aucun bloc pour l’instant. Dans l’éditeur d’une séance, « Ajouter des blocs à ma bibliothèque » enregistre un échauffement ou une série ; « Bloc tout prêt » l’ajoute ensuite à n’importe quelle séance.</Text>}
+        ) : <Text muted>Aucun bloc pour l’instant.<span className="ds-hide-narrow"> Dans l’éditeur d’une séance, « Ajouter des blocs à ma bibliothèque » enregistre un échauffement ou une série ; « Bloc tout prêt » l’ajoute ensuite à n’importe quelle séance.</span></Text>}
       </Stack>
     </Stack>
   );

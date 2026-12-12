@@ -1,12 +1,13 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { EMAIL_PREFERENCES, EMAIL_PREFERENCE_LABELS, type EmailPreference, type NotificationKind } from '@coachos/domain';
 import { useIntent } from '@/components/use-intent';
 import { Badge, Button, ChoiceGroup, Cluster, EmptyState, Icon, Stack, Text, type IconName } from '@/design';
 import { cx } from '@/design/cx';
 import s from './notifications.module.css';
+import d from '@/design/disclosure.module.css';
 
 // D-067, D-118, refonte Chrono (D-137) : centre de notifications, rappels sur l’appareil et e-mails. Aucun contenu de message.
 
@@ -20,6 +21,8 @@ export function NotificationList({ wid, items, timeZone, role = 'athlete' }: {
   const router = useRouter();
   const all = useIntent<unknown>();
   const unread = items.filter((n) => !n.read).length;
+  // L’essentiel d’abord (9 déc. 2026) : les 10 plus récentes, les suivantes à la demande.
+  const [shown, setShown] = useState(10);
   if (!items.length) return <EmptyState icon="bell" title="Rien de neuf">{role === 'coach' ? 'Tu seras prévenu·e ici quand un élève arrive par ton lien, envoie un retour, un bilan ou un message.' : 'Tu seras prévenu·e ici quand ton coach publie une séance ou t’écrit.'}</EmptyState>;
   return (
     <Stack gap={3}>
@@ -29,7 +32,7 @@ export function NotificationList({ wid, items, timeZone, role = 'athlete' }: {
           onClick={async () => { if (await all.run('POST', `/api/v1/workspaces/${wid}/notifications/read-all`, {})) router.refresh(); }}>Tout marquer lu</Button> : null}
       </Cluster>
       <ul className={s.list}>
-        {items.map((n) => (
+        {items.slice(0, shown).map((n) => (
           <li key={n.id}>
             <a href={`/n/${wid}/${n.id}`} className={cx(s.row, !n.read && s.unread)}>
               <span className={s.icon} aria-hidden="true"><Icon name={ICON[n.kind]} size={18} /></span>
@@ -42,7 +45,29 @@ export function NotificationList({ wid, items, timeZone, role = 'athlete' }: {
           </li>
         ))}
       </ul>
+      {items.length > shown ? (
+        <Cluster><Button size="sm" variant="ghost" onClick={() => setShown((v) => v + 20)}>Voir plus ({items.length - shown})</Button></Cluster>
+      ) : null}
     </Stack>
+  );
+}
+
+/**
+ * L’essentiel d’abord (9 déc. 2026, retour de Jérôme : « je dois descendre tout en bas ») : les réglages en haut de la
+ * page, repliés en une ligne qui dit l’état ; ouverts d’office si l’adresse vise #rappels ou #emails.
+ */
+export function SettingsFold({ summary, children }: { summary: ReactNode; children: ReactNode }) {
+  const ref = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    if (!ref.current || !['#rappels', '#emails'].includes(window.location.hash)) return;
+    ref.current.open = true;
+    document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
+  }, []);
+  return (
+    <details ref={ref} className={d.details}>
+      <summary className={d.summary}><Icon name="chevronRight" size={18} />{summary}</summary>
+      <div className={d.body}><Stack gap={6}>{children}</Stack></div>
+    </details>
   );
 }
 
@@ -92,6 +117,8 @@ export function PushSettings({ wid, publicKey, devices, role = 'athlete' }: { wi
   const { run, pending, error } = useIntent<{ id: string; devices: number } | { removed: boolean }>();
   const [state, setState] = useState<PushState>('checking');
   const [count, setCount] = useState(devices);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   const url = `/api/v1/workspaces/${wid}/push-subscriptions`;
 
   useEffect(() => {
@@ -112,19 +139,27 @@ export function PushSettings({ wid, publicKey, devices, role = 'athlete' }: { wi
     return () => { alive = false; };
   }, []);
 
+  // Chaque échec dit quoi faire : le bouton ne reste jamais sans réponse.
   async function enable() {
     if (!publicKey) return;
-    const permission = await Notification.requestPermission();
-    if (permission !== 'granted') { setState('denied'); return; }
-    const reg = await ready();
-    if (!reg) { setState('unsupported'); return; }
-    let sub: PushSubscription;
+    setProblem(null);
+    setBusy(true);
     try {
-      sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: toKey(publicKey) }));
-    } catch { setState('unsupported'); return; }
-    const json = sub.toJSON();
-    const r = await run('POST', url, { endpoint: json.endpoint, keys: json.keys });
-    if (r && 'devices' in r) { setCount(r.devices); setState('on'); } else await sub.unsubscribe().catch(() => undefined);
+      const permission = await Notification.requestPermission();
+      if (permission === 'denied') { setState('denied'); return; }
+      if (permission !== 'granted') { setProblem('La demande a été fermée sans réponse. Touche à nouveau le bouton, puis « Autoriser ».'); return; }
+      const reg = await ready();
+      if (!reg) { setProblem('CoachOS n’est pas encore prête sur cet appareil. Recharge la page, puis réessaie.'); return; }
+      let sub: PushSubscription;
+      try {
+        sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: toKey(publicKey) }));
+      } catch { setProblem('Ton téléphone a refusé l’abonnement. Ferme CoachOS complètement, rouvre-la depuis son icône, puis réessaie.'); return; }
+      const json = sub.toJSON();
+      const r = await run('POST', url, { endpoint: json.endpoint, keys: json.keys });
+      if (r && 'devices' in r) { setCount(r.devices); setState('on'); } else await sub.unsubscribe().catch(() => undefined);
+    } catch {
+      setProblem('L’activation n’a pas abouti. Recharge la page, puis réessaie.');
+    } finally { setBusy(false); }
   }
 
   async function disable() {
@@ -139,9 +174,9 @@ export function PushSettings({ wid, publicKey, devices, role = 'athlete' }: { wi
     setState('off');
   }
 
-  const note = !publicKey ? 'Les rappels sur téléphone ne sont pas encore réglés sur ce serveur.'
+  const note = !publicKey ? 'Les notifications sur téléphone ne sont pas encore réglées sur ce serveur.'
     : state === 'checking' ? 'Vérification…'
-    : state === 'unsupported' ? 'Ce navigateur ne permet pas les rappels. Essaie Chrome, Edge, Firefox ou Safari récent.'
+    : state === 'unsupported' ? 'Ce navigateur ne permet pas les notifications. Essaie Chrome, Edge, Firefox ou Safari récent.'
     : state === 'ios-install' ? 'Sur iPhone, installe d’abord CoachOS sur l’écran d’accueil (les étapes sont dans ton Profil), puis ouvre-la depuis son icône et reviens ici.'
     : state === 'denied' ? 'Les notifications sont bloquées pour CoachOS dans les réglages de ton téléphone ou de ton navigateur.'
     : null;
@@ -151,12 +186,13 @@ export function PushSettings({ wid, publicKey, devices, role = 'athlete' }: { wi
       <Text size="sm" muted>{role === 'coach' ? 'Une alerte courte quand un élève arrive par ton lien, envoie un retour, un bilan ou un message. Jamais le texte du message.' : 'Une alerte courte quand ton coach publie une séance, t’écrit ou écrit au groupe. Jamais le texte du message.'}</Text>
       {note ? <Text size="sm">{note}</Text> : state === 'on' ? (
         <Cluster between gap={2}>
-          <Badge tone="success" dot>Activés sur cet appareil{count > 1 ? ` · ${count} appareils` : ''}</Badge>
-          <Button size="sm" variant="ghost" loading={pending} onClick={() => void disable()}>Désactiver ici</Button>
+          <Badge tone="success" dot>Notifications activées{count > 1 ? ` · ${count} appareils` : ''}</Badge>
+          <Button size="sm" variant="ghost" loading={pending} onClick={() => void disable()}>Désactiver</Button>
         </Cluster>
       ) : (
-        <Cluster><Button icon="bell" variant={role === 'coach' ? 'primary' : 'coach'} loading={pending} onClick={() => void enable()}>{pending ? 'Activation…' : 'Activer les rappels sur cet appareil'}</Button></Cluster>
+        <Cluster between gap={2}><Badge tone="neutral">Notifications désactivées</Badge><Button icon="bell" variant={role === 'coach' ? 'primary' : 'coach'} loading={pending || busy} onClick={() => void enable()}>{pending || busy ? 'Activation…' : 'Activer'}</Button></Cluster>
       )}
+      {problem ? <Text size="sm" tone="danger" role="alert">{problem}</Text> : null}
       {error ? <Text size="sm" tone="danger" role="alert">{error.kind === 'error' ? error.message : 'Connexion perdue. Réessaie.'}</Text> : null}
     </Stack>
   );

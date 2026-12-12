@@ -20,6 +20,8 @@ async function as(browser: Browser, who: string, viewport: { width: number; heig
 test('coach : l’aide par la liste des élèves, la recherche, ⌘K ; « Y aller » mène à la page', async ({ browser }) => {
   const phone = await as(browser, 'Marine Roy', { width: 390, height: 844 });
   await phone.goto(`/coach/${WS_A}/athletes`);
+  // L’essentiel d’abord : l’aide de la page est dans « ⋯ ».
+  await phone.getByLabel('Plus d’options', { exact: true }).click();
   await phone.getByRole('link', { name: 'Aide', exact: true }).click();
   await expect(phone.getByRole('heading', { name: 'Ajouter et inviter tes élèves' })).toBeVisible();
   await phone.getByRole('link', { name: 'Toute l’aide' }).click();

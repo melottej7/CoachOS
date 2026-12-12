@@ -2,8 +2,9 @@ import type { Sport } from './sports';
 import { sessionProfile } from './session-profile';
 import {
   cardioName, describeBlock, describeIntensity, describeMeasure, describeSets, describeStage, describeStageSettings, formatClock, formatKm, PHASE_LABELS,
-  personalTarget, roundEstimate, stageProfile, structureTotals, ZONE_GUIDE, type Block, type References, type Step, type Zone,
+  personalTarget, roundEstimate, stageProfile, structureTotals, wodLines, wodTitle, ZONE_GUIDE, type Block, type References, type Step, type Zone,
 } from './structure';
+import { isStrength } from './sports';
 
 /**
  * D-129 · Lecture d’une séance « d’un coup d’œil » (refonte, direction Chrono) : chiffres clés, bande des zones,
@@ -105,8 +106,34 @@ function stepRow(s: Step, sport: Sport, refs?: References): SessionRow {
 const flat = (bs: Block[]): Step[] => bs.flatMap((b) => (b.type === 'step' ? [b] : flat(b.steps)));
 const hasExercise = (b: Block) => flat([b]).some((x) => x.exercise || x.cardio);
 
+/** Pastille d’un WOD : la durée pour AMRAP et EMOM, les tours pour un For time. */
+function wodBadge(b: Extract<Block, { type: 'repeat' }>): string | null {
+  const f = b.format!;
+  if (f.kind === 'amrap') return `${f.minutes}′`;
+  if (f.kind === 'emom') return `${b.times * f.everyMinutes}′`;
+  return b.times > 1 ? `${b.times}×` : null;
+}
+
+/** Bloc AMRAP, EMOM ou For time : « AMRAP 12 min », « 10 Wall ball · 9 kg / 15 Burpees ». */
+function wodRow(b: Extract<Block, { type: 'repeat' }>): SessionRow {
+  const steps = flat(b.steps);
+  const rest = steps.find((x) => !x.exercise && !x.cardio && x.phase === 'rest');
+  return {
+    zone: 0,
+    title: wodTitle(b)!,
+    detail: [wodLines(b).join(' / '), rest ? `repos ${describeMeasure(rest.measure)}` : null].filter(Boolean).join(' · '),
+    target: null,
+    feel: null,
+    repeat: true,
+    badge: wodBadge(b),
+    exerciseIds: [...new Set(steps.map((x) => x.exercise?.id).filter((x): x is string => Boolean(x)))],
+    stages: [], stageBars: [],
+  };
+}
+
 /** Séries de musculation : « Squat goblet », « 4 séries · 10 répétitions · 16 kg · repos 1 min 30 s ». */
 function strengthRow(b: Extract<Block, { type: 'repeat' }>): SessionRow {
+  if (b.format) return wodRow(b);
   const steps = flat(b.steps);
   const work = steps.filter((x) => x.exercise || x.cardio);
   const rest = steps.find((x) => !x.exercise && !x.cardio && x.phase === 'rest');
@@ -140,7 +167,7 @@ export function sessionView(blocks: Block[], sport: Sport, refs?: References, de
   const bars = blocks.length ? sessionProfile(blocks, sport, est) : [];
   const rows = blocks.map((b): SessionRow => {
     if (b.type === 'step') return stepRow(b, sport, refs);
-    if (hasExercise(b)) return strengthRow(b);
+    if (hasExercise(b) || b.format) return strengthRow(b);
     const key = firstZoned(b);
     // Effort puis récupération : « 3 × 8 min », « récupération 3 min en Z1 ».
     const [work, rec] = b.steps;
@@ -158,7 +185,7 @@ export function sessionView(blocks: Block[], sport: Sport, refs?: References, de
     const target = key ? personalTarget(key, sport, refs) : null;
     return { zone: maxZone(b), title: describeBlock(b, sport).replace(/ · Z\d \([^)]*\)/g, (m) => m.replace(/ \([^)]*\)/, '')), detail: null, target, feel: zoneFeel(maxZone(b), target, key?.sport ?? sport), repeat: true, badge: null, exerciseIds: [], stages: [], stageBars: [] };
   });
-  const strengthSession = sport === 'strength' || blocks.some(hasExercise);
+  const strengthSession = isStrength(sport) || blocks.some(hasExercise);
   // D-196 : l’échauffement et le retour au calme ne comptent pas parmi les exercices.
   const exerciseNames = new Set(flat(blocks).filter((x) => (x.exercise || x.cardio) && !(x.cardio && (x.phase === 'warmup' || x.phase === 'cooldown'))).map((x) => cardioName(x) || x.exercise!.name));
   const sets = blocks.reduce((n, b) => n + (b.type === 'repeat' && hasExercise(b) ? b.times : b.type === 'step' && b.exercise ? 1 : 0), 0);

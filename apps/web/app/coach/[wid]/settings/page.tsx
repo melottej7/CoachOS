@@ -1,6 +1,6 @@
 import { cookies } from 'next/headers';
 import { notFound } from 'next/navigation';
-import { formatUsd } from '@coachos/domain';
+import { formatUsd, PACKS, packsOf } from '@coachos/domain';
 import { requireActor } from '@/server/auth/session';
 import { readWorkspacePublic } from '@/server/commands/workspace-profile';
 import { coachContext } from '@/server/repo/context';
@@ -11,7 +11,7 @@ import { aiEnabled } from '@/server/ai/settings';
 import { AiSwitch } from '@/views/coach/settings/ai-switch';
 import { readRelanceTemplates } from '@/server/commands/relance-templates';
 import { listMyPrivacyRequests } from '@/server/commands/privacy';
-import { Badge, Banner, Card, Cluster, DensityChoiceGroup, Eyebrow, Heading, Meter, ModeChoiceGroup, SectionTabs, Stack, Text, ThemeChoiceGroup } from '@/design';
+import { Badge, Banner, Card, Cluster, DensityChoiceGroup, Disclosure, Eyebrow, Heading, Meter, ModeChoiceGroup, SectionTabs, Stack, Text, ThemeChoiceGroup } from '@/design';
 import { CoachDetails, CoachIdentity } from '@/views/coach-profile';
 import { SpaceForm } from '@/views/coach/settings/space-form';
 import { AutoRulesForm, RelanceTemplates } from '@/views/coach/settings/follow-ups';
@@ -20,6 +20,7 @@ import { readWorkspaceOffer } from '@/server/commands/workspace-offer';
 import { OfferPanel } from '@/views/coach/settings/offer-panel';
 import { readCoachTime } from '@/server/commands/coach-time';
 import { TimePanel } from '@/views/coach/settings/time-panel';
+import st from '@/views/coach/settings/settings.module.css';
 
 export const metadata = { title: 'Paramètres' };
 
@@ -40,7 +41,8 @@ function Intro({ title, children }: { title: string; children?: React.ReactNode 
   return (
     <>
       <h2 className="ds-visually-hidden">{title}</h2>
-      {children ? <Text muted>{children}</Text> : null}
+      {/* L’essentiel d’abord (9 déc. 2026) : au téléphone, l’onglet suffit ; la phrase reste sur ordinateur. */}
+      {children ? <Text muted className="ds-hide-narrow">{children}</Text> : null}
     </>
   );
 }
@@ -107,6 +109,21 @@ export default async function Settings({ params, searchParams }: { params: Promi
           owner ? (
             <Stack gap={4}>
               <Intro title="Mon espace">Tes sports encadrés (ils décident de ce que CoachOS te montre), puis ce que voient tes élèves et les personnes que tu invites.</Intro>
+              {/* Décision 2026-12-08-packs-metier : ce que les sports encadrés changent, dit en clair. */}
+              {/* L’essentiel d’abord : le pack en une ligne repliée ; ce qu’il change, au toucher. */}
+              <section aria-labelledby="packs-title">
+                <Disclosure summary={<span id="packs-title">{packsOf(ctx.modules).length > 1 ? 'Tes packs métier' : 'Ton pack métier'} : {packsOf(ctx.modules).map((x) => PACKS[x].label).join(' et ')}</span>}>
+                  <Stack gap={3}>
+                    {packsOf(ctx.modules).map((x) => (
+                      <Stack key={x} gap={1}>
+                        {packsOf(ctx.modules).length > 1 ? <Text size="sm"><strong>{PACKS[x].label}</strong></Text> : null}
+                        <ul className={st.packList}>{PACKS[x].adapts.map((t) => <li key={t}>{t}</li>)}</ul>
+                      </Stack>
+                    ))}
+                    <Text size="sm" muted>Le brief du matin et l’IA regardent d’abord ce qui compte dans ta spécialité. Change tes sports encadrés ci-dessous pour changer de pack.</Text>
+                  </Stack>
+                </Disclosure>
+              </section>
               <SpaceForm wid={wid} mode="single" after={`${base}?notice=saved`} initial={spaceInitial(ws)} />
             </Stack>
           ) : (
@@ -119,7 +136,7 @@ export default async function Settings({ params, searchParams }: { params: Promi
 
         {tab === 'suivis' && rules ? (
           <Stack gap={4}>
-            <Intro title="« À faire » automatique">Ce qui apparaît tout seul dans ton Accueil, et quand. Décoche ce qui ne te sert pas ; pour un seul élève, utilise plutôt « Plus tard » sur la tâche. Réglage personnel.</Intro>
+            <Intro title="« À décider » automatique">Ce qui apparaît tout seul dans ton Accueil, et quand. Décoche ce qui ne te sert pas ; pour un seul élève, utilise plutôt « Plus tard » sur la tâche. Réglage personnel.</Intro>
             <AutoRulesForm wid={wid} initial={rules} />
           </Stack>
         ) : null}
@@ -161,11 +178,19 @@ export default async function Settings({ params, searchParams }: { params: Promi
             </Cluster>
             <Card pad={5}>
               <Stack gap={3}>
-                <Text><strong>{ai.calls}</strong> proposition{ai.calls > 1 ? 's' : ''} « Ajuster avec l’IA »{ai.claudeCalls !== ai.calls ? ` (dont ${ai.claudeCalls} par Claude)` : ''} · coût réel <strong>{formatUsd(ai.spentMicros)}</strong> sur un budget de {formatUsd(ai.budgetMicros)}.</Text>
+                <Text><strong>{ai.calls}</strong> proposition{ai.calls > 1 ? 's' : ''} de l’IA{ai.claudeCalls !== ai.calls ? ` (dont ${ai.claudeCalls} par Claude)` : ''} · coût réel <strong>{formatUsd(ai.spentMicros)}</strong> sur un budget de {formatUsd(ai.budgetMicros)}.</Text>
                 {/* IA-6 (D-206) : l’aide réelle, mesurée sur ce que le coach fait des réponses proposées. */}
                 <Text size="sm">Réponses proposées aux retours : <strong>{ai.replies.proposed}</strong>{ai.replies.proposed ? <> · envoyées telles quelles <strong>{ai.replies.sent}</strong> · corrigées puis envoyées <strong>{ai.replies.edited}</strong> · écartées <strong>{ai.replies.dismissed}</strong></> : null}</Text>
                 <div role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label="Part du budget IA utilisée"><Meter value={pct} tone={pct >= 90 ? 'signal' : 'coach'} /></div>
-                <Text size="sm" muted>Arrivé au budget, l’IA s’arrête jusqu’au mois suivant ; tout reste faisable à la main. Le budget se règle sur le serveur (COACHOS_AI_MONTHLY_BUDGET_USD). Les coûts viennent des jetons facturés par Anthropic à chaque appel.</Text>
+                {/* Décision 2026-12-08-budget-ia-par-eleve : le budget suit l’effectif, le coût se lit par élève. */}
+                <Text size="sm">Budget : <strong>{formatUsd(ai.perAthleteMicros)} par élève actif</strong> × {ai.athletes} élève{ai.athletes > 1 ? 's' : ''}{ai.budgetMicros === ai.floorMicros && ai.perAthleteMicros * ai.athletes < ai.floorMicros ? `, porté au minimum de l’espace (${formatUsd(ai.floorMicros)})` : ''}.{ai.spentPerAthleteMicros !== null ? <> Coût réel par élève ce mois-ci : <strong>{formatUsd(ai.spentPerAthleteMicros)}</strong>.</> : null}</Text>
+                {ai.top.length ? (
+                  <Stack gap={1} aria-label="Élèves qui coûtent le plus ce mois-ci">
+                    <Text size="sm" muted>Élèves qui coûtent le plus{ai.sharedMicros ? ` (hors brief et assistant, ${formatUsd(ai.sharedMicros)} pour tout l’effectif)` : ''} :</Text>
+                    {ai.top.map((t) => <Text key={t.athleteId} size="sm">{t.name} · {formatUsd(t.micros)} · {t.calls} proposition{t.calls > 1 ? 's' : ''}</Text>)}
+                  </Stack>
+                ) : null}
+                <Text size="sm" muted>Arrivé au budget, l’IA s’arrête jusqu’au mois suivant ; tout reste faisable à la main. Le budget grandit avec ton effectif ; il se règle sur le serveur (COACHOS_AI_BUDGET_PER_ATHLETE_USD par élève, COACHOS_AI_MONTHLY_BUDGET_USD pour le minimum de l’espace). Les coûts viennent des jetons facturés par Anthropic à chaque appel.</Text>
               </Stack>
             </Card>
             <Card pad={5}>
@@ -173,7 +198,7 @@ export default async function Settings({ params, searchParams }: { params: Promi
                 <AiSwitch wid={wid} initial={aiOn !== false} />
                 <Stack gap={1}>
                   <Text size="sm"><strong>Modèle</strong> · {aiSource() === 'claude' ? <code>{aiModel()}</code> : 'aucun (IA simulée : réponses toutes faites, rien ne sort de CoachOS)'}</Text>
-                  <Text size="sm" muted>Fournisseur : Anthropic (Claude). Seuls des faits d’entraînement partent, sans nom ni prénom ; jamais de données Strava, de santé, de notes privées ni de messages. Rien n’est publié ni envoyé sans ton geste. Le modèle se règle sur le serveur (COACHOS_AI_MODEL).</Text>
+                  <Text size="sm" muted>Fournisseur : Anthropic (Claude). Seuls des faits d’entraînement partent, sans nom ni prénom ; jamais de données Strava, de santé ni de notes privées ; les derniers messages écrits d’un élève seulement quand tu demandes un brouillon de réponse. Rien n’est publié ni envoyé sans ton geste. Le modèle se règle sur le serveur (COACHOS_AI_MODEL).</Text>
                 </Stack>
               </Stack>
             </Card>

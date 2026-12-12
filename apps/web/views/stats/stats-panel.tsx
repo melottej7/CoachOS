@@ -1,7 +1,7 @@
 import {
-  deltaText, formatClock, formatKm, formatShortDate, SPORT_LABELS, STAT_DEFINITIONS, type PeriodDelta, type StatsSummary,
+  deltaText, formatClock, formatKm, formatShortDate, loadTrendText, SPORT_LABELS, STAT_DEFINITIONS, type LoadTrend, type PeriodDelta, type StatsSummary,
 } from '@coachos/domain';
-import { Cluster, DataTable, Disclosure, EmptyState, Eyebrow, Heading, KpiGrid, Meter, SegmentedLinks, Stack, Text, WeekBars, type KpiItem } from '@/design';
+import { Banner, Cluster, DataTable, Disclosure, EmptyState, Eyebrow, Heading, KpiGrid, Meter, SegmentedLinks, Stack, Text, WeekBars, type KpiItem } from '@/design';
 import s from './stats-panel.module.css';
 
 // Panneau de statistiques (CE-S-01 à 04, CE-E-03, D-037), refonte Chrono (D-134) ; commun à l’élève et, plus tard, au coach.
@@ -15,8 +15,11 @@ function delta(value: number | null | undefined, unit: 'pts' | 'pct' | 'rpe', we
   return { dir: t === 'stable' ? 'flat' : (value ?? 0) > 0 ? 'up' : 'down', text: `${t[0]!.toUpperCase()}${t.slice(1)} par rapport aux ${weeks} semaines d’avant` };
 }
 
-export function StatsPanel({ s: st, weeks, periodHref, you, delta: d, volumeBars = true }: { s: StatsSummary; weeks: number; periodHref: (w: number) => string; you: boolean; delta?: PeriodDelta; volumeBars?: boolean }) {
+const TREND_TONE = { spike: 'warning', up: 'info', steady: 'success', down: 'info' } as const;
+
+export function StatsPanel({ s: st, weeks, periodHref, you, delta: d, volumeBars = true, trend }: { s: StatsSummary; weeks: number; periodHref: (w: number) => string; you: boolean; delta?: PeriodDelta; volumeBars?: boolean; trend?: LoadTrend | null }) {
   const any = st.weeks.some((w) => w.planned);
+  const tt = trend ? loadTrendText(trend, you) : null;
   return (
     <Stack gap={5}>
       <Cluster between gap={3}>
@@ -32,6 +35,9 @@ export function StatsPanel({ s: st, weeks, periodHref, you, delta: d, volumeBars
         { label: 'Série', value: `${st.streakWeeks} sem.`, sub: st.streakWeeks ? `${you ? 'tu t’entraînes' : 's’entraîne'} chaque semaine` : 'à relancer' },
         { label: 'Charge', value: st.load ? st.load.toLocaleString('fr-BE') : '—', sub: st.loadSessions ? `points sur ${st.loadSessions} séance${st.loadSessions > 1 ? 's' : ''} avec effort noté` : 'effort à noter dans les retours', delta: delta(d?.loadPct, 'pct', weeks) },
       ]} />
+
+      {/* Forme et fatigue : la charge des 7 derniers jours contre la moyenne des 28, sans montre. */}
+      {trend && tt ? <div data-testid="load-trend"><Banner tone={TREND_TONE[trend.level]} title={tt.title}>{tt.text}</Banner></div> : null}
 
       {st.bySport.length > 1 ? (
         <Stack gap={2}>

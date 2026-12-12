@@ -34,16 +34,19 @@ test('le coach copie son lien ; une élève s’inscrit seule sur téléphone et
   const coach = await as(browser, 'Marine Roy', DESKTOP);
   await coach.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   await coach.goto(`/coach/${WS_A}/athletes`);
-  const card = coach.locator('section', { has: coach.getByRole('heading', { name: 'Ton lien d’invitation' }) });
-  await card.getByRole('button', { name: 'Créer mon lien d’invitation' }).click();
+  // L’essentiel d’abord : le lien tient sur une ligne (« Lien d’invitation · actif » + « Copier »), le reste dans « ⋯ ».
+  const card = coach.locator('section', { has: coach.getByRole('heading', { name: 'Lien d’invitation' }) });
+  await card.getByRole('button', { name: 'Créer le lien' }).click();
   const field = coach.locator('#join-link');
-  await expect(field).toBeVisible();
+  await expect(field).toHaveValue(/rejoindre/);
   const link = await field.inputValue();
   expect(link).toMatch(/\/rejoindre#token=[A-Za-z0-9_-]{40,}$/);
-  await expect(card.getByText('Actif')).toBeVisible();
+  await expect(card.getByText('· actif')).toBeVisible();
+  await card.getByLabel('Plus d’options pour le lien').click();
   await expect(card.getByRole('link', { name: 'WhatsApp' })).toHaveAttribute('href', /^https:\/\/wa\.me\/\?text=.*rejoindre/);
-  await card.getByRole('button', { name: 'Copier le lien' }).click();
-  await expect(card.getByRole('button', { name: /Lien copié/ })).toBeVisible();
+  await card.getByLabel('Plus d’options pour le lien').click();
+  await card.getByRole('button', { name: 'Copier' }).click();
+  await expect(card.getByRole('button', { name: 'Copié' })).toBeVisible();
   expect(await coach.evaluate(() => navigator.clipboard.readText())).toBe(link);
   await card.screenshot({ path: test.info().outputPath('coach-lien-1440.png') });
 
@@ -98,7 +101,7 @@ test('le coach copie son lien ; une élève s’inscrit seule sur téléphone et
 
   // 6. Le coach met son lien en pause : une nouvelle personne lit un message clair, sans formulaire.
   await coach.goto(`/coach/${WS_A}/athletes`);
-  await coach.getByText('Mettre en pause ou changer de lien').click();
+  await coach.getByLabel('Plus d’options pour le lien').click();
   await coach.getByRole('button', { name: 'Mettre en pause' }).click();
   await expect(coach.getByText('Lien en pause')).toBeVisible();
   const late = await stranger(browser);
@@ -107,6 +110,7 @@ test('le coach copie son lien ; une élève s’inscrit seule sur téléphone et
   await expect(late.getByText(/mis ce lien en pause/)).toBeVisible();
   await expect(late.locator('#email')).toHaveCount(0);
   // Réactivé, le même lien remarche (laissé actif pour les autres parcours).
+  await coach.getByLabel('Plus d’options pour le lien').click();
   await coach.getByRole('button', { name: 'Réactiver le lien' }).click();
   await expect(coach.getByText('Lien en pause')).toHaveCount(0);
   await late.goto(link);
@@ -115,8 +119,8 @@ test('le coach copie son lien ; une élève s’inscrit seule sur téléphone et
   // Vus aussi : le coach sur téléphone (390 px) copie son lien, la page d’inscription sur ordinateur (1440 px).
   const coachPhone = await as(browser, 'Marine Roy', PHONE);
   await coachPhone.goto(`/coach/${WS_A}/athletes`);
-  const phoneCard = coachPhone.locator('section', { has: coachPhone.getByRole('heading', { name: 'Ton lien d’invitation' }) });
-  await expect(phoneCard.getByRole('button', { name: 'Copier le lien' })).toBeVisible();
+  const phoneCard = coachPhone.locator('section', { has: coachPhone.getByRole('heading', { name: 'Lien d’invitation' }) });
+  await expect(phoneCard.getByRole('button', { name: 'Copier' })).toBeVisible();
   expect(await phoneCard.locator('#join-link').inputValue()).toBe(link);
   await phoneCard.screenshot({ path: test.info().outputPath('coach-lien-390.png') });
   const desk = await (await browser.newContext({ viewport: DESKTOP, locale: 'fr-BE', timezoneId: 'Europe/Brussels' })).newPage();

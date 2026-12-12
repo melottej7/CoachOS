@@ -137,6 +137,19 @@ describe('contrôle du programme proposé', () => {
     expect(c.risks.some((r) => /30 %/.test(r.text))).toBe(false);
   });
 
+  it('petite semaine avec une qualité : la simulation tient le volume visé, sans hausse trop forte', () => {
+    // Cas des parcours de bout en bout : 40, 50 puis 60 min en trois séances, une qualité en semaine 3.
+    const base = sk.semaines[0]!;
+    const small = { ...sk, semaines: [
+      { ...base, numero: 1, phase: 'tremplin' as const, minutes: 40, longue: 20, seances: 2, qualite: 1, test: base.test, course: false },
+      { ...base, numero: 2, phase: 'tremplin' as const, minutes: 50, longue: 25, seances: 2, qualite: 0, test: null, course: false },
+      { ...base, numero: 3, phase: 'tremplin' as const, minutes: 60, longue: 30, seances: 3, qualite: 1, test: null, course: false },
+    ] };
+    const c = checkProgramDraft(simulateProgram({ text: 'Semi', weeks: 3, sport: 'running', exercises: [], loads: {}, skeleton: small }), START, 3, { method: true });
+    expect(c.weeks[2]!.sessions.find((x) => x.title === 'Seuil')!.minutes).toBe(24);
+    expect(checkMethod(c, small, 21.1).map((r) => r.text).join('\n')).not.toMatch(/hausse de volume trop forte|plus de volume que prévu/);
+  });
+
   it('hausse trop forte, trop d’intensité, deux séances dures de suite, test oublié : signalés, rien n’est bloqué', () => {
     const w = (numero: number, seances: ProgramDraft['semaines'][number]['seances']) => ({ numero, intention: '', seances });
     const d: ProgramDraft = { status: 'ready', intention: '', remarque: '', semaines: [

@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { getDb } from '../db/client';
@@ -33,7 +34,7 @@ async function displayName(userId: string): Promise<string | null> {
   return row.rows[0]?.display_name ?? null;
 }
 
-export async function getActor(): Promise<Actor | null> {
+async function getActorUncached(): Promise<Actor | null> {
   // Lire la requête d’abord : toute page privée reste rendue dynamiquement.
   const store = await cookies();
   if (supabaseConfigured()) {
@@ -66,3 +67,6 @@ export async function requireActor(): Promise<Actor> {
   const next = safeNext((await headers()).get('x-coachos-path'));
   redirect(next === '/' ? '/login' : `/login?next=${encodeURIComponent(next)}`);
 }
+
+/** Vitesse : lu une seule fois par rendu, même si le cadre et la page le demandent tous deux (React cache, propre à chaque requête). */
+export const getActor = cache(getActorUncached);

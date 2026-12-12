@@ -3,7 +3,7 @@
 .team { position: relative; display: flex; flex-direction: column; gap: var(--ds-2); padding: var(--ds-4); border: 1px solid var(--ds-rule); border-radius: var(--ds-radius-lg); background: var(--ds-surface); }
 .teamOn { border-color: var(--ds-coach); box-shadow: inset 0 0 0 1px var(--ds-coach); }
 .teamHead { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--ds-2); }
-.teamName { font-family: var(--ds-font-display); font-size: var(--ds-text-xl); font-weight: 700; color: var(--ds-ink); text-decoration: none; }
+.teamName { font-family: var(--ds-font-display); font-size: var(--ds-text-xl); font-weight: 600; color: var(--ds-ink); text-decoration: none; }
 .teamName:hover { text-decoration: underline; }
 .teamFacts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; font-size: var(--ds-text-sm); color: var(--ds-ink-2); }
 .attn { color: var(--ds-warning); font-weight: 600; }
@@ -43,3 +43,26 @@
 .teamRowText { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 220px; }
 .teamRowFacts { font-size: var(--ds-text-sm); color: var(--ds-ink-2); }
 @media (max-width: 600px) { .phoneHide { display: none; } .row { padding: var(--ds-2) var(--ds-3); } }
+
+/* Décision 2026-12-08-effectif-actions-en-lot : cases à cocher et barre d’actions collée en bas. */
+.pick { position: relative; z-index: 1; inline-size: 20px; block-size: 20px; flex: none; accent-color: var(--ds-coach); margin: 10px 0 0; cursor: pointer; }
+.pickAll { display: inline-flex; align-items: center; gap: var(--ds-2); font-size: var(--ds-text-sm); color: var(--ds-ink-2); cursor: pointer; min-height: 32px; }
+.pickAll input { inline-size: 18px; block-size: 18px; accent-color: var(--ds-coach); }
+.bulkBar { position: sticky; bottom: calc(var(--ds-4) + env(safe-area-inset-bottom)); z-index: 5; padding: var(--ds-4); border: 1px solid var(--ds-rule-strong); border-radius: var(--ds-radius-lg); background: var(--ds-surface); box-shadow: 0 8px 24px rgb(0 0 0 / 0.12); }
+@media (max-width: 767px) { .bulkBar { bottom: calc(72px + env(safe-area-inset-bottom)); } }
+/* Affichage compact : une ligne par élève, pour parcourir 50 à 100 élèves. */
+.dense .row { padding-block: var(--ds-2); }
+.dense .phoneHide, .dense .meta + .meta { display: none; }
+/* Avec la case à cocher, le nom reste sur la même ligne que l’avatar au téléphone. */
+@media (max-width: 767px) { .rowText { flex-basis: 180px; } }
+
+/* L’essentiel d’abord (9 déc. 2026) : le lien d’invitation en une ligne, ses options dans « ⋯ ». */
+.joinRow { display: flex; flex-direction: column; gap: var(--ds-2); padding: var(--ds-2) 0; border-block: 1px solid var(--ds-rule); }
+.joinLine { display: flex; align-items: center; justify-content: space-between; gap: var(--ds-3); }
+.joinText { margin: 0; min-width: 0; font-size: var(--ds-text-sm); color: var(--ds-ink-2); }
+.joinTitle { display: inline; font-size: var(--ds-text-base); color: var(--ds-ink); }
+.joinPaused { color: var(--ds-warning); font-weight: 600; }
+/* En-tête de la page : titre et compte à gauche, « Ajouter » et « ⋯ » à droite, sur la même ligne au téléphone. */
+.head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--ds-3); }
+.searchRow { display: flex; align-items: center; gap: var(--ds-2); }
+.searchRow > :first-child { flex: 1 1 auto; min-width: 0; }

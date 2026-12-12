@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
-import { formatDistance, formatDuration, formatLongDate, RESULT_STATE_LABELS, sessionView, SPORT_LABELS, usesVma, VMA_ORIGIN_LABELS, weekStart, WORKOUT_STATUS_LABELS, type References, type VmaDeduction } from '@coachos/domain';
+import { addDays, formatDistance, formatDuration, formatLongDate, RESULT_STATE_LABELS, sessionView, SPORT_LABELS, usesVma, VMA_ORIGIN_LABELS, weekStart, WORKOUT_STATUS_LABELS, type Block, type References, type VmaDeduction, isStrength } from '@coachos/domain';
 import { requireActor } from '@/server/auth/session';
-import { coachWorkout, type RevisionView } from '@/server/repo/coach';
+import { coachWeek, coachWorkout, type RevisionView } from '@/server/repo/coach';
 import { readEstimateReferences } from '@/server/commands/athlete-references';
 import { exerciseMap } from '@/server/repo/exercises';
 import { athleteLevels } from '@/server/repo/library';
@@ -9,6 +9,7 @@ import {
   AnchorButton, Badge, Banner, Card, Cluster, Eyebrow, Heading, LinkButton, SessionRows, SessionStats, SessionStrip, Stack, Text, type Tone,
 } from '@/design';
 import { ExerciseHowTo } from '@/views/athlete/exercise-howto';
+import { SessionDrills } from '@/views/shared/drill-sheet';
 import { PublishButton, SaveToLibrary } from '@/views/coach/workout/workout-actions';
 import s from '@/views/coach/review/review.module.css';
 import { AthleteLink } from '@/views/coach/athlete-link';
@@ -60,6 +61,8 @@ function Prescription({ r, refs, est, wid, exercises }: { r: RevisionView; refs:
           <SessionRows view={view} extra={(row) => row.exerciseIds.length ? (
             <Stack gap={1}>{row.exerciseIds.map((id) => exercises[id] ? <ExerciseHowTo key={id} wid={wid} exercise={exercises[id]} /> : null)}</Stack>
           ) : null} />
+          {/* Bibliothèque, tranche 3 : les éducatifs nommés dans les notes, avec leur fiche. */}
+          <SessionDrills blocks={r.intervals as Block[]} coach />
         </Stack>
       ) : null}
       {r.instructions || !r.intervals.length ? (
@@ -79,7 +82,14 @@ export default async function CoachWorkout({ params, searchParams }: { params: P
   const actor = await requireActor();
   const [est, w, lv] = await Promise.all([readEstimateReferences(actor.userId, wid, aid), coachWorkout(actor.userId, wid, aid, sid), athleteLevels(actor.userId, wid, aid)]);
   if (!w) notFound();
-  const exercises = await exerciseMap(actor.userId, wid, w.working.intervals, w.published?.intervals ?? []);
+  // Décision 2026-12-08-seance-precedente-suivante : passer d’une séance de l’élève à l’autre sans revenir au calendrier.
+  const [exercises, around] = await Promise.all([
+    exerciseMap(actor.userId, wid, w.working.intervals, w.published?.intervals ?? []),
+    coachWeek(actor.userId, wid, aid, addDays(w.working.localDate, -21), addDays(w.working.localDate, 21)),
+  ]);
+  const at = around.findIndex((x) => x.id === sid);
+  const prev = at > 0 ? around[at - 1] : undefined;
+  const next = at >= 0 ? around[at + 1] : undefined;
   const first = w.athlete.displayName.split(' ')[0] ?? w.athlete.displayName;
   const base = `/coach/${wid}`;
   const back = `${base}/calendar?athlete=${aid}&week=${weekStart(w.working.localDate)}`;
@@ -87,7 +97,15 @@ export default async function CoachWorkout({ params, searchParams }: { params: P
 
   return (
     <Stack gap={6}>
-      <Cluster><LinkButton href={back} variant="ghost" size="sm" icon="chevronLeft">Semaine de {first}</LinkButton></Cluster>
+      <Cluster between>
+        <LinkButton href={back} variant="ghost" size="sm" icon="chevronLeft">Semaine de {first}</LinkButton>
+        {prev || next ? (
+          <Cluster as="nav" gap={1} nowrap aria-label={`Autres séances de ${first}`}>
+            {prev ? <LinkButton href={`${base}/athletes/${aid}/workouts/${prev.id}`} variant="ghost" size="sm" icon="chevronLeft" aria-label={`Séance précédente : ${prev.title}, ${formatLongDate(prev.localDate)}`}>Précédente</LinkButton> : null}
+            {next ? <LinkButton href={`${base}/athletes/${aid}/workouts/${next.id}`} variant="ghost" size="sm" iconRight="chevronRight" aria-label={`Séance suivante : ${next.title}, ${formatLongDate(next.localDate)}`}>Suivante</LinkButton> : null}
+          </Cluster>
+        ) : null}
+      </Cluster>
       {n ? <Banner tone={n.tone ?? 'success'} title={n.title}>{n.text}</Banner> : null}
       <Stack gap={3}>
         <Stack gap={1}>
@@ -102,9 +120,9 @@ export default async function CoachWorkout({ params, searchParams }: { params: P
         <Cluster gap={2}>
           <LinkButton href={`${base}/athletes/${aid}/workouts/${sid}/edit`} variant="primary" icon="edit">Modifier</LinkButton>
           <LinkButton href={`${base}/messages/${aid}?seance=${sid}`} icon="chat">En parler à {first}</LinkButton>
-          <SaveToLibrary wid={wid} aid={aid} sid={sid} level={lv.bySport[w.working.sport] ?? lv.fallback} strength={w.working.sport === 'strength'} />
+          <SaveToLibrary wid={wid} aid={aid} sid={sid} level={lv.bySport[w.working.sport] ?? lv.fallback} strength={isStrength(w.working.sport)} />
           {/* Audit d’usage (T4) : une séance de musculation n’a rien à envoyer à une montre. */}
-          {w.working.canceled || w.working.sport === 'strength' ? null : <AnchorButton href={`/media/workspaces/${wid}/athletes/${aid}/workouts/${sid}/fit`} download icon="watch">Fichier FIT</AnchorButton>}
+          {w.working.canceled || isStrength(w.working.sport) ? null : <AnchorButton href={`/media/workspaces/${wid}/athletes/${aid}/workouts/${sid}/fit`} download icon="watch">Fichier FIT</AnchorButton>}
         </Cluster>
       </Stack>
 

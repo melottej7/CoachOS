@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { autonomySchema } from './autonomy';
 import { LEVELS, type Level } from './athlete-profile';
 import { NO_TWEAKS, programTweaksSchema, QUALITY_KINDS, QUALITY_KIND_LABELS, type ProgramTweaks, type QualityKind } from './program';
 import { SPORT_LABELS, type Sport } from './sports';
@@ -89,6 +90,9 @@ export const METHOD_SPORT_EXAMPLES: Record<Sport, string> = {
   triathlon: 'Charge répartie sur les trois sports ; enchaînements vélo puis course ; natation technique.',
   duathlon: 'Enchaînements course, vélo, course ; transitions répétées.',
   strength: 'La technique avant la charge ; deux séances par semaine ; on monte quand toutes les séries sont propres.',
+  fitness: 'Régularité avant intensité ; circuits courts au poids du corps ; on augmente la durée avant la difficulté.',
+  hyrox: 'Course et stations alternées ; travail des transitions ; simulation complète un mois avant la course.',
+  crossfit: 'Mouvements maîtrisés avant le chrono ; force puis conditionnement ; un jour de repos après deux jours intenses.',
 };
 
 export const coachMethodSchema = z.object({
@@ -104,9 +108,11 @@ export const coachMethodSchema = z.object({
   principles: z.array(principleText).max(METHOD_PRINCIPLES_MAX, { message: `${METHOD_PRINCIPLES_MAX} principes au plus` }).nullish().transform((v) => v ?? []),
   levels: methodLevelsSchema.nullish().transform((v) => v ?? EMPTY_LEVELS),
   sports: methodSportsSchema.nullish().transform((v) => v ?? EMPTY_SPORTS),
+  /** Décision 2026-12-08-ajustements-et-regles : ce que CoachOS fait de lui-même ; null = jamais réglé, tout éteint. */
+  autonomy: autonomySchema.nullish().transform((v) => v ?? null),
 }).strict();
 export type CoachMethod = z.output<typeof coachMethodSchema>;
-export const EMPTY_METHOD: CoachMethod = { schemaVersion: 1, philosophy: null, style: null, rules: [], dismissed: [], notes: EMPTY_NOTES, principles: [], levels: EMPTY_LEVELS, sports: EMPTY_SPORTS };
+export const EMPTY_METHOD: CoachMethod = { schemaVersion: 1, philosophy: null, style: null, rules: [], dismissed: [], notes: EMPTY_NOTES, principles: [], levels: EMPTY_LEVELS, sports: EMPTY_SPORTS, autonomy: null };
 
 /** D-275 · La méthode développée, ligne par ligne (principes, puis niveaux et sports renseignés), pour la consigne de l’IA. */
 export function methodFrameworkLines(m: CoachMethod, clean: (t: string) => string = (t) => t): string[] {

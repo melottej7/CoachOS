@@ -1,4 +1,5 @@
-import { workoutStatus, type Block, type Change, type ActivityFormat, type Difficulty, type FeedbackActivity, type Readiness, type ResultState, type Sport, type WorkoutStatus , type StrengthEntry } from '@coachos/domain';
+import { cache } from 'react';
+import { workoutStatus, type Block, type Change, type ActivityFormat, type ActivityLap, type Difficulty, type FeedbackActivity, type Readiness, type ResultState, type Sport, type WorkoutStatus , type StrengthEntry, type WodScore } from '@coachos/domain';
 import { readAs, type Tx } from '../db/client';
 
 // Lectures du coach, toutes sous RLS (affectation active obligatoire).
@@ -38,11 +39,14 @@ export interface CoachWorkoutCard {
   status: WorkoutStatus;
   /** Annulée dans la version de travail. */
   canceled: boolean;
-  feedback: { state: ResultState; reviewed: boolean } | null;
+  /** Décision 2026-12-08-prevu-realise : durée et distance réalisées, pour les lire à côté du prévu. */
+  feedback: { state: ResultState; reviewed: boolean; doneSeconds: number | null; doneMeters: number | null } | null;
   /** D-255 : activité ajoutée par l’élève lui-même. */
   addedByAthlete: boolean;
   /** D-258 : déplacée par l’élève, pas encore republiée par le coach. */
   movedByAthlete: boolean;
+  /** Décision 2026-12-08-vue-par-eleve : l’élève a ouvert la version publiée actuelle. */
+  seen: boolean;
 }
 
 /** D-257 : une course = un objectif daté de l’élève, montré sur son jour dans la semaine du coach. */
@@ -95,10 +99,11 @@ export async function coachWeek(userId: string, wid: string, aid: string, from: 
   return readAs(userId, async (tx) => {
     const r = await tx.query<{
       id: string; local_date: string; sort_order: number; sport_code: Sport; title: string; duration_seconds: number | null;
-      working_revision: number; published_revision: number | null; result_state: ResultState | null; reviewed_at: Date | null; canceled: boolean; added_by_athlete: boolean; moved_by_athlete: boolean;
+      working_revision: number; published_revision: number | null; result_state: ResultState | null; reviewed_at: Date | null; canceled: boolean; added_by_athlete: boolean; moved_by_athlete: boolean; athlete_seen_revision: number | null; done_seconds: number | null; done_m: number | string | null;
     }>(
       `select w.id, to_char(r.local_date, 'YYYY-MM-DD') as local_date, r.sort_order, r.sport_code, r.title, r.duration_seconds, r.canceled,
-              w.working_revision, w.published_revision, res.state as result_state, f.reviewed_at, w.added_by_athlete, w.moved_by_athlete
+              w.working_revision, w.published_revision, res.state as result_state, f.reviewed_at, w.added_by_athlete, w.moved_by_athlete, w.athlete_seen_revision,
+              res.duration_seconds as done_seconds, res.distance_m as done_m
        from public.workouts w
        join public.workout_revisions r
          on r.workspace_id = w.workspace_id and r.athlete_id = w.athlete_id and r.workout_id = w.id and r.number = w.working_revision
@@ -121,9 +126,10 @@ export async function coachWeek(userId: string, wid: string, aid: string, from: 
       publishedRevision: x.published_revision,
       status: workoutStatus(x.working_revision, x.published_revision),
       canceled: x.canceled,
-      feedback: x.result_state ? { state: x.result_state, reviewed: x.reviewed_at !== null } : null,
+      feedback: x.result_state ? { state: x.result_state, reviewed: x.reviewed_at !== null, doneSeconds: x.done_seconds, doneMeters: x.done_m === null ? null : Number(x.done_m) } : null,
       addedByAthlete: x.added_by_athlete,
       movedByAthlete: x.moved_by_athlete && x.working_revision === x.published_revision,
+      seen: x.published_revision !== null && (x.athlete_seen_revision ?? 0) >= x.published_revision,
     }));
   });
 }
@@ -214,6 +220,8 @@ export interface FeedbackView {
   repeatsDone: number[];
   /** D-096 (M4) : séries et charges réalisées. */
   strengthLog: StrengthEntry[];
+  /** Score d’une séance chronométrée (AMRAP, For time). */
+  wodScore: WodScore | null;
   /** Mesures lues dans un fichier de montre (D-048) ; null = saisies à la main. */
   measureFile: ActivityFormat | null;
   /** Activités de la montre rattachées (CE-X-03, D-064), dans l’ordre de début. */
@@ -228,12 +236,14 @@ export interface CoachWorkoutDetail {
   published: RevisionView | null;
   feedback: FeedbackView | null;
   reviewItemId: string | null;
+  /** D-255 : séance faite par l’élève hors programme (décision 2026-12-10-seance-libre-rapide : « Hors programme »). */
+  addedByAthlete: boolean;
 }
 
 export async function coachWorkout(userId: string, wid: string, aid: string, sid: string): Promise<CoachWorkoutDetail | null> {
   return readAs(userId, async (tx) => {
-    const w = await tx.query<{ working_revision: number; published_revision: number | null; display_name: string; time_zone: string }>(
-      `select w.working_revision, w.published_revision, a.display_name, a.time_zone
+    const w = await tx.query<{ working_revision: number; published_revision: number | null; display_name: string; time_zone: string; added_by_athlete: boolean }>(
+      `select w.working_revision, w.published_revision, a.display_name, a.time_zone, w.added_by_athlete
        from public.workouts w join public.athletes a on a.workspace_id = w.workspace_id and a.id = w.athlete_id
        where w.workspace_id = $1 and w.athlete_id = $2 and w.id = $3`,
       [wid, aid, sid],
@@ -261,6 +271,7 @@ export async function coachWorkout(userId: string, wid: string, aid: string, sid
       published: head.published_revision === null ? null : byNumber.get(head.published_revision)!,
       feedback,
       reviewItemId: item?.rows[0]?.id ?? null,
+      addedByAthlete: Boolean(head.added_by_athlete),
     };
   });
 }
@@ -276,10 +287,10 @@ export async function readFeedback(
     distance_m: number | null; rpe: number | null; comment: string | null; reviewed_at: Date | null; created_at: Date;
     overall_feeling: number | null; difficulties: Difficulty[] | null; readiness: Readiness | null; test_seconds: number | null;
     test_meters: number | null; test_watts: number | null; test_seconds_200: number | null;
-    changes: Change[] | null; actual_sport: Sport | null; repeats_done: number[] | null; measure_file: ActivityFormat | null; strength_log: StrengthEntry[] | null;
+    changes: Change[] | null; actual_sport: Sport | null; repeats_done: number[] | null; measure_file: ActivityFormat | null; strength_log: StrengthEntry[] | null; wod_score: WodScore | null;
   }>(
     `select f.id, f.revision, res.workout_revision, res.state, res.duration_seconds, res.distance_m, f.rpe, f.comment,
-            f.reviewed_at, f.created_at, f.overall_feeling, f.difficulties, f.changes, f.actual_sport, f.repeats_done, res.measure_file, f.readiness, f.test_seconds, f.test_meters, f.test_watts, f.test_seconds_200, f.strength_log
+            f.reviewed_at, f.created_at, f.overall_feeling, f.difficulties, f.changes, f.actual_sport, f.repeats_done, res.measure_file, f.readiness, f.test_seconds, f.test_meters, f.test_watts, f.test_seconds_200, f.strength_log, f.wod_score
      from public.workout_results res
      join public.feedbacks f on f.workspace_id = res.workspace_id and f.athlete_id = res.athlete_id and f.result_id = res.id
      where res.workspace_id = $1 and res.athlete_id = $2 and res.workout_id = $3`,
@@ -287,15 +298,15 @@ export async function readFeedback(
   );
   const x = r.rows[0];
   if (!x) return null;
-  const acts = await tx.query<{ format: ActivityFormat; sport_code: Sport | null; started_at: Date | null; duration_seconds: number | null; distance_m: number | null; elevation_m: number | null; external_id: string | null }>(
-    `select format, sport_code, started_at, duration_seconds, distance_m, elevation_m, external_id from public.workout_activities
+  const acts = await tx.query<{ format: ActivityFormat; sport_code: Sport | null; started_at: Date | null; duration_seconds: number | null; distance_m: number | null; elevation_m: number | null; external_id: string | null; laps: ActivityLap[] | null }>(
+    `select format, sport_code, started_at, duration_seconds, distance_m, elevation_m, external_id, laps from public.workout_activities
      where workspace_id = $1 and athlete_id = $2 and workout_id = $3 order by started_at nulls last, created_at`,
     [wid, aid, sid],
   );
   return {
     activities: acts.rows.map((a) => ({
       format: a.format, sport: a.sport_code, startedAt: a.started_at ? new Date(a.started_at).toISOString() : null, seconds: a.duration_seconds, distanceM: a.distance_m,
-      elevationM: a.elevation_m, externalId: a.external_id,
+      elevationM: a.elevation_m, externalId: a.external_id, laps: Array.isArray(a.laps) ? a.laps : [],
     })),
     id: x.id,
     revision: x.revision,
@@ -316,6 +327,7 @@ export async function readFeedback(
     actualSport: x.actual_sport,
     repeatsDone: (x.repeats_done ?? []).map(Number),
     strengthLog: x.strength_log ?? [],
+    wodScore: x.wod_score,
     measureFile: x.measure_file,
   };
 }
@@ -393,7 +405,7 @@ export async function openReviews(userId: string, wid: string, athleteId?: strin
   });
 }
 
-export async function openReviewCount(userId: string, wid: string): Promise<number> {
+async function openReviewCountUncached(userId: string, wid: string): Promise<number> {
   return (await openReviews(userId, wid)).length;
 }
 
@@ -469,3 +481,6 @@ export async function archivedAthletes(userId: string, wid: string): Promise<{ i
     return r.rows.map((x) => ({ id: x.id, name: x.display_name }));
   });
 }
+
+/** Vitesse : lu une seule fois par rendu, même si le cadre et la page le demandent tous deux (React cache, propre à chaque requête). */
+export const openReviewCount = cache(openReviewCountUncached);

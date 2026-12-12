@@ -131,3 +131,51 @@ test('relier Strava, choisir sa sortie dans son retour, le coach la lit, puis d�
   expect(await overflow(outside)).toBe(0);
   await outside.close();
 });
+
+/** Décision 2026-12-10-seance-libre-strava : une séance hors programme se remplit depuis Strava ; le coach voit d’où viennent les chiffres. */
+test('séance hors programme depuis Strava : formulaire rempli, provenance chez le coach', async ({ browser }) => {
+  const camille = await as(browser, 'Camille Laurent', 390);
+  await camille.goto(`/athlete/${WS_A}/setup`);
+  await camille.locator('#strava').getByRole('link', { name: 'Relier mon compte Strava' }).click();
+  await camille.getByRole('link', { name: 'Autoriser' }).click();
+  await camille.waitForURL(/strava=ok/);
+
+  await camille.goto(`/athlete/${WS_A}/workouts/new?autre=1`);
+  await expect(camille.getByText('Déjà sur Strava ?')).toBeVisible();
+  await camille.getByRole('button', { name: 'Depuis Strava' }).click();
+  const list = camille.locator('#strava-list');
+  await expect(list.getByText(/du .* au /)).toBeVisible(); // 14 jours en arrière, rien de « prévu » à suggérer
+  await expect(list.getByText('Ta séance ?')).toHaveCount(0);
+  // « Footing du matin » est déjà rattachée par le parcours précédent : on prend le fractionné d’avant-hier, avec ses tours.
+  await list.getByRole('listitem').filter({ hasText: 'Fractionné 3 × 1000' }).getByRole('button', { name: /^Ajouter Fractionné/ }).click();
+  await expect(camille.getByText(/7 tours/)).toBeVisible();
+  await expect(camille.getByLabel('Durée (minutes)')).toHaveValue('41');
+  await expect(camille.getByRole('radio', { name: 'Course à pied', exact: true })).toBeChecked();
+  await expect(camille.getByRole('radio', { name: 'Autre jour', exact: true })).toBeChecked();
+  expect(await overflow(camille)).toBe(0);
+  await shot(camille, 'seance-libre-strava-390');
+  await camille.getByRole('button', { name: 'Ajouter la séance' }).click();
+  await camille.waitForURL(/ajoutee=1/);
+
+  const coach = await as(browser, 'Marine Roy', 1440);
+  await coach.goto(`/coach/${WS_A}/review`);
+  await coach.getByRole('list', { name: 'Retours à traiter' }).getByRole('link').filter({ hasText: 'Camille' }).filter({ hasText: 'Fractionné 3 × 1000' }).first().click();
+  await expect(coach.getByText('Séance non prévue, ajoutée par Camille')).toBeVisible();
+  await expect(coach.getByText('Choisie dans son compte Strava')).toBeVisible();
+  // Décision 2026-12-10-blocs-de-seance : les blocs tirés des tours, sans IA.
+  const blocs = coach.getByTestId('lap-blocks');
+  await expect(blocs.getByText('3 blocs rapides')).toBeVisible();
+  await expect(blocs.getByText(/3:51 \/km en moyenne/)).toBeVisible();
+  await blocs.getByText('Voir les 7 tours').click();
+  await expect(blocs.getByRole('listitem').filter({ hasText: 'bloc rapide' })).toHaveCount(3);
+  await shot(coach, 'seance-libre-strava-coach-1440');
+  await coach.setViewportSize({ width: 390, height: 900 });
+  expect(await overflow(coach)).toBe(0);
+  await blocs.scrollIntoViewIfNeeded();
+  await shot(coach, 'blocs-coach-390');
+
+  await camille.goto(`/athlete/${WS_A}/setup`);
+  await camille.locator('#strava').getByRole('button', { name: 'Délier Strava' }).click();
+  await camille.locator('#strava').getByRole('button', { name: 'Délier Strava' }).click();
+  await expect(camille.locator('#strava').getByRole('link', { name: 'Relier mon compte Strava' })).toBeVisible();
+});

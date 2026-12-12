@@ -7,7 +7,7 @@ import { useIntent } from '@/components/use-intent';
 import { GOOGLE_NOTICES, type GoogleNotice } from './google-calendar-messages';
 
 /**
- * D-282 · Google Agenda, pour le coach (Calendrier › « Le mien ») et pour l’élève (Profil) : relier, synchroniser,
+ * décision 2026-12-12-google-agenda · Google Agenda, pour le coach (Calendrier › « Le mien ») et pour l’élève (Profil) : relier, synchroniser,
  * délier. Ce qui part chez Google et ce qui en revient est dit en clair, en deux lignes.
  */
 export function GoogleCalendarCard({ wid, role, account, lastSyncAt, problem, timeZone, notice }: {

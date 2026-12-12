@@ -11,7 +11,7 @@ export const maxDuration = 60;
 /** publishBatch · C · 1 à 400 séances, atomique, refuse les doublons, l’élève prévenu une fois. */
 export async function POST(req: NextRequest, { params }: Params) {
   const p = await params;
-  syncAthleteSoon(p.wid, p.aid); // D-282 : l’agenda Google de l’élève suit, après la réponse.
+  syncAthleteSoon(p.wid, p.aid); // décision 2026-12-12-google-agenda : l’agenda Google de l’élève suit, après la réponse.
   return handleMutation(req, p, 'calendar', (ctx) =>
     publishWorkouts({ ...ctx, workspaceId: p.wid, athleteId: p.aid }, ctx.body),
   );

@@ -4,12 +4,13 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import {
   describeBlock, describeTotals, foldText, LIBRARY_CATEGORIES, LIBRARY_CATEGORY_LABELS, SPORT_LABELS, SPORTS, structureTotals, TEMPLATE_LEVEL_LABELS, TEMPLATE_LEVELS, todayIn,
-  type LibraryCategory, type LibraryWorkout, type Sport, type TemplateLevel,
+  type LibraryCategory, type LibraryWorkout, type Sport, type TemplateLevel, isStrength
 } from '@coachos/domain';
 import { mutate, newKey } from '@/components/api-client';
 import { Badge, Button, ChipChoice, EmptyState, Input, LinkButton, MenuItem, Popover, Stack, Text } from '@/design';
 import { FavoriteButton } from '@/views/coach/favorite-button';
 import { TemplatePreview, UseForm } from './template-preview';
+import { cx } from '@/design/cx';
 import s from './library.module.css';
 
 export interface LibraryCard {
@@ -76,8 +77,11 @@ export function LibraryBrowser({ wid, items, athletes, preselect, teams = [] }: 
   if (!items.length) {
     return (
       <EmptyState icon="library" title="Tu n’as pas encore de séance type">
-        Ajoute les séances de départ (fractionné, tempo, côtes, sortie longue, vélo, natation…), copie une séance CoachOS ci-dessous, crée ta
-        première séance ou importe ta base existante. En créant la séance d’un élève, coche « Ajouter aussi à mes séances types » : elle t’attendra ici.
+        <span className="ds-hide-narrow">
+          Ajoute les séances de départ (fractionné, tempo, côtes, sortie longue, vélo, natation…), copie une séance CoachOS ci-dessous, crée ta
+          première séance ou importe ta base existante. En créant la séance d’un élève, coche « Ajouter aussi à mes séances types » : elle t’attendra ici.
+        </span>
+        <span className="ds-only-narrow">Ajoute les séances de départ ou copie une séance CoachOS ci-dessous.</span>
       </EmptyState>
     );
   }
@@ -105,7 +109,7 @@ export function LibraryBrowser({ wid, items, athletes, preselect, teams = [] }: 
           {shown.map((i) => {
             const t = structureTotals(i.workout.intervals, { sport: i.workout.sport });
             return (
-              <li key={i.id} className={s.card}>
+              <li key={i.id} className={cx(s.card, opened?.id === i.id && s.cardOn)}>
                 <div className={s.cardTop}>
                   {badges(i)}
                   {i.coachos ? <span className={s.src} title="Copiée depuis les séances CoachOS ; c’est la tienne, modifie-la librement">Copie CoachOS</span> : null}
@@ -119,7 +123,7 @@ export function LibraryBrowser({ wid, items, athletes, preselect, teams = [] }: 
                 {i.workout.intervals.length ? (
                   <ol className={s.blocks}>{i.workout.intervals.slice(0, 4).map((b, k) => <li key={k}>{describeBlock(b, i.workout.sport)}</li>)}{i.workout.intervals.length > 4 ? <li>…</li> : null}</ol>
                 ) : i.workout.instructions ? <p className={s.blocksText}>{i.workout.instructions.slice(0, 140)}{i.workout.instructions.length > 140 ? '…' : ''}</p> : null}
-                <span className={s.peek} aria-hidden="true">{i.workout.sport === 'strength' && i.workout.intervals.length > 1 ? `Voir les ${i.workout.intervals.length} exercices ›` : 'Voir la séance ›'}</span>
+                <span className={s.peek} aria-hidden="true">{isStrength(i.workout.sport) && i.workout.intervals.length > 1 ? `Voir les ${i.workout.intervals.length} exercices ›` : 'Voir la séance ›'}</span>
                 {use === i.id ? (
                   <UseForm label={`Utiliser « ${i.workout.title} »`} idPrefix={`use-${i.id}`} athletes={athletes} who={who} setWho={setWho} date={date} setDate={setDate}
                     onSubmit={() => go(i.id)} onCancel={() => setUse(null)} />

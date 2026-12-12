@@ -98,24 +98,50 @@ export function ReferencesForm({ wid, aid, first, vmaKmh, ftpW, cssSecPer100, es
           {saved ? <Text as="span" size="sm" tone="success" role="status">Enregistré.</Text> : null}
         </Cluster>
         {serverError ? <Text size="sm" tone="danger" role="alert">{serverError}</Text> : null}
-        {showVma || showFtp || showCss ? (
-          <DataTable caption={`Cibles par zone pour ${first}`} head={head} rows={ZONES.map((z) => {
+        {showVma || showFtp || showCss ? (() => {
+          const zones = ZONES.map((z) => {
             const p = showVma ? zonePace(z, vma!) : null;
             const w = showFtp ? zonePower(z, ftp!) : null;
             const c = showCss ? zoneSwimPace(z, css!) : null;
-            return {
-              key: String(z),
-              cells: [
-                <span key="z"><span className={`${s.zoneDot} ${s[`z${z}`]}`} aria-hidden="true" />Z{z}</span>,
-                `${ZONE_NAMES[z]} · ${ZONE_GUIDE[z].use}`,
-                ZONE_GUIDE[z].feel,
-                ...(p ? [`${formatPace(p[0]).replace(' /km', '')} à ${formatPace(p[1])}`] : []),
-                ...(w ? [`${w[0]} à ${w[1]} W`] : []),
-                ...(c ? [`${mmss(c[0])} à ${mmss(c[1])} /100 m`] : []),
-              ],
-            };
-          })} />
-        ) : <Text size="sm" muted>Sans repère, les séances indiquent les zones et la durée, sans allure, watts ni kilomètres estimés.</Text>}
+            const targets = [
+              ...(p ? [{ k: 'Course', v: `${formatPace(p[0]).replace(' /km', '')} à ${formatPace(p[1])}` }] : []),
+              ...(w ? [{ k: 'Vélo', v: `${w[0]} à ${w[1]} W` }] : []),
+              ...(c ? [{ k: 'Natation', v: `${mmss(c[0])} à ${mmss(c[1])} /100 m` }] : []),
+            ];
+            return { z, targets };
+          });
+          const dot = (z: number) => <span className={`${s.zoneDot} ${s[`z${z}`]}`} aria-hidden="true" />;
+          return (
+            <>
+              {/* Ordinateur : le tableau complet. Téléphone (moins de 560 px) : une fiche par zone, sans texte coupé. */}
+              <div className={s.zoneTable}>
+                <DataTable caption={`Cibles par zone pour ${first}`} head={head} rows={zones.map(({ z, targets }) => ({
+                  key: String(z),
+                  cells: [
+                    <span key="z">{dot(z)}Z{z}</span>,
+                    `${ZONE_NAMES[z]} · ${ZONE_GUIDE[z].use}`,
+                    ZONE_GUIDE[z].feel,
+                    ...targets.map((x) => x.v),
+                  ],
+                }))} />
+              </div>
+              <ul className={s.zoneList} aria-label={`Cibles par zone pour ${first}`}>
+                {zones.map(({ z, targets }) => (
+                  <li key={z} className={s.zoneItem}>
+                    <div className={s.zoneHead}>
+                      <span>{dot(z)}Z{z} · {ZONE_NAMES[z]}</span>
+                      {targets.length === 1 ? <span className={s.zoneValue}>{targets[0]!.v}</span> : null}
+                    </div>
+                    {targets.length > 1 ? targets.map((x) => (
+                      <div key={x.k} className={s.zoneTarget}><span className={s.zoneSport}>{x.k}</span><span className={s.zoneValue}>{x.v}</span></div>
+                    )) : null}
+                    <div className={s.zoneFeel}>{ZONE_GUIDE[z].feel} · {ZONE_GUIDE[z].use}</div>
+                  </li>
+                ))}
+              </ul>
+            </>
+          );
+        })() : <Text size="sm" muted>Sans repère, les séances indiquent les zones et la durée, sans allure, watts ni kilomètres estimés.</Text>}
       </Stack>
     </form>
   );

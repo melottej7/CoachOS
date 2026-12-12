@@ -38,8 +38,11 @@ import { addAthleteSession, moveMyWorkout } from './commands/athlete-session';
 import { continueProgramDraft, proposeProgramDraft, publishAiProgram, reviseProgramDraft, saveAiProgram } from './commands/ai-program';
 import { analyzeGoal } from './commands/ai-goal';
 import { askAssistant } from './commands/ai-assistant';
+import { morningBrief } from './commands/brief';
 import { proposeExerciseCues, transcribeProgramDocument } from './commands/ai-library';
-import { proposeFeedbackReply, settleReplySuggestion } from './commands/ai-reply';
+import { saveMyCheckin, setAthleteCheckin } from './commands/checkins';
+import { createAdvice, deleteAdvice, extractAdviceFromDocument, publishAdvice, updateAdvice } from './commands/advice';
+import { proposeFeedbackReply, proposeMessageReply, settleReplySuggestion } from './commands/ai-reply';
 import { applyWeekProposal, weekProposals } from './commands/week-proposals';
 import { createJoinLink, joinWithLink, previewJoinLink, updateJoinLink } from './commands/join-links';
 
@@ -293,6 +296,8 @@ describe('réponses conformes au contrat OpenAPI', () => {
       const aiAsk = await askAssistant(m(), { text: q });
       check('/workspaces/{wid}/ai-assistant', 'post', aiAsk.status, aiAsk.body);
     }
+    const brief = await morningBrief(m(), {});
+    check('/workspaces/{wid}/ai-brief', 'post', brief.status, brief.body);
     const aiImp = await transcribeProgramDocument(m(), new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
     check('/workspaces/{wid}/ai-import', 'post', aiImp.status, aiImp.body);
     const aiEx = await proposeExerciseCues(m(), { name: 'Presse à cuisses', muscle: 'legs', equipment: [] });
@@ -335,12 +340,38 @@ describe('réponses conformes au contrat OpenAPI', () => {
     check('/workspaces/{wid}/teams/{tid}/messages/{mid}/reaction', 'put', trx.status, trx.body);
   });
 
+  it('fiches conseils : création, correction, publication, suppression, PDF lu par l’IA (décision 2026-12-08-conseils)', async () => {
+    const m = () => ({ ...meta(USERS.marine), workspaceId: WORKSPACE_A });
+    const made = await createAdvice(m(), { theme: 'sommeil', title: 'Contrat · sommeil', body: '• Dors au moins 7 heures.' });
+    check('/workspaces/{wid}/advice', 'post', made.status, made.body);
+    const id = (made.body as { advice: { id: string } }).advice.id;
+    const up = await updateAdvice({ ...m(), adviceId: id }, { theme: 'sommeil', title: 'Contrat · sommeil', body: '• Dors bien.', audience: 'athlete', athleteId: ATHLETES.noah });
+    check('/workspaces/{wid}/advice/{cid}', 'patch', up.status, up.body);
+    const pub = await publishAdvice({ ...m(), adviceId: id }, { published: true });
+    check('/workspaces/{wid}/advice/{cid}/publish', 'put', pub.status, pub.body);
+    const del = await deleteAdvice({ ...m(), adviceId: id });
+    check('/workspaces/{wid}/advice/{cid}', 'delete', del.status, del.body);
+    const ai = await extractAdviceFromDocument({ actorId: USERS.marine, requestId: randomUUID(), workspaceId: WORKSPACE_A }, [new TextEncoder().encode('%PDF-1.4')]);
+    check('/workspaces/{wid}/ai-advice', 'post', ai.status, ai.body);
+  });
+
+  it('point de la semaine : réglage par le coach, envoi par l’élève', async () => {
+    const set = await setAthleteCheckin({ ...meta(USERS.marine), workspaceId: WORKSPACE_A, athleteId: ATHLETES.camille }, { enabled: true });
+    check('/workspaces/{wid}/athletes/{aid}/checkin', 'put', set.status, set.body);
+    const friday = new Date('2026-12-11T12:00:00Z');
+    const sent = await saveMyCheckin({ ...meta(USERS.camille), workspaceId: WORKSPACE_A }, { weekStart: '2026-12-07', energy: 4, drive: 4, load: 3, time: 5 }, friday);
+    check('/workspaces/{wid}/checkin', 'put', sent.status, sent.body);
+    await setAthleteCheckin({ ...meta(USERS.marine), workspaceId: WORKSPACE_A, athleteId: ATHLETES.camille }, { enabled: false });
+  });
+
   it('réponse proposée à un retour (IA-6, D-206) : proposition et issue', async () => {
     const m = { ...meta(USERS.marine), workspaceId: WORKSPACE_A };
     const r = await proposeFeedbackReply({ ...m, athleteId: ATHLETES.camille, workoutId: SEED_WORKOUTS.camilleYesterday }, {});
     check('/workspaces/{wid}/athletes/{aid}/workouts/{sid}/feedback/ai-reply', 'post', r.status, r.body);
     const o = await settleReplySuggestion({ ...m, idempotencyKey: randomUUID(), suggestionId: (r.body as { suggestionId: string }).suggestionId }, { outcome: 'sent' });
     check('/workspaces/{wid}/ai-reply/{id}', 'put', o.status, o.body);
+    const mr = await proposeMessageReply({ ...m, idempotencyKey: randomUUID(), athleteId: ATHLETES.camille }, {});
+    check('/workspaces/{wid}/athletes/{aid}/conversations/ai-reply', 'post', mr.status, mr.body);
   });
 
   it('bibliothèque de séances', async () => {

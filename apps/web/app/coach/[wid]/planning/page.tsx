@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import {
   addDays, BUCKET_LABELS, BUCKETS, bucketOf, dayLoad, formatEstimate, formatLongDate, formatShortDate, formatWeekday, isLocalDate,
-  PRIORITY_LABELS, TASK_KIND_LABELS, TASK_KINDS, TASK_RECURRENCE_LABELS, todayIn, weekStart, workDate, type Priority, type TaskKind,
+  PRIORITY_LABELS, TASK_KIND_LABELS, TASK_KINDS, TASK_RECURRENCE_LABELS, todayIn, weekNeedsLook, weekStart, workDate, type Priority, type TaskKind,
 } from '@coachos/domain';
 import { requireActor } from '@/server/auth/session';
 import { coachContext } from '@/server/repo/context';
@@ -19,6 +19,9 @@ import { Button, Card, Cluster, Disclosure, EmptyState, Eyebrow, Heading, Icon, 
 import { Agenda } from '@/views/coach/home/agenda';
 import { BriefTiles, type BriefTile } from '@/views/coach/home/brief-tiles';
 import { HomeActions } from '@/views/coach/home/home-actions';
+import { MorningBrief } from '@/views/coach/home/morning-brief';
+import { Adjustments } from '@/views/coach/home/adjustments';
+import { pendingAdjustments } from '@/server/commands/adjustments';
 import { Relances } from '@/views/coach/home/relances';
 import { TaskItem } from '@/views/coach/home/task-item';
 import { taskView } from '@/views/coach/home/task-view';
@@ -43,11 +46,13 @@ export default async function CoachHome({ params, searchParams }: { params: Prom
   const tz = ctx.workspace.timeZone;
   const monday = weekStart(sp.week && isLocalDate(sp.week) ? sp.week : todayIn(tz));
   const owner = ctx.role === 'owner';
-  const [data, rl, pendingReviews, inbox, steps, simple, joins, joinLink, ai, pushDevices] = await Promise.all([
+  const [data, rl, pendingReviews, inbox, steps, simple, joins, joinLink, ai, pushDevices, adjust] = await Promise.all([
     home(actor.userId, wid, tz, monday), relances(actor.userId, wid), openReviewCount(actor.userId, wid), coachInbox(actor.userId, wid),
     firstSteps(actor.userId, wid), isSimpleMode(), recentJoins(actor.userId, wid, 7),
     owner ? readJoinLink(actor.userId, wid, await pageOrigin()) : null, aiEnabled(actor.userId, wid),
     owner ? countMyPushDevices(actor.userId, wid) : 0,
+    // Décision 2026-12-08-ajustements-et-regles : selon les règles du coach (éteintes par défaut : rien à lire).
+    pendingAdjustments(actor.userId, wid, tz),
   ]);
   const unread = inbox.reduce((k, e) => k + e.unread, 0);
   const today = data.today;
@@ -104,6 +109,10 @@ export default async function CoachHome({ params, searchParams }: { params: Prom
   const stepsState = { athletes: data.roster.length, teams: data.teams.length, published: steps.published, joined: data.roster.some((a) => a.state === 'active'), reviewed: steps.reviewed };
   const showSteps = owner && !(stepsState.athletes && stepsState.published && stepsState.joined && stepsState.reviewed);
 
+  // Décision 2026-12-08-accueil-file-unique : l’effectif en une ligne, gestion par exception (qui va bien, qui regarder).
+  const active = data.roster.filter((a) => a.state === 'active');
+  const toLook = active.filter((a) => weekNeedsLook(a.week)).length;
+  const fine = active.length - toLook;
   const athletes = data.roster.map((a) => ({ id: a.id, name: a.name, timeZone: a.timeZone }));
   const first = actor.displayName.split(' ')[0] ?? actor.displayName;
 
@@ -118,6 +127,13 @@ export default async function CoachHome({ params, searchParams }: { params: Prom
           {!data.roster.length ? <Text className={s.brief}>Ajoute tes élèves : chaque jour, cet écran te dira ensuite qui a besoin de toi.</Text>
             : tiles.length ? <BriefTiles items={tiles} />
               : <p className={s.calm}><Icon name="check" size={18} /> Rien d’urgent aujourd’hui.</p>}
+          {active.length ? (
+            <p className={s.squad} data-testid="effectif-semaine">
+              <span>Cette semaine : <strong>{fine} {plural(fine, 'élève', 'élèves')} sans souci</strong></span>
+              {toLook ? <> · <Link href={`${base}/athletes?status=regarder`}>{toLook} à regarder</Link></> : null}
+            </p>
+          ) : null}
+          {ai && active.length ? <MorningBrief wid={wid} today={today} /> : null}
         </Stack>
         <HomeActions wid={wid} athletes={athletes} teams={data.teams} today={today} timeZone={tz} work={!simple}
           join={owner ? { link: joinLink, coachFirstName: first, pushDevices } : null} ask={Boolean(data.roster.length && ai)} />
@@ -129,17 +145,18 @@ export default async function CoachHome({ params, searchParams }: { params: Prom
 
       <div className={s.columns}>
         <Stack gap={6}>
-          {data.roster.length ? (
-            <Relances wid={wid} items={rl.map((x) => ({ athleteId: x.athleteId, name: x.name, first: x.first, status: x.status, reason: x.reason, relance: x.relance, draft: x.draft, waitingSince: x.waitingSince, workoutId: x.workout?.id ?? null }))} />
-          ) : null}
-
           {data.roster.length || data.tasks.length ? (
           <Card as="section" pad={5} id="a-faire" className={s.anchor} aria-labelledby="todo-title" data-tour="planning-todo">
             <Stack gap={5}>
               <Cluster between gap={2}>
-                <Heading level={2} size={4} id="todo-title">À faire</Heading>
-                <Text size="sm" muted>{tasks.length} au total · <Link href={`${base}/settings?onglet=suivis`}>Régler les suivis</Link></Text>
+                <Heading level={2} size={4} id="todo-title">À décider</Heading>
+                <Text size="sm" muted>{tasks.length} {plural(tasks.length, 'tâche', 'tâches')} · <Link href={`${base}/settings?onglet=suivis`}>Régler les suivis</Link></Text>
               </Cluster>
+              {/* Décision 2026-12-08-accueil-file-unique : relances, retours, messages, élèves sans séance et tâches dans une seule file. */}
+              {data.roster.length ? (
+                <Relances embedded wid={wid} items={rl.map((x) => ({ athleteId: x.athleteId, name: x.name, first: x.first, status: x.status, reason: x.reason, relance: x.relance, draft: x.draft, waitingSince: x.waitingSince, workoutId: x.workout?.id ?? null }))} />
+              ) : null}
+              <Adjustments wid={wid} items={adjust} />
               {simple && !filtered ? null : <Disclosure summary={filtered ? 'Filtres actifs' : 'Filtrer par élève, groupe, type ou priorité'} open={filtered}>
               <form method="get" action={`${base}/planning`}>
                 {sp.week ? <input type="hidden" name="week" value={sp.week} /> : null}

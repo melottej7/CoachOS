@@ -6,7 +6,7 @@ import { coachContext, isUuid } from '@/server/repo/context';
 import { pageOrigin } from '@/server/page-origin';
 
 /**
- * D-282 · Retour de Google après « Autoriser » ou « Annuler ». La personne est retrouvée par l’état à usage unique,
+ * décision 2026-12-12-google-agenda · Retour de Google après « Autoriser » ou « Annuler ». La personne est retrouvée par l’état à usage unique,
  * puis renvoyée à sa page : le Calendrier pour un coach, le Profil pour un élève.
  */
 export async function GET(req: NextRequest) {

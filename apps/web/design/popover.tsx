@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Icon, type IconName } from './icons';
 import { cx } from './cx';
@@ -10,8 +11,8 @@ import s from './popover.module.css';
  * fermé par Échap (le focus revient au bouton), un clic ailleurs, ou `close()` passé aux enfants.
  * `iconOnly` : bouton carré avec un nom obligatoire (`label`).
  */
-export function Popover({ label, icon, iconOnly, text, align = 'end', children }:
-  { label: string; icon?: IconName; iconOnly?: boolean; text?: ReactNode; align?: 'start' | 'end'; children: (close: () => void) => ReactNode }) {
+export function Popover({ label, icon, iconOnly, text, align = 'end', primary, children }:
+  { label: string; icon?: IconName; iconOnly?: boolean; text?: ReactNode; align?: 'start' | 'end'; /** Action principale de l’écran (bouton plein). */ primary?: boolean; children: (close: () => void) => ReactNode }) {
   const ref = useRef<HTMLDetailsElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const close = () => { if (ref.current) ref.current.open = false; };
@@ -41,7 +42,7 @@ export function Popover({ label, icon, iconOnly, text, align = 'end', children }
   };
   return (
     <details ref={ref} className={s.popover} onToggle={keepInView}>
-      <summary className={cx(s.trigger, iconOnly && s.iconOnly)} aria-label={iconOnly || (text !== undefined && typeof text !== 'string') ? label : undefined} title={iconOnly ? label : undefined}>
+      <summary className={cx(s.trigger, iconOnly && s.iconOnly, primary && s.primary)} aria-label={iconOnly || (text !== undefined && typeof text !== 'string') ? label : undefined} title={iconOnly ? label : undefined}>
         {icon ? <Icon name={icon} size={16} /> : null}{iconOnly ? null : (text ?? label)}
       </summary>
       <div ref={panel} className={cx(s.panel, align === 'start' ? s.start : s.end)}>{children(close)}</div>
@@ -56,4 +57,12 @@ export function MenuItem({ onClick, icon, tone, children, disabled, pressed }: {
       {icon ? <Icon name={icon} size={16} /> : null}{children}
     </button>
   );
+}
+
+/** Lien dans un menu (page d’aide, autre écran) : même allure qu’une ligne d’action. */
+export function MenuLink({ href, icon, children, external }: { href: string; icon?: IconName; children: ReactNode; external?: boolean }) {
+  const inner = <>{icon ? <Icon name={icon} size={16} /> : null}{children}</>;
+  return external
+    ? <a className={s.item} href={href} target="_blank" rel="noopener noreferrer">{inner}</a>
+    : <Link className={s.item} href={href}>{inner}</Link>;
 }

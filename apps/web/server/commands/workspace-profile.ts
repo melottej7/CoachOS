@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import {
   detectImageType, LOGO_MAX_BYTES, parseWith, workspaceProfileSchema,
   type Accent, type CoachGoal, type Level, type SpokenLanguage, type Sport,
@@ -95,7 +96,7 @@ export async function myCoachName(userId: string, wid: string): Promise<string |
 }
 
 /** Lecture par un membre de l’espace (coach ou athlète) : présentation sous RLS, puis compléments publics. */
-export async function readWorkspacePublic(userId: string, wid: string): Promise<WorkspacePublic | null> {
+async function readWorkspacePublicUncached(userId: string, wid: string): Promise<WorkspacePublic | null> {
   const visible = await readAs(userId, async (tx) => {
     const w = await tx.query<{ name: string }>('select name from public.workspaces where id = $1', [wid]);
     if (!w.rows[0]) return null;
@@ -195,3 +196,6 @@ export async function readWorkspaceLogo(wid: string): Promise<{ type: string; by
     return x ? { type: x.content_type, bytes: new Uint8Array(x.bytes), updatedAt: new Date(x.updated_at) } : null;
   });
 }
+
+/** Vitesse : lu une seule fois par rendu, même si le cadre et la page le demandent tous deux (React cache, propre à chaque requête). */
+export const readWorkspacePublic = cache(readWorkspacePublicUncached);

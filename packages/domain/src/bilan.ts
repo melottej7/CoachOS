@@ -7,6 +7,7 @@ import {
 import { formatLongDate, isLocalDate } from './dates';
 import type { Sport } from './sports';
 import { SPORTS } from './workout';
+import { isStrength } from './sports';
 
 /**
  * Bilan d’arrivée (CE-B-04, CE-B-05, D-054). Ergonomie reprise de Foulée (capture 01) : une question par écran,
@@ -24,7 +25,7 @@ export function bilanSports(a: BilanAnswers): Sport[] {
   return [...new Set([...(a.sport ? [a.sport] : []), ...(a.otherSports ?? [])])];
 }
 /** D-108 : le bilan pose les questions de musculation si elle fait partie des sports choisis. */
-export const wantsStrength = (a: BilanAnswers) => bilanSports(a).includes('strength');
+export const wantsStrength = (a: BilanAnswers) => bilanSports(a).some(isStrength);
 
 /** Réponses en cours : tout est facultatif tant que le bilan n’est pas envoyé. */
 export type BilanAnswers = Partial<AthleteProfileInput>;
@@ -32,6 +33,7 @@ export type BilanAnswers = Partial<AthleteProfileInput>;
 /** « la course à pied », « le vélo »… pour formuler les questions. */
 export const SPORT_WITH_ARTICLE: Record<Sport, string> = {
   running: 'la course à pied', trail: 'le trail', cycling: 'le vélo', swimming: 'la natation', triathlon: 'le triathlon', duathlon: 'le duathlon', strength: 'la musculation',
+  fitness: 'la remise en forme', hyrox: 'l’Hyrox', crossfit: 'le CrossFit',
 };
 
 /** Écrans visibles selon les réponses déjà données (ordre du parcours). */
@@ -48,7 +50,7 @@ export function bilanSteps(a: BilanAnswers): BilanStep[] {
   // D-262 : temps des 4 dernières semaines, pour qui s’entraîne déjà (le volume de départ du programme en découle).
   if (st === 'regular' || st === 'resumed') s.push('volume');
   // La « plus longue sortie » n’a pas de sens en musculation.
-  if (st !== 'stopped' && a.sport !== 'strength') s.push('longest');
+  if (st !== 'stopped' && !isStrength(a.sport)) s.push('longest');
   if (st !== 'beginner') s.push('level');
   // D-262 : repère récent du sport principal (chrono, FTP, 400 m), sauf débutant et musculation.
   if (st !== 'beginner' && refKindsFor(a.sport).length) s.push('reference');
@@ -73,11 +75,11 @@ export function deriveBilan(a: BilanAnswers): BilanAnswers {
   if (!kinds.includes('bike')) out.refFtpW = null;
   if (!kinds.includes('swim')) out.refSwim400S = null;
   if (!(out.refRunSeconds ?? out.refRunTestM ?? out.refFtpW ?? out.refSwim400S)) out.refAge = null;
-  if (out.sport === 'strength') out.intervalsTaste = null;
+  if (isStrength(out.sport)) out.intervalsTaste = null;
   if (st === 'regular') { out.breakLength = null; out.resumedSince = null; }
   // D-108 : le principal n’est jamais répété dans les autres sports ; pas de séance longue ni de « sortie » en musculation.
   if (out.sport && out.otherSports?.includes(out.sport)) out.otherSports = out.otherSports.filter((x) => x !== out.sport);
-  if (out.sport === 'strength') { out.longestRecent = null; out.longDay = null; }
+  if (isStrength(out.sport)) { out.longestRecent = null; out.longDay = null; }
   if (!wantsStrength(out)) { out.strengthFocus = []; out.trainingPlaces = []; }
   // Matériel de maison seulement si l’élève s’entraîne à la maison (ou n’a pas encore répondu).
   if (wantsStrength(out) && out.trainingPlaces?.length && !out.trainingPlaces.includes('home') && out.equipment) {

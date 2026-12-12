@@ -1,7 +1,10 @@
+import t2 from '@/views/athlete/today.module.css';
+import a from '@/views/athlete/add-session.module.css';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import {
-  addDays, addMonths, dayOfMonth, formatDuration, formatMonth, formatWeekRange, isLocalDate, monthStart, monthWeeks,
-  sessionView, todayIn, weekDates, weekStart, SPORT_LABELS, type LocalDate,
+  addDays, addMonths, ATHLETE_SESSION_PAST_DAYS, dayOfMonth, formatDuration, formatMonth, formatWeekRange, isLocalDate, monthStart, monthWeeks,
+  sessionView, todayIn, weekDates, weekDots, weekStart, SPORT_LABELS, type LocalDate, isStrength
 } from '@coachos/domain';
 import { requireActor } from '@/server/auth/session';
 import { athleteSchedule, type AthleteWorkout } from '@/server/repo/athlete';
@@ -10,8 +13,9 @@ import { dayFlags } from '@/server/commands/day-flags';
 import { CycleWeekNote } from '@/views/athlete/cycle/cycle-week-note';
 import { MovableWeek } from '@/views/athlete/movable-week';
 import { DayFlagsEditor } from '@/views/athlete/cycle/day-flags-editor';
+import { WeekDotsLine } from '@/views/week-dots';
 import {
-  Card, Cluster, EmptyState, Eyebrow, Heading, IconLinkButton, LinkButton, MonthGrid, SegmentedLinks, Stack, Stats, Text,
+  Banner, Card, Cluster, EmptyState, Icon, Eyebrow, Heading, IconLinkButton, LinkButton, MonthGrid, SegmentedLinks, Stack, Stats, Text,
   type CalendarDay, type CalendarItem,
 } from '@/design';
 
@@ -28,7 +32,7 @@ function item(base: string, w: AthleteWorkout): CalendarItem {
     href: `${base}/workouts/${w.id}`,
     title: w.title,
     zone: view.keyZone,
-    tag: w.sport === 'strength' ? 'Force' : undefined,
+    tag: isStrength(w.sport) ? 'Force' : undefined,
     meta: `${SPORT_LABELS[w.sport]}${duration ? ` · ${duration}` : ''}`,
     done: Boolean(w.feedbackState),
     canceled: w.canceled,
@@ -63,9 +67,9 @@ function DayFlagsCard({ base, wid, userId, today, days }: { base: string; wid: s
  * X41 · Programme (refonte Chrono, D-131) : la semaine jour par jour, repos compris, ou le mois en grille.
  * Seules les séances publiées apparaissent ; les brouillons du coach jamais.
  */
-export default async function Schedule({ params, searchParams }: { params: Promise<{ wid: string }>; searchParams: Promise<{ week?: string; month?: string; view?: string }> }) {
+export default async function Schedule({ params, searchParams }: { params: Promise<{ wid: string }>; searchParams: Promise<{ week?: string; month?: string; view?: string; ajoutee?: string }> }) {
   const { wid } = await params;
-  const { week, month, view } = await searchParams;
+  const { week, month, view, ajoutee } = await searchParams;
   const actor = await requireActor();
   const ctx = await athleteContext(actor.userId, wid);
   if (!ctx) notFound();
@@ -140,6 +144,8 @@ export default async function Schedule({ params, searchParams }: { params: Promi
   const days: CalendarDay[] = dates.map((d: LocalDate, k) => ({
     date: d, name: SHORT[k]!, num: String(dayOfMonth(d)), today: d === today,
     items: items.filter((w) => w.localDate === d).map((w) => item(base, w)),
+    // Décision 2026-12-10-seance-libre-rapide : un jour de repos passé ou du jour se remplit en un toucher.
+    addHref: d <= today && d >= addDays(today, -ATHLETE_SESSION_PAST_DAYS) ? `${base}/workouts/new?date=${d}` : undefined,
   }));
   const isThisWeek = monday === weekStart(today);
 
@@ -149,7 +155,8 @@ export default async function Schedule({ params, searchParams }: { params: Promi
         <Eyebrow tone="coach">{isThisWeek ? 'Cette semaine · ' : ''}{formatWeekRange(monday)}</Eyebrow>
         <Heading level={1} size={1}>Programme</Heading>
       </Stack>
-      <Cluster between gap={3}>
+      {ajoutee ? <Banner tone="success" title="Séance ajoutée">Elle compte dans ta progression, et ton coach la voit.</Banner> : null}
+      <Cluster between gap={3} data-tour="schedule-nav">
         {toggle}
         <Cluster gap={2} nowrap>
           <IconLinkButton href={`${base}/schedule?week=${addDays(monday, -7)}`} icon="chevronLeft" label="Semaine précédente" />
@@ -157,6 +164,9 @@ export default async function Schedule({ params, searchParams }: { params: Promi
           <IconLinkButton href={`${base}/schedule?week=${addDays(monday, 7)}`} icon="chevronRight" label="Semaine suivante" />
         </Cluster>
       </Cluster>
+      {/* Décision 2026-12-08-eleve-pages-larges : à l’ordinateur, la semaine à gauche, les jours signalés à droite. */}
+      <div className={t2.duo}>
+      <Stack gap={5}>
       <CycleWeekNote userId={actor.userId} from={dates[0]!} to={dates[6]!} today={today} href={`${base}/cycle`} />
       {items.length ? (
         <>
@@ -165,13 +175,17 @@ export default async function Schedule({ params, searchParams }: { params: Promi
             { label: 'Volume', value: (t.seconds && formatDuration(t.seconds)) || '—' },
             { label: 'Retours', value: t.count ? `${t.sent}/${t.count}` : '—' },
           ]} />
-          <MovableWeek wid={wid} days={days} label={`Semaine du ${formatWeekRange(monday)}`}
-            revisions={Object.fromEntries(items.filter((w) => !w.canceled && !w.feedbackState).map((w) => [w.id, w.revision]))} />
+          {/* Le même code que chez le coach : faite, en partie, non faite, retour à envoyer, à venir. */}
+          <WeekDotsLine today={today} week={weekDots(today, items.filter((w) => !w.canceled).map((w) => ({ localDate: w.localDate, state: w.feedbackState })), { monday, viewer: 'athlete' })} />
+          <div data-tour="schedule-week">
+            <MovableWeek wid={wid} days={days} label={`Semaine du ${formatWeekRange(monday)}`}
+              revisions={Object.fromEntries(items.filter((w) => !w.canceled && !w.feedbackState).map((w) => [w.id, w.revision]))} />
+          </div>
           {items.some((w) => !w.canceled && !w.feedbackState)
             ? <Text size="sm" muted>Un autre jour t’arrange ? Fais glisser la séance (au doigt : appuie un instant) ou touche le petit calendrier à sa droite.</Text>
             : null}
           {/* D-255 : une activité faite en plus du programme. */}
-          <div><LinkButton href={`${base}/workouts/new`} variant="secondary" icon="plus">Ajouter une séance faite</LinkButton></div>
+          <div data-tour="schedule-add"><LinkButton href={`${base}/workouts/new`} variant="secondary" icon="plus">Ajouter une séance faite</LinkButton></div>
         </>
       ) : (
         <EmptyState icon="calendar" title="Aucune séance publiée cette semaine."
@@ -179,7 +193,12 @@ export default async function Schedule({ params, searchParams }: { params: Promi
           Ton coach n’a encore rien publié pour ces dates. Tu as fait du sport quand même ? Ajoute-le : ton coach le verra.
         </EmptyState>
       )}
+      </Stack>
       <DayFlagsCard base={base} wid={wid} userId={actor.userId} today={today} days={flags} />
+      </div>
+      {/* Décision 2026-12-10-seance-libre-rapide : au téléphone, « + » rond toujours visible au-dessus des onglets. */}
+      <Link href={`${base}/workouts/new`} className={a.fab} aria-label="Ajouter une séance faite" title="Ajouter une séance faite" data-testid="schedule-fab"><Icon name="plus" size={24} /></Link>
+      <div className={a.fabSpace} aria-hidden />
     </Stack>
   );
 }

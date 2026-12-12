@@ -4,10 +4,11 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   activityTotals, adjustForChanges, applyFollowLog, asDone, describeFollowChanges, followExercises, followSequence, strengthPlan, type StrengthEntry, CHANGES, formatDuration2, parseDuration, zoneTestOf, CHANGE_LABELS, describeBlock, DIFFICULTIES, DIFFICULTY_LABELS, FEELING_LABELS, READINESS, READINESS_LABELS, READINESS_QUESTION, type Readiness, RESULT_STATES, RESULT_STATE_LABELS, SPORTS, SPORT_LABELS,
-  type ActivityFormat, type Block, type Change, type Difficulty, type FeedbackActivity, type ResultState, type Sport, QUICK_EFFORTS,
+  type ActivityFormat, type Block, type Change, type Difficulty, type FeedbackActivity, type ResultState, type Sport, QUICK_EFFORTS, isStrength, scoredWod, type WodScore
 } from '@coachos/domain';
 import { fieldError, useIntent } from '@/components/use-intent';
-import { forgetFollow, readFollowChanges, readFollowElapsed, readFollowLog } from './follow-store';
+import { forgetFollow, readFollowChanges, readFollowElapsed, readFollowLog, readWodScore } from './follow-store';
+import { draftOf, toScore, WodScoreField } from './wod-score-field';
 import {
   Banner, Button, ChipChecks, ChipChoice, ChoiceGroup, Disclosure, Divider, Field, Grid, Heading, Input, LinkButton, Select, Stack, Text, Textarea,
   type IconName,
@@ -39,6 +40,7 @@ interface Props {
     testSeconds?: number | null;
     testMeters?: number | null; testWatts?: number | null; testSeconds200?: number | null;
     strengthLog?: StrengthEntry[];
+    wodScore?: WodScore | null;
   } | null;
   /** D-260 : Strava relié ou non (absent : Strava n’est pas réglé sur ce serveur). */
   strava?: StravaLink;
@@ -92,6 +94,14 @@ export function FeedbackForm({ wid, aid, sid, publishedRevision, plannedMinutes,
     const said = describeFollowChanges(followExercises(followSequence(intervals)), changes);
     if (said) setComment((c) => (c.trim() ? c : said));
   }, [existing?.strengthLog?.length, plan, sid, intervals]);
+  // Score d’un AMRAP ou d’un For time ; repris du chrono de « Suivre » si l’élève l’a utilisé.
+  const wod = useMemo(() => scoredWod(intervals), [intervals]);
+  const [wodDraft, setWodDraft] = useState(() => draftOf(existing?.wodScore ?? null));
+  useEffect(() => {
+    if (existing?.wodScore || !wod) return;
+    const s = readWodScore(sid);
+    if (s) setWodDraft(draftOf(s));
+  }, [existing?.wodScore, wod, sid]);
   // D-166 : durée mesurée par le chronomètre de « Suivre la séance », proposée si l’élève n’a rien saisi.
   const [timed, setTimed] = useState(false);
   useEffect(() => {
@@ -151,6 +161,7 @@ export function FeedbackForm({ wid, aid, sid, publishedRevision, plannedMinutes,
       actualSport: done && changes.includes('other_sport') && actualSport ? actualSport : null,
       repeatsDone,
       strengthLog: done && plan.length ? strength : [],
+      wodScore: done && wod ? toScore(wod, wodDraft) : null,
       measureFile: done && imported && imported.minutes === minutes && imported.km === km && (minutes || km) ? imported.file : null,
       activities: done ? activities : [],
     };
@@ -180,7 +191,7 @@ export function FeedbackForm({ wid, aid, sid, publishedRevision, plannedMinutes,
         ) : null}
 
         <Stack gap={2}>
-          <ChoiceGroup legend="As-tu fait cette séance ?" name="state" idPrefix="state" columns={2} value={state || null} onChange={(v) => { setState(v); setMissingState(false); }}
+          <ChoiceGroup legend="As-tu fait cette séance ?" name="state" idPrefix="state" columns={4} value={state || null} onChange={(v) => { setState(v); setMissingState(false); }}
             describedBy={missingState && !state ? 'state-error' : undefined}
             options={RESULT_STATES.map((v) => ({ value: v, label: RESULT_STATE_LABELS[v], icon: STATE_ICONS[v] }))} />
           {missingState && !state ? <Text id="state-error" size="sm" role="alert" tone="danger">Choisis une réponse pour envoyer ton retour.</Text> : null}
@@ -216,6 +227,7 @@ export function FeedbackForm({ wid, aid, sid, publishedRevision, plannedMinutes,
                 </Field>
               </Grid>
             ) : null}
+            {wod ? <WodScoreField block={wod} value={wodDraft} onChange={setWodDraft} error={err('wodScore')} /> : null}
             {testMeters ? (
               <Field id="test-time" label={`Ton chrono sur le ${testMeters >= 1000 ? `${String(testMeters / 1000).replace('.', ',')} km` : `${testMeters} m`}`}
                 hint="Le temps du test seul, sans échauffement (ex. 27:45)"
@@ -228,11 +240,11 @@ export function FeedbackForm({ wid, aid, sid, publishedRevision, plannedMinutes,
               items={activities} onChange={changeActivities} strava={strava && fromStrava ? { ...strava, autoOpen: true } : strava} />
             {err('activities') ? <Text size="sm" role="alert" tone="danger">{err('activities')}</Text> : null}
             {/* La distance n’a pas de sens pour une séance de renforcement. */}
-            <Grid cols={sport === 'strength' ? 1 : 2} gap={3}>
+            <Grid cols={isStrength(sport) ? 1 : 2} gap={3}>
               <Field id="duration" label="Durée (min)" hint={[timed ? 'D’après ton chronomètre de séance' : null, plannedMinutes ? `prévu ${plannedMinutes} min` : null].filter(Boolean).join(' · ').replace(/^p/, 'P') || 'Facultatif'} error={err('durationSeconds') ?? null}>
                 <Input id="duration" type="number" inputMode="numeric" min={1} max={1440} value={minutes} onChange={(e) => setMinutes(e.target.value)} hasHint invalid={!!err('durationSeconds')} />
               </Field>
-              {sport === 'strength' ? null : (
+              {isStrength(sport) ? null : (
                 <Field id="distance" label="Distance (km)" hint="Facultatif" error={err('distanceM') ?? null}>
                   <Input id="distance" inputMode="decimal" placeholder="8,5" value={km} onChange={(e) => setKm(e.target.value)} hasHint invalid={!!err('distanceM')} />
                 </Field>
@@ -277,23 +289,23 @@ export function FeedbackForm({ wid, aid, sid, publishedRevision, plannedMinutes,
 
         <Stack as="section" gap={5} aria-labelledby="fb-feel">
           <Divider />
-          <Heading level={2} size={4} id="fb-feel">Ton ressenti</Heading>
+          <Heading level={2} size={4} id="fb-feel">Ton ressenti <Text as="span" size="sm" muted>· facultatif</Text></Heading>
           {/* Audit d’usage : les mêmes cinq mots qu’en un toucher (enregistrés sur l’échelle 1 à 10) ; un effort noté autrement se range au mot le plus proche. */}
-          <ChipChoice legend="Effort ressenti" hint="Facultatif" name="rpe" idPrefix="rpe"
+          <ChipChoice row legend="Effort ressenti" name="rpe" idPrefix="rpe"
             value={rpeValue === null ? null : Math.min(10, Math.max(2, Math.round(rpeValue / 2) * 2))} onChange={(v) => setRpe(v === null ? '' : String(v))}
             options={QUICK_EFFORTS.map((e) => ({ value: e.rpe as number, label: e.label }))} />
-          <ChipChoice legend="Ressenti général" hint="Facultatif" name="feeling" value={feeling} onChange={setFeeling}
+          <ChipChoice row legend="Ressenti général" name="feeling" value={feeling} onChange={setFeeling}
             options={([1, 2, 3, 4, 5] as const).map((v) => ({ value: v, label: FEELING_LABELS[v] }))} />
           {/* D-088 : question du fondateur, sans parler du corps ; le coach en parle ensuite avec l’élève. */}
-          <ChipChoice legend={READINESS_QUESTION} hint="Facultatif" name="readiness" value={readiness} onChange={setReadiness}
+          <ChipChoice row legend={READINESS_QUESTION} name="readiness" value={readiness} onChange={setReadiness}
             options={READINESS.map((v) => ({ value: v, label: READINESS_LABELS[v] }))}>
             {readiness === 'not_quite' || readiness === 'no' ? (
               <Text size="sm" muted role="status">Merci, ton coach est prévenu et en parlera avec toi. Pas besoin d’expliquer pourquoi ici.</Text>
             ) : null}
           </ChipChoice>
-          <ChipChecks legend="Une difficulté particulière ?" hint="Facultatif" value={difficulties} onChange={setDifficulties}
+          <ChipChecks legend="Une difficulté particulière ?" value={difficulties} onChange={setDifficulties}
             options={DIFFICULTIES.map((d) => ({ value: d, label: DIFFICULTY_LABELS[d] }))} />
-          <Field id="comment" label="Commentaire" hint={`Facultatif · lu par ton coach (${workspaceName})`}>
+          <Field id="comment" label="Commentaire" hint={`Lu par ton coach (${workspaceName})`}>
             <Textarea id="comment" maxLength={1000} value={comment} onChange={(e) => setComment(e.target.value)} hasHint />
           </Field>
         </Stack>

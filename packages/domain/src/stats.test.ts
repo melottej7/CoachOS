@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { comparePeriods, daysUntil, deltaText, summarize, type StatItem } from './index';
+import { addDays, comparePeriods, daysUntil, deltaText, loadTrend, loadTrendText, summarize, type StatItem } from './index';
 
 const item = (localDate: string, over: Partial<StatItem> = {}): StatItem => ({
   localDate, canceled: false, plannedSeconds: 3600, plannedMeters: null, state: null, doneSeconds: null, doneMeters: null, rpe: null, feeling: null, ...over,
@@ -87,5 +87,38 @@ describe('charge et répartition par sport (D-121)', () => {
     const cur = summarize(items, '2026-11-16', '2026-11-22', '2026-11-22');
     const prev = summarize([item('2026-11-09', 'completed', 3600, 3600, 3, 'running')], '2026-11-09', '2026-11-15', '2026-11-22');
     expect(comparePeriods(cur, prev).loadPct).toBe(200);
+  });
+});
+
+describe('forme et fatigue', () => {
+  const today = '2026-12-03';
+  /** Une séance d’une heure faite il y a `ago` jours, à l’effort donné : charge = 60 × effort. */
+  const done = (ago: number, rpe: number | null = 5, over: Partial<StatItem> = {}) => item(addDays(today, -ago), { state: 'completed', rpe, ...over });
+  const base = [done(8), done(10), done(15), done(17), done(22), done(24)]; // 600 points sur chacune des 3 semaines d’avant
+
+  it('compare les 7 derniers jours à la moyenne par semaine des 28 derniers', () => {
+    const t = loadTrend([...base, done(1), done(3)], today)!;
+    expect(t).toMatchObject({ acute: 600, weekly: 600, ratio: 1, pct: 0, level: 'steady' });
+    expect(loadTrendText(t, false)).toEqual({ title: 'Charge stable', text: '600 points sur 7 jours, comme sa moyenne des 4 dernières semaines (600 par semaine). Dans sa moyenne.' });
+  });
+
+  it('signale une forte hausse, une hausse et une baisse', () => {
+    expect(loadTrend([...base, done(0, 10), done(1, 10), done(2, 10), done(3, 10)], today)).toMatchObject({ acute: 2400, weekly: 1050, level: 'spike' });
+    expect(loadTrend([...base, done(1, 8), done(2, 8)], today)).toMatchObject({ acute: 960, level: 'up' });
+    const down = loadTrend([...base, done(1, 2)], today)!;
+    expect(down.level).toBe('down');
+    expect(loadTrendText(down, true).title).toBe('Charge en baisse');
+    expect(loadTrendText(down, true).text).toContain('−75 % par rapport à ta moyenne');
+  });
+
+  it('ne dit rien sans assez de séances à effort noté dans les trois semaines d’avant', () => {
+    expect(loadTrend([done(8), done(10), done(1), done(2)], today)).toBeNull();
+    expect(loadTrend([done(8, null), done(10, null), done(15, null), done(1)], today)).toBeNull();
+    expect(loadTrend([], today)).toBeNull();
+  });
+
+  it('ignore les séances annulées, à venir ou plus vieilles que 28 jours', () => {
+    const t = loadTrend([...base, done(1), done(3), done(2, 9, { canceled: true }), done(-1, 9), done(28, 9)], today)!;
+    expect(t).toMatchObject({ acute: 600, weekly: 600 });
   });
 });

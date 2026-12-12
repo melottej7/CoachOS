@@ -5,7 +5,7 @@ import { pageOrigin } from '@/server/page-origin';
 import { isUuid } from '@/server/repo/context';
 
 /**
- * D-282 · « Relier Google Agenda » (coach : Calendrier › « Le mien » ; élève : Profil) : session requise, puis départ
+ * décision 2026-12-12-google-agenda · « Relier Google Agenda » (coach : Calendrier › « Le mien » ; élève : Profil) : session requise, puis départ
  * vers Google. En cas d’échec, retour à la page d’où l’on vient avec un message clair, jamais une page d’erreur.
  */
 export async function GET(req: NextRequest) {

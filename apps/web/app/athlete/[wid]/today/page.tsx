@@ -3,25 +3,30 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { KeepOffline } from '@/components/offline';
 import {
-  addDays, bilanCompletion, canGiveFeedback, deriveBilan, effortGap, formatLongDate, formatShortDate, RESULT_STATE_LABELS, sessionIntent, sessionView, SPORT_LABELS, todayIn,
-  type References,
+  addDays, bilanCompletion, canGiveFeedback, deriveBilan, effortGap, formatLongDate, formatShortDate, RESULT_STATE_LABELS, sessionIntent, sessionView, SPORT_LABELS, streak, STREAK_MAX_WEEKS, todayIn, weekStart,
+  type References, isStrength
 } from '@coachos/domain';
+import { myCheckinState } from '@/server/commands/checkins';
 import { requireActor } from '@/server/auth/session';
 import { syncMineSoon } from '@/server/google/soon';
 import { athleteSchedule, nextWorkout, type AthleteWorkout } from '@/server/repo/athlete';
 import { athleteContext } from '@/server/repo/context';
+import { athleteActivities } from '@/server/repo/stats';
+import { ActivityMini } from '@/views/stats/activity-chart';
 import { readAthleteProfile, readBilanDraft } from '@/server/commands/athlete-profile';
 import { readEstimateReferences } from '@/server/commands/athlete-references';
 import {
-  Badge, Banner, Card, Cluster, EmptyState, Eyebrow, Heading, LinkButton, LinkList, LinkListItem, SessionRows, SessionStats, SessionStrip, Stack, Text, VisuallyHidden, ZoneChip, type ZoneLevel,
+  Badge, Banner, Card, Cluster, Disclosure, EmptyState, Eyebrow, Heading, Icon, LinkButton, LinkList, LinkListItem, SessionStrip, Stack, Text, VisuallyHidden, ZoneChip, type ZoneLevel,
 } from '@/design';
 import { FeedbackSent, QuickFeedback } from '@/views/athlete/quick-feedback';
 import { FollowButton } from '@/views/athlete/follow-button';
+import t from '@/views/athlete/today.module.css';
+import { MarkSeen } from '@/views/athlete/mark-seen';
 
 export const metadata = { title: 'Aujourd’hui' };
 
 const dayLabel = (d: string) => formatShortDate(d).replace(/\.$/, '');
-const strength = (w: AthleteWorkout) => w.sport === 'strength' || JSON.stringify(w.intervals).includes('"exercise":{');
+const strength = (w: AthleteWorkout) => isStrength(w.sport) || JSON.stringify(w.intervals).includes('"exercise":{');
 
 /**
  * X40 · Aujourd’hui (refonte Chrono, D-129) : la séance du jour dans ses allures d’un coup d’œil, la suivre,
@@ -35,17 +40,24 @@ export default async function Today({ params, searchParams }: { params: Promise<
   const ctx = await athleteContext(actor.userId, wid);
   if (!ctx) notFound();
   const aid = ctx.athlete.id;
-  syncMineSoon(wid, actor.userId); // D-282 : son Google Agenda suit, après la réponse (sans lien : rien).
+  syncMineSoon(wid, actor.userId); // décision 2026-12-12-google-agenda : son Google Agenda suit, après la réponse (sans lien : rien).
   const today = todayIn(ctx.athlete.timeZone);
   const yesterday = addDays(today, -1);
-  const [todays, pastDay, week, next, profile, est] = await Promise.all([
+  const monday = weekStart(today);
+  const [todays, pastDay, week, next, profile, est, point, history, acts] = await Promise.all([
     athleteSchedule(actor.userId, wid, aid, today, today),
     athleteSchedule(actor.userId, wid, aid, yesterday, yesterday),
     athleteSchedule(actor.userId, wid, aid, addDays(today, 1), addDays(today, 6)),
     nextWorkout(actor.userId, wid, aid, today),
     readAthleteProfile(actor.userId, wid, aid),
     readEstimateReferences(actor.userId, wid, aid), // D-266 : VMA déduite pour la durée et la distance
+    myCheckinState(actor.userId, wid, aid, today), // point de la semaine, si le coach l’a activé
+    // Décision 2026-12-08-audit-interface : ses semaines complètes d’affilée, sous le retour envoyé.
+    athleteSchedule(actor.userId, wid, aid, addDays(monday, -7 * STREAK_MAX_WEEKS), addDays(monday, 6)),
+    // Retour de Jérôme (9 déc. 2026) : la progression en tête d’Aujourd’hui, la séance en aperçu dessous.
+    athleteActivities(actor.userId, wid, aid, today),
   ]);
+  const run = streak(today, history.filter((w) => !w.canceled).map((w) => ({ localDate: w.localDate, state: w.feedbackState })));
   const refs: References = est.refs;
   const draft = profile ? null : await readBilanDraft(actor.userId, wid, aid);
   const progress = draft ? bilanCompletion(deriveBilan(draft.answers)) : null;
@@ -58,36 +70,47 @@ export default async function Today({ params, searchParams }: { params: Promise<
     const intent = sessionIntent(w.intervals);
     const detailHref = `${base}/workouts/${w.id}/feedback`;
     if (!w.feedbackState) return <QuickFeedback wid={wid} aid={aid} sid={w.id} revision={w.revision} intent={intent} when={when} detailHref={detailHref} intervals={w.intervals} />;
-    return <FeedbackSent stateLabel={RESULT_STATE_LABELS[w.feedbackState]} gap={effortGap(intent, w.feedbackRpe)} intent={intent} detailHref={detailHref} />;
+    return <FeedbackSent stateLabel={RESULT_STATE_LABELS[w.feedbackState]} gap={effortGap(intent, w.feedbackRpe)} intent={intent} detailHref={detailHref} streak={run.text} />;
   };
 
   return (
     <Stack gap={6}>
-      <KeepOffline urls={[...todays, ...week].filter((w) => !w.canceled).flatMap((w) => [`${base}/workouts/${w.id}`, ...(w.sport === 'strength' ? [`${base}/workouts/${w.id}/suivre`] : [])])} />
+      <KeepOffline urls={[...todays, ...week].filter((w) => !w.canceled).flatMap((w) => [`${base}/workouts/${w.id}`, ...(isStrength(w.sport) ? [`${base}/workouts/${w.id}/suivre`] : [])])} />
       <VisuallyHidden><h1>Aujourd’hui</h1></VisuallyHidden>
       {notice === 'joined' ? <Banner tone="success" title={`Bienvenue dans ${ctx.workspace.name}`}>Tes séances publiées apparaissent ici et dans Programme.</Banner> : null}
+      {/* Décision 2026-12-08-eleve-deux-colonnes : à l’ordinateur, la séance à gauche, le reste de la semaine à droite. */}
+      <div className={t.duo}>
+      <Stack gap={6}>
+      <ActivityMini acts={acts ?? []} today={today} href={`${base}/progress`} />
       {todays.length ? todays.map((w, k) => {
         const view = sessionView(w.intervals, w.sport, refs, w.durationSeconds, est.estimate);
         const fb = feedback(w, 'd’aujourd’hui');
+        const follow = strength(w) && w.intervals.length > 0 && !w.canceled;
+        const meta = [
+          view.minutes ? `${view.minutesAtLeast ? 'au moins ' : ''}${view.minutes} min` : null,
+          view.km ? `${view.kmAtLeast ? 'au moins ' : view.kmApprox ? '~' : ''}${view.km}` : null,
+          view.keyZone ? `Z${view.keyZone}` : null,
+        ].filter(Boolean).join(' · ');
+        const href = `${base}/workouts/${w.id}`;
+        // L’essentiel d’abord (9 déc. 2026) : un aperçu qu’on touche pour ouvrir la séance, et « Faite » juste dessous ;
+        // chiffres en grand, consignes et blocs restent dans la séance.
         return (
-          <Stack as="article" key={w.id} gap={4} aria-labelledby={`t-${w.id}`} data-tour={k === 0 ? 'today-card' : undefined}>
-            <Stack gap={1}>
-              <Eyebrow tone="coach">{formatLongDate(today)} · {SPORT_LABELS[w.sport]}</Eyebrow>
-              <Cluster gap={3} align="baseline"><Heading level={2} size={1} id={`t-${w.id}`}>{w.title}</Heading>{w.canceled ? <Badge tone="warning">Annulée</Badge> : null}</Cluster>
-            </Stack>
-            <SessionStats view={view} />
-            <SessionStrip view={view} />
-            {w.instructions ? <Card pad={4}><Stack gap={1}><Eyebrow>Consignes de ton coach</Eyebrow><Text prose>{w.instructions}</Text></Stack></Card> : null}
-            {/* Audit d’usage : la séance et ses gestes (Suivre, Voir) avant la question « Faite ? », qui reste sur le premier écran. */}
-            <Cluster gap={2} grow>
-              {strength(w) && w.intervals.length && !w.canceled
-                ? <FollowButton href={`${base}/workouts/${w.id}/suivre`} sid={w.id} />
-                : null}
-              <LinkButton href={`${base}/workouts/${w.id}`} variant={strength(w) ? 'secondary' : 'coach'} size="lg" data-tour={k === 0 ? 'today-open' : undefined}>Voir la séance</LinkButton>
-            </Cluster>
-            {fb ? <Card pad={4}>{fb}</Card> : null}
-            <SessionRows view={view} />
-          </Stack>
+          <Card key={w.id} as="article" pad={4} className={t.card} aria-labelledby={`t-${w.id}`} data-tour={k === 0 ? 'today-card' : undefined}>
+            {w.canceled ? null : <MarkSeen wid={wid} sid={w.id} revision={w.revision} />}
+            <div className={t.peek}>
+              <Eyebrow tone="coach">{k === 0 ? 'Aujourd’hui' : formatLongDate(today)} · {SPORT_LABELS[w.sport]}</Eyebrow>
+              <Cluster between gap={2} nowrap>
+                <Heading level={2} size={3} id={`t-${w.id}`}>
+                  <Link href={href} className={t.peekLink} data-tour={k === 0 ? 'today-open' : undefined}>{w.title}</Link>
+                </Heading>
+                {w.canceled ? <Badge tone="warning">Annulée</Badge> : <Icon name="chevronRight" size={20} />}
+              </Cluster>
+              {meta ? <Text size="sm" muted>{meta}</Text> : null}
+              <SessionStrip view={view} />
+            </div>
+            {follow ? <Cluster gap={2} grow><FollowButton href={`${base}/workouts/${w.id}/suivre`} sid={w.id} /></Cluster> : null}
+            {fb ? <><hr className={t.rule} />{fb}</> : null}
+          </Card>
         );
       }) : (
         <Stack gap={4}>
@@ -96,7 +119,7 @@ export default async function Today({ params, searchParams }: { params: Promise<
             <EmptyState icon="calendar" title="Pas de séance aujourd’hui" action={<Cluster gap={2}>
               {next ? <LinkButton href={`${base}/workouts/${next.id}`} variant="coach">Voir la prochaine</LinkButton> : null}
               {/* D-255 : du sport fait quand même, son coach le voit. */}
-              <LinkButton href={`${base}/workouts/new`} variant="secondary" icon="plus">Ajouter une séance faite</LinkButton>
+              <LinkButton href={`${base}/workouts/new`} variant="secondary" icon="plus">J’ai fait une séance</LinkButton>
             </Cluster>}>
               {next ? `Prochaine séance : ${next.title}, ${dayLabel(next.localDate)}.` : 'Ton coach n’a pas encore publié la suite. Tu seras prévenu·e.'}
             </EmptyState>
@@ -104,19 +127,32 @@ export default async function Today({ params, searchParams }: { params: Promise<
         </Stack>
       )}
 
-      {pending.map((w) => (
-        <Card as="section" key={w.id} pad={4} aria-labelledby={`p-${w.id}`}>
-          <Stack gap={3}>
-            <Stack gap={1}><Eyebrow>Hier · {SPORT_LABELS[w.sport]}</Eyebrow><Heading level={2} size={4} id={`p-${w.id}`}>{w.title}</Heading></Stack>
-            {feedback(w, 'd’hier')}
-          </Stack>
-        </Card>
-      ))}
+      {/* Retour de Jérôme (10 déc. 2026) : les boutons du retour ne s’affichent d’office que pour la séance du jour ;
+          celle d’hier tient en une ligne, qu’on touche pour faire apparaître Faite / En partie / Pas faite. */}
+      {pending.map((w) => {
+        const fb = feedback(w, 'd’hier');
+        return fb ? (
+          <section key={w.id} aria-labelledby={`p-${w.id}`} className={t.yesterday}>
+            <Disclosure summary={<span id={`p-${w.id}`} className={t.yesterdayTitle}>Hier · {w.title}<Text as="span" size="sm" muted> · faite ?</Text></span>}>{fb}</Disclosure>
+          </section>
+        ) : null;
+      })}
 
+      {/* Retour de Jérôme (10 déc. 2026) : un petit « J’ai fait une séance », du programme ou une autre. */}
+      {todays.length ? <div><LinkButton href={`${base}/workouts/new`} variant="ghost" size="sm" icon="plus" data-testid="today-did">J’ai fait une séance</LinkButton></div> : null}
+
+      </Stack>
+      <Stack gap={6}>
       {!profile ? (
         <Banner tone="coach" title="Ton bilan" action={<LinkButton href={`${base}/setup?bilan=1`} size="sm" variant="coach">{progress ? 'Continuer' : 'Commencer'}</LinkButton>}>
           {progress ? `${progress.answered} réponse${progress.answered > 1 ? 's' : ''} sur ${progress.total}.` : '2 minutes'} pour que ton coach prépare un programme qui te ressemble.
         </Banner>
+      ) : null}
+      {/* Point de la semaine : une ligne à toucher, du vendredi au mardi, tant qu’il n’est pas envoyé. */}
+      {point.enabled && point.dueWeek && !point.answered ? (
+        <LinkList label="Point de la semaine">
+          <LinkListItem href={`${base}/point`} title="Ton point de la semaine" meta="4 réponses · 20 secondes" />
+        </LinkList>
       ) : null}
       <InstallGuide variant="today" />
 
@@ -131,6 +167,8 @@ export default async function Today({ params, searchParams }: { params: Promise<
           </LinkList>
         </Stack>
       ) : null}
+      </Stack>
+      </div>
     </Stack>
   );
 }

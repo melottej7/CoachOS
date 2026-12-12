@@ -1,7 +1,7 @@
 import { flushNotificationEmails } from './commands/notifications';
 import { flushPushNotifications } from './commands/push';
 import { randomUUID } from 'node:crypto';
-import { NextResponse, type NextRequest } from 'next/server';
+import { after, NextResponse, type NextRequest } from 'next/server';
 import { getActor } from './auth/session';
 import type { StoredResponse } from './commands/idempotency';
 import { AppError } from './errors';
@@ -73,8 +73,13 @@ export async function handleMutation(
     }
     const result = await run({ actorId: actor.userId, idempotencyKey: key, requestId, body, origin: new URL(origin).origin });
     // D-067 : e-mails de notification après la validation, sans retarder la réponse ni la faire échouer.
-    void flushNotificationEmails(new URL(origin).origin).catch(() => undefined);
-    void flushPushNotifications(new URL(origin).origin).catch(() => undefined); // D-118
+    // after() : sur Vercel, la fonction reste active jusqu’à la fin des envois (sinon elle peut être gelée dès la réponse
+    // partie, et un rappel déjà marqué « envoyé » ne part jamais). Hors requête (tests), envoi direct sans attendre.
+    const flush = async () => {
+      await flushNotificationEmails(new URL(origin).origin).catch(() => undefined);
+      await flushPushNotifications(new URL(origin).origin).catch(() => undefined); // D-118
+    };
+    try { after(flush); } catch { void flush(); }
     return NextResponse.json(result.body, { status: result.status, headers: { 'x-request-id': requestId } });
   } catch (error) {
     const known = asAppError(error);

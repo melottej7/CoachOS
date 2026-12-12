@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page } from './contextes';
 
 /**
  * D-257 · « Ajouter une course dans le calendrier doit être facile » : trois champs (nom, date, sport) depuis la semaine
@@ -26,6 +26,8 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
     const date = dayIn(viewport.width === 1440 ? 16 : 23);
     const name = `10 km de Namur en moins de 50 min (${viewport.width})`;
     await p.goto(`/coach/${WS_A}/calendar?athlete=${NOAH}`);
+    // L’essentiel d’abord : au téléphone, course, programme et copies sont repliés en une ligne.
+    if (viewport.width < 560) await p.getByText('Course, programme, copier la semaine').click();
     // D-259 : un programme se crée aussi depuis la semaine de l’élève.
     await expect(p.getByRole('link', { name: 'Nouveau programme' })).toHaveAttribute('href', `/coach/${WS_A}/athletes/${NOAH}/creer-programme`);
 

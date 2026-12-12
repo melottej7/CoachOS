@@ -4,7 +4,7 @@
  * Les tables privacy_notices et privacy_notice_views du contrat restent réservées à un texte propre à chaque espace.
  */
 
-export const PRIVACY_VERSION = '7 · 8 décembre 2026'; // v2 (IA-0) : Anthropic sous-traitant de l’assistant IA ; v3 (D-211) : « Une idée, un souci ? » ; v4 (D-213) : « Mon cycle » sur le téléphone, jours « Pas de grosse séance » ; v5 (D-260) : Strava relié par l’élève ; v6 (D-264) : « Mon temps » du coach ; v7 (D-282) : Google Agenda relié. À faire relire par un professionnel
+export const PRIVACY_VERSION = '9 · 12 décembre 2026'; // v2 (IA-0) : Anthropic sous-traitant de l’assistant IA ; v3 (D-211) : « Une idée, un souci ? » ; v4 (D-213) : « Mon cycle » sur le téléphone, jours « Pas de grosse séance » ; v5 (D-260) : Strava relié par l’élève ; v6 (D-264) : « Mon temps » du coach ; v7 (décision 2026-12-08-messages-a-traiter, accord du fondateur) : brouillon de réponse à un message ; v8 (décision 2026-12-08-point-de-la-semaine) : point de la semaine ; v9 (décision 2026-12-12-google-agenda) : Google Agenda relié. À faire relire par un professionnel
 
 export interface NoticeSection {
   id: string;
@@ -40,6 +40,7 @@ export const PRIVACY_SECTIONS: NoticeSection[] = [
       'Strava, si tu relies ton compte : CoachOS garde un accès chiffré à ton compte Strava, lit tes sorties seulement quand tu ouvres « Depuis Strava » dans un retour, et ne garde que celle que tu choisis (sport, heure, durée, distance, dénivelé). Ton coach voit ces activités choisies, jamais les autres. Rien de Strava n’est envoyé à l’IA. « Délier Strava » dans ton Profil retire l’accès ; tu peux aussi le retirer depuis Strava.',
       'Google Agenda, si tu le relies (coach ou élève) : CoachOS garde un accès chiffré à ton compte Google, crée dans ton Google Agenda un agenda « CoachOS » où il écrit tes séances, tes courses (et, pour un coach, ses rendez-vous), et y lit seulement les déplacements que tu fais. De tes autres agendas, il ne lit que les heures occupées des quatre semaines à venir, sans titre ni détail ; celles d’un élève sont montrées à son coach. Rien de Google n’est envoyé à l’IA. « Délier » retire l’accès ; tu peux aussi le retirer depuis ton compte Google.',
       'Tes échanges avec ton coach et ton groupe : messages écrits et vocaux (3 minutes au plus), rendez-vous, notifications.',
+      'Ton « point de la semaine », si ton coach l’a activé : quatre réponses de 1 à 5 (énergie pour t’entraîner, envie, programme tenable, temps disponible), une fois par semaine. Aucune question de santé, aucun texte. Vues par ton coach et toi ; jamais envoyées à l’IA.',
       'Les jours « Pas de grosse séance » que tu signales à ton coach : la date seule, sans raison. Ils sont effacés 30 jours après.',
       'Les messages que tu envoies à l’équipe CoachOS par « Une idée, un souci ? » : ton texte, la page d’où il part, le type d’appareil. Lus par l’équipe CoachOS seulement, ni par ton coach ni par les autres élèves.',
       'Un journal technique : qui a fait quelle action et quand, sans le contenu.',
@@ -50,7 +51,7 @@ export const PRIVACY_SECTIONS: NoticeSection[] = [
     id: 'sante',
     title: 'Aucune donnée de santé chez CoachOS',
     paragraphs: [
-      'CoachOS ne te pose aucune question sur ta santé (douleur, blessure, aptitude, fréquence cardiaque maximale) et n’enregistre pas ces informations. Si tu en parles dans un message, elles restent dans l’échange avec ton coach et ne sont pas exploitées par l’outil.',
+      'CoachOS ne te pose aucune question sur ta santé (douleur, blessure, aptitude, fréquence cardiaque maximale) et n’enregistre pas ces informations. Si tu en parles dans un message, elles restent dans l’échange avec ton coach et ne sont pas exploitées par l’outil ; seule exception, si ton coach demande à l’IA un brouillon de réponse à ce message, son texte est lu pour ce brouillon (voir « Qui voit tes données »).',
       '« Mon cycle », si tu choisis de l’utiliser : ton carnet (règles, ressenti, réglages) est enregistré uniquement dans le navigateur de ton téléphone. Il n’est jamais envoyé à CoachOS, ni à ton coach, ni à l’IA. Tu l’exportes, l’importes ou l’effaces toi-même depuis « Mon cycle ». Supprimer ton compte ne l’efface pas de ton téléphone : efface-le depuis « Mon cycle ».',
       'Si tu le décides, ton coach voit seulement « Pas de grosse séance » sur tes jours difficiles : la date, jamais la raison, comme pour un déplacement ou un examen. Tu peux retirer ces jours ou couper ce partage à tout moment.',
     ],
@@ -113,7 +114,7 @@ export function privacySummary(): string {
   const lines = [
     'CoachOS garde uniquement ce qui sert à ton suivi sportif : compte, profil et bilan, séances et retours, fichiers de montre importés, échanges avec ton coach, journal technique sans contenu.',
     'Aucune donnée de santé n’est demandée ni enregistrée : le carnet « Mon cycle » reste sur ton téléphone ; ton coach ne voit que des jours « Pas de grosse séance », sans raison. Aucune publicité, aucune revente, aucun traceur.',
-    'Tes données sont vues par ton coach, les coachs qu’il affecte et toi. Prestataires : Supabase et Vercel (Union européenne), Resend (e-mails), Anthropic (assistant IA) seulement si l’IA est allumée dans l’espace, sans ton nom ni tes messages.',
+    'Tes données sont vues par ton coach, les coachs qu’il affecte et toi. Prestataires : Supabase et Vercel (Union européenne), Resend (e-mails), Anthropic (assistant IA) seulement si l’IA est allumée dans l’espace, sans ton nom ; tes derniers messages écrits seulement quand ton coach demande un brouillon de réponse.',
     'Tu peux télécharger tes données, corriger ton profil et demander l’effacement depuis Profil › Mes données. Texte complet : /confidentialite.',
   ];
   const body = lines.join('\n');

@@ -10,6 +10,7 @@ import {
 import { Badge, Banner, Button, ChipChecks, Cluster, Grid, Stack, Text } from '@/design';
 import { useIntent } from '@/components/use-intent';
 import { readFollowChanges, readFollowLog } from './follow-store';
+import q from './quick-feedback.module.css';
 
 /**
  * Retour en 15 secondes (CE-C-03, D-039 ; refonte D-129) : Faite / En partie / Pas faite, puis le ressenti,
@@ -29,6 +30,8 @@ export function QuickFeedback({ wid, aid, sid, revision, intent, detailHref, whe
   const router = useRouter();
   const [state, setState] = useState<ResultState | null>(null);
   const [sending, setSending] = useState<string | null>(null);
+  // Décision 2026-12-09-gestes-instantanes : la réponse est confirmée dès l’accord du serveur, sans attendre la page relue.
+  const [sent, setSent] = useState<ResultState | null>(null);
   const { run, pending, error } = useIntent<{ item: { id: string } }>();
   // D-178 · « Pas faite » : compte à rebours avant l’envoi, pour rattraper un mauvais toucher.
   const [missedIn, setMissedIn] = useState<number | null>(null);
@@ -59,11 +62,19 @@ export function QuickFeedback({ wid, aid, sid, revision, intent, detailHref, whe
     setSending(key);
     const ok = await run('PUT', `/api/v1/workspaces/${wid}/athletes/${aid}/workouts/${sid}/feedback`, quickFeedbackBody(revision, s, rpe, { ...notedOnPhone(s), difficulties: reasons, changes }));
     setSending(null);
-    if (ok) router.refresh();
+    if (ok) { setSent(s); router.refresh(); }
+  }
+
+  if (sent) {
+    return (
+      <Banner tone="success" title={sent === 'missed' ? 'Séance marquée « Pas faite »' : sent === 'postponed' ? 'Séance à refaire un autre jour' : 'Bien noté'}>
+        C’est envoyé à ton coach.
+      </Banner>
+    );
   }
 
   return (
-    <Stack gap={3} aria-live="polite">
+    <Stack gap={state === null && missedIn === null && !missedHold ? 2 : 3} aria-live="polite">
       {missedIn !== null || missedHold || sending === 'missed' ? (
         <Stack gap={2}>
           <Text strong size="md">Séance marquée « Pas faite »</Text>
@@ -81,14 +92,13 @@ export function QuickFeedback({ wid, aid, sid, revision, intent, detailHref, whe
           </Cluster>
         </Stack>
       ) : state === null ? (
-        <Stack gap={2}>
-          <Text strong size="md">Ta séance {when} ?</Text>
-          <Grid cols={3} gap={2}>
-            <Button size="lg" icon="check" disabled={pending} onClick={() => setState('completed')}>Faite</Button>
-            <Button size="lg" icon="half" disabled={pending} onClick={() => setState('partial')}>En partie</Button>
-            <Button size="lg" icon="close" disabled={pending} onClick={() => setMissedIn(MISSED_DELAY)}>Pas faite</Button>
-          </Grid>
-        </Stack>
+        // Retour de Jérôme (10 déc. 2026) : trois petites pastilles sur une ligne, le détail en lien court au bout.
+        <div role="group" aria-label={`Ta séance ${when} ?`} className={q.row}>
+          <Button size="sm" icon="check" disabled={pending} onClick={() => setState('completed')}>Faite</Button>
+          <Button size="sm" disabled={pending} onClick={() => setState('partial')}>En partie</Button>
+          <Button size="sm" disabled={pending} onClick={() => setMissedIn(MISSED_DELAY)}>Pas faite</Button>
+          <Link href={detailHref} className={q.more} aria-label="Raconter en détail : durée, distance, ce qui a changé, un mot pour ton coach">Détailler</Link>
+        </div>
       ) : (
         <Stack gap={2}>
           {state === 'partial' ? (
@@ -118,18 +128,23 @@ export function QuickFeedback({ wid, aid, sid, revision, intent, detailHref, whe
           Ta réponse n’est pas partie. Réessaie, ou <Link href={detailHref}>ouvre le retour complet</Link>.
         </Banner>
       ) : null}
-      <Text size="sm" muted><Link href={detailHref}>Raconter en détail</Link> : durée, distance, ce qui a changé, un mot pour ton coach.</Text>
+      {state !== null ? <Text size="sm" muted><Link href={detailHref}>Raconter en détail</Link></Text> : null}
     </Stack>
   );
 }
 
 /** Retour déjà envoyé : rappel du ressenti par rapport à l’intention, et lien pour compléter. */
-export function FeedbackSent({ stateLabel, gap, intent, detailHref }: { stateLabel: string; gap: -1 | 0 | 1 | null; intent: Intent | null; detailHref: string }) {
+export function FeedbackSent({ stateLabel, gap, intent, detailHref, streak }: {
+  stateLabel: string; gap: -1 | 0 | 1 | null; intent: Intent | null; detailHref: string;
+  /** Décision 2026-12-08-audit-interface : semaines complètes d’affilée, à l’élève seul. */
+  streak?: string | null;
+}) {
   const gapText = gap === null || !intent ? null : gap < 0 ? 'Plus facile que prévu.' : gap > 0 ? 'Plus dur que prévu : ton coach le verra.' : 'Ressenti conforme à l’objectif.';
   return (
     <Banner tone="success" title={<Cluster gap={2}><span>Retour envoyé</span><Badge tone="success">{stateLabel}</Badge></Cluster>}
       action={<Link href={detailHref}>Compléter</Link>}>
       {gapText ? `${gapText} (visé : séance ${INTENT_LABELS[intent!]})` : 'Ton coach le verra dans ses Retours.'}
+      {streak ? <Text as="span" size="sm" strong data-testid="streak" style={{ display: 'block', marginBlockStart: 'var(--ds-1)' }}>{streak}</Text> : null}
     </Banner>
   );
 }

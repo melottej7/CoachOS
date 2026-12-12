@@ -13,6 +13,7 @@ import { Stepper } from '@/components/stepper';
 import { cx } from '@/design/cx';
 import { ExerciseMedia, hasSteps, MachineSteps, PositionTips } from './exercise-howto';
 import { ChangeSheet } from './follow-change';
+import { WodScreen } from './wod-screen';
 import {
   elapsedOf, followBreathKey, followClockKey, followDoneKey, followExtraKey, followGateKey, followLogKey, followPosKey, followSkipKey, followSwapKey, keep, NO_CLOCK, readClock, readDoneParts, readExtras,
   readBreath, readFollowLog, readGate, readPos, readRun, readSkipped, readSwaps, writeRun,
@@ -408,6 +409,11 @@ export function FollowSession({ wid, sid, title, blocks, exercises, backHref, fe
       ) : breath && breath.at === i ? (
         <BreatherScreen key={`souffle-${i}`} breath={breath} next={seq[i]!} prev={seq[i - 1] ?? null} started={clock.started} paused={clock.paused} cues={cues}
           onTimer={(sec) => setBreath({ ...breath, pick: sec, until: sec === null ? null : Date.now() + sec * 1000 })} onGo={() => { clock.resume(); setBreath(null); }} onPrev={() => go(i - 1)} onPause={clock.pause} onResume={clock.resume} />
+      ) : seq[i]!.wod ? (
+        <WodScreen key={`wod-${i}`} sid={sid} f={seq[i] as FollowStep & { wod: NonNullable<FollowStep['wod']> }} startNow={entry === 'ready'}
+          paused={clock.paused} pausedAt={clock.pausedAt} started={clock.started} pausedFor={clock.pausedFor} cues={cues}
+          onBegin={() => { clock.start(); clock.resume(); }} onPause={clock.pause} onResume={clock.resume} onNext={advance} onPrev={i > 0 ? () => go(i - 1) : null}
+          nextName={seq[i + 1] ? nameOf(seq[i + 1]!) : null} />
       ) : (
         <StepScreen key={i} wid={wid} sid={sid} f={seq[i]!} prev={seq[i - 1] ?? null} next={seq[i + 1] ?? null} exercises={shownExercises} logged={log[i]} lastDone={lastDone}
           carriedKg={carriedKg(i)}
@@ -604,7 +610,11 @@ function GateScreen({ wid, f, part, k, n, nth, seq, after, exercises, lastDone, 
           {zone ? <ZoneChip zone={zone} size="lg" /> : null}
           <h2 id="fw-gate" className={s.name}>{part.name}</h2>
         </Cluster>
-        {part.summary ? <p className={s.target}>{part.summary}</p> : null}
+        {f.wod ? (
+          <ol className={s.stages} aria-label="Mouvements">
+            {f.wod.lines.map((l, k) => <li key={k}>{l}</li>)}
+          </ol>
+        ) : part.summary ? <p className={s.target}>{part.summary}</p> : null}
         {machineNote ? <Text size="sm">Sur <strong>{machineNote}</strong>, noté pour ton coach.</Text> : null}
         {stages.length > 1 ? (
           <ol className={s.stages} aria-label="Paliers à venir">
@@ -631,7 +641,7 @@ function GateScreen({ wid, f, part, k, n, nth, seq, after, exercises, lastDone, 
           </Cluster>
         ) : null}
         <Button variant="coach" size="lg" icon="play" block onClick={onGo}>C’est parti</Button>
-        <Text size="sm" muted>{st.measure.kind === 'time' ? 'Appuie quand tu es prêt·e : 5 secondes pour te mettre en place, puis le chrono part.' : 'Appuie quand tu es prêt·e, puis avance à ton rythme.'}</Text>
+        <Text size="sm" muted>{f.wod ? 'Appuie quand tu es prêt·e : 10 secondes pour te mettre en place, puis le chrono du WOD part.' : st.measure.kind === 'time' ? 'Appuie quand tu es prêt·e : 5 secondes pour te mettre en place, puis le chrono part.' : 'Appuie quand tu es prêt·e, puis avance à ton rythme.'}</Text>
         <Button size="lg" variant="secondary" icon="repeat" block onClick={onChange}>Machine prise ? Changer</Button>
         {/* Douleur, manque de temps : passer l’exercice reste possible (une séance d’un seul exercice, non). */}
         {onPrev || n > 1 ? (

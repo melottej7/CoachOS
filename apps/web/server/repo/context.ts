@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import { readAs, type Tx } from '../db/client';
 import { modulesOf, type Modules, type Sport } from '@coachos/domain';
 
@@ -45,7 +46,7 @@ export interface CoachContext {
 }
 
 /** Le paramètre wid choisit le contexte mais ne donne aucun droit : vérification en base. */
-export async function coachContext(userId: string, wid: string): Promise<CoachContext | null> {
+async function coachContextUncached(userId: string, wid: string): Promise<CoachContext | null> {
   if (!isUuid(wid)) return null;
   return readAs(userId, async (tx) => {
     const r = await tx.query<{ id: string; name: string; time_zone: string; role: 'owner' | 'coach'; sports: Sport[] | null }>(
@@ -65,7 +66,7 @@ export interface AthleteContext {
   athlete: { id: string; displayName: string; timeZone: string };
 }
 
-export async function athleteContext(userId: string, wid: string): Promise<AthleteContext | null> {
+async function athleteContextUncached(userId: string, wid: string): Promise<AthleteContext | null> {
   if (!isUuid(wid)) return null;
   return readAs(userId, async (tx) => {
     const r = await tx.query<{ wname: string; id: string; display_name: string; time_zone: string }>(
@@ -83,3 +84,7 @@ export async function athleteContext(userId: string, wid: string): Promise<Athle
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const isUuid = (v: string) => UUID.test(v);
+
+/** Vitesse : lu une seule fois par rendu, même si le cadre et la page le demandent tous deux (React cache, propre à chaque requête). */
+export const coachContext = cache(coachContextUncached);
+export const athleteContext = cache(athleteContextUncached);

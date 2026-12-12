@@ -3,7 +3,7 @@ import { demoAuthEnabled } from '@/server/auth/session';
 import { FAKE_GOOGLE_CODE, GOOGLE_SCOPES, googleApi } from '@/server/google/client';
 
 /**
- * D-282 · Faux écran d’autorisation de Google, pour la démonstration locale et les parcours de bout en bout seulement
+ * décision 2026-12-12-google-agenda · Faux écran d’autorisation de Google, pour la démonstration locale et les parcours de bout en bout seulement
  * (introuvable en production). « Autoriser » et « Annuler » reviennent au retour de CoachOS comme le ferait Google.
  */
 export async function GET(req: NextRequest) {

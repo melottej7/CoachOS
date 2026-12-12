@@ -19,3 +19,27 @@
 .criteria svg { flex: none; margin-top: 3px; }
 .ok svg { color: var(--ds-success); } .watch svg { color: var(--ds-info); } .risk svg { color: var(--ds-warning); } .block svg { color: var(--ds-danger); }
 .params { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: var(--ds-4); }
+/* décision 2026-12-07-telephone-dossier-eleve · Téléphone : les trois actions de l’en-tête tiennent sur une ligne. */
+@media (max-width: 559px) {
+  .headActions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .headActions > * { padding: 0 var(--ds-2); gap: 6px; min-width: 0; }
+}
+/* Cibles par zone : tableau sur ordinateur, une fiche par zone sur téléphone (texte jamais coupé). */
+.zoneList { display: none; margin: 0; padding: 0; list-style: none; border: 1px solid var(--ds-rule); border-radius: var(--ds-radius); background: var(--ds-surface); }
+.zoneItem { padding: var(--ds-2) var(--ds-3); border-bottom: 1px solid var(--ds-rule); }
+.zoneItem:last-child { border-bottom: 0; }
+.zoneHead { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--ds-2); font-weight: 600; }
+.zoneTarget { display: flex; justify-content: space-between; gap: var(--ds-2); font-variant-numeric: tabular-nums; font-weight: 600; }
+.zoneSport { color: var(--ds-ink-2); font-weight: 400; }
+.zoneValue { margin-left: auto; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.zoneFeel { color: var(--ds-ink-2); font-size: var(--ds-text-sm); }
+@media (max-width: 559px) {
+  .zoneTable { display: none; }
+  .zoneList { display: block; }
+}
+/* Décision 2026-12-08-journal-ia : le journal des changements faits avec l’IA. */
+.journal { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.journalItem { display: flex; flex-direction: column; gap: var(--ds-2); padding-block: var(--ds-3); }
+.journalItem + .journalItem { border-top: 1px solid var(--ds-rule); }
+.journalText { flex: 1 1 240px; min-width: 0; }
+.journalAsk { padding: var(--ds-3); border-radius: var(--ds-radius-lg); background: var(--ds-surface-2); }

@@ -1,8 +1,8 @@
-import { COACHOS_METHOD_LABELS, coachosSessions, type CoachosMethod, type CoachosSession } from './coachos-sessions';
+import { COACHOS_METHOD_LABELS, coachosMethodCategory, coachosSessionsFor, type CoachosMethod, type CoachosSession } from './coachos-sessions';
 import { foldText } from './exercise-picker';
 import type { FouleeLevel } from './foulee-library';
 import { LIBRARY_CATEGORY_LABELS, TEMPLATE_LEVEL_LABELS, type LibraryCategory, type LibraryWorkout, type TemplateLevel } from './library';
-import { SPORT_LABELS, type Sport } from './sports';
+import { SPORT_LABELS, type Modules, type Sport } from './sports';
 import { describeBlock, describeTotals, structureTotals } from './structure';
 
 /**
@@ -70,11 +70,12 @@ export function templateOption(t: {
 /** D-214 : une séance CoachOS dans la même liste légère. */
 export function coachosOption(s: CoachosSession): TemplateOption {
   return {
-    id: s.id, title: s.workout.title, sport: 'strength', category: 'strength', ...summarize(s.workout),
+    id: s.id, title: s.workout.title, sport: s.sport, category: coachosMethodCategory(s.method), ...summarize(s.workout),
     tier: null, favorite: false, levels: [s.level], origin: 'coachos', method: s.method,
   };
 }
-export const coachosOptions = (): TemplateOption[] => coachosSessions().map(coachosOption);
+/** Bibliothèque, tranche 2 : selon les modules de l’espace (musculation, endurance). */
+export const coachosOptions = (m: Modules = { endurance: true, strength: true }): TemplateOption[] => coachosSessionsFor(m).map(coachosOption);
 
 /** Une séance « tous niveaux » convient à chacun ; sinon, le niveau demandé doit y être. */
 export const fitsLevel = (o: { levels: TemplateLevel[] }, level: TemplateLevel | null): boolean => !level || !o.levels.length || o.levels.includes(level);

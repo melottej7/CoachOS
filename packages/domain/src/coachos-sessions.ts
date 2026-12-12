@@ -1,10 +1,14 @@
 import { z } from 'zod';
+import { ENDURANCE_DEFS, ENDURANCE_METHOD_INFO, ENDURANCE_METHODS, type EnduranceMethod } from './coachos-endurance';
+import { HYBRID_DEFS, HYBRID_METHOD_INFO, HYBRID_METHODS, type HybridMethod } from './coachos-hybrid';
 import { CATALOG_EXERCISES } from './exercise-catalog';
 import { foldText } from './exercise-picker';
 import { MACHINE_EXERCISES } from './gym-machines';
-import type { LibraryWorkout, TemplateLevel } from './library';
+import type { LibraryCategory, LibraryWorkout, TemplateLevel } from './library';
 import { parseNotation } from './notation';
+import type { Modules, Sport } from './sports';
 import type { Block } from './structure';
+import { isHybrid, isStrength } from './sports';
 
 /**
  * D-214 · Séances CoachOS : une cinquantaine de séances de musculation toutes prêtes, par méthode et par niveau, écrites
@@ -28,14 +32,19 @@ import type { Block } from './structure';
  * Consignes générales, sans avis médical.
  */
 
-export const COACHOS_METHODS = ['full-body', 'upper-lower', 'ppl', 'split', 'force', 'hypertrophy', 'circuit', 'endurance', 'core'] as const;
-export type CoachosMethod = (typeof COACHOS_METHODS)[number];
-export const COACHOS_METHOD_LABELS: Record<CoachosMethod, string> = {
+const STRENGTH_METHODS = ['full-body', 'upper-lower', 'ppl', 'split', 'force', 'hypertrophy', 'circuit', 'endurance', 'core'] as const;
+type StrengthMethod = (typeof STRENGTH_METHODS)[number];
+/**
+ * Méthodes de musculation (D-214), objectifs des sports d’endurance (bibliothèque, tranche 2), puis ceux de la remise
+ * en forme, d’Hyrox et du CrossFit (décision 2026-12-08-seances-hybrides).
+ */
+export const COACHOS_METHODS = [...STRENGTH_METHODS, ...ENDURANCE_METHODS, ...HYBRID_METHODS] as const;
+export type CoachosMethod = StrengthMethod | EnduranceMethod | HybridMethod;
+const STRENGTH_LABELS: Record<StrengthMethod, string> = {
   'full-body': 'Full body', 'upper-lower': 'Haut / Bas', ppl: 'Push-pull-legs', split: 'Split par muscle', force: 'Force',
   hypertrophy: 'Hypertrophie', circuit: 'Circuit', endurance: 'Coureurs et endurance', core: 'Gainage',
 };
-/** Une ligne pour situer la méthode, lue par le coach. */
-export const COACHOS_METHOD_HINTS: Record<CoachosMethod, string> = {
+const STRENGTH_HINTS: Record<StrengthMethod, string> = {
   'full-body': 'Tout le corps à chaque séance, 2 à 3 fois par semaine. La base pour débuter ou reprendre.',
   'upper-lower': 'Haut du corps un jour, bas du corps le suivant : 4 séances, chaque muscle deux fois par semaine.',
   ppl: 'Poussée, tirage, jambes : en 3 séances, chaque muscle une fois par semaine ; en 6, deux fois. Pour qui s’entraîne déjà régulièrement.',
@@ -46,6 +55,26 @@ export const COACHOS_METHOD_HINTS: Record<CoachosMethod, string> = {
   endurance: 'Renforcement pour la course, le vélo et le trail : force, pliométrie, mollets, hanches et gainage.',
   core: 'Gainage du tronc et du dos : tenir une position et bouger sans perdre l’alignement.',
 };
+const isStrengthMethod = (m: CoachosMethod): m is StrengthMethod => (STRENGTH_METHODS as readonly string[]).includes(m);
+const isHybridMethod = (m: CoachosMethod): m is HybridMethod => (HYBRID_METHODS as readonly string[]).includes(m);
+/** Sport, libellé, ligne et catégorie d’une méthode d’endurance ou hybride. */
+const infoOf = (m: EnduranceMethod | HybridMethod) => (isHybridMethod(m) ? HYBRID_METHOD_INFO[m] : ENDURANCE_METHOD_INFO[m]);
+const OTHER_METHODS = [...ENDURANCE_METHODS, ...HYBRID_METHODS];
+export const COACHOS_METHOD_LABELS: Record<CoachosMethod, string> = {
+  ...STRENGTH_LABELS, ...Object.fromEntries(OTHER_METHODS.map((m) => [m, infoOf(m).label])) as Record<EnduranceMethod | HybridMethod, string>,
+};
+/** Une ligne pour situer la méthode, lue par le coach. */
+export const COACHOS_METHOD_HINTS: Record<CoachosMethod, string> = {
+  ...STRENGTH_HINTS, ...Object.fromEntries(OTHER_METHODS.map((m) => [m, infoOf(m).hint])) as Record<EnduranceMethod | HybridMethod, string>,
+};
+/** Sport d’une méthode. */
+export const coachosMethodSport = (m: CoachosMethod): Sport => (isStrengthMethod(m) ? 'strength' : infoOf(m).sport);
+/** Catégorie de la bibliothèque d’une séance CoachOS (copie, liste). */
+export const coachosMethodCategory = (m: CoachosMethod): LibraryCategory => (isStrengthMethod(m) ? 'strength' : infoOf(m).category);
+/** Les méthodes d’un sport, dans l’ordre. */
+export const coachosMethodsOf = (sport: Sport): CoachosMethod[] => COACHOS_METHODS.filter((m) => coachosMethodSport(m) === sport);
+/** Sports qui ont des séances CoachOS : musculation d’abord (D-214), puis remise en forme, Hyrox et CrossFit, puis l’endurance. */
+export const COACHOS_SPORTS: readonly Sport[] = ['strength', 'fitness', 'hyrox', 'crossfit', 'running', 'cycling', 'swimming', 'trail', 'triathlon', 'duathlon'];
 
 export type CoachosSessionId = `coachos-${string}`;
 export const isCoachosSessionId = (v: string | null | undefined): v is CoachosSessionId => typeof v === 'string' && /^coachos-[a-z0-9-]{2,60}$/.test(v);
@@ -59,7 +88,7 @@ export const copyCoachosSchema = z
 interface Def {
   /** Identifiant stable, sans le préfixe « coachos- ». Ne jamais renommer : les copies des coachs s’y réfèrent. */
   id: string;
-  method: CoachosMethod;
+  method: StrengthMethod;
   level: TemplateLevel;
   title: string;
   /** Lignes de notation, enchaînées par « + ». */
@@ -70,6 +99,8 @@ interface Def {
 
 export interface CoachosSession {
   id: CoachosSessionId;
+  /** Musculation (D-214) ou sport d’endurance (tranche 2). */
+  sport: Sport;
   method: CoachosMethod;
   level: TemplateLevel;
   workout: LibraryWorkout;
@@ -256,8 +287,17 @@ const DEFS: Def[] = [
     '3×(45" Planche bras tendus + repos 30")'] },
 ];
 
+type AnyDef = Omit<Def, 'method'> & { method: CoachosMethod };
+const ALL_DEFS: AnyDef[] = [...DEFS, ...ENDURANCE_DEFS, ...HYBRID_DEFS];
+
 /** Nombre de séances CoachOS, sans lire leur notation. */
-export const COACHOS_SESSION_COUNT = DEFS.length;
+export const COACHOS_SESSION_COUNT = ALL_DEFS.length;
+/** Nombre de séances CoachOS proposées selon les modules de l’espace (musculation, sports hybrides, endurance). */
+export function coachosCountFor(m: Modules): number {
+  return ALL_DEFS.filter((d) => inModules(coachosMethodSport(d.method), m)).length;
+}
+/** Les sports hybrides suivent leur pack (`hybrid` absent : aucune restriction), comme `sportsFor`. */
+const inModules = (sport: Sport, m: Modules) => (isHybrid(sport) ? m.strength && (m.hybrid ?? true) : isStrength(sport) ? m.strength : m.endurance);
 
 /** Nom d’exercice (tel qu’écrit) → clé du catalogue, sans accents ni majuscules. */
 const KEY_BY_NAME: ReadonlyMap<string, string> = new Map([
@@ -292,21 +332,26 @@ export function linkCatalogExercises(blocks: Block[], mine: ReadonlyMap<string, 
   return blocks.map(fix);
 }
 
-function build(d: Def): CoachosSession {
-  const parsed = parseNotation(d.lines.join(' + '), 'strength');
+function build(d: AnyDef): CoachosSession {
+  const sport = coachosMethodSport(d.method);
+  const parsed = parseNotation(d.lines.join(' + '), sport);
   const blocks = parsed.blocks as Block[];
   const keys = [...new Set(exerciseNames(blocks).map(catalogKeyOf).filter((k): k is string => Boolean(k)))];
   return {
-    id: `coachos-${d.id}`, method: d.method, level: d.level, keys,
-    workout: { sport: 'strength', title: d.title, instructions: d.tips, durationSeconds: null, distanceM: null, intervals: blocks } as LibraryWorkout,
+    id: `coachos-${d.id}`, sport, method: d.method, level: d.level, keys,
+    workout: { sport, title: d.title, instructions: d.tips, durationSeconds: null, distanceM: null, intervals: blocks } as LibraryWorkout,
   };
 }
 
 let cache: CoachosSession[] | null = null;
 /** Les séances CoachOS, par méthode puis par niveau. */
 export function coachosSessions(): CoachosSession[] {
-  cache ??= DEFS.map(build);
+  cache ??= ALL_DEFS.map(build);
   return cache;
+}
+/** Les séances CoachOS des modules de l’espace (rien coché = tout). */
+export function coachosSessionsFor(m: Modules): CoachosSession[] {
+  return coachosSessions().filter((s) => inModules(s.sport, m));
 }
 export function coachosSession(id: string | null | undefined): CoachosSession | null {
   return isCoachosSessionId(id) ? coachosSessions().find((s) => s.id === id) ?? null : null;
@@ -314,8 +359,8 @@ export function coachosSession(id: string | null | undefined): CoachosSession | 
 
 /** Pour les tests : les erreurs de notation et les exercices hors catalogue, séance par séance. */
 export function coachosSessionProblems(): { id: string; errors: string[]; unknown: string[] }[] {
-  return DEFS.map((d) => {
-    const r = parseNotation(d.lines.join(' + '), 'strength');
+  return ALL_DEFS.map((d) => {
+    const r = parseNotation(d.lines.join(' + '), coachosMethodSport(d.method));
     return { id: d.id, errors: r.errors.map((e) => e.message), unknown: exerciseNames(r.blocks as Block[]).filter((n) => !catalogKeyOf(n)) };
   }).filter((p) => p.errors.length || p.unknown.length);
 }

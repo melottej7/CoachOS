@@ -24,7 +24,8 @@ test('répondre à un message précis, réagir, et répondre d’un balayage au 
   await camille.goto(`/athlete/${WS_A}/messages/coach`);
   await camille.getByLabel('Ton message').fill(question);
   await camille.getByRole('button', { name: 'Envoyer le message' }).click();
-  await expect(camille.getByText(question)).toBeVisible();
+  // Décision 2026-12-09-gestes-instantanes : la bulle « Envoi… » s’affiche d’abord ; attendre le message enregistré.
+  await expect(camille.locator('[id^="msg-"]').filter({ hasText: question })).toBeVisible();
 
   // Coach : survol de la bulle → « Répondre » ; la barre « Réponse à Camille » cite le message.
   const coach = await as(browser, 'Marine Roy', { width: 1440, height: 900 });

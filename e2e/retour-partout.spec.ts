@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page } from './contextes';
 
 /**
  * D-265 · « Il faut pouvoir revenir en arrière à n’importe quel moment. » La flèche « Retour » est sur toute page, pages

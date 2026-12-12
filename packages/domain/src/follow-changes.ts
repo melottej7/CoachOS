@@ -33,7 +33,7 @@ export function nextOpenPart(count: number, closed: ReadonlySet<number>, from: n
 /** Exercices remplaçables d’une partie (noms d’origine, sans le cardio en paliers). */
 export function swappableNames(seq: FollowStep[], part: FollowExercise): string[] {
   const names = seq.slice(part.first, part.last + 1)
-    .filter((f) => f.step.exercise && !f.step.cardio && f.step.phase !== 'rest' && f.step.phase !== 'recovery')
+    .filter((f) => f.step.exercise && !f.step.cardio && !f.wod && f.step.phase !== 'rest' && f.step.phase !== 'recovery')
     .map((f) => f.step.exercise!.name);
   return [...new Set(names)];
 }

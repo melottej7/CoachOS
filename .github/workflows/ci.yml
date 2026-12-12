@@ -7,8 +7,9 @@ on:
   pull_request:
 
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # Sur main, chaque fusion garde son contrôle jusqu’au bout : l’annuler à la fusion suivante laissait main sans résultat.
+  group: ci-${{ github.ref }}-${{ github.event_name == 'push' && github.sha || 'pr' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   verifier:
@@ -38,9 +39,15 @@ jobs:
 
   bout-en-bout:
     # D-125 · Boucle coach → élève → coach dans un vrai navigateur (Chromium), serveur isolé sur données fictives.
-    name: Parcours de bout en bout
+    # Décision 2026-12-08-parcours-en-quatre : la suite dépassait 35 min sur un seul serveur. Quatre morceaux en parallèle,
+    # chacun avec son serveur et sa base fictive neuve ; chaque parcours doit donc passer seul, sans compter sur un autre.
+    name: Parcours de bout en bout (${{ matrix.morceau }}/4)
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        morceau: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -52,15 +59,25 @@ jobs:
       - name: Navigateur
         run: npx playwright install --with-deps chromium
       - name: Parcours
-        run: npm run test:e2e
+        run: npm run test:e2e -- --shard=${{ matrix.morceau }}/4
         env:
           CI: '1'
       - name: Rapport en cas d’échec
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: rapport-bout-en-bout
+          name: rapport-bout-en-bout-${{ matrix.morceau }}
           path: |
             playwright-report/
             test-results/
           retention-days: 7
+
+  bout-en-bout-bilan:
+    # Un seul nom stable à exiger dans les règles de main, vert seulement si les quatre morceaux le sont.
+    name: Parcours de bout en bout
+    if: always()
+    needs: bout-en-bout
+    runs-on: ubuntu-latest
+    steps:
+      - name: Les quatre morceaux
+        run: test "${{ needs.bout-en-bout.result }}" = success

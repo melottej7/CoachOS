@@ -8,7 +8,7 @@ import { moveMyWorkout } from './athlete-session';
 import { audit, type StoredResponse } from './idempotency';
 
 /**
- * D-282 · Google Agenda dans les deux sens, pour le coach comme pour l’élève.
+ * décision 2026-12-12-google-agenda · Google Agenda dans les deux sens, pour le coach comme pour l’élève.
  *
  * - **Vers Google** : CoachOS crée dans le Google de la personne un agenda à lui, « CoachOS », et y tient ses événements.
  *   Élève : ses séances publiées (sur la journée) et ses courses. Coach : ses rendez-vous

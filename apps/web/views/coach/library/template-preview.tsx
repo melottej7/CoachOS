@@ -48,8 +48,21 @@ export function TemplatePreview({ wid, id, revision, workout, badges, editable, 
   const chain = useRef<Promise<void>>(Promise.resolve());
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  useEffect(() => { ref.current?.showModal(); }, []);
-  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+  // Décision 2026-12-08-bibliotheque-fiche-a-cote : sur grand écran, la fiche se pose à droite et la liste reste utilisable.
+  const [side, setSide] = useState(false);
+  useEffect(() => {
+    const d = ref.current;
+    if (!d) return;
+    const wide = window.matchMedia('(min-width: 1100px)').matches;
+    setSide(wide);
+    if (!wide) { d.showModal(); return; }
+    d.show();
+    const main = document.getElementById('contenu');
+    main?.setAttribute('data-side', '');
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !e.defaultPrevented) d.close(); };
+    window.addEventListener('keydown', onKey);
+    return () => { window.removeEventListener('keydown', onKey); main?.removeAttribute('data-side'); };
+  }, []);
 
 
   /** Enregistre l’état courant (titre et ordre), une requête à la fois, avec la dernière révision connue. */
@@ -68,6 +81,15 @@ export function TemplatePreview({ wid, id, revision, workout, badges, editable, 
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(save, 450);
   }, [save]);
+
+  // Changer de fiche sans fermer : l’enregistrement en attente part quand même.
+  const flush = useRef(() => {});
+  flush.current = () => {
+    if (!timer.current) return;
+    clearTimeout(timer.current); timer.current = null; save();
+    void chain.current.then(() => { if (saved.current) onSaved?.(); });
+  };
+  useEffect(() => () => flush.current(), []);
 
   const close = useCallback(() => ref.current?.close(), []);
   /** Fermer : un enregistrement en attente part tout de suite ; la page se met à jour une fois tout enregistré. */
@@ -138,7 +160,7 @@ export function TemplatePreview({ wid, id, revision, workout, badges, editable, 
   const name = (i: number) => view.rows[i]?.title ?? `Exercice ${i + 1}`;
 
   return (
-    <dialog ref={ref} className={s.sheet} aria-label={title} onClose={onDialogClose}
+    <dialog ref={ref} className={cx(s.sheet, side && s.side)} aria-label={title} onClose={onDialogClose}
       onClick={(e) => { if (e.target === e.currentTarget) close(); }}>
       <div className={s.sheetHead}>
         <div className={s.sheetTitle}>

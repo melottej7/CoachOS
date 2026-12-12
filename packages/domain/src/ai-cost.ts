@@ -54,10 +54,24 @@ export function aiToolsReserveMicros(maxTokens: number, maxIterations: number, i
   return total;
 }
 
-/** Budget mensuel par espace (dollars) : variable COACHOS_AI_MONTHLY_BUDGET_USD, 10 $ par défaut. */
+/** Plancher du budget mensuel d’un espace (dollars) : variable COACHOS_AI_MONTHLY_BUDGET_USD, 10 $ par défaut. */
 export function aiMonthlyBudgetMicros(env: string | undefined): number {
   const n = Number(env);
   return Math.round((Number.isFinite(n) && n >= 0 && env !== undefined && env !== '' ? n : 10) * 1_000_000);
+}
+
+/**
+ * Décision 2026-12-08-budget-ia-par-eleve · Part de budget par élève actif (dollars) : variable
+ * COACHOS_AI_BUDGET_PER_ATHLETE_USD, 0,50 $ par défaut (coût estimé de 0,40 à 0,90 $ par élève et par mois).
+ */
+export function aiPerAthleteBudgetMicros(env: string | undefined): number {
+  const n = Number(env);
+  return Math.round((Number.isFinite(n) && n >= 0 && env !== undefined && env !== '' ? n : 0.5) * 1_000_000);
+}
+
+/** Budget du mois d’un espace : la part par élève actif, jamais sous le plancher de l’espace. */
+export function workspaceBudgetMicros(floorMicros: number, perAthleteMicros: number, activeAthletes: number): number {
+  return Math.max(floorMicros, perAthleteMicros * Math.max(0, activeAthletes));
 }
 
 /** « 0,12 $ » ; sous un centime : « moins de 0,01 $ ». */

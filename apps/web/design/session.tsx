@@ -14,7 +14,8 @@ export function SessionStats({ view }: { view: SessionView }) {
   if (view.kind === 'strength') {
     return (
       <Stats items={[
-        { label: 'Durée', value: view.minutes ?? '—', unit: view.minutes ? ' min' : undefined, sub: view.minutes && view.minutesApprox ? 'environ' : undefined },
+        // Décision 2026-12-08-seances-hybrides : une course For time sans limite n’a pas de durée connue : « au moins ».
+        { label: 'Durée', value: view.minutes ?? '—', unit: view.minutes ? ' min' : undefined, sub: view.minutes ? (view.minutesAtLeast ? 'au moins' : view.minutesApprox ? 'environ' : undefined) : undefined },
         { label: 'Exercices', value: view.exercises || '—' },
         { label: 'Séries', value: view.sets || '—' },
       ]} />
@@ -35,7 +36,7 @@ export function SessionStats({ view }: { view: SessionView }) {
 }
 
 /** Bande des zones de la séance, avec un texte équivalent pour les lecteurs d’écran. */
-export function SessionStrip({ view, height = 16 }: { view: SessionView; height?: number }) {
+export function SessionStrip({ view, height = 16, profile }: { view: SessionView; height?: number; profile?: boolean }) {
   if (!view.segments.length || view.kind === 'strength') return null;
   const title = `Déroulé : ${view.rows.map((r) => `${r.title}${r.zone ? ` en Z${r.zone}` : ''}`).join(', ')}`;
   const merged: { zone: ZoneLevel; seconds: number }[] = [];
@@ -44,7 +45,7 @@ export function SessionStrip({ view, height = 16 }: { view: SessionView; height?
     if (last && last.zone === x.zone && view.segments.length > 12) last.seconds += x.seconds;
     else merged.push({ zone: z(x.zone), seconds: x.seconds });
   }
-  return <ZoneStrip title={title} height={height} segments={merged.map((m) => ({ ...m, label: m.seconds >= 60 ? `${Math.round(m.seconds / 60)} min` : undefined }))} labels />;
+  return <ZoneStrip title={title} height={profile ? Math.max(height, 44) : height} profile={profile && merged.some((m) => m.zone !== merged[0]!.zone)} segments={merged.map((m) => ({ ...m, label: m.seconds >= 60 ? `${Math.round(m.seconds / 60)} min` : undefined }))} labels />;
 }
 
 /** D-164 : paliers d’un cardio sur machine, avec leur profil (largeur = durée, hauteur = niveau ou vitesse). */

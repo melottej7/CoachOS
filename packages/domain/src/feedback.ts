@@ -2,6 +2,8 @@ import { z } from 'zod';
 import { ACTIVITY_FORMATS } from './activity-file';
 import { SPORTS } from './sports';
 import { strengthLogSchema } from './strength-log';
+import { wodScoreSchema } from './wod';
+import { lapSchema, LAPS_MAX } from './laps';
 
 export const RESULT_STATES = ['completed', 'partial', 'postponed', 'missed'] as const;
 export type ResultState = (typeof RESULT_STATES)[number];
@@ -63,6 +65,8 @@ export const feedbackActivitySchema = z
     elevationM: z.number().int().min(0).max(20000).nullish().transform((v) => v ?? null),
     /** D-260 : identifiant de l’activité chez Strava ; présent pour Strava seulement. */
     externalId: z.string().regex(/^[0-9]{1,30}$/, { message: 'Identifiant invalide' }).nullish().transform((v) => v ?? null),
+    /** Décision 2026-12-10-blocs-de-seance : les tours de l’activité (montre ou Strava), pour lire ses blocs. */
+    laps: z.array(lapSchema).max(LAPS_MAX).default([]),
   })
   .strict()
   .refine((a) => a.seconds !== null || a.distanceM !== null, { message: 'Activité sans durée ni distance' })
@@ -128,6 +132,8 @@ export const saveFeedbackSchema = z
     activities: z.array(feedbackActivitySchema).max(10, { message: '10 activités au plus' }).default([]),
     /** D-096 (M4) : séries et charges réalisées, exercice par exercice (séance de musculation). */
     strengthLog: strengthLogSchema,
+    /** Score d’une séance chronométrée (AMRAP, For time) : tours et répétitions, temps, ou répétitions à la limite. */
+    wodScore: wodScoreSchema.nullish().transform((v) => v ?? null),
   })
   .strict()
   .superRefine((value, ctx) => {

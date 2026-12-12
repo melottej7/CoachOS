@@ -21,7 +21,7 @@ export function CalendarChooser({ wid, week, selected, athletes, teams }: {
   };
   return (
     <div className={s.chooser} data-tour="athlete-select">
-      <label className={s.chooserLabel} htmlFor="calendar-chooser">Calendrier de</label>
+      <label className={`${s.chooserLabel} ds-hide-narrow`} htmlFor="calendar-chooser">Calendrier de</label>
       <Select id="calendar-chooser" value={selected} onChange={(e) => go(e.target.value)}>
         <option value="me">Moi (coach)</option>
         {athletes.length ? <optgroup label="Élèves">{athletes.map((a) => <option key={a.id} value={`a:${a.id}`}>{a.name}</option>)}</optgroup> : null}

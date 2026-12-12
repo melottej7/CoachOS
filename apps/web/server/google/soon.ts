@@ -3,7 +3,7 @@ import { googleApi } from './client';
 import { syncGoogleCalendar, syncGoogleForAthlete } from '../commands/google-calendar';
 
 /**
- * D-282 · Synchroniser Google Agenda après la réponse, sans la retarder ni la faire échouer. Hors requête (essais) ou
+ * décision 2026-12-12-google-agenda · Synchroniser Google Agenda après la réponse, sans la retarder ni la faire échouer. Hors requête (essais) ou
  * Google éteint : rien.
  */
 function soon(fn: () => Promise<unknown>) {

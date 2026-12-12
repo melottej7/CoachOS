@@ -6,7 +6,7 @@ import { athleteDraftsFrom, coachWeek, listAssignedAthletes, openReviews, usualS
 import { dayFlags } from '@/server/commands/day-flags';
 import { weekProposals } from '@/server/commands/week-proposals';
 import { listWeekTemplates } from '@/server/repo/library';
-import { Avatar, Banner, Card, Cluster, EmptyState, Eyebrow, Heading, LinkButton, Stack, Text } from '@/design';
+import { Avatar, Banner, PhoneFold, Card, Cluster, EmptyState, Eyebrow, Heading, Icon, LinkButton, Stack, Text } from '@/design';
 import { CalendarChooser } from '@/views/coach/calendar/calendar-chooser';
 import { listTeamRefs } from '@/server/repo/portfolio';
 import { athleteBusy } from '@/server/commands/google-calendar';
@@ -15,6 +15,7 @@ import { WeekAdapt } from '@/views/coach/calendar/week-adapt';
 import { WeekGrid } from '@/views/coach/calendar/week-grid';
 import { AddRace } from '@/views/coach/calendar/add-race';
 import { WeekTools } from '@/views/coach/calendar/week-tools';
+import { WeekCopy } from '@/views/coach/calendar/week-copy';
 import { PublishDrafts } from '@/views/coach/calendar/publish-drafts';
 import { WeekNav } from '@/views/coach/calendar/week-nav';
 import s from '@/views/coach/calendar/calendar.module.css';
@@ -48,9 +49,9 @@ export default async function Calendar({ params, searchParams }: { params: Promi
   const monday = weekStart(sp.week && isLocalDate(sp.week) ? sp.week : today);
   const days = weekDates(monday);
   const ahead = addDays(today, 41);
-  const [teams, busy, week, reviews, weekTemplates, adapt, awaiting, flags, races, sport, pending] = await Promise.all([
+  const [teams, busy, week, reviews, weekTemplates, adapt, awaiting, flags, races, sport, pending, lastWeek] = await Promise.all([
     listTeamRefs(actor.userId, wid),
-    // D-282 : heures occupées de l’élève d’après son Google Agenda, sans titre ni détail.
+    // décision 2026-12-12-google-agenda : heures occupées de l’élève d’après son Google Agenda, sans titre ni détail.
     athleteBusy(actor.userId, wid, athlete.id, days[0]!, days[6]!),
     coachWeek(actor.userId, wid, athlete.id, days[0]!, days[6]!),
     openReviews(actor.userId, wid, athlete.id),
@@ -64,8 +65,10 @@ export default async function Calendar({ params, searchParams }: { params: Promi
     usualSport(actor.userId, wid, athlete.id),
     // D-269 : tout ce qui attend d’être publié à partir de cette semaine (« tout le programme »).
     athleteDraftsFrom(actor.userId, wid, athlete.id, weekStart(today), PUBLISH_BATCH_MAX + 1),
+    // Décision 2026-12-08-audit-interface : « Refaire la semaine passée » seulement si elle a des séances.
+    coachWeek(actor.userId, wid, athlete.id, addDays(monday, -7), addDays(monday, -1)),
   ]);
-  // D-282 : son agenda Google suit ce que le coach vient de publier.
+  // décision 2026-12-12-google-agenda : son agenda Google suit ce que le coach vient de publier.
   syncAthleteSoon(wid, athlete.id);
   const upcomingFlags = flags.filter((d) => d >= today && d <= ahead);
   // Une séance annulée jamais publiée n’a rien à montrer ; annulée après publication, elle attend la republication (D-063).
@@ -82,15 +85,10 @@ export default async function Calendar({ params, searchParams }: { params: Promi
       <Stack gap={4}>
         <Cluster between gap={3} align="end">
           <Stack gap={1}>
-            <Eyebrow tone="coach">{formatWeekRange(monday)} · heure de {first}</Eyebrow>
+            <Eyebrow tone="coach" className="ds-hide-narrow">{formatWeekRange(monday)} · heure de {first}</Eyebrow>
             <Heading level={1} size={1}>Semaine de <AthleteLink wid={wid} id={athlete.id}>{first}</AthleteLink></Heading>
           </Stack>
-          <Cluster gap={2}>
-            <AddRace wid={wid} aid={athlete.id} sport={sport} />
-            {/* D-259 : un programme se crée aussi d’ici (à la main, bibliothèque ou IA : le point d’entrée unique de D-247). */}
-            <LinkButton href={`${base}/athletes/${athlete.id}/creer-programme`} size="sm" icon="calendar">Nouveau programme</LinkButton>
-            <LinkButton href={newHref(tourDay)} variant="primary" icon="plus">Nouvelle séance</LinkButton>
-          </Cluster>
+          <LinkButton href={newHref(tourDay)} variant="primary" icon="plus" className={s.newTop}>Nouvelle séance</LinkButton>
         </Cluster>
         <Cluster gap={2}>
           {/* D-274 : le calendrier de qui ? Moi (coach), un élève ou un groupe. */}
@@ -98,6 +96,16 @@ export default async function Calendar({ params, searchParams }: { params: Promi
           {/* D-269 : la semaine affichée entre les flèches ; « Revenir à cette semaine » à part, depuis une autre semaine. */}
           <WeekNav monday={monday} today={today} href={weekHref} />
         </Cluster>
+        {/* L’essentiel d’abord (9 déc. 2026) : course, programme et copies de semaine repliés en une ligne au téléphone. */}
+        <PhoneFold summary="Course, programme, copier la semaine" testId="week-extras">
+          <Cluster gap={2}>
+            <AddRace wid={wid} aid={athlete.id} sport={sport} />
+            {/* D-259 : un programme se crée aussi d’ici (à la main, bibliothèque ou IA : le point d’entrée unique de D-247). */}
+            <LinkButton href={`${base}/athletes/${athlete.id}/creer-programme`} size="sm" icon="calendar">Nouveau programme</LinkButton>
+            <WeekCopy wid={wid} aid={athlete.id} first={first} monday={monday} weekHref={weekHref(addDays(monday, 7))}
+              previousCount={lastWeek.filter((w) => !w.canceled).length} currentCount={workouts.filter((w) => !w.canceled).length} />
+          </Cluster>
+        </PhoneFold>
       </Stack>
 
       {awaiting.map((g) => (
@@ -125,7 +133,7 @@ export default async function Calendar({ params, searchParams }: { params: Promi
             <strong>Occupé selon son Google Agenda</strong> · {[...busy.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([d, l]) => `${formatWeekday(d as never)} ${l.map((b) => `${b.from}–${b.to}`).join(', ')}`).join(' · ')}
           </Text>
         ) : null}
-        <Text size="sm" muted>Brouillon : invisible pour {first} · Publiée : visible · Modifiée : {first} lit encore la version publiée, à republier.</Text>
+        <Text size="sm" muted className="ds-hide-narrow">Brouillon : invisible pour {first} · Publiée : visible · Modifiée : {first} lit encore la version publiée, à republier · Vue par l’élève : {first} l’a ouverte.</Text>
         <WeekTools wid={wid} athleteId={athlete.id} first={first} monday={monday} hasSessions={workouts.some((w) => !w.canceled)}
           templates={weekTemplates.map((t) => ({ id: t.id, title: t.title, weeks: t.weeks, days: t.days.map((d) => ({ offset: d.offset, title: d.workout.title })) }))} />
         {adapt && adapt.sessions.length ? (
@@ -156,6 +164,9 @@ export default async function Calendar({ params, searchParams }: { params: Promi
           ) : <Text muted>Aucun retour à traiter pour {first}.</Text>}
         </Stack>
       </Card>
+      {/* Décision 2026-12-08-plus-calendrier : le « + » toujours sous le pouce sur téléphone (Nolio, Final Surge). */}
+      <Link href={newHref(tourDay)} className={s.fab} aria-label="Nouvelle séance" title="Nouvelle séance" data-testid="calendar-fab"><Icon name="plus" size={24} /></Link>
+      <div className={s.fabSpace} aria-hidden />
     </Stack>
   );
 }

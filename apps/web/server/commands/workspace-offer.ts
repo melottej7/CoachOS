@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import { commandAs, type Tx } from '../db/client';
 import { AppError, notVisible } from '../errors';
 import { athleteLimit, billingEnabled, offers, paymentsReady, readOnly, standing, type Offer, type OfferId, type Standing, type SubscriptionStatus } from '../offers';
@@ -32,7 +33,7 @@ const toStanding = (row: Row, now: Date) => standing({
 }, now);
 
 /** D-188 · Ce qu’on peut encore faire dans un espace en lecture seule : régler, exporter ses données, ses notifications. */
-const WRITABLE_WHEN_LOCKED = new Set(['billing', 'privacy', 'push', 'notifications', 'day-flags', 'strava', 'google']); // D-213 : l’élève protège ses jours difficiles même en lecture seule ; D-260 : il peut toujours délier Strava ; D-282 : de même pour Google Agenda
+const WRITABLE_WHEN_LOCKED = new Set(['billing', 'privacy', 'push', 'notifications', 'day-flags', 'strava', 'google']); // D-213 : l’élève protège ses jours difficiles même en lecture seule ; D-260 : il peut toujours délier Strava ; décision 2026-12-12-google-agenda : de même pour Google Agenda
 export const READ_ONLY = 'Cet espace est en lecture seule : l’essai ou l’abonnement est terminé. Tout reste consultable et exportable ; le propriétaire de l’espace peut choisir une offre dans Paramètres › Abonnement.';
 
 /** D-188 · Avant toute modification dans un espace : refusée s’il est en lecture seule. Sans paiement ouvert, rien n’est lu. */
@@ -43,7 +44,7 @@ export async function assertWritable(actorId: string, wid: string, module: strin
 }
 
 /** D-188 · Pour le bandeau de l’espace coach : lecture seule, ou paiement refusé à régulariser ; null sinon (et toujours sans paiement ouvert). */
-export async function workspaceAlert(actorId: string, wid: string, now: Date = new Date()): Promise<Standing | null> {
+async function workspaceAlertUncached(actorId: string, wid: string, now: Date = new Date()): Promise<Standing | null> {
   if (!paymentsReady()) return null;
   const row = await commandAs(actorId, (tx) => readRow(tx, wid, false));
   if (!row) return null;
@@ -80,3 +81,6 @@ export async function readWorkspaceOffer(actorId: string, wid: string, now: Date
     return { standing: s, active: row.active, limit: athleteLimit(s), offers: offers(), canPay: paymentsReady(), hasCustomer: row.customer, readOnly: readOnly(s) };
   });
 }
+
+/** Vitesse : lu une seule fois par rendu, même si le cadre et la page le demandent tous deux (React cache, propre à chaque requête). */
+export const workspaceAlert = cache(workspaceAlertUncached);

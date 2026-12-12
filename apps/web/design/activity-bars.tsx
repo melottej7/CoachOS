@@ -10,7 +10,7 @@ import s from './activity-bars.module.css';
  * semaine ; au clavier, flèches, Début et Fin (c’est un curseur pour les lecteurs d’écran). Le détail s’affiche
  * hors du graphique, jamais dans la seule couleur ; le tableau équivalent est proposé à côté.
  */
-export function ActivityBars({ values, labels, ticks, tickLabel, selected, onSelect, label, valueText }: {
+export function ActivityBars({ values, labels, ticks, tickLabel, selected, onSelect, label, valueText, height }: {
   values: number[];
   /** Étiquette sous la colonne, ou null pour ne rien écrire (une étiquette tous les n colonnes). */
   labels: (string | null)[];
@@ -20,6 +20,8 @@ export function ActivityBars({ values, labels, ticks, tickLabel, selected, onSel
   onSelect: (i: number) => void;
   label: string;
   valueText: (i: number) => string;
+  /** Hauteur du graphique en px (168 par défaut ; plus petit pour un aperçu). */
+  height?: number;
 }) {
   const plot = useRef<HTMLDivElement>(null);
   const top = ticks.at(-1) || 1;
@@ -43,6 +45,7 @@ export function ActivityBars({ values, labels, ticks, tickLabel, selected, onSel
         <div
           ref={plot}
           className={s.plot}
+          style={height ? { height } : undefined}
           role="slider"
           tabIndex={0}
           aria-label={label}
@@ -63,7 +66,7 @@ export function ActivityBars({ values, labels, ticks, tickLabel, selected, onSel
             ))}
           </div>
         </div>
-        <div className={s.ticks} aria-hidden="true">
+        <div className={s.ticks} aria-hidden="true" style={height ? { height } : undefined}>
           {ticks.map((t) => <span key={t} className={s.tick} style={{ bottom: `${(t / top) * 100}%` }}>{tickLabel(t)}</span>)}
         </div>
       </div>

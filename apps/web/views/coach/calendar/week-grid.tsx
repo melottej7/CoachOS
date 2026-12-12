@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
-import { DAY_FLAG_LABEL, dayOfMonth, dropAction, otherDays, formatDuration, formatShortDate, formatWeekday, RESULT_STATE_LABELS, SPORT_LABELS, WORKOUT_STATUS_LABELS } from '@coachos/domain';
+import { DAY_FLAG_LABEL, dayOfMonth, distanceShort, dropAction, otherDays, formatDuration, formatShortDate, formatWeekday, RESULT_STATE_LABELS, SPORT_LABELS, WORKOUT_STATUS_LABELS } from '@coachos/domain';
 import type { CoachWorkoutCard, RaceCard } from '@/server/repo/coach';
 import { mutate, newKey } from '@/components/api-client';
 import { useDayDrag } from '@/design/use-day-drag';
@@ -50,6 +50,8 @@ export function WeekGrid({ wid, aid, first, days, workouts, today, tourDay, flag
   const [error, setError] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const flags = new Set(flagged);
+  // Visite guidée : la carte montrée est de préférence une séance déjà faite (elle porte le réalisé).
+  const tourCard = (workouts.find((w) => w.feedback && !w.canceled) ?? workouts.find((w) => !w.canceled))?.id;
   const flagNote = (d: string) => (flags.has(d) ? ` · jour signalé par ${first} : ${DAY_FLAG_LABEL.toLowerCase()}` : '');
 
   useEffect(() => { setClip(readClip(wid)); }, [wid]);
@@ -193,19 +195,25 @@ export function WeekGrid({ wid, aid, first, days, workouts, today, tourDay, flag
               {items.length ? (
                 <ul className={s.cards}>
                   {items.map((w) => (
-                    <li key={w.id} data-workout={w.id} data-grab={w.canceled ? undefined : ''} className={cx(s.cardWrap, drag?.active && drag.id === w.id && s.dragging)}
+                    <li key={w.id} data-workout={w.id} data-tour={w.id === tourCard ? 'week-card' : undefined} data-grab={w.canceled ? undefined : ''} className={cx(s.cardWrap, drag?.active && drag.id === w.id && s.dragging)}
                       onPointerDown={(e) => onCardPointerDown(e, w)}
                       onContextMenu={onContextMenu} onClickCapture={onClickCapture}>
                       <Link className={cx(s.card, s[w.status], w.canceled && s.canceled)} href={`${base}/${w.id}`} draggable={false}>
                         <span className={s.cardTitle}>{w.title}</span>
                         <span className={s.cardMeta}>{[SPORT_LABELS[w.sport], formatDuration(w.durationSeconds)].filter(Boolean).join(' · ')}</span>
+                        {/* Décision 2026-12-08-prevu-realise : ce que l’élève a fait, sous le prévu. */}
+                        {w.feedback && (w.feedback.doneSeconds || w.feedback.doneMeters) ? (
+                          <span className={s.cardDone}>Réalisé : {[w.feedback.doneSeconds ? formatDuration(w.feedback.doneSeconds) : null, w.feedback.doneMeters ? distanceShort(w.feedback.doneMeters) : null].filter(Boolean).join(' · ')}</span>
+                        ) : null}
                         <span className={s.badges}>
                           {w.canceled
                             ? <Badge tone="danger">{w.status === 'published' ? 'Annulée' : 'Annulée · à republier'}</Badge>
-                            : w.addedByAthlete ? <Badge tone="info">Ajoutée par l’élève</Badge>
+                            : w.addedByAthlete ? <Badge tone="info">Hors programme</Badge>
                               : w.movedByAthlete ? <Badge tone="info">Déplacée par l’élève</Badge>
                               : <Badge tone={STATUS_TONE[w.status]}>{WORKOUT_STATUS_LABELS[w.status]}</Badge>}
                           {flags.has(d) && !w.canceled ? <Badge tone="signal">Jour signalé</Badge> : null}
+                          {/* Décision 2026-12-08-vue-par-eleve : ouverte par l’élève, tant qu’il n’a pas encore fait son retour. */}
+                          {w.seen && !w.canceled && !w.feedback && !w.addedByAthlete ? <Badge tone="success" dot>Vue par l’élève</Badge> : null}
                           {w.feedback ? <Badge tone={w.feedback.reviewed ? 'neutral' : 'signal'} dot={!w.feedback.reviewed}>{RESULT_STATE_LABELS[w.feedback.state]}{w.feedback.reviewed ? ' · traité' : ' · à traiter'}</Badge> : null}
                         </span>
                       </Link>

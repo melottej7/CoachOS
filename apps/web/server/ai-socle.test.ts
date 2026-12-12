@@ -44,7 +44,7 @@ const toolOpts = (user: string, extra: object = {}) => ({
 const env = { ...process.env };
 afterEach(() => {
   setAnthropicClient(null);
-  for (const k of ['ANTHROPIC_API_KEY', 'COACHOS_AI_MODEL', 'COACHOS_AI_MONTHLY_BUDGET_USD', 'COACHOS_AI']) {
+  for (const k of ['ANTHROPIC_API_KEY', 'COACHOS_AI_MODEL', 'COACHOS_AI_MONTHLY_BUDGET_USD', 'COACHOS_AI_BUDGET_PER_ATHLETE_USD', 'COACHOS_AI']) {
     if (env[k] === undefined) delete process.env[k]; else process.env[k] = env[k];
   }
 });
@@ -213,6 +213,7 @@ describe('socle IA (IA-0)', () => {
     const reserved = await commandAs(USERS.marine, (tx) => tx.query<{ reserved_micros: string }>('select reserved_micros from public.ai_budget where workspace_id = $1', [WORKSPACE_A]));
     expect(reserved.rows.every((x) => Number(x.reserved_micros) === 0)).toBe(true);
     process.env.COACHOS_AI_MONTHLY_BUDGET_USD = '0.01';
+    process.env.COACHOS_AI_BUDGET_PER_ATHLETE_USD = '0';
     const n = seen.params.length;
     expect(await codeOf(runWithTools(toolOpts('<demande>x</demande>')))).toBe('TEMPORARILY_UNAVAILABLE');
     expect(seen.params.length).toBe(n);

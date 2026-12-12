@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { SPORT_LABELS, formatShortDate, type Sport } from '@coachos/domain';
+import { ASSISTANT_CHANGE_LABELS, SPORT_LABELS, formatShortDate, type AssistantChangeAction, type Sport } from '@coachos/domain';
 import { useIntent } from '@/components/use-intent';
 import { Badge, Button, Card, Cluster, LinkButton, Stack, Text, Textarea } from '@/design';
 
@@ -17,7 +17,11 @@ interface Answer {
   replies: { athleteId: string; name: string; text: string; href: string }[];
   sessions: { name: string; date: string; sport: Sport; title: string; notation: string; unread: string[]; href: string }[];
   tasks: { title: string; athleteId: string | null; dueOn: string | null }[];
+  changes: { athleteId: string; name: string; workoutId: string; title: string; action: AssistantChangeAction; before: { date: string; seconds: number }; after: { date: string; seconds: number } | null }[];
 }
+
+const mins = (sec: number) => `${Math.round(sec / 60)} min`;
+const when = (d: string) => formatShortDate(d).replace(/\.$/, '');
 
 const EXAMPLES = ['Qui n’a pas fait ses séances cette semaine ?', 'Résume la semaine dernière', 'Prépare une réponse au dernier retour'];
 
@@ -32,11 +36,16 @@ export function AskPanel({ wid, initial = '', compact = false, autoFocus = false
   const [created, setCreated] = useState<Set<number>>(new Set());
   const ask = useIntent<Answer & { suggestionId: string }>();
   const task = useIntent<{ id: string }>();
+  // Décision 2026-12-08-assistant-qui-agit : changements cochés, validés d’un geste.
+  const apply = useIntent<{ updated: number; republished: number }>();
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [applied, setApplied] = useState<{ updated: number; republished: number } | null>(null);
+  const [suggestionId, setSuggestionId] = useState<string | null>(null);
 
   async function go(q = text) {
     setText(q);
     const r = await ask.run('POST', `/api/v1/workspaces/${wid}/ai-assistant`, { text: q });
-    if (r) { setAnswer(r); setCopied(null); setCreated(new Set()); }
+    if (r) { setAnswer(r); setCopied(null); setCreated(new Set()); setSuggestionId(r.suggestionId); setApplied(null); setPicked(new Set(r.changes.map((c) => c.workoutId))); }
   }
 
   return (
@@ -91,6 +100,33 @@ export function AskPanel({ wid, initial = '', compact = false, autoFocus = false
                 </Stack>
               </Card>
             ))}
+            {answer.changes.length ? (
+              <Card pad={3}>
+                <Stack gap={2}>
+                  <Text size="sm" strong>Changements proposés · rien ne bouge avant ta validation</Text>
+                  <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 6 }} aria-label="Changements proposés">
+                    {answer.changes.map((c) => (
+                      <li key={c.workoutId}>
+                        <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
+                          <input type="checkbox" checked={picked.has(c.workoutId)} disabled={Boolean(applied)} onChange={(e) => setPicked((p) => { const n = new Set(p); if (e.target.checked) n.add(c.workoutId); else n.delete(c.workoutId); return n; })} />
+                          <Text as="span" size="sm"><strong>{ASSISTANT_CHANGE_LABELS[c.action]}</strong> · {c.name} · {c.title} : avant {when(c.before.date)}, {mins(c.before.seconds)} → après {c.after ? `${when(c.after.date)}, ${mins(c.after.seconds)}` : 'retirée'}</Text>
+                        </label>
+                      </li>
+                    ))}
+                  </ul>
+                  {applied ? <Text size="sm" role="status">Fait : {applied.updated} séance{applied.updated > 1 ? 's' : ''} modifiée{applied.updated > 1 ? 's' : ''}{applied.republished ? ', élève prévenu' : ''}. Annulable 7 jours depuis le dossier de l’élève.</Text> : (
+                    <Cluster gap={2}>
+                      <Button size="sm" variant="primary" loading={apply.pending} disabled={!picked.size} onClick={async () => {
+                        const r = await apply.run('POST', `/api/v1/workspaces/${wid}/ai-assistant/apply`, { suggestionId, workoutIds: [...picked] });
+                        if (r) setApplied(r);
+                      }}>Valider {picked.size > 1 ? `les ${picked.size} changements` : 'le changement'}</Button>
+                      <Text as="span" size="sm" muted>Une séance déjà publiée est republiée : l’élève est prévenu.</Text>
+                    </Cluster>
+                  )}
+                  {apply.error ? <Text size="sm" tone="danger" role="alert">{apply.error.kind === 'error' ? (apply.error.fields?.[0]?.rule ?? apply.error.message) : 'Pas de connexion : réessaie.'}</Text> : null}
+                </Stack>
+              </Card>
+            ) : null}
             {answer.tasks.map((t, k) => (
               <Card key={`t${k}`} pad={3}>
                 <Cluster between gap={2}>

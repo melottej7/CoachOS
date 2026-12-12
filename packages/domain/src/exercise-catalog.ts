@@ -144,6 +144,60 @@ const FREE: Entry[] = [
 
 export const FREE_WEIGHT_EXERCISES: CatalogExercise[] = FREE.map(toCatalog);
 
+/**
+ * Décision 2026-12-08-catalogue-hybride · Remise en forme, Hyrox et CrossFit : les huit ateliers de l’Hyrox et sa course,
+ * la gymnastique et l’haltérophilie du CrossFit, les mouvements des cours de remise en forme. Chaque consigne dit le
+ * standard (ce qui compte comme une répétition) et comment adapter. Le SkiErg, le rameur et le vélo à air sont des machines.
+ */
+const HYBRID: Entry[] = [
+  // ---------- Hyrox : course et ateliers ----------
+  ['Course', 'cardio', BW, 1, 'Cardio, jambes', 'Course à pied à allure régulière. En Hyrox, 1 km avant chaque atelier, huit fois : pars à une allure que tu pourras tenir jusqu’au dernier kilomètre.', 'run running footing hyrox'],
+  ['Traîneau poussé', 'legs', ['sled'], 2, 'Quadriceps, fessiers, mollets', 'Mains sur les montants, buste penché vers l’avant, bras tendus ou fléchis. Pousse par petits pas rapides sur l’avant des pieds, sans t’arrêter. En course Hyrox : 4 longueurs de 12,5 m. Pour adapter : moins de charge sur le traîneau.', 'sled push hyrox'],
+  ['Traîneau tiré', 'pull', ['sled'], 2, 'Dos, biceps, avant-bras, jambes', 'Face au traîneau, la corde en main, recule jusqu’à la ligne. Tire la corde main sur main en t’asseyant un peu sur les jambes, puis range la corde derrière toi. En course Hyrox : 4 longueurs de 12,5 m.', 'sled pull hyrox corde'],
+  ['Burpee broad jump', 'full', BW, 2, 'Corps entier, cardio', 'Burpee poitrine au sol, puis saut en longueur pieds joints vers l’avant. Réception sur les deux pieds, et le burpee suivant part de là. En course Hyrox : 80 m. Pour adapter : un pas en arrière au lieu du saut pour descendre.', 'burpee saut en longueur hyrox bbj'],
+  ['Fentes avec sandbag', 'legs', ['sandbag'], 2, 'Quadriceps, fessiers', 'Sandbag posé sur les épaules, derrière la nuque. Avance en fentes : le genou arrière touche le sol à chaque pas, puis tu te relèves sur le pied avant. En course Hyrox : 100 m.', 'sandbag lunges hyrox fentes marchees'],
+  ['Wall ball', 'full', ['wall_ball'], 2, 'Cuisses, fessiers, épaules', 'Ballon contre la poitrine, descends en squat sous la parallèle, puis remonte et lance le ballon sur la cible en tendant les bras. Rattrape-le en redescendant dans le squat suivant. Cible à 3 m pour les hommes, 2,70 m pour les femmes ; en course Hyrox : 100 répétitions.', 'wallball wall balls lancer ballon medecine ball hyrox'],
+  // ---------- CrossFit : gymnastique ----------
+  ['Pull-up kipping', 'pull', ['pullup_bar'], 3, 'Grand dorsal, épaules, gainage', 'Suspendu bras tendus, balance le corps de la position creuse à la position cambrée, puis un coup de hanches envoie le menton au-dessus de la barre. Apprends d’abord les tractions strictes.', 'traction kipping crossfit'],
+  ['Chest-to-bar', 'pull', ['pullup_bar'], 3, 'Grand dorsal, haut du dos, biceps', 'Une traction qui monte jusqu’à toucher la barre avec la poitrine, sous les clavicules. Stricte ou en kipping. Pour adapter : tractions menton au-dessus de la barre.', 'traction poitrine c2b crossfit'],
+  ['Toes-to-bar', 'core', ['pullup_bar'], 3, 'Abdominaux, grand dorsal, avant-bras', 'Suspendu à la barre, monte les pieds jusqu’à toucher la barre entre tes mains, en poussant la barre vers le bas bras tendus. Pour adapter : knees-to-elbows ou relevés de genoux.', 't2b orteils barre abdos crossfit'],
+  ['Knees-to-elbows', 'core', ['pullup_bar'], 2, 'Abdominaux, avant-bras', 'Suspendu à la barre, monte les genoux jusqu’à toucher les coudes, puis redescends en contrôlant. La marche avant le toes-to-bar.', 'genoux coudes k2e relevés de genoux suspendu'],
+  ['Handstand push-up', 'push', BW, 3, 'Épaules, triceps', 'En équilibre sur les mains contre un mur, descends jusqu’à poser la tête sur un coussin, puis repousse jusqu’aux bras tendus. Pour adapter : pompes pike, pieds sur une box.', 'hspu pompes poirier equilibre crossfit'],
+  ['Wall walk', 'push', BW, 2, 'Épaules, gainage', 'Allongé sur le ventre, pieds contre le mur. Pousse en planche, monte les pieds le long du mur et rapproche les mains jusqu’à frôler le mur avec le ventre, puis redescends de la même façon.', 'marche au mur crossfit'],
+  ['Dips aux anneaux', 'push', ['rings'], 3, 'Pectoraux, triceps, épaules', 'En appui aux anneaux bras tendus, anneaux contre les hanches. Descends jusqu’aux épaules sous les coudes, puis repousse. Pour adapter : dips aux barres parallèles ou sur banc.', 'ring dips crossfit'],
+  ['Tirage aux anneaux', 'pull', ['rings'], 1, 'Dos, biceps, arrière des épaules', 'Sous les anneaux, talons au sol, corps droit. Tire la poitrine vers les anneaux, puis redescends bras tendus. Plus les pieds avancent, plus c’est dur.', 'ring row rowing anneaux'],
+  ['Muscle-up aux anneaux', 'pull', ['rings'], 3, 'Dos, pectoraux, triceps', 'Traction explosive avec fausse prise, bascule rapide des poignets au-dessus des anneaux, puis dip jusqu’aux bras tendus. Pour adapter : tractions et dips aux anneaux séparés.', 'ring muscle up crossfit'],
+  ['L-sit', 'core', BW, 3, 'Abdominaux, triceps, fléchisseurs de hanche', 'En appui bras tendus sur deux supports ou au sol, jambes tendues devant toi à l’horizontale. Tiens. Pour adapter : un genou plié, puis les deux.', 'l sit gainage crossfit'],
+  ['Sit-up abmat', 'core', ['mat'], 1, 'Abdominaux, fléchisseurs de hanche', 'Assis, plantes des pieds l’une contre l’autre, un coussin sous le bas du dos. Allonge-toi jusqu’à toucher le sol derrière ta tête, puis reviens toucher tes pieds.', 'sit up abdos abmat crossfit'],
+  ['Double unders', 'cardio', ['jump_rope'], 3, 'Mollets, épaules, cardio', 'La corde passe deux fois sous les pieds à chaque saut. Un saut un peu plus haut, poignets rapides près des hanches. Pour adapter : le double de sauts simples.', 'corde a sauter double passage du crossfit'],
+  ['Box jump', 'legs', ['box'], 2, 'Cuisses, fessiers, mollets', 'Face à la box, saute pieds joints et pose-toi les deux pieds à plat dessus. En haut, hanches et genoux tendus. Redescends en marchant pour épargner les tendons. Pour adapter : step-up sur la box.', 'saut sur box crossfit'],
+  ['Box jump over', 'legs', ['box'], 2, 'Cuisses, fessiers, mollets, cardio', 'Saute sur la box ou par-dessus, et repars de l’autre côté. Le but est de passer, poser les pieds en haut n’est pas obligatoire.', 'saut par dessus la box crossfit'],
+  // ---------- CrossFit : haltérophilie et charges ----------
+  ['Power clean', 'full', ['barbell'], 3, 'Ischio-jambiers, fessiers, trapèzes', 'Barre au sol comme pour un soulevé de terre. Monte-la le long des cuisses, explose des hanches, puis passe vite les coudes devant pour la recevoir sur les épaules, en quart de squat.', 'epaule de force clean crossfit halterophilie'],
+  ['Hang power clean', 'full', ['barbell'], 3, 'Fessiers, trapèzes, épaules', 'Comme le power clean, mais la barre part des cuisses, au-dessus des genoux. Bascule le buste, puis explose des hanches et reçois la barre sur les épaules.', 'epaule suspendu clean crossfit halterophilie'],
+  ['Power snatch', 'full', ['barbell'], 3, 'Corps entier, épaules', 'Prise large, barre au sol. Monte-la le long du corps, explose des hanches et reçois-la bras tendus au-dessus de la tête, en quart de squat, en un seul mouvement.', 'arrache snatch crossfit halterophilie'],
+  ['Push press', 'push', ['barbell', 'dumbbells'], 2, 'Épaules, triceps, jambes', 'Barre posée sur l’avant des épaules. Petite flexion des genoux, puis pousse fort avec les jambes et finis bras tendus au-dessus de la tête.', 'developpe pousse crossfit'],
+  ['Push jerk', 'push', ['barbell'], 3, 'Épaules, triceps, jambes', 'Comme le push press, mais tu replonges sous la barre en fléchissant les genoux pour la recevoir bras tendus, puis tu te redresses.', 'jete crossfit halterophilie'],
+  ['Overhead squat', 'legs', ['barbell'], 3, 'Cuisses, fessiers, épaules, gainage', 'Barre tenue bras tendus au-dessus de la tête, prise large. Descends en squat en gardant la barre au-dessus du milieu des pieds. Pour adapter : avec un bâton.', 'squat bras tendus ohs crossfit'],
+  ['Sumo deadlift high pull', 'full', ['barbell', 'kettlebell'], 2, 'Fessiers, trapèzes, épaules', 'Pieds très écartés, mains serrées sur la barre. Pousse le sol avec les jambes, puis tire la barre jusque sous le menton, coudes hauts. Redescends dans l’ordre inverse.', 'sdhp tirage menton sumo crossfit'],
+  ['Kettlebell swing américain', 'full', ['kettlebell'], 2, 'Fessiers, ischio-jambiers, épaules', 'Le swing monte jusqu’au-dessus de la tête, bras tendus, la kettlebell à la verticale. Le coup de hanches fait le travail. Pour adapter : swing à hauteur des yeux.', 'american swing crossfit'],
+  ['Snatch haltère', 'full', ['dumbbells'], 2, 'Corps entier, épaules', 'Haltère au sol entre les pieds. En un mouvement, pousse le sol avec les jambes et monte l’haltère au-dessus de la tête bras tendu. Alterne les bras.', 'dumbbell snatch arrache haltere crossfit'],
+  ['Devil press', 'full', ['dumbbells'], 3, 'Corps entier, épaules, cardio', 'Burpee les mains sur deux haltères, puis en un mouvement amène les deux haltères du sol au-dessus de la tête, bras tendus.', 'crossfit burpee halteres'],
+  ['Sandbag clean', 'full', ['sandbag'], 2, 'Fessiers, dos, bras', 'Sandbag au sol entre les pieds. Enlace-le, monte-le contre les cuisses, puis d’un coup de hanches amène-le contre la poitrine ou sur une épaule.', 'sac de sable crossfit strongman'],
+  // ---------- Remise en forme ----------
+  ['Assis-debout', 'legs', ['bodyweight'], 1, 'Quadriceps, fessiers', 'Assis au bord d’une chaise, pieds à plat. Relève-toi sans t’aider des mains, puis rassieds-toi lentement. Le premier exercice des jambes pour reprendre.', 'sit to stand chaise squat debutant'],
+  ['Marche rapide', 'cardio', BW, 1, 'Cardio, jambes', 'Marche dynamique, bras qui balancent, au rythme où tu peux encore parler mais plus chanter.', 'walking marche active'],
+  ['Navette', 'cardio', BW, 1, 'Cardio, jambes', 'Course aller-retour entre deux plots, en touchant le sol à chaque demi-tour. Freine en abaissant les hanches avant de repartir.', 'shuttle run aller retour'],
+  ['Sprawl', 'full', BW, 2, 'Corps entier, cardio', 'Debout, pose les mains au sol et lance les pieds en arrière jusqu’à poser les hanches au sol, puis ramène les pieds et relève-toi. Un burpee sans pompe ni saut.', 'burpee sprawl cardio'],
+  ['Ball slam', 'full', ['wall_ball'], 1, 'Abdominaux, épaules, dos', 'Ballon au-dessus de la tête bras tendus, lance-le au sol de toutes tes forces en fléchissant les hanches, puis ramasse-le en squat.', 'slam ball medecine ball lancer'],
+  ['Rowing en planche', 'core', ['dumbbells'], 3, 'Abdominaux, dos, épaules', 'En planche bras tendus, mains sur deux haltères. Tire un haltère vers la hanche sans laisser le bassin tourner, repose-le, puis l’autre.', 'renegade row gainage'],
+  ['Fentes avec rotation', 'legs', BW, 1, 'Quadriceps, fessiers, obliques', 'Fente avant, puis tourne le buste du côté de la jambe avant, bras tendus devant toi. Reviens face à l’avant et remonte.', 'lunge twist fentes'],
+  ['Élévations frontales', 'push', ['dumbbells', 'bands'], 1, 'Épaules (avant)', 'Debout, haltères devant les cuisses. Monte-les bras tendus devant toi jusqu’à hauteur d’épaules, puis redescends lentement.', 'front raise epaules'],
+  ['Kickback triceps', 'push', ['dumbbells'], 1, 'Triceps', 'Buste penché, coude collé contre le corps à hauteur de la taille. Tends le bras vers l’arrière, puis replie-le lentement.', 'triceps extension arriere haltere'],
+];
+
+export const HYBRID_EXERCISES: CatalogExercise[] = HYBRID.map(toCatalog);
+
 /** Niveau et muscles des exercices de départ (D-096), qui n’avaient que leur groupe. */
 const STARTER_DETAILS: Readonly<Record<string, [ExerciseLevel, string, string?]>> = {
   squat: [1, 'Quadriceps, fessiers'],
@@ -188,8 +242,8 @@ export const STARTER_CATALOG: CatalogExercise[] = STARTER_EXERCISES.map(([name, 
   return { key, name, muscle, equipment, instructions, level, muscles, ...(also ? { also } : {}) };
 });
 
-/** Tout le catalogue hors machines : départ, gainage et poids du corps, puis charges libres (D-281). */
-export const CATALOG_EXERCISES: CatalogExercise[] = [...STARTER_CATALOG, ...BODYWEIGHT_EXERCISES, ...FREE_WEIGHT_EXERCISES];
+/** Tout le catalogue hors machines : départ, gainage et poids du corps, charges libres (D-281), puis hybride (Hyrox, CrossFit, remise en forme). */
+export const CATALOG_EXERCISES: CatalogExercise[] = [...STARTER_CATALOG, ...BODYWEIGHT_EXERCISES, ...FREE_WEIGHT_EXERCISES, ...HYBRID_EXERCISES];
 const CATALOG_BY_KEY: ReadonlyMap<string, CatalogExercise> = new Map(CATALOG_EXERCISES.map((e) => [e.key, e]));
 export const catalogExercise = (key: string | null | undefined): CatalogExercise | null => (key ? CATALOG_BY_KEY.get(key) ?? null : null);
 
@@ -386,6 +440,47 @@ export const POSITION_TIPS: Readonly<Record<string, readonly string[]>> = {
   'roulette-abdominale': ['Fessiers serrés, bassin rentré', 'Bras tendus', 'Expire en revenant'],
   'marche-du-fermier': ['Épaules basses, poitrine haute', 'Ventre serré', 'Regard droit devant'],
   'turkish-get-up': ['Bras chargé tendu, poignet droit', 'Épaule basse et solide', 'Respire à chaque étape'],
+  // Hyrox, CrossFit, remise en forme (décision 2026-12-08-catalogue-hybride)
+  course: ['Foulée courte sous le bassin', 'Épaules relâchées', 'Respire par le ventre'],
+  'traineau-pousse': ['Dos plat, du bassin à la tête', 'Hanches basses', 'Pousse le sol derrière toi'],
+  'traineau-tire': ['Talons ancrés au sol', 'Tire avec le dos, pas seulement les bras', 'Garde la corde tendue'],
+  'burpee-broad-jump': ['Bras lancés pour le saut', 'Réception souple, genoux fléchis', 'Garde le même rythme du début à la fin'],
+  'fentes-avec-sandbag': ['Buste droit, regard devant', 'Genou avant dans l’axe du pied', 'Pose le genou arrière en douceur'],
+  'wall-ball': ['Coudes sous le ballon', 'Talons au sol pendant le squat', 'Regarde la cible'],
+  'pull-up-kipping': ['Épaules actives en bas', 'Ventre serré pendant le balancier', 'Pousse la barre vers les hanches'],
+  'chest-to-bar': ['Coudes vers l’arrière', 'Poitrine vers la barre', 'Ventre serré'],
+  'toes-to-bar': ['Bras tendus, épaules actives', 'Enroule le bassin', 'Contrôle la descente'],
+  'knees-to-elbows': ['Épaules loin des oreilles', 'Enroule le bassin', 'Évite de te balancer'],
+  'handstand-push-up': ['Mains à un poing du mur', 'Fessiers serrés', 'Tête entre les mains, en triangle'],
+  'wall-walk': ['Ventre serré, sans cambrer', 'Petits pas des mains', 'Regard entre les mains'],
+  'dips-aux-anneaux': ['Anneaux serrés contre le corps', 'Épaules basses', 'Expire en poussant'],
+  'tirage-aux-anneaux': ['Corps gainé comme une planche', 'Épaules basses', 'Expire en tirant'],
+  'muscle-up-aux-anneaux': ['Anneaux près du corps', 'Bascule vite les poignets', 'Ventre serré'],
+  'l-sit': ['Épaules basses, loin des oreilles', 'Pointes de pieds tendues', 'Respire calmement'],
+  'sit-up-abmat': ['Bras qui accompagnent le mouvement', 'Nuque relâchée', 'Expire en montant'],
+  'double-unders': ['Poignets près des hanches', 'Sauts sur la pointe des pieds', 'Corps droit, sans plier les jambes'],
+  'box-jump': ['Bras lancés vers le haut', 'Réception souple au centre de la box', 'Hanches tendues en haut, puis descends'],
+  'box-jump-over': ['Bras lancés vers le haut', 'Réception souple', 'Repars aussitôt de l’autre côté'],
+  'power-clean': ['Barre près du corps', 'Dos plat au départ', 'Coudes vite devant'],
+  'hang-power-clean': ['Barre près des cuisses', 'Épaules au-dessus de la barre', 'Coudes vite devant'],
+  'power-snatch': ['Barre près du corps', 'Bras tendus et verrouillés en haut', 'Regard droit devant'],
+  'push-press': ['Coudes un peu devant la barre', 'Talons au sol pendant la flexion', 'Tête qui passe sous la barre en haut'],
+  'push-jerk': ['Flexion droite, buste vertical', 'Bras verrouillés à la réception', 'Talons au sol'],
+  'overhead-squat': ['Bras verrouillés', 'Talons au sol', 'Poitrine haute'],
+  'sumo-deadlift-high-pull': ['Dos plat au départ', 'Coudes plus hauts que la barre', 'Expire en tirant'],
+  'kettlebell-swing-americain': ['Dos plat, regard devant', 'Côtes basses en haut', 'Expire au coup de hanches'],
+  'snatch-haltere': ['Haltère près du corps', 'Bras verrouillé en haut', 'Main libre écartée pour l’équilibre'],
+  'devil-press': ['Dos plat en ramassant les haltères', 'Haltères près du corps', 'Bras verrouillés en haut'],
+  'sandbag-clean': ['Dos plat en ramassant', 'Pousse avec les jambes', 'Coudes serrés sous le sac'],
+  'assis-debout': ['Pieds largeur de hanches', 'Buste penché en avant pour te lever', 'Expire en te levant'],
+  'marche-rapide': ['Talon puis pointe du pied', 'Coudes pliés à 90°', 'Regard loin devant'],
+  navette: ['Hanches basses au demi-tour', 'Petits pas pour freiner', 'Repars en poussant fort'],
+  sprawl: ['Mains sous les épaules', 'Hanches basses sans cambrer', 'Relève-toi d’un bond'],
+  'ball-slam': ['Bras tendus en haut', 'Dos plat en ramassant', 'Expire en lançant'],
+  'rowing-en-planche': ['Pieds écartés pour la stabilité', 'Bassin immobile', 'Expire en tirant'],
+  'fentes-avec-rotation': ['Genou avant dans l’axe du pied', 'Bassin face à l’avant', 'Tourne les épaules, pas le bassin'],
+  'elevations-frontales': ['Épaules basses', 'Coudes à peine fléchis', 'Expire en montant'],
+  'kickback-triceps': ['Dos plat', 'Coude immobile', 'Expire en tendant le bras'],
 };
 
 /** Conseils de position de CoachOS pour un exercice du catalogue, ou aucun. */

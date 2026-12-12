@@ -4,6 +4,7 @@ import type { Sport } from './sports';
 import { ZONE_FTP_PCT, ZONE_TARGET_PCT, type Block, type Zone } from './structure';
 import { SPORTS } from './workout';
 import { aiList, aiText } from './ai-text';
+import { isStrength } from './sports';
 
 /**
  * IA-1 (D-189) · Dicter ou écrire une séance. Le coach écrit (ou dicte avec le micro de son téléphone) en langage
@@ -13,7 +14,7 @@ import { aiList, aiText } from './ai-text';
  * Aucun audio n’est envoyé : seulement le texte, le sport et les repères de l’élève sans nom.
  */
 
-export const AI_DICTATION_PROMPT_VERSION = 'dictation-v5'; // v2 (D-196) : cardio sur machine ; v3 (D-210) : nom d’exercice sans dose ; v4 (D-233) : zones ou mots, effort sur 10 ; v5 (D-268) : choisir quand le coach laisse choisir
+export const AI_DICTATION_PROMPT_VERSION = 'dictation-v6'; // v2 (D-196) : cardio sur machine ; v3 (D-210) : nom d’exercice sans dose ; v4 (D-233) : zones ou mots, effort sur 10 ; v5 (D-268) : choisir quand le coach laisse choisir ; v6 : formats AMRAP, EMOM, For time, Tabata
 export const DICTATION_MAX_CHARS = 1000;
 const MAX_LINES = 30;
 
@@ -55,6 +56,7 @@ export const AI_DICTATION_SYSTEM_PROMPT = [
   '- répétitions d’un bloc : 3×(8\' Z4 + R2\') où R2\' est la récupération ; repos : « repos 1\'30 » ;',
   '- musculation : 4×10 presse à cuisses 60kg R2\' (4 séries de 10 à 60 kg, 2 min de récupération) ; 3×12 tirage vertical ; 3×45" gainage ; 3×(12 fentes + 30" planche + repos 1\') pour un circuit ;',
   '- échauffement : « échauffement 10\' Z1 » ; retour au calme : « calme 5\' Z1 » ; une consigne entre guillemets « Dos droit » après l’étape ;',
+  '- remise en forme, Hyrox, CrossFit : un bloc chronométré sur UNE ligne : AMRAP 12\'(10 wall ball 9kg + 15 burpees) (le plus de tours en 12 min) ; EMOM 10\'(5 tractions + 10 pompes) (un tour chaque minute) ; E2MOM 20\'(500m rameur + 10 burpees) (toutes les 2 min) ; For time 3×(21 thrusters 40kg + 21 tractions) ou For time cap 15\' 3×(…) avec une limite ; Tabata(air squats) pour 8 × 20" d’effort et 10" de repos ; les mouvements sont séparés par + ;',
   '- cardio sur machine en salle : la durée, puis la machine (tapis, vélo, elliptique, rameur, stepper, SkiErg) et ses réglages : « échauffement 10\' vélo effort 3/10 », « 12\' rameur 2\'10/500m », « 10\' tapis 6km/h 5% » ; la marche en salle s’écrit sur le tapis.',
   `Pourcentages de VMA en course : convertis en zone (${pctTable(ZONE_TARGET_PCT)}). Pourcentages de FTP à vélo : écris 95%FTP ou la zone (${pctTable(ZONE_FTP_PCT)}).`,
   'Exercices : appelle listerExercices pour trouver le nom exact dans la bibliothèque du coach ou parmi les machines ; écris ce nom exact. S’il n’existe pas, garde le mot du coach tel quel.',
@@ -100,14 +102,14 @@ export function checkDictation(lines: string[], sport: Sport, opts: { words?: bo
   const settled = whole && !whole.errors.length ? whole.blocks : blocks;
   // D-233 : en endurance, le texte rendu au coach suit le niveau (zones, ou mots pour un débutant).
   const final = opts.zonesOnly ? effortToZones(settled, sport) : settled;
-  const notation = sport === 'strength' || !final.length ? ok.join(' + ') : toNotation(final, sport, { words: opts.words });
+  const notation = isStrength(sport) || !final.length ? ok.join(' + ') : toNotation(final, sport, { words: opts.words });
   return { lines: out, notation, blocks: final, exerciseNames: [...new Set(namesOf(final))] };
 }
 
 /** Zone de course pour un pourcentage de VMA (table du domaine). */
 export function zoneForVmaPct(pct: number): Zone {
   const hit = (Object.entries(ZONE_TARGET_PCT) as [string, readonly [number, number]][]).find(([, [lo, hi]]) => pct >= lo && pct <= hi);
-  return Number(hit?.[0] ?? (pct < 55 ? 1 : 7)) as Zone;
+  return Number(hit?.[0] ?? (pct < ZONE_TARGET_PCT[1][0] ? 1 : 7)) as Zone;
 }
 
 const num = (s: string) => Number(s.replace(',', '.'));
@@ -137,8 +139,8 @@ export function simulateDictation(text: string, sport: Sport, known: string[]): 
     if ((m = p.match(new RegExp(`^(?:échauffement|echauffement|échauf)\\s+(\\d+)\\s*${MIN}\\s*(.*)$`, 'i')))) {
       // D-196 : en salle, « 10 minutes vélo » est l’échauffement sur la machine.
       const on = m[2] ? m[2].trim().replace(/^(?:de|du|sur|au|en)\s+(?:l[ae']\s*)?/i, '') : '';
-      if (sport === 'strength' && on && machineOf(on)) lines.push(`échauffement ${m[1]}' ${on} effort 3/10`);
-      else lines.push(`échauffement ${m[1]}' ${sport === 'strength' ? 'effort 3/10' : 'Z1'}${m[2] ? ` « ${m[2].trim()} »` : ''}`);
+      if (isStrength(sport) && on && machineOf(on)) lines.push(`échauffement ${m[1]}' ${on} effort 3/10`);
+      else lines.push(`échauffement ${m[1]}' ${isStrength(sport) ? 'effort 3/10' : 'Z1'}${m[2] ? ` « ${m[2].trim()} »` : ''}`);
       open = null;
     } else if ((m = p.match(new RegExp(`^(?:(\\d+)\\s*${MIN}\\s*(?:de\\s+)?(?:repos|récup[ée]ration|récup|recup)|(?:repos|récup[ée]ration|récup|recup)\\s+(?:de\\s+)?(\\d+)\\s*${MIN})$`, 'i')))) {
       const r = m[1] ?? m[2];

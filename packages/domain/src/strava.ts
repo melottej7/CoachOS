@@ -1,4 +1,5 @@
 import { addDays, utcToLocal, type LocalDate } from './dates';
+import { cleanLaps, type ActivityLap } from './laps';
 import type { FeedbackActivity } from './feedback';
 import type { Sport } from './sports';
 
@@ -21,6 +22,12 @@ export interface StravaRawActivity {
   total_elevation_gain?: number | null;
 }
 
+/** Décision 2026-12-10-blocs-de-seance : un tour Strava (temps en mouvement, sinon écoulé ; distance en mètres). */
+export interface StravaRawLap { moving_time?: number | null; elapsed_time?: number | null; distance?: number | null }
+export function lapsFromStrava(raw: StravaRawLap[]): ActivityLap[] {
+  return cleanLaps(raw.map((l) => ({ seconds: (l.moving_time && l.moving_time > 0 ? l.moving_time : l.elapsed_time) ?? 0, distanceM: l.distance ?? null })));
+}
+
 /** Ce que l’élève voit dans sa liste : le résumé à rattacher et le nom donné sur Strava (affiché, jamais gardé). */
 export interface StravaActivityItem {
   activity: FeedbackActivity;
@@ -29,7 +36,8 @@ export interface StravaActivityItem {
 
 const RUN = new Set(['Run', 'VirtualRun']);
 const RIDE = new Set(['Ride', 'VirtualRide', 'GravelRide', 'MountainBikeRide', 'EBikeRide', 'EMountainBikeRide', 'Velomobile', 'Handcycle']);
-const STRENGTH = new Set(['WeightTraining', 'Crossfit']);
+const STRENGTH = new Set(['WeightTraining']);
+const FITNESS = new Set(['HighIntensityIntervalTraining']);
 
 /** Sport CoachOS d’un type Strava ; null pour les autres (marche, rameur, yoga…), gardés comme « autre ». */
 export function stravaSport(type: string | null | undefined): Sport | null {
@@ -39,6 +47,8 @@ export function stravaSport(type: string | null | undefined): Sport | null {
   if (RIDE.has(type)) return 'cycling';
   if (type === 'Swim') return 'swimming';
   if (STRENGTH.has(type)) return 'strength';
+  if (type === 'Crossfit') return 'crossfit';
+  if (FITNESS.has(type)) return 'fitness';
   return null;
 }
 
@@ -67,6 +77,7 @@ export function fromStrava(raw: StravaRawActivity): StravaActivityItem | null {
       distanceM,
       elevationM: elev !== null && elev >= 0 ? Math.min(20000, elev) : null,
       externalId: id,
+      laps: [],
     },
   };
 }

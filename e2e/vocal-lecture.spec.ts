@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page } from './contextes';
 
 /**
  * D-273 · Lire un vocal sur iPhone : Safari commence par demander deux octets (« Range: bytes=0-1 ») et attend une

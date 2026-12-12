@@ -14,7 +14,7 @@ import { AppHeader, AthleteColumn, AthleteShell, Avatar, BellLink, BrandName, He
 import { TabBar, type TabItem } from '@/design/nav';
 
 /**
- * Espace élève, direction « Chrono » (D-128, D-129) : en-tête compact aux couleurs du coach, quatre onglets
+ * Espace élève, direction « Chrono » (D-128, D-129) : en-tête compact aux couleurs du coach, cinq onglets (Conseils depuis la décision 2026-12-08-conseils)
  * (le profil passe par l’avatar). Lectures en parallèle : l’écran ne s’attend plus lui-même.
  */
 export default async function AthleteLayout({ children, params }: { children: React.ReactNode; params: Promise<{ wid: string }> }) {
@@ -36,6 +36,8 @@ export default async function AthleteLayout({ children, params }: { children: Re
     { href: `${base}/schedule`, label: 'Programme', icon: 'calendar', also: [`${base}/workouts`], tour: 'tab-schedule' },
     { href: `${base}/progress`, label: 'Progression', icon: 'chart', tour: 'tab-progress' },
     { href: `${base}/messages`, label: 'Échanges', icon: 'chat', count: unread, tour: 'tab-messages' },
+    // Décision 2026-12-08-conseils : les fiches conseils publiées par le coach.
+    { href: `${base}/conseils`, label: 'Conseils', icon: 'leaf', tour: 'tab-advice' },
   ];
   return (
     <AthleteShell accent={ws?.profile?.accent ?? 'emerald'}>

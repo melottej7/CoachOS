@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page } from './contextes';
 
 /**
  * D-218 · Retours du fondateur sur l’Accueil du coach : « Ajouter un élève » à portée de main (le lien d’invitation prêt
@@ -41,8 +41,11 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
     await expect(p.getByRole('button', { name: 'Demander à CoachOS' })).toBeVisible();
 
     // « À faire » : des lignes courtes ; D-254 : toucher ouvre la tâche, « Plus tard » à droite, sans dépliage.
-    const todo = p.getByRole('region', { name: 'À faire' }).or(p.locator('section[aria-labelledby="todo-title"]'));
-    const first = todo.getByRole('listitem').first();
+    // Décision 2026-12-08-accueil-file-unique : l’effectif de la semaine en une ligne (sans souci, à regarder).
+    await expect(p.getByTestId('effectif-semaine')).toContainText(/Cette semaine : \d+ élèves? sans souci/);
+    // Décision 2026-12-08-accueil-file-unique : la file s’appelle « À décider » et commence par les relances.
+    const todo = p.getByRole('region', { name: 'À décider' }).or(p.locator('section[aria-labelledby="todo-title"]'));
+    const first = todo.getByRole('listitem').filter({ has: p.getByLabel(/^Plus tard : /) }).first();
     await expect(first.getByRole('link').first()).toBeVisible();
     await expect(first.getByLabel(/^Plus tard : /)).toBeVisible();
     const height = (await first.boundingBox())!.height;

@@ -1,7 +1,7 @@
 import { demoAuthEnabled } from '../auth/session';
 
 /**
- * D-282 · Google Agenda, par l’API web de Google (OAuth 2, jetons côté serveur seulement). Trois modes, comme Strava :
+ * décision 2026-12-12-google-agenda · Google Agenda, par l’API web de Google (OAuth 2, jetons côté serveur seulement). Trois modes, comme Strava :
  * - « live » : `GOOGLE_CLIENT_ID` et `GOOGLE_CLIENT_SECRET` réglés (application Google créée par le fondateur) ;
  * - « fake » : démonstration locale et parcours de bout en bout, un faux Google (`/api/dev/google/authorize`) ;
  * - « off » : rien de réglé. Personne ne voit alors de mention de Google Agenda.

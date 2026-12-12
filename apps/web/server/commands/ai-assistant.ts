@@ -1,6 +1,6 @@
 import {
   AI_ASSISTANT_JSON_SCHEMA, AI_ASSISTANT_PROMPT_VERSION, AI_ASSISTANT_SYSTEM_PROMPT, assistantOutputSchema, assistantRequestSchema, namesToRefs, parseWith,
-  refsToNames, type AssistantOutput, type Sport,
+  refsToNames, type AssistantChangeAction, type AssistantOutput, type Sport,
 } from '@coachos/domain';
 import { AI_COULD_NOT, evidenceHash, recordSuggestion, runWithTools } from '../ai/call';
 import { ASSISTANT_TOOLS, assistantScope, type AssistantScope } from '../ai/assistant-tools';
@@ -10,6 +10,7 @@ import { invalid, notVisible } from '../errors';
 import { audit, idempotent, type StoredResponse } from './idempotency';
 import { readCoachMethod } from './coach-method';
 import { coachContext } from '../repo/context';
+import { resolveChanges } from './assistant-changes';
 
 /**
  * IA-4 (D-192) · « Demander » : question ou brouillon du coach. Rien n’est envoyé, publié ni créé : les brouillons
@@ -26,6 +27,8 @@ export interface AssistantResponse {
   replies: { athleteId: string; name: string; text: string; href: string }[];
   sessions: { name: string; date: string; sport: Sport; title: string; notation: string; unread: string[]; href: string }[];
   tasks: { title: string; athleteId: string | null; dueOn: string | null }[];
+  /** Décision 2026-12-08-assistant-qui-agit : avant et après, à valider. */
+  changes: { athleteId: string; name: string; workoutId: string; title: string; action: AssistantChangeAction; before: { date: string; seconds: number }; after: { date: string; seconds: number } | null }[];
 }
 
 type Call = (name: string, input: unknown) => Promise<unknown>;
@@ -62,6 +65,23 @@ async function simulate(q: string, call: Call): Promise<AssistantOutput> {
     if (!all.length) return { status: 'insufficient', reponse: 'Aucune séance sur cette période : données insuffisantes pour un résumé.', faits: [] };
     return { status: 'ready', reponse: `${done} séance${done > 1 ? 's' : ''} faite${done > 1 ? 's' : ''} sur ${all.length} prévue${all.length > 1 ? 's' : ''}, pour ${w.eleves.length} élève${w.eleves.length > 1 ? 's' : ''}.`, faits: w.eleves.slice(0, 12).map((e) => ({ texte: `${e.eleve} · ${e.seances.filter((x) => x.etat === 'faite').length}/${e.seances.length} faites`, source: e.eleve })) };
   }
+  // Décision 2026-12-08-assistant-qui-agit : « décale / allège / retire la prochaine séance de E1 ».
+  const act = /(d[ée]cale|repousse)/.test(t) ? 'decaler' : /(all[èeé]ge|raccourci)/.test(t) ? 'alleger' : /(retire|supprime|annule)/.test(t) ? 'retirer' : null;
+  if (act && firstRef(q)) {
+    const ref = firstRef(q)!;
+    const today = new Date().toISOString().slice(0, 10);
+    let next: { seance: string; date: string; titre: string } | null = null;
+    for (const semaine of ['cette', 'prochaine'] as const) {
+      const w = await call('lireSemaine', { semaine, eleve: ref, groupe: null }) as { eleves?: { seances: { seance: string; etat: string; date: string; titre: string }[] }[] };
+      next = w.eleves?.[0]?.seances.find((x) => x.etat === 'à venir' && x.date > today) ?? null;
+      if (next) break;
+    }
+    if (!next) return { status: 'insufficient', reponse: `Je ne trouve pas de séance à venir pour ${ref}.`, faits: [] };
+    const pct = Number(t.match(/(\d{2})\s*%/)?.[1] ?? 20);
+    const d = new Date(`${next.date}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + 1);
+    await call('proposerChangement', { seance: next.seance, action: act, date: act === 'decaler' ? d.toISOString().slice(0, 10) : null, pourcentage: act === 'alleger' ? Math.min(50, Math.max(10, pct)) : null });
+    return { status: 'ready', reponse: `Changement proposé pour ${ref} : vérifie l’avant et l’après, puis valide.`, faits: [{ texte: next.titre, source: next.seance }] };
+  }
   if (/(t[âa]che|rappel)/.test(t)) {
     await call('proposerTache', { titre: q.replace(/^(cr[ée]e|ajoute|propose)\s+(une\s+)?(t[âa]che|rappel)\s*(:|pour)?\s*/i, '').slice(0, 200) || 'Tâche', eleve: firstRef(q), echeance: null });
     return { status: 'ready', reponse: 'Tâche proposée : crée-la d’un bouton si elle te convient.', faits: [] };
@@ -86,6 +106,7 @@ export async function askAssistant(meta: { actorId: string; idempotencyKey: stri
     jsonSchema: AI_ASSISTANT_JSON_SCHEMA as unknown as Record<string, unknown>, schema: assistantOutputSchema,
     simulate: (call) => simulate(question, call),
   });
+  const changes = await resolveChanges(scope);
   const out: AssistantOutput = answer.output ?? { status: 'insufficient', reponse: `${AI_COULD_NOT} ${MANUAL}.`, faits: [] };
 
   // Affichage : prénoms remis, sources reliées à leur page ; brouillons avec le lien où le coach agit.
@@ -113,6 +134,10 @@ export async function askAssistant(meta: { actorId: string; idempotencyKey: stri
         href: `${base}/athletes/${a.id}/workouts/new?date=${d.date}&sport=${d.sport}&titre=${encodeURIComponent(refsToNames(d.title, names))}&notation=${encodeURIComponent(d.notation)}` }] : [];
     }),
     tasks: scope.drafts.tasks.map((t) => ({ title: refsToNames(t.title, names), athleteId: t.eleve ? byRef.get(t.eleve)?.id ?? null : null, dueOn: t.dueOn })),
+    changes: changes.flatMap((c) => {
+      const a = scope.people.find((x) => x.id === c.athleteId);
+      return a ? [{ athleteId: c.athleteId, name: a.name.split(' ')[0] ?? a.name, workoutId: c.workoutId, title: c.title, action: c.action, before: c.before, after: c.after }] : [];
+    }),
   };
   const hash = evidenceHash({ question, v: AI_ASSISTANT_PROMPT_VERSION });
 
@@ -120,7 +145,7 @@ export async function askAssistant(meta: { actorId: string; idempotencyKey: stri
     // Journal : la question et la réponse avec les références, jamais les prénoms.
     const id = await recordSuggestion(tx, {
       workspaceId: wid, athleteId: null, module: 'summary', model: answer.model, promptVersion: AI_ASSISTANT_PROMPT_VERSION, hash,
-      output: { request: question, source: answer.source, output: out, drafts: scope.drafts, usage: answer.usage, declined: answer.declined, toolCalls: answer.toolCalls },
+      output: { request: question, source: answer.source, output: out, drafts: scope.drafts, changes: changes.map((c) => ({ ...c, title: namesToRefs(c.title, scope.people) })), usage: answer.usage, declined: answer.declined, toolCalls: answer.toolCalls },
     });
     await audit(tx, wid, meta.actorId, 'ai.assistant', id, meta.requestId);
     return { status: 200, body: { suggestionId: id, ...resp } };

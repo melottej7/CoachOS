@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page } from './contextes';
 
 /**
  * D-266 · « La distance n’est pas bien calculée du tout » : 20 min + 8 × (3 min + 200 m) + 10 min affichait « 1,6 km

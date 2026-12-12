@@ -7,6 +7,7 @@ import { MenuItem, Popover } from './popover';
 import { useDayDrag } from './use-day-drag';
 import { ZoneChip, type ZoneLevel } from './zones';
 import { Badge } from './core';
+import { Icon } from './icons';
 import s from './calendar.module.css';
 import z from './zones.module.css';
 
@@ -23,7 +24,9 @@ export function SegmentedLinks({ label, items }: { label: string; items: { href:
 export interface CalendarItem { id: string; href: string; title: string; zone: number; tag?: string; meta?: string; done?: boolean; canceled?: boolean;
   /** D-258 : peut changer de jour (glisser, ou « Changer de jour »). */
   movable?: boolean; note?: string }
-export interface CalendarDay { date: string; name: string; num: string; today?: boolean; out?: boolean; href?: string; items: CalendarItem[] }
+export interface CalendarDay { date: string; name: string; num: string; today?: boolean; out?: boolean; href?: string; items: CalendarItem[];
+  /** Décision 2026-12-10-seance-libre-rapide : un jour de repos passé ou du jour, « Ajouter » ce qui a été fait. */
+  addHref?: string }
 
 const zoneLevel = (n: number) => Math.max(0, Math.min(7, n)) as ZoneLevel;
 
@@ -49,7 +52,8 @@ export function WeekDays({ days, label, onMove }: { days: CalendarDay[]; label: 
                   const movable = Boolean(onMove && i.movable);
                   const link: ReactNode = (
                     <Link href={i.href} className={cx(s.item, i.canceled && s.canceled)} draggable={movable ? false : undefined}>
-                      <span className={s.lead}>{i.zone || !i.tag ? <ZoneChip zone={zoneLevel(i.zone)} /> : <span className={s.tag}>{i.tag}</span>}</span>
+                      {/* Petits nettoyages (2026-12-09) : sans zone ni étiquette, pas de pastille « — » vide. */}
+                      {i.zone ? <span className={s.lead}><ZoneChip zone={zoneLevel(i.zone)} /></span> : i.tag ? <span className={s.lead}><span className={s.tag}>{i.tag}</span></span> : null}
                       <span className={s.itemText}><span className={s.itemTitle}>{i.title}</span>{i.meta ? <span className={s.itemMeta}>{i.meta}</span> : null}{i.note ? <span className={s.itemMeta}>{i.note}</span> : null}</span>
                       {i.canceled ? <Badge tone="warning">Annulée</Badge> : i.done ? <Badge tone="success" dot>Faite</Badge> : null}
                     </Link>
@@ -69,6 +73,11 @@ export function WeekDays({ days, label, onMove }: { days: CalendarDay[]; label: 
                     </span>
                   );
                 })}
+              </span>
+            ) : d.addHref ? (
+              <span className={s.restRow}>
+                <span className={s.rest}>Repos</span>
+                <Link href={d.addHref} className={s.addDay} aria-label={`Ajouter une séance faite, ${d.name} ${d.num}`}><Icon name="plus" size={16} />Ajouter</Link>
               </span>
             ) : <span className={s.rest}>Repos</span>}
           </li>

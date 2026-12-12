@@ -33,7 +33,7 @@ export function strengthPlan(blocks: Block[]): PlannedEntry[] {
   for (const f of followSequence(blocks)) {
     const s = f.step;
     // D-164 : le cardio sur machine n’est pas une série à noter (et peut dépasser une heure).
-    if (!s.exercise || f.stage || s.phase === 'rest' || s.phase === 'recovery') continue;
+    if (!s.exercise || f.stage || f.wod || s.phase === 'rest' || s.phase === 'recovery') continue;
     const key = keyOf(s.exercise.id, s.exercise.name);
     if (!out.has(key) && out.size >= 40) continue;
     const e = out.get(key) ?? { key, exerciseId: s.exercise.id, name: s.exercise.name, sets: [] };

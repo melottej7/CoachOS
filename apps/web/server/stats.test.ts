@@ -50,6 +50,27 @@ describe('statistiques d’un élève', () => {
     expect(p.roster.some((a) => a.regularity.due > 0)).toBe(true);
   });
 
+  it('la semaine en pastilles de la liste des élèves : cohérente avec l’historique, brouillons ignorés, fermée aux autres', async () => {
+    const monday = weekStart(today);
+    const p = await portfolio(USERS.marine, WORKSPACE_A, TIME_ZONE);
+    for (const a of p.roster.filter((x) => x.state === 'active')) {
+      expect(a.week.days.map((d) => d.date)).toEqual(Array.from({ length: 7 }, (_, i) => addDays(monday, i)));
+      const s = await athleteStats(USERS.marine, WORKSPACE_A, a.id, monday, addDays(monday, 6), today);
+      const past = s!.history.filter((h) => !h.canceled && h.localDate >= monday);
+      expect({ id: a.id, done: a.week.done }).toEqual({ id: a.id, done: past.filter((h) => h.state === 'completed' || h.state === 'partial').length });
+      expect(a.week.days.filter((d) => d.date > today).every((d) => d.state === 'none' || d.state === 'planned')).toBe(true);
+    }
+    // Le brouillon du jour créé plus haut pour Camille n’ajoute aucune pastille.
+    const camille = p.roster.find((a) => a.id === ATHLETES.camille)!;
+    const meta = { actorId: USERS.marine, idempotencyKey: randomUUID(), requestId: randomUUID(), workspaceId: WORKSPACE_A, athleteId: ATHLETES.camille };
+    await createWorkout(meta, { data: { localDate: addDays(monday, 6), timeZone: TIME_ZONE, sport: 'running', title: 'Brouillon de dimanche', durationSeconds: 1800, intervals: [] } });
+    const again = (await portfolio(USERS.marine, WORKSPACE_A, TIME_ZONE)).roster.find((a) => a.id === ATHLETES.camille)!;
+    expect(again.week).toEqual(camille.week);
+    // Un coach d’un autre espace ne lit la semaine de personne ; un élève, au plus la sienne (la page reste réservée aux coachs).
+    expect((await portfolio(USERS.hugo, WORKSPACE_A, TIME_ZONE)).roster).toEqual([]);
+    expect((await portfolio(USERS.noah, WORKSPACE_A, TIME_ZONE)).roster.map((a) => a.id).filter((id) => id !== ATHLETES.noah)).toEqual([]);
+  });
+
   it('historique séance par séance (D-052) : publiées passées seulement, la plus récente d’abord, cohérent avec le suivi', async () => {
     const s = (await stats(USERS.marine, ATHLETES.camille))!;
     expect(s.history.length).toBeGreaterThan(0);

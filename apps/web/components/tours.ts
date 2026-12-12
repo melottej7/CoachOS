@@ -24,45 +24,63 @@ const A = '/athlete/:wid';
 const C = '/coach/:wid';
 
 export const TOURS: Record<TourId, TourStep[]> = {
+  // Décision 2026-12-08-visite-a-jour : textes courts, alignés sur les écrans d’aujourd’hui.
+  // Décision 2026-12-08-visite-eleve-complete : la visite passe dans chaque page, pour que l’élève se débrouille seul ensuite.
   athlete: [
-    { path: `${A}/today`, text: 'Salut ! Je suis ton guide CoachOS. En une minute, je te montre comment t’entraîner ici avec ton coach.', mood: 'cheer', href: (w) => `/athlete/${w}/today` },
-    { path: `${A}/today`, targets: ['install'], optional: true, text: 'D’abord, installe CoachOS sur ton téléphone : tu l’ouvriras d’un toucher, comme une appli. Cette carte te donne les étapes exactes pour ton appareil. Tu peux les suivre après la visite.', href: (w) => `/athlete/${w}/today` },
-    { path: `${A}/today`, targets: ['today-card', 'today-empty'], text: 'Chaque jour, cet écran te montre la séance préparée par ton coach, avec sa durée.', textFor: { 'today-empty': 'Chaque jour, cet écran te montre la séance préparée par ton coach. Aujourd’hui, c’est repos.' }, href: (w) => `/athlete/${w}/today` },
+    { path: `${A}/today`, text: 'Salut ! Je suis ton guide CoachOS. Deux minutes, et tu sauras tout faire ici sans aide.', mood: 'cheer', href: (w) => `/athlete/${w}/today` },
+    { path: `${A}/today`, targets: ['install'], optional: true, text: 'D’abord, installe CoachOS sur ton téléphone : il s’ouvrira d’un toucher, comme une appli. Cette carte te guide, après la visite.', href: (w) => `/athlete/${w}/today` },
+    { path: `${A}/today`, targets: ['today-card', 'today-empty'], text: 'Ta séance du jour est ici. Après l’effort, un toucher suffit : Faite, En partie ou Pas faite.', textFor: { 'today-empty': 'Ta séance du jour s’affiche ici. Aujourd’hui, c’est repos.' }, href: (w) => `/athlete/${w}/today` },
     { path: `${A}/today`, targets: ['today-open'], action: 'click', optional: true, text: 'Touche « Voir la séance » pour l’ouvrir. Je te suis.' },
-    { path: `${A}/workouts/:id`, targets: ['structure', 'workout-details'], optional: true, text: 'Voici le déroulé, bloc par bloc : ce qu’il faut faire, combien de temps, et à quelle intensité.', textFor: { 'workout-details': 'Ici, la durée prévue, puis les consignes de ton coach juste en dessous.' } },
-    { path: `${A}/workouts/:id`, targets: ['feedback-cta'], optional: true, text: 'Après ta séance, donne ton retour ici. Il faut moins de trente secondes, et ton coach le lit.', mood: 'wink' },
-    { path: 'any', targets: ['tab-schedule'], text: 'Programme : toute ta semaine, et les semaines suivantes dès que ton coach les publie.' },
-    { path: 'any', targets: ['tab-progress'], text: 'Progression : ton objectif, ta régularité et ton volume d’entraînement, semaine après semaine.' },
-    { path: 'any', targets: ['tab-messages'], text: 'Échanges : écris à ton coach ou envoie-lui un vocal. Tu y retrouves aussi tes groupes.' },
+    { path: `${A}/workouts/:id`, targets: ['structure', 'workout-details'], optional: true, text: 'Le déroulé, bloc par bloc : quoi faire, combien de temps, et dans quelle zone (Z1 facile, Z5 très dur).', textFor: { 'workout-details': 'La durée prévue, puis les consignes de ton coach juste en dessous.' } },
+    { path: `${A}/workouts/:id`, targets: ['watch'], optional: true, text: 'Tu as une montre ? Ce bouton y envoie la séance.' },
+    { path: `${A}/workouts/:id`, targets: ['feedback-cta'], optional: true, text: 'Pour en dire plus (durée, ressenti, un mot), ou poser une question à ton coach, c’est ici.', mood: 'wink' },
+    { path: 'any', targets: ['tab-schedule'], action: 'click', text: 'Touche « Programme ». Je te suis.' },
+    { path: `${A}/schedule`, targets: ['schedule-nav'], text: 'Ta semaine, jour par jour. Les flèches montrent les suivantes ; « Mois » donne la vue d’ensemble.', href: (w) => `/athlete/${w}/schedule` },
+    { path: `${A}/schedule`, targets: ['schedule-week'], optional: true, text: 'Un autre jour t’arrange ? Déplace la séance toi-même : ton coach est prévenu.' },
+    { path: `${A}/schedule`, targets: ['schedule-add'], optional: true, text: 'Tu as fait du sport en plus ? Ajoute-le ici, ton coach le verra.' },
+    { path: 'any', targets: ['tab-progress'], action: 'click', text: 'Touche « Progression ». Je te suis.' },
+    { path: `${A}/progress`, targets: ['progress-volume'], text: 'Ton volume, semaine après semaine : ce que tu as vraiment fait.', href: (w) => `/athlete/${w}/progress` },
+    { path: `${A}/progress`, targets: ['progress-zones'], text: '« Mes zones » : tes allures et tes puissances pour chaque zone. C’est là que tu regardes quand une séance dit Z2 ou Z4.', mood: 'wink' },
+    { path: 'any', targets: ['tab-messages'], action: 'click', text: 'Touche « Échanges ». Je te suis.' },
+    // « Échanges » ouvre la liste, ou directement la conversation avec le coach quand il n’y en a qu’une.
+    { path: 'any', targets: ['message-composer', 'messages-list'], text: 'Écris à ton coach ici, ou envoie-lui un vocal avec le micro.', textFor: { 'messages-list': 'Tes conversations : ton coach, et tes groupes. Touche-en une pour écrire ou envoyer un vocal.' } },
+    // Décision 2026-12-08-conseils : l’onglet des fiches conseils, montré sans quitter la page.
+    { path: 'any', targets: ['tab-advice'], optional: true, text: '« Conseils » : les fiches de ton coach sur la nutrition, la récupération, le sommeil et l’avant course.' },
     // D-129, D-141 : chez l’élève, le personnage n’a plus de bouton permanent ; la visite se relance depuis le Profil.
-    { path: 'any', targets: ['tab-profile'], text: 'Profil : ton bilan, tes réglages et la présentation de ton coach. C’est aussi là que tu peux revoir cette visite. Bonne séance !', mood: 'cheer' },
+    { path: 'any', targets: ['tab-profile'], text: 'Profil : ton bilan, tes réglages, ton coach, et de quoi revoir cette visite. Tu sais tout. Bonne séance !', mood: 'cheer' },
   ],
   coach: [
-    { path: `${C}/planning`, text: 'Bonjour ! Je suis ton guide CoachOS. En une minute, je te montre comment organiser ton travail et suivre tes élèves.', mood: 'cheer', href: (w) => `/coach/${w}/planning` },
-    { path: `${C}/planning`, targets: ['planning-todo'], text: 'Ton Accueil commence par ce qui demande ton attention : en retard, aujourd’hui, cette semaine. Chaque ligne dit pourquoi, et « Ouvrir » mène à l’action.', href: (w) => `/coach/${w}/planning` },
-    { path: `${C}/planning`, targets: ['planning-agenda'], optional: true, text: 'À côté, ta semaine : rendez-vous, échéances et séances publiées pour tes élèves.' },
-    { path: `${C}/planning`, targets: ['planning-add'], text: 'Ajoute une tâche ou planifie un appel ou une visio avec un élève.', mood: 'wink' },
+    { path: `${C}/planning`, text: 'Bonjour ! Je suis ton guide CoachOS. Deux minutes pour te montrer comment préparer tes séances et suivre tes élèves.', mood: 'cheer', href: (w) => `/coach/${w}/planning` },
+    { path: `${C}/planning`, targets: ['planning-todo'], text: 'Ton Accueil commence par ce qui t’attend : en retard, aujourd’hui, cette semaine. Touche une ligne pour agir.', href: (w) => `/coach/${w}/planning` },
+    { path: `${C}/planning`, targets: ['planning-agenda'], optional: true, text: 'Ta semaine : rendez-vous, échéances et séances publiées.' },
     { path: `${C}/planning`, targets: ['nav-calendar'], action: 'click', text: 'Touche « Calendrier » pour préparer la semaine d’un élève. Je te suis.', href: (w) => `/coach/${w}/planning` },
-    { path: `${C}/calendar`, targets: ['athlete-select'], optional: true, text: 'Choisis ici le calendrier : le tien, celui d’un élève ou celui d’un groupe.' },
-    { path: `${C}/calendar`, targets: ['day-add'], action: 'click', text: 'Touche « + Ajouter » pour créer une séance ce jour-là. Je te suis.', href: (w) => `/coach/${w}/calendar` },
-    { path: `${C}/athletes/:id/workouts/new`, targets: ['builder'], text: 'Construis la séance bloc par bloc : échauffement, efforts, répétitions et séries, retour au calme.' },
-    { path: `${C}/athletes/:id/workouts/new`, targets: ['presets'], text: 'Pour aller plus vite, pars d’un bloc tout prêt (ou d’une de tes séances, en haut) et ajuste.', mood: 'wink' },
-    { path: `${C}/athletes/:id/workouts/new`, targets: ['save-draft'], text: 'Enregistre : la séance reste un brouillon invisible pour l’élève tant que tu ne cliques pas sur Publier.' },
-    { path: 'any', targets: ['nav-athletes'], text: 'Élèves : tes groupes, et chaque élève classé par groupe, niveau ou urgence, avec sa fiche complète.' },
-    { path: 'any', targets: ['nav-review'], text: 'Messages : une conversation par élève, avec ses messages et ses retours de séance (réponds, ou marque « traité »), tes groupes et tes notifications.' },
-    { path: 'any', targets: ['nav-library'], text: 'Bibliothèque : tes séances types, tes exercices et ta méthode, à réutiliser pour tous tes élèves.' },
-    { path: 'any', targets: ['nav-settings'], text: 'Paramètres : ta présentation, tes spécialités, ton logo et la couleur de ton espace.' },
+    { path: `${C}/calendar`, targets: ['week-copy'], optional: true, text: 'Une semaine te plaît ? Copie-la sur la suivante, puis publie tout d’un coup.' },
+    { path: `${C}/calendar`, targets: ['week-card'], optional: true, text: 'Chaque séance dit où elle en est : brouillon, publiée, vue par l’élève, puis ce qu’il a réalisé.' },
+    { path: `${C}/calendar`, targets: ['day-add'], action: 'click', text: 'Touche « Ajouter » pour créer une séance ce jour-là. Je te suis.', href: (w) => `/coach/${w}/calendar` },
+    { path: `${C}/athletes/:id/workouts/new`, targets: ['builder'], text: 'Construis la séance bloc par bloc : échauffement, efforts, répétitions, retour au calme.' },
+    { path: `${C}/athletes/:id/workouts/new`, targets: ['presets'], text: 'Plus vite : pars d’un bloc tout prêt ou d’une de tes séances, puis ajuste.', mood: 'wink' },
+    { path: `${C}/athletes/:id/workouts/new`, targets: ['save-draft'], text: 'Enregistre : l’élève ne voit rien tant que tu n’as pas publié.' },
+    // Décision 2026-12-08-visite-coach-complete : comme chez l’élève, la visite entre dans chaque page.
+    { path: 'any', targets: ['nav-athletes'], action: 'click', text: 'Touche « Élèves ». Je te suis.' },
+    { path: `${C}/athletes`, targets: ['roster-list'], text: 'Chaque élève avec sa semaine en sept pastilles : faite, en partie, manquée, à venir. Touche un nom pour sa fiche, ses zones et son tableau d’allures.', href: (w) => `/coach/${w}/athletes` },
+    { path: `${C}/athletes`, targets: ['roster-group'], optional: true, text: 'Range la liste par groupe, par niveau ou par urgence.' },
+    { path: 'any', targets: ['nav-review'], action: 'click', text: 'Touche « Messages ». Je te suis.' },
+    { path: 'any', targets: ['messages-filter'], text: 'Une conversation par élève, retours de séance compris. « À traiter » ne garde que ce qui attend ta réponse.' },
+    { path: 'any', targets: ['nav-library'], action: 'click', text: 'Touche « Bibliothèque ». Je te suis.' },
+    { path: `${C}/library`, targets: ['library-coachos'], text: 'Tes séances types en haut, et ici les séances CoachOS prêtes à l’emploi : utilise-les telles quelles ou copie-les pour les adapter.', mood: 'wink', href: (w) => `/coach/${w}/library` },
+    // Au téléphone, « Paramètres » n’est pas dans la barre du bas : l’étape saute, le menu du compte en parle.
+    { path: 'any', targets: ['nav-settings'], optional: true, text: 'Paramètres : ta présentation, tes spécialités, ton logo et ta couleur.' },
     // D-143 : plus de bouton permanent ; la visite se relance depuis le menu du compte.
-    { path: 'any', targets: ['account-menu'], text: 'Ton menu : ton compte, tes autres espaces, et de quoi revoir cette visite. Bon coaching !', mood: 'cheer' },
+    { path: 'any', targets: ['account-menu'], text: 'Ton menu : ton compte, les paramètres de l’espace, l’aide, et de quoi revoir cette visite. Bon coaching !', mood: 'cheer' },
   ],
   'coach-empty': [
     { path: `${C}/planning`, text: 'Bonjour ! Je suis ton guide CoachOS. En quatre pas, tu passes de ta liste d’élèves à leur premier retour.', mood: 'cheer', href: (w) => `/coach/${w}/planning` },
     // D-169 : les premiers pas remplacent le seul bouton « Ajouter un élève » ; la liste se colle d’un coup.
-    { path: `${C}/planning`, targets: ['first-steps'], text: 'Tes premiers pas, dans l’ordre : ajoute tes élèves (colle ta liste depuis Google Docs ou un tableur), publie une première séance, envoie les invitations, traite un premier retour. Chaque pas a son bouton.', href: (w) => `/coach/${w}/planning` },
-    { path: 'any', targets: ['nav-planning'], text: 'Ensuite, ton Accueil t’indique chaque jour quoi faire : retours à examiner, séances à préparer, appels prévus.' },
-    { path: 'any', targets: ['nav-calendar'], text: 'Dans Calendrier, tu prépares ses séances bloc par bloc et tu les publies.' },
-    { path: 'any', targets: ['nav-athletes'], text: 'Dans Élèves, tu ranges tes élèves par groupes et tu retrouves leur fiche.' },
-    { path: 'any', targets: ['account-menu'], text: 'Ton menu : ton compte, tes autres espaces, et de quoi revoir cette visite. Bon coaching !', mood: 'cheer' },
+    { path: `${C}/planning`, targets: ['first-steps'], text: 'Tes premiers pas, dans l’ordre : ajoute tes élèves (colle ta liste), publie une séance, envoie les invitations, traite un premier retour.', href: (w) => `/coach/${w}/planning` },
+    { path: 'any', targets: ['nav-planning'], text: 'Ensuite, ton Accueil te dit chaque jour quoi faire : retours à lire, séances à préparer, appels prévus.' },
+    { path: 'any', targets: ['nav-calendar'], text: 'Calendrier : tu prépares les séances, tu copies une semaine, tu publies.' },
+    { path: 'any', targets: ['nav-athletes'], text: 'Élèves : la semaine de chacun d’un coup d’œil, et sa fiche.' },
+    { path: 'any', targets: ['account-menu'], text: 'Ton menu : ton compte, les paramètres de l’espace, l’aide, et de quoi revoir cette visite. Bon coaching !', mood: 'cheer' },
   ],
 };
 
@@ -71,6 +89,11 @@ export function placeName(path: string): string {
   if (path.endsWith('/today')) return 'Aujourd’hui';
   if (path.endsWith('/planning')) return 'Accueil';
   if (path.endsWith('/calendar')) return 'Calendrier';
+  if (path.endsWith('/athletes')) return 'Élèves';
+  if (path.endsWith('/library')) return 'Bibliothèque';
+  if (path.endsWith('/schedule')) return 'Programme';
+  if (path.endsWith('/progress')) return 'Progression';
+  if (path.endsWith('/messages')) return 'Échanges';
   if (path.endsWith('/workouts/new')) return 'Nouvelle séance';
   if (path.endsWith('/athletes/new')) return 'Ajouter un élève';
   if (path.endsWith('/workouts/:id')) return 'la page d’une séance';

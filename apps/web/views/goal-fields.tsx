@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import {
   formatChrono, GOAL_DISTANCE_LABELS, goalDistancesFor, GOAL_GENERAL_LABELS, GOAL_GENERALS, GOAL_KIND_HINTS, GOAL_KIND_LABELS, GOAL_KINDS,
-  parseChrono, type GoalDistance, type GoalGeneral, type GoalKind, type Sport,
+  parseChrono, type GoalDistance, type GoalGeneral, type GoalKind, type Sport, isStrength
 } from '@coachos/domain';
 import { ChipChoice, ChoiceGroup, Field, Grid, Input, Stack, Text, Textarea } from '@/design';
 
@@ -29,7 +29,7 @@ export function GoalFields({ value, onChange, sport, self, idPrefix, errors = {}
   self: boolean; idPrefix: string; errors?: Partial<Record<keyof GoalValue, string>>;
 }) {
   const [chrono, setChrono] = useState(chronoText(value.goalTargetSeconds));
-  const strength = sport === 'strength';
+  const strength = isStrength(sport);
   // D-262 : épreuves propres à chaque sport (vélo, natation, triathlon, duathlon), pas en musculation.
   const distances = sport !== null && !strength;
   const running = sport === 'running' || sport === 'trail';

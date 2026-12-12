@@ -3,6 +3,9 @@
 .hint { font-size: var(--ds-text-sm); color: var(--ds-ink-2); }
 .error { font-size: var(--ds-text-sm); color: var(--ds-danger); font-weight: 600; }
 .control { min-height: var(--ds-control); width: 100%; padding: 0 var(--ds-3); border-radius: var(--ds-radius); border: 1px solid var(--ds-rule-strong); background: var(--ds-surface); color: var(--ds-ink); font-size: var(--ds-text-md); transition: border-color var(--ds-fast) var(--ds-ease), box-shadow var(--ds-fast) var(--ds-ease); }
+/* iPhone : un champ date garde une largeur propre et déborde de sa carte ; on le tient à la largeur de son cadre. */
+input.control[type='date'] { -webkit-appearance: none; appearance: none; min-width: 0; max-width: 100%; display: block; text-align: left; }
+input.control[type='date']::-webkit-date-and-time-value { text-align: left; }
 .control::placeholder { color: var(--ds-ink-2); opacity: 0.8; }
 .control:hover:not(:disabled) { border-color: var(--ds-ink-2); }
 .control:focus-visible { outline: none; border-color: var(--ds-focus); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ds-focus) 25%, transparent); }
@@ -37,6 +40,9 @@ textarea.control { padding: var(--ds-3); min-height: 96px; resize: vertical; lin
 .chip input:checked + .chipFace { border-color: var(--ds-coach); background: var(--ds-coach-soft); color: var(--ds-coach-text); box-shadow: inset 0 0 0 1px var(--ds-coach); }
 .chipTick { display: none; }
 .chip input:checked + .chipFace .chipTick { display: inline-flex; }
+/* Échelle courte : une seule ligne, parts égales, libellé sur deux lignes au besoin. */
+.chipRow { display: grid; grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)); gap: 4px; }
+.chipRow .chipFace { display: flex; justify-content: center; text-align: center; padding: 0 2px; border-radius: var(--ds-radius); font-size: var(--ds-text-sm); line-height: 1.15; min-height: 48px; hyphens: auto; }
 .clear { min-height: 44px; padding: 0 var(--ds-2); border: 0; background: transparent; color: var(--ds-ink-2); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .clear:hover { color: var(--ds-ink); }
 
@@ -44,7 +50,7 @@ textarea.control { padding: var(--ds-3); min-height: 96px; resize: vertical; lin
 .scale { display: grid; grid-template-columns: repeat(var(--n, 11), minmax(24px, 1fr)); gap: 4px; }
 .scaleStep { position: relative; }
 .scaleStep input { position: absolute; z-index: 1; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
-.scaleFace { display: flex; align-items: center; justify-content: center; min-height: 48px; border-radius: var(--ds-radius-sm); border: 1px solid var(--ds-rule-strong); background: var(--ds-surface); font-family: var(--ds-font-display); font-weight: 700; font-size: var(--ds-text-lg); font-variant-numeric: tabular-nums; transition: border-color var(--ds-fast) var(--ds-ease), background-color var(--ds-fast) var(--ds-ease); }
+.scaleFace { display: flex; align-items: center; justify-content: center; min-height: 48px; border-radius: var(--ds-radius-sm); border: 1px solid var(--ds-rule-strong); background: var(--ds-surface); font-family: var(--ds-font-display); font-weight: 600; font-size: var(--ds-text-lg); font-variant-numeric: tabular-nums; transition: border-color var(--ds-fast) var(--ds-ease), background-color var(--ds-fast) var(--ds-ease); }
 .scaleStep input:hover + .scaleFace { border-color: var(--ds-ink-2); }
 .scaleStep input:focus-visible + .scaleFace { outline: 2px solid var(--ds-focus); outline-offset: 2px; }
 .scaleStep input:checked + .scaleFace { background: var(--ds-coach); border-color: var(--ds-coach); color: var(--ds-on-coach); }

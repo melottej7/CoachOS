@@ -1,0 +1,47 @@
+/* Décision 2026-12-08-audit-interface · La séance du jour tient dans une seule carte ; son geste principal est collé
+   en bas de l’écran du téléphone, au-dessus des onglets, à portée de pouce. Sur ordinateur, il reprend sa place dans la page. */
+.card { display: flex; flex-direction: column; gap: var(--ds-4); }
+.card dl { border: 0; border-radius: 0; background: none; }
+.card dl > div:first-child { padding-inline-start: 0; }
+/* Épure (décision 2026-12-09-epure-eleve) · Au téléphone, la séance du jour n’est plus encadrée : elle occupe la page. */
+@media (max-width: 559px) { .card { padding: 0; border: 0; border-radius: 0; background: none; } }
+.rule { border: 0; border-top: 1px solid var(--ds-rule); margin: 0; }
+.thumb { position: fixed; left: 0; right: 0; bottom: var(--ds-bottom-bar, 0px); z-index: 35; padding: var(--ds-2) var(--ds-4); background: color-mix(in srgb, var(--ds-bg) 92%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-top: 1px solid var(--ds-rule); }
+.thumb > * { display: flex; width: 100%; max-width: 608px; margin: 0 auto; }
+.thumb > * > * { flex: 1; }
+.spacer { height: 64px; }
+@media (min-width: 768px) {
+  .thumb { position: static; padding: 0; background: none; backdrop-filter: none; -webkit-backdrop-filter: none; border: 0; }
+  .thumb > * { max-width: none; }
+  .spacer { display: none; }
+}
+/* Décision 2026-12-08-eleve-deux-colonnes · À l’ordinateur, la page prend la largeur : séance du jour à gauche, suite à droite. */
+.duo { display: flex; flex-direction: column; gap: var(--ds-6); }
+.duo > :empty { display: none; }
+@media (min-width: 1024px) {
+  div:has(> main > div > .duo) { max-width: 1040px; }
+  /* Le volume ou la semaine comptent plus que la colonne de droite : pas plus étroits qu’avant. */
+  .duo { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; }
+  .duo > :only-child, .duo > :has(+ :empty) { grid-column: 1 / -1; max-width: 640px; margin-inline: auto; width: 100%; }
+}
+/* Décision 2026-12-08-seance-deux-colonnes · Page d’une séance : deux colonnes à l’ordinateur, ordre du téléphone gardé par « order ». */
+.mix { display: flex; flex-direction: column; gap: var(--ds-6); }
+.col { display: contents; }
+.cell { min-width: 0; }
+.cell:empty { display: none; }
+@media (min-width: 1024px) {
+  div:has(> main > div > .mix) { max-width: 1040px; }
+  .mix { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; }
+  .col { display: flex; flex-direction: column; gap: var(--ds-6); min-width: 0; }
+}
+/* Aperçu de la séance du jour (9 déc. 2026) : tout l’en-tête ouvre la séance ; les boutons du retour restent au-dessus. */
+.peek { position: relative; display: flex; flex-direction: column; gap: var(--ds-2); border-radius: var(--ds-radius); }
+.peekLink { color: inherit; text-decoration: none; }
+.peekLink::after { content: ''; position: absolute; inset: 0; }
+.peekLink:focus-visible { outline: none; }
+.peek:has(.peekLink:focus-visible) { outline: 2px solid var(--ds-focus); outline-offset: 4px; }
+.peek:has(.peekLink:hover) h2 { text-decoration: underline; }
+/* Retour de Jérôme (10 déc. 2026) : la séance d’hier sans retour, une ligne qu’on touche pour répondre. */
+.yesterday { border-top: 1px solid var(--ds-rule); }
+.yesterday summary { min-width: 0; }
+.yesterdayTitle { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

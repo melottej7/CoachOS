@@ -176,6 +176,7 @@ const ATHLETE_TABLES = [
   'athlete_profiles', 'athlete_profile_versions', 'athlete_profile_drafts', 'athlete_sport_levels', 'athlete_references', 'athlete_performances',
   'goals', 'goal_decisions', 'workouts', 'workout_revisions', 'workout_results', 'feedbacks', 'workout_activities', 'review_items',
   'plans', 'plan_blocks', 'publications', 'publication_items', 'conversations', 'messages', 'read_receipts', 'appointments', 'team_athletes', 'imports',
+  'athlete_checkins', // point de la semaine : quatre réponses fermées (décision 2026-12-08-point-de-la-semaine)
   'athlete_day_flags', // D-213 : jours « Pas de grosse séance » (dates seules)
   'athlete_joins', // D-217 : arrivée par le lien de l’espace (date, version de la politique acceptée)
   'message_reactions', // D-249 : réactions dans son fil privé
@@ -186,6 +187,7 @@ const COACH_TABLES: readonly [table: string, column: string][] = [
   ['exercises', 'owner_id'], ['exercise_clips', 'owner_id'], ['coach_tasks', 'assignee_id'], ['appointments', 'coach_id'], ['auto_rule_settings', 'coach_id'],
   ['auto_task_states', 'coach_id'], ['ai_suggestions', 'coach_id'], ['dna_candidates', 'coach_id'], ['messages', 'sender_id'], ['message_reactions', 'user_id'],
   ['coach_time_samples', 'coach_id'], ['coach_time_references', 'coach_id'], // D-264 : « Mon temps »
+  ['advice_cards', 'coach_id'], // ses fiches conseils (décision 2026-12-08-conseils)
 ];
 
 const PERSON_TABLES: readonly [table: string, column: string][] = [

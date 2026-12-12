@@ -957,6 +957,49 @@ Aucune colonne d’élève ni de contenu. Index secondaires. `(workspace_id, coa
 RLS SELECT pour `authenticated` : ses propres lignes, tant qu’il est coach de l’espace. Aucune écriture exposée : le serveur insère après vérification du rôle de coach (`POST /workspaces/{wid}/coach-time`, `PUT /workspaces/{wid}/coach-time/references`) ; le fondateur lit des médianes sans nom par le serveur.
 Export. Avec les données du coach (`COACH_TABLES`). Effacement. Avec son compte ou l’espace (cascade).
 
+### `athlete_checkins` et `athletes.weekly_checkin`
+
+« Point de la semaine » (décision 2026-12-08-point-de-la-semaine, migration `20261208100000_weekly_checkins.sql`) : quatre réponses fermées de 1 à 5 que l’élève envoie en fin de semaine quand son coach l’a activé (`athletes.weekly_checkin`, faux par défaut). Version « sans le corps » (D-084) : **ni sommeil, ni douleur, ni humeur, ni texte libre**. Rien n’est envoyé à l’IA.
+
+```sql
+workspace_id uuid not null,
+athlete_id uuid not null,
+week_start date not null check (extract(isodow from week_start) = 1),
+energy smallint not null check (energy between 1 and 5),
+drive smallint not null check (drive between 1 and 5),
+load smallint not null check (load between 1 and 5),
+time_available smallint not null check (time_available between 1 and 5),
+created_at timestamptz not null default now(),
+updated_at timestamptz not null default now(),
+primary key (workspace_id, athlete_id, week_start),
+foreign key (workspace_id, athlete_id) references public.athletes(workspace_id, id) on delete cascade
+```
+
+RLS SELECT pour `authenticated` : l’élève lui-même et son coach affecté. Aucune écriture exposée : le serveur écrit après vérification (`PUT /workspaces/{wid}/checkin` par l’élève, `PUT /workspaces/{wid}/athletes/{aid}/checkin` par le coach pour le réglage).
+Export. Avec les données de l’élève (`ATHLETE_TABLES`). Effacement. Avec son dossier ou son compte (cascade).
+Suivi automatique `checkin_drop` (« Point de la semaine en baisse ») ajouté aux contraintes de `auto_task_states` et `auto_rule_settings`.
+
+### `advice_cards`
+
+Onglet « Conseils » (décision 2026-12-08-conseils, migration `20261208300000_advice_cards.sql`) : fiches courtes d’un coach (nutrition, avant et pendant l’effort, hydratation, récupération, sommeil, mental, divers), écrites, copiées d’une fiche CoachOS (`catalog_key`, catalogue dans le code) ou proposées par l’IA depuis un PDF (`source = 'pdf'`). Brouillon tant que `published_at` est vide. Conseils généraux : ni avis médical, ni chiffre personnalisé.
+
+```sql
+workspace_id uuid not null references public.workspaces(id) on delete cascade,
+id uuid not null default gen_random_uuid(),
+coach_id uuid not null,
+theme text not null check (theme in ('nutrition','course','hydratation','recuperation','sommeil','mental','autre')),
+title text not null check (char_length(title) between 2 and 90),
+body text not null check (char_length(body) between 2 and 2000),
+audience text not null default 'all' check (audience in ('all','team','athlete')),
+team_id uuid, athlete_id uuid,
+catalog_key text, source text not null default 'coach' check (source in ('coach','coachos','pdf')),
+published_at timestamptz, created_at timestamptz, updated_at timestamptz,
+primary key (workspace_id, id)
+```
+
+RLS SELECT pour `authenticated` : le coach auteur (tant qu’il est coach de l’espace) ; une fois publiée, l’élève visé (`private.advice_for_me`) : `all` = les élèves que ce coach, toujours membre, suit aujourd’hui ; `team` = membre actif du groupe ; `athlete` = lui-même. Aucune écriture exposée : le serveur écrit après vérification (`POST /workspaces/{wid}/advice`, `PATCH`/`DELETE /workspaces/{wid}/advice/{cid}`, `PUT /workspaces/{wid}/advice/{cid}/publish`). `POST /workspaces/{wid}/ai-advice` propose des fiches sans rien enregistrer (module `advice` de `ai_suggestions`, empreinte du fichier seulement).
+Export. Avec les données du coach (`COACH_TABLES`). Effacement. Avec l’espace, le groupe ou l’élève visé (cascade).
+
 ### `athlete_day_flags`
 
 D-213 · Jours « Pas de grosse séance » signalés par l’élève à son coach, **sans raison** (migration `20261201200000_athlete_day_flags.sql`). Le carnet « Mon cycle » reste dans le navigateur du téléphone et n’arrive jamais ici : seules des dates, les mêmes qu’un déplacement ou un examen.

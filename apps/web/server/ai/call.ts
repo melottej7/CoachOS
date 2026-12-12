@@ -201,7 +201,7 @@ export async function runWithTools<T>(o: CommonOptions<T> & {
 }
 
 /** Modules du journal ai_suggestions (contrainte de la table). */
-export type AiModule = 'summary' | 'fatigue' | 'anomaly' | 'adaptation' | 'feedback' | 'alert' | 'dictation' | 'method' | 'program' | 'import' | 'exercise' | 'goal' | 'vma';
+export type AiModule = 'summary' | 'fatigue' | 'anomaly' | 'adaptation' | 'feedback' | 'alert' | 'dictation' | 'method' | 'program' | 'import' | 'exercise' | 'goal' | 'vma' | 'advice';
 
 /** Journal ai_suggestions : module, version de consigne, empreinte, sortie et usage. Renvoie l’identifiant. */
 export async function recordSuggestion(tx: Tx, s: {

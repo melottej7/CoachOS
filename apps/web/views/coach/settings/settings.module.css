@@ -33,3 +33,5 @@
 .timeFacts dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
 .timeRefRow { display: flex; align-items: center; gap: var(--ds-2); }
 .timeRefRow input { width: 6em; }
+/* Décision 2026-12-08-packs-metier : ce que le pack métier adapte. */
+.packList { margin: 0; padding-left: 1.2em; font-size: var(--ds-text-sm); color: var(--ds-ink-2); display: flex; flex-direction: column; gap: 2px; }

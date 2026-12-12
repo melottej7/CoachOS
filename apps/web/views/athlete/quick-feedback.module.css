@@ -1,0 +1,4 @@
+/* Retour de Jérôme (10 déc. 2026) : au téléphone, Faite / En partie / Pas faite tiennent sur une ligne, sans titre. */
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-2); }
+.row > button { border-radius: 999px; }
+.more { margin-inline-start: auto; font-size: var(--ds-text-sm); color: var(--ds-ink-2); white-space: nowrap; }

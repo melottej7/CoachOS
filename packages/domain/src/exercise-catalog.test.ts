@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
-  BODYWEIGHT_EXERCISES, CATALOG_EXERCISES, catalogExercise, FREE_WEIGHT_EXERCISES, defaultTips, POSITION_TIPS, shownTips, STARTER_CATALOG, storedTips, tipsCoverage,
+  BODYWEIGHT_EXERCISES, CATALOG_EXERCISES, catalogExercise, FREE_WEIGHT_EXERCISES, defaultTips, HYBRID_EXERCISES, POSITION_TIPS, shownTips, STARTER_CATALOG, storedTips, tipsCoverage,
 } from './exercise-catalog';
+import { matchExercise } from './exercise-match';
 import { exerciseInputSchema, STARTER_EXERCISES, starterKey } from './exercises';
 import { foldText, pickerItems, searchPicker } from './exercise-picker';
 import { MACHINE_EXERCISES, machineInstructions } from './gym-machines';
@@ -11,7 +12,7 @@ import { MACHINE_EXERCISES, machineInstructions } from './gym-machines';
 describe('conseils de position (D-209)', () => {
   it('deux ou trois conseils courts pour chaque exercice du catalogue, départ, poids du corps et machines, et seulement eux', () => {
     const cov = tipsCoverage();
-    expect(cov.length).toBe(STARTER_EXERCISES.length + BODYWEIGHT_EXERCISES.length + FREE_WEIGHT_EXERCISES.length + MACHINE_EXERCISES.length);
+    expect(cov.length).toBe(STARTER_EXERCISES.length + BODYWEIGHT_EXERCISES.length + FREE_WEIGHT_EXERCISES.length + HYBRID_EXERCISES.length + MACHINE_EXERCISES.length);
     expect(cov.filter((c) => c.count < 2 || c.count > 3)).toEqual([]);
     expect(Object.keys(POSITION_TIPS).filter((k) => !cov.some((c) => c.key === k))).toEqual([]);
     for (const [k, tips] of Object.entries(POSITION_TIPS)) {
@@ -107,5 +108,40 @@ describe('gainage et poids du corps (D-209)', () => {
     expect(item.meta).toBe('Lombaires, fessiers · Débutant');
     const later = pickerItems([{ id: 'x', name: 'Mon superman', starterKey: 'superman-alterne' }, { id: 'y', name: 'CHAISE' }]);
     expect(later.some((i) => i.key === 'k:superman-alterne' || i.key === 'k:chaise')).toBe(false);
+  });
+});
+
+describe('Hyrox, CrossFit et remise en forme (décision 2026-12-08-catalogue-hybride)', () => {
+  it('les ateliers de l’Hyrox, la gymnastique et l’haltérophilie du CrossFit, la remise en forme', () => {
+    expect(HYBRID_EXERCISES.length).toBeGreaterThanOrEqual(40);
+    const all = CATALOG_EXERCISES.map((e) => foldText(e.name));
+    for (const w of ['course', 'traineau pousse', 'traineau tire', 'burpee broad jump', 'fentes avec sandbag', 'wall ball', 'marche du fermier',
+      'toes-to-bar', 'chest-to-bar', 'handstand push-up', 'double unders', 'box jump', 'power clean', 'push press', 'overhead squat', 'devil press', 'assis-debout']) {
+      expect(all, w).toContain(w);
+    }
+    // Chaque consigne d’un atelier Hyrox dit la distance ou le nombre de la course.
+    for (const k of ['traineau-pousse', 'traineau-tire', 'burpee-broad-jump', 'fentes-avec-sandbag', 'wall-ball']) expect(catalogExercise(k)!.instructions, k).toMatch(/En course Hyrox|en course Hyrox/);
+  });
+
+  it('le vocabulaire des box et des salles retrouve le bon exercice', () => {
+    const name = (w: string) => matchExercise(w, []).catalog?.name ?? null;
+    expect(name('wall balls')).toBe('Wall ball');
+    expect(name('T2B')).toBe('Toes-to-bar');
+    expect(name('toes to bar')).toBe('Toes-to-bar');
+    expect(name('sled push')).toBe('Traîneau poussé');
+    expect(name('farmers carry')).toBe('Marche du fermier');
+    expect(name('burpee')).toBe('Burpees');
+    expect(name('pull-ups')).toBe('Tractions');
+    expect(name('run')).toBe('Course');
+    expect(name('assault bike')).toBe('Vélo à air');
+    expect(name('box jumps')).toBe('Box jump');
+  });
+
+  it('trouvés dans le sélecteur par leur nom anglais ou français', () => {
+    const items = pickerItems([]);
+    const names = (q: string) => searchPicker(items, q).filter((i) => i.source === 'catalog').map((i) => i.name);
+    expect(names('sled')).toEqual(['Traîneau poussé', 'Traîneau tiré']);
+    expect(names('crossfit halterophilie')).toEqual(expect.arrayContaining(['Power clean', 'Power snatch', 'Push jerk']));
+    expect(names('hyrox')).toEqual(expect.arrayContaining(['Course', 'Wall ball', 'Fentes avec sandbag']));
   });
 });

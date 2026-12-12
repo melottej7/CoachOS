@@ -1,5 +1,6 @@
 import type { Sport } from './sports';
 import { describeIntensity, describeMeasure, PHASE_LABELS, REP_SECONDS, stepEstimate, ZONE_CSS_PCT, ZONE_TARGET_PCT, type Block, type Phase, type References, type Step, type Zone } from './structure';
+import { isStrength } from './sports';
 
 // CE-E-04 (D-040) : forme de la séance, une barre par étape dans l’ordre réel (répétitions dépliées).
 // Largeur = durée (estimée si la séance est en distance), hauteur = niveau d’intensité 1 à 7.
@@ -24,7 +25,7 @@ export interface ProfileBar {
 }
 
 /** Vitesse moyenne supposée, pour dessiner seulement (jamais affichée comme une estimation). */
-const DRAW_SPEED: Record<Sport, number> = { running: 10, trail: 8, cycling: 25, swimming: 3, triathlon: 10, duathlon: 10, strength: 10 };
+const DRAW_SPEED: Record<Sport, number> = { running: 10, trail: 8, cycling: 25, swimming: 3, triathlon: 10, duathlon: 10, strength: 10, fitness: 10, hyrox: 10, crossfit: 10 };
 const OPEN_SECONDS = 300;
 
 function levelOfPct(pct: number, bounds: number[]): number {
@@ -108,7 +109,7 @@ export const INTENSITY_BAND_LABELS: Record<IntensityBand, string> = { easy: 'End
 export function intensityMix(blocks: Block[], sport: Sport, refs?: References): Record<IntensityBand, number> {
   const out: Record<IntensityBand, number> = { easy: 0, specific: 0, intense: 0, strength: 0 };
   for (const b of sessionProfile(blocks, sport, refs)) {
-    const band: IntensityBand = sport === 'strength' ? 'strength' : b.level <= 2 ? 'easy' : b.level <= 4 ? 'specific' : 'intense';
+    const band: IntensityBand = isStrength(sport) ? 'strength' : b.level <= 2 ? 'easy' : b.level <= 4 ? 'specific' : 'intense';
     out[band] += b.seconds;
   }
   return out;

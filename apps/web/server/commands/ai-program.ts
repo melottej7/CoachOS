@@ -4,7 +4,7 @@ import {
   checkProgramDraft, isLocalDate, parseNotation, parseWith, programDraftSchema, programRequestSchema, programRevisionMessage, programRevisionSchema,
   programUserMessage, redactNames, simulateProgram, SPORTS, writesInWords,
   bilanEstimates, checkMethod, GOAL_DISTANCE_KM, GOAL_DISTANCE_LABELS, METHOD_PHASE_LABELS, methodSkeleton, todayIn, usesMethod, type MethodSkeleton,
-  type CheckedProgram, type ProgramChunk, type ProgramDraft, type ProgramFacts, type ProgramRequest, type ProgramRevision, type Sport,
+  type CheckedProgram, type ProgramChunk, type ProgramDraft, type ProgramFacts, type ProgramRequest, type ProgramRevision, type Sport, isStrength
 } from '@coachos/domain';
 import { z } from 'zod';
 import { AI_COULD_NOT, evidenceHash, recordSuggestion, runWithTools } from '../ai/call';
@@ -191,7 +191,7 @@ async function draftProgram(meta: Meta, round: Round, idem: { action: string; bo
   // D-261 : écarts à la méthode, lus par le coach (jamais bloquants). Le squelette vaut pour l’endurance : un programme
   // surtout de musculation (demande de force pour un coureur) ne l’affiche pas.
   const all = checked.weeks.flatMap((w) => w.sessions);
-  const enduranceMin = all.filter((x) => x.sport !== 'strength').reduce((n, x) => n + x.minutes, 0);
+  const enduranceMin = all.filter((x) => !isStrength(x.sport)).reduce((n, x) => n + x.minutes, 0);
   const applies = Boolean(skeleton) && (all.length === 0 || enduranceMin * 2 >= all.reduce((n, x) => n + x.minutes, 0));
   if (skeleton && applies && draft.status === 'ready') {
     // La méthode remplace le contrôle général de la hausse (+30 %) par celui du profil de l’élève.

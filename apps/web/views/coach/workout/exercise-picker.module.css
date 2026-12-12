@@ -3,7 +3,7 @@
 .sheet[open] { display: flex; flex-direction: column; }
 .sheet::backdrop { background: var(--ds-overlay, rgb(0 0 0 / .45)); }
 .head { display: flex; align-items: center; justify-content: space-between; gap: var(--ds-3); padding: var(--ds-3) var(--ds-3) var(--ds-3) var(--ds-5); border-bottom: 1px solid var(--ds-rule); }
-.title { margin: 0; font-family: var(--ds-font-display); font-weight: 700; font-size: var(--ds-text-xl); }
+.title { margin: 0; font-family: var(--ds-font-display); font-weight: 600; font-size: var(--ds-text-xl); }
 .tools { display: flex; flex-direction: column; gap: var(--ds-2); padding: var(--ds-3) var(--ds-5); border-bottom: 1px solid var(--ds-rule); }
 .chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-inline: calc(var(--ds-5) * -1); padding: 2px var(--ds-5); }
 .chips::-webkit-scrollbar { display: none; }
@@ -17,7 +17,7 @@
 .gymOn { background: var(--ds-surface); color: var(--ds-ink); box-shadow: var(--ds-shadow); }
 .gym:focus-visible { outline: 2px solid var(--ds-focus); outline-offset: 1px; }
 .list { flex: 1 1 auto; min-block-size: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--ds-2) var(--ds-5) var(--ds-4); }
-.kind { margin: var(--ds-4) 0 var(--ds-1); font-size: var(--ds-text-sm); text-transform: uppercase; letter-spacing: .06em; color: var(--ds-ink-2); }
+.kind { margin: var(--ds-4) 0 var(--ds-1); font-size: var(--ds-text-sm); letter-spacing: .06em; color: var(--ds-ink-2); }
 .kind:first-child { margin-block-start: var(--ds-2); }
 .machine + .machine { border-top: 1px solid var(--ds-rule); }
 .machine { padding: var(--ds-2) 0; }

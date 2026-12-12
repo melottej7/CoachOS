@@ -1,4 +1,4 @@
-/** D-282 · Messages après le retour de Google (Calendrier du coach, Profil de l’élève). */
+/** décision 2026-12-12-google-agenda · Messages après le retour de Google (Calendrier du coach, Profil de l’élève). */
 export type GoogleNotice = 'ok' | 'refuse' | 'expire' | 'portee' | 'erreur' | 'indisponible';
 
 export const GOOGLE_NOTICES: Record<GoogleNotice, { tone: 'success' | 'warning' | 'danger'; title: string; body: string }> = {

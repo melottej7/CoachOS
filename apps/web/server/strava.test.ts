@@ -12,9 +12,9 @@ import { SEED_WORKOUTS } from './db/seed';
 import { AppError } from './errors';
 import { openSecret, sealSecret, sha256 } from './crypto';
 import { saveFeedback } from './commands/feedback';
-import { disconnectMyStrava, finishStravaConnect, listMyStravaActivities, startStravaConnect, stravaStatus } from './commands/strava';
+import { disconnectMyStrava, finishStravaConnect, listMyStravaActivities, myStravaLaps, startStravaConnect, stravaStatus } from './commands/strava';
 import { coachWorkout } from './repo/coach';
-import { fakeActivities, setStravaApi, StravaError, type StravaApi } from './strava/client';
+import { FAKE_INTERVAL_LAPS, fakeActivities, setStravaApi, StravaError, type StravaApi } from './strava/client';
 
 // D-260 · Strava relié par l’élève : lui seul relie, lit et délie ; jetons chiffrés ; tables fermées aux comptes ;
 // seule l’activité choisie pour un retour est gardée et vue par son coach.
@@ -59,6 +59,11 @@ const api: StravaApi = {
     calls.push(`liste:${t}`);
     if (failNext) { const s = failNext; failNext = null; throw new StravaError(s, 'Strava'); }
     return fakeActivities().filter((a) => Date.parse(a.start_date!) / 1000 >= after && Date.parse(a.start_date!) / 1000 < before);
+  },
+  laps: async (t, id) => {
+    calls.push(`tours:${t}:${id}`);
+    if (failNext) { const s = failNext; failNext = null; throw new StravaError(s, 'Strava'); }
+    return id === '42' ? FAKE_INTERVAL_LAPS : [];
   },
 };
 
@@ -171,6 +176,32 @@ describe('Strava relié par l’élève (D-260)', () => {
     const fb = (await coachWorkout(USERS.marine, WORKSPACE_A, ATHLETES.camille, SEED_WORKOUTS.camilleToday))!.feedback!;
     expect(fb.measureFile).toBe('strava');
     expect(fb.activities).toEqual([expect.objectContaining({ format: 'strava', externalId: run.externalId, elevationM: 64, distanceM: 8123 })]);
+  });
+
+  it('décision 2026-12-10-blocs-de-seance : les tours d’une activité, lus en direct, gardés avec elle, à l’élève seul', async () => {
+    calls.length = 0;
+    const r = await myStravaLaps(USERS.camille, WORKSPACE_A, '42');
+    conform('/workspaces/{wid}/strava/activities/{id}/laps', 'get', 200, r.body);
+    const laps = (r.body as { laps: { seconds: number; distanceM: number | null }[] }).laps;
+    expect(laps).toHaveLength(7);
+    expect(laps[1]).toEqual({ seconds: 232, distanceM: 1000 });
+    expect(calls).toEqual([expect.stringMatching(/^tours:acces-.*:42$/)]);
+    expect((await myStravaLaps(USERS.camille, WORKSPACE_A, '43')).body).toEqual({ laps: [] });
+    expect(await codeOf(myStravaLaps(USERS.camille, WORKSPACE_A, 'abc'))).toBe('INVALID_FIELDS');
+    expect(await codeOf(myStravaLaps(USERS.noah, WORKSPACE_A, '42'))).toBe('CONFLICT_OR_QUOTA');
+    expect(await codeOf(myStravaLaps(USERS.marine, WORKSPACE_A, '42'))).toBe('RESOURCE_NOT_VISIBLE');
+    failNext = 404;
+    expect((await myStravaLaps(USERS.camille, WORKSPACE_A, '42')).body).toEqual({ laps: [] });
+    // Gardés avec l’activité choisie : le coach les lit.
+    const intervals = fakeActivities().find((a) => a.name === 'Fractionné 3 × 1000')!;
+    const run = { ...fromStrava(intervals)!.activity, laps };
+    const fbRev = (await coachWorkout(USERS.marine, WORKSPACE_A, ATHLETES.camille, SEED_WORKOUTS.camilleToday))!.feedback!.revision;
+    const saved = await saveFeedback({ ...meta(USERS.camille), athleteId: ATHLETES.camille, workoutId: SEED_WORKOUTS.camilleToday } as never, {
+      publishedRevision: 1, expectedRevision: fbRev, state: 'completed', durationSeconds: run.seconds, distanceM: run.distanceM, measureFile: 'strava', activities: [run],
+    });
+    expect(saved.status).toBe(200);
+    const fb = (await coachWorkout(USERS.marine, WORKSPACE_A, ATHLETES.camille, SEED_WORKOUTS.camilleToday))!.feedback!;
+    expect(fb.activities.map((a) => a.laps.length)).toEqual([7]);
   });
 
   it('accès retiré depuis Strava : le lien est effacé et l’élève est invité à relier à nouveau', async () => {

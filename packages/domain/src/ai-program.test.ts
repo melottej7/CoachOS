@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyProgramEdits, checkProgramDraft, mergeProgramChunk, programChunk, programDraftSchema, programRequestSchema, programRevisionMessage, simulateProgram, writtenWeeks, type ProgramDraft } from './index';
+import { AI_PROGRAM_SYSTEM_PROMPT, applyProgramEdits, checkProgramDraft, mergeProgramChunk, programChunk, programDraftSchema, programRequestSchema, programRevisionMessage, simulateProgram, writtenWeeks, type ProgramDraft } from './index';
 
 // IA-3 (D-191) : programme rédigé par l’agent, relu et contrôlé par le serveur.
 
@@ -129,5 +129,19 @@ describe('D-250 · programme long par tranches', () => {
     const c = checkProgramDraft(sim(30, { de: 1, a: 12 }), '2026-12-07', 30, { expected: 12 });
     expect(c.risks.some((r) => /demandée/.test(r.text))).toBe(false);
     expect(checkProgramDraft(sim(30, { de: 1, a: 12 }), '2026-12-07', 30).risks.some((r) => /12 semaines proposées pour 30/.test(r.text))).toBe(true);
+  });
+});
+
+describe('l’IA du programme par spécialité (décision 2026-12-08-programmes-coachos)', () => {
+  it('connaît les formats, l’ordre de la course Hyrox, les repères OMS et les WOD de référence', () => {
+    expect(AI_PROGRAM_SYSTEM_PROMPT).toContain('AMRAP 12');
+    expect(AI_PROGRAM_SYSTEM_PROMPT).toContain('1km SkiErg, 50m traîneau poussé, 50m traîneau tiré, 80m burpee broad jump, 1km rameur, 200m marche du fermier, 100m fentes avec sandbag, 100 wall ball');
+    expect(AI_PROGRAM_SYSTEM_PROMPT).toContain('150 à 300 min');
+    expect(AI_PROGRAM_SYSTEM_PROMPT).toMatch(/WOD de référence/);
+  });
+
+  it('l’IA simulée garde le sport hybride de l’élève', () => {
+    const d = simulateProgram({ text: 'Préparer un Hyrox, 3 séances par semaine', weeks: 2, sport: 'hyrox', exercises: ex, loads: {} });
+    expect(d.semaines.flatMap((w) => w.seances).every((x) => x.sport === 'hyrox')).toBe(true);
   });
 });

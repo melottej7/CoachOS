@@ -99,7 +99,7 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
       '« Copier le lien », « Partager… » sur ton téléphone ou « WhatsApp » : envoie-le à un élève, à ton groupe, ou mets-le dans ta bio.',
       'L’élève ouvre le lien, crée son compte avec son adresse e-mail et un mot de passe, accepte la politique de confidentialité, et arrive chez toi.',
       'Tu es prévenu·e aussitôt : notification dans CoachOS, e-mail (au plus un toutes les 3 heures), ligne sur ton Accueil et étiquette « Arrivé·e par ton lien » dans Élèves. Il te reste à planifier sa première séance.',
-      'Pour une alerte sur ton téléphone : CoachOS installée sur ton écran d’accueil › Notifications › « Activer les rappels sur cet appareil ».',
+      'Pour une alerte sur ton téléphone : CoachOS installée sur ton écran d’accueil › Notifications › « Activer ».',
     ],
     tips: [
       'Un élève qui rouvre le lien retrouve simplement ses séances : jamais de doublon.',

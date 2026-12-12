@@ -15,7 +15,7 @@
 
 .empty { display: flex; flex-direction: column; align-items: center; text-align: center; gap: var(--ds-2); padding: var(--ds-8) var(--ds-5); border: 1px dashed var(--ds-rule-strong); border-radius: var(--ds-radius-lg); color: var(--ds-ink-2); }
 .empty > svg { color: var(--ds-ink-2); margin-bottom: var(--ds-1); }
-.emptyTitle { font-family: var(--ds-font-display); font-weight: 700; font-size: var(--ds-text-xl); color: var(--ds-ink); }
+.emptyTitle { font-family: var(--ds-font-display); font-weight: 600; font-size: var(--ds-text-xl); color: var(--ds-ink); }
 .emptyAction { margin-top: var(--ds-2); }
 
 .skeleton { display: block; border-radius: var(--ds-radius-sm); background: linear-gradient(90deg, var(--ds-surface-2) 0%, var(--ds-surface-3) 50%, var(--ds-surface-2) 100%); background-size: 200% 100%; animation: shimmer 1.4s ease-in-out infinite; }

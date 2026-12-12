@@ -1,7 +1,7 @@
 import { expect, test, type Browser, type Page } from './contextes';
 
 /**
- * D-220 · Graphique de progression par sport : l’élève (390 px) voit « Ton activité », change de période et
+ * D-220 · Graphique de progression par sport : l’élève (390 px) voit « Ton volume » (D-282, ex-« Ton activité »), change de période et
  * parcourt les semaines au clavier ; le coach (1440 px) retrouve le même graphique dans l’onglet Progression.
  */
 
@@ -20,7 +20,7 @@ const overflow = (p: Page) => p.evaluate(() => document.documentElement.scrollWi
 test('graphique de progression : élève à 390 px, coach à 1440 px', async ({ browser }) => {
   const camille = await as(browser, 'Camille Laurent', { width: 390, height: 844 });
   await camille.goto(`/athlete/${WS_A}/progress`);
-  const card = camille.getByRole('region', { name: 'Ton activité' });
+  const card = camille.getByRole('region', { name: 'Ton volume' });
   await expect(card).toBeVisible();
   const slider = card.getByRole('slider');
   await expect(slider).toHaveAttribute('aria-valuetext', /^Cette semaine/);

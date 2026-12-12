@@ -5,10 +5,11 @@ import type { ReactNode } from 'react';
 import { requireActor } from '@/server/auth/session';
 import { athleteFileTab,
   APPOINTMENT_KIND_LABELS, APPOINTMENT_STATUS_LABELS, DAY_LABELS, EXPERIENCE_LABELS, formatLongDate, formatShortDate, formatWeekday, GOAL_STATE_LABELS,
-  addDays, isLocalDate, PUBLISH_BATCH_MAX, weekDates, LEVEL_LABELS, RESULT_STATE_LABELS, SPORT_LABELS, todayIn, weekStart, urgencyLabel, utcToLocal, WEEKLY_HOURS_LABELS, WEEKLY_SESSIONS_LABELS,
+  addDays, addMonths, defaultReportMonth, formatMonth, monthStart, type LocalDate, isLocalDate, PUBLISH_BATCH_MAX, weekDates, LEVEL_LABELS, RESULT_STATE_LABELS, SPORT_LABELS, todayIn, weekDots, weekStart, urgencyLabel, utcToLocal, WEEKLY_HOURS_LABELS, WEEKLY_SESSIONS_LABELS,
   EQUIPMENT_LABELS, PREFERRED_TIME_LABELS, WEEKDAY_MINUTES_LABELS, STRENGTH_FOCUS_LABELS, TRAINING_PLACE_LABELS,
   measureFreshness, assessGoal, bilanEstimates, describeReference, COMMITMENT_HINTS, COMMITMENT_LABELS, INTERVALS_TASTE_LABELS, RECENT_HOURS_LABELS, WEEKEND_MINUTES_LABELS, BILAN_FIELD_LABELS, BILAN_STATUS_LABELS, chronoFromTitle, BREAK_LENGTH_LABELS, DEFAULT_GOAL_KM, distanceFromTitle, FEASIBILITY_LABELS, bilanCompletion, deriveBilan, LONGEST_RECENT_LABELS, PRACTICE_STATUS_LABELS, RESUMED_SINCE_LABELS,
   type ResultState, type Sport, loadProgress, describeGoal, GOAL_KIND_LABELS, usesVma,
+  formatSplit, PACE_TABLE_DISTANCES_M, paceTable,
 } from '@coachos/domain';
 import { readAthleteProfile, readBilanDraft, readBilanVersions } from '@/server/commands/athlete-profile';
 import { goalsAwaitingProgram } from '@/server/commands/programs';
@@ -24,11 +25,14 @@ import { readGoalDecisions } from '@/server/commands/goal-decisions';
 import { dayFlags } from '@/server/commands/day-flags';
 import { athleteDraftsFrom, coachWeek, weekRaces } from '@/server/repo/coach';
 import { WeekGrid } from '@/views/coach/calendar/week-grid';
+import { WeekDotsLine } from '@/views/week-dots';
+import { athleteCheckins } from '@/server/commands/checkins';
+import { CheckinPanel } from '@/views/coach/athlete/checkin-panel';
 import { AddRace } from '@/views/coach/calendar/add-race';
 import { PublishDrafts } from '@/views/coach/calendar/publish-drafts';
 import { WeekNav } from '@/views/coach/calendar/week-nav';
 import {
-  Avatar, Badge, Banner, Card, Cluster, Disclosure, EmptyState, Eyebrow, Facts, Heading, LinkButton, SectionTabs, Stack, Text, type Tone,
+  Avatar, Badge, Banner, Card, Cluster, DataTable, Disclosure, EmptyState, Eyebrow, Facts, Heading, LinkButton, PhoneFold, SectionTabs, Stack, Text, type Tone,
 } from '@/design';
 import { ActionButton } from '@/views/coach/action-button';
 import { HomeActions } from '@/views/coach/home/home-actions';
@@ -48,6 +52,9 @@ import { ActivityChart } from '@/views/stats/activity-chart';
 import { EnduranceScoreCard, scoreTitle } from '@/views/stats/endurance-score-card';
 import s from '@/views/coach/athlete/fiche.module.css';
 import { aiEnabled } from '@/server/ai/settings';
+import { aiJournal } from '@/server/commands/ai-journal';
+import { AiJournal } from '@/views/coach/athlete/ai-journal';
+import { MonthReport } from '@/views/coach/athlete/month-report';
 
 export const metadata = { title: 'Fiche élève' };
 
@@ -67,6 +74,13 @@ const TABS = [
 type Tab = (typeof TABS)[number]['k'];
 const URGENCY_TONE: Record<string, Tone> = { Urgent: 'danger', 'À suivre': 'warning', 'À jour': 'neutral' };
 
+/** Le mois proposé d’abord (le précédent en début de mois), puis l’autre. */
+const reportMonths = (today: LocalDate) => {
+  const first = defaultReportMonth(today);
+  const other = first === monthStart(today) ? addMonths(first, -1) : monthStart(today);
+  const label = (d: LocalDate) => (d === monthStart(today) ? `Ce mois-ci (${formatMonth(d).split(' ')[0]})` : `Mois dernier (${formatMonth(d).split(' ')[0]})`);
+  return [first, other].map((d) => ({ value: d.slice(0, 7), label: label(d) }));
+};
 const fmt = (iso: string, tz: string) => new Intl.DateTimeFormat('fr-BE', { dateStyle: 'long', timeZone: tz }).format(new Date(iso));
 /** Retour vers la liste avec groupe, filtres et regroupement conservés (CE-G-04). */
 const safeFrom = (from: string | undefined, wid: string) => (from && from.startsWith(`/coach/${wid}/`) && !from.includes('//') ? from : `/coach/${wid}/athletes`);
@@ -131,6 +145,8 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
     // D-269 : tout ce qui attend d’être publié à partir de cette semaine (« tout le programme »).
     overview ? athleteDraftsFrom(actor.userId, wid, aid, weekStart(goalToday), PUBLISH_BATCH_MAX + 1) : Promise.resolve([]),
   ]);
+  // Décision 2026-12-08-journal-ia : les changements faits avec l’IA, annulables 7 jours, en tête de l’aperçu.
+  const journal = overview ? await aiJournal(actor.userId, wid, aid) : [];
   // Comme au calendrier : une séance annulée jamais publiée n’a rien à montrer (D-063).
   const workouts = week.filter((w) => !(w.canceled && w.publishedRevision === null));
   // D-280 : la VMA que donne le chrono du bilan (marathon ramené au semi), rappelée tant qu’aucune n’est fixée.
@@ -151,6 +167,8 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
   // D-096 (M4) : progression des charges, exercice par exercice.
   const loads = loadProgress(history);
   // D-220 : graphique par sport, lu seulement quand l’onglet Progression est ouvert.
+  // Point de la semaine (décision 2026-12-08-point-de-la-semaine), lu seulement dans l’onglet Progression.
+  const checkins = tab === 'progression' && active ? await athleteCheckins(actor.userId, wid, aid) : null;
   const acts = tab === 'progression' && active ? await athleteActivities(actor.userId, wid, aid, goalToday) : null;
   // D-238 : score d’endurance, même condition.
   const score = tab === 'progression' && active ? await athleteScore(actor.userId, wid, aid, goalToday) : null;
@@ -216,21 +234,25 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
         <Cluster gap={4} nowrap>
           <Avatar name={a.name} size={64} />
           <Stack gap={1}>
-            <Eyebrow tone="coach">Élève · {a.timeZone.replace(/_/g, ' ')}</Eyebrow>
+            <Eyebrow tone="coach" className="ds-hide-narrow">Élève · {a.timeZone.replace(/_/g, ' ')}</Eyebrow>
             <Heading level={1} size={1}>{a.name}</Heading>
             <Cluster gap={2}>
-              {active ? <Badge tone="success" dot>A rejoint l’espace</Badge> : <Badge>Invité·e, pas encore connecté·e</Badge>}
+              {active ? <span className="ds-hide-narrow"><Badge tone="success" dot>A rejoint l’espace</Badge></span> : <Badge>Invité·e, pas encore connecté·e</Badge>}
               <Badge tone={URGENCY_TONE[u] ?? 'neutral'}>{u}</Badge>
             </Cluster>
           </Stack>
         </Cluster>
-        <Cluster gap={2}>
+        {/* décision 2026-12-07-telephone-dossier-eleve : sur téléphone, trois boutons courts sur une ligne (le nom complet reste lu par les lecteurs d’écran). */}
+        <Cluster gap={2} className={s.headActions}>
           {/* D-247 : un seul point d’entrée pour créer le programme (à la main, bibliothèque ou IA), à partir de l’objectif. */}
-          <LinkButton href={`${base}/athletes/${aid}/creer-programme`} variant="primary" icon="plus">Créer son programme</LinkButton>
-          <LinkButton href={`${base}/calendar?athlete=${aid}`} icon="calendar">Préparer ses séances</LinkButton>
-          <LinkButton href={`${base}/messages/${aid}`} icon="chat">Écrire à {first}</LinkButton>
+          <LinkButton href={`${base}/athletes/${aid}/creer-programme`} variant="primary" icon="plus"><span className="ds-hide-narrow">Créer son programme</span><span className="ds-only-narrow" aria-hidden="true">Programme</span></LinkButton>
+          <LinkButton href={`${base}/calendar?athlete=${aid}`} icon="calendar"><span className="ds-hide-narrow">Préparer ses séances</span><span className="ds-only-narrow" aria-hidden="true">Séances</span></LinkButton>
+          <LinkButton href={`${base}/messages/${aid}`} icon="chat"><span className="ds-hide-narrow">Écrire à {first}</span><span className="ds-only-narrow" aria-hidden="true">Écrire</span></LinkButton>
         </Cluster>
-        <HomeActions wid={wid} athletes={[self]} teams={[]} today={today} timeZone={a.timeZone} athleteId={a.id} labels={{ task: 'Tâche', appointment: 'Planifier un appel' }} />
+        {/* L’essentiel d’abord (9 déc. 2026) : tâche et appel repliés en une ligne au téléphone, ouverts sur ordinateur. */}
+        <PhoneFold summary="Tâche, appel">
+          <HomeActions wid={wid} athletes={[self]} teams={[]} today={today} timeZone={a.timeZone} athleteId={a.id} labels={{ task: 'Tâche', appointment: 'Planifier un appel' }} />
+        </PhoneFold>
       </Stack>
 
       {/* Onglets soulignés : ils défilent sur téléphone au lieu d’élargir la page. */}
@@ -251,17 +273,22 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
             </Section>
           ) : null}
 
+          <AiJournal wid={wid} aid={aid} first={first} entries={journal} timeZone={tz} />
+
           {/* D-256 : la semaine de l’élève d’un coup d’œil, modifiable comme au calendrier (glisser, déplacer, ajouter). */}
           <Stack as="section" gap={3} id="sa-semaine" aria-labelledby="sa-semaine-title">
             <Cluster between gap={2}>
-              <Heading level={2} size={4} id="sa-semaine-title">Semaine de {first}</Heading>
-              <Cluster gap={2}>
+              <Heading level={2} size={4} id="sa-semaine-title" className="ds-hide-narrow">Semaine de {first}</Heading>
+              {/* Au téléphone : seulement la semaine entre les flèches ; calendrier et course sont sous « Séances ». */}
+              <Cluster gap={2} nowrap>
                 {/* D-269 : la semaine affichée entre les flèches ; « Revenir à cette semaine » à part, depuis une autre semaine. */}
                 <WeekNav monday={monday} today={goalToday} href={weekHref} size="sm" />
-                <Link href={`${base}/calendar?athlete=${aid}&week=${monday}`}>Calendrier</Link>
-                <AddRace wid={wid} aid={aid} sport={a.sport} weekParam="semaine" compact />
+                <Link href={`${base}/calendar?athlete=${aid}&week=${monday}`} className="ds-hide-narrow">Calendrier</Link>
+                <span className="ds-hide-narrow"><AddRace wid={wid} aid={aid} sport={a.sport} weekParam="semaine" compact /></span>
               </Cluster>
             </Cluster>
+            {/* Les mêmes pastilles que sur la page Élèves, pour la semaine affichée : seules comptent les séances publiées, non annulées. */}
+            <WeekDotsLine today={goalToday} week={weekDots(goalToday, workouts.filter((w) => w.publishedRevision !== null && !w.canceled).map((w) => ({ localDate: w.localDate, state: w.feedback?.state ?? null })), { monday })} />
             {/* D-269 : publier la semaine affichée ou tout le programme, là où le coach regarde. */}
             <PublishDrafts wid={wid} athleteId={aid} first={first} programCapped={pending.length > PUBLISH_BATCH_MAX} program={pending.slice(0, PUBLISH_BATCH_MAX)}
               week={workouts.filter((w) => w.status !== 'published').map((w) => ({ id: w.id, revision: w.workingRevision, title: w.title, localDate: w.localDate, changed: w.status === 'changed', canceled: w.canceled }))} />
@@ -337,14 +364,26 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
 
       {tab === 'progression' ? (
         <Stack gap={6}>
+          {/* Décision 2026-12-08-bilan-du-mois : le bilan du mois rédigé par l’IA dans ta voix, envoyé par toi seulement. */}
+          {aiOn && active ? (
+            <Section id="bilan-du-mois" title="Bilan du mois">
+              <MonthReport wid={wid} aid={aid} first={first} months={reportMonths(goalToday)} />
+            </Section>
+          ) : null}
+          {/* D-282 : le volume d’abord, comme chez l’élève. */}
+          {acts ? (
+            <Section id="activite" title="Activité par sport">
+              <ActivityChart acts={acts} today={goalToday} you={false} />
+            </Section>
+          ) : null}
           {score ? (
             <Section id="score" title={scoreTitle(score.kind, false)} aside={<Text size="sm" muted>Visible par {first}</Text>}>
               <EnduranceScoreCard data={score} you={false} />
             </Section>
           ) : null}
-          {acts ? (
-            <Section id="activite" title="Activité par sport">
-              <ActivityChart acts={acts} today={goalToday} you={false} />
+          {checkins ? (
+            <Section id="point-semaine" title="Point de la semaine" aside={checkins.enabled ? <Badge tone="success">Activé</Badge> : null}>
+              <CheckinPanel wid={wid} aid={aid} first={first} enabled={checkins.enabled} list={checkins.list} />
             </Section>
           ) : null}
           {stats ? (
@@ -354,7 +393,7 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
                   {freshness.lines.map((l, i) => <Text key={i} size="sm" tone={i === 2 && freshness.stale ? 'danger' : undefined} muted={!(i === 2 && freshness.stale)}>{l}</Text>)}
                 </Stack>
               ) : null}
-              <StatsPanel s={stats.summary} delta={stats.delta} weeks={weeks} periodHref={periodHref} you={false} />
+              <StatsPanel s={stats.summary} delta={stats.delta} trend={stats.trend} weeks={weeks} periodHref={periodHref} you={false} />
               <HistoryTable rows={stats.history} weeks={weeks} href={(sid) => `${base}/athletes/${aid}/workouts/${sid}`} />
             </Section>
           ) : <EmptyState icon="chart" title="Pas encore de suivi">Le suivi apparaîtra quand {first} aura rejoint l’espace et fait ses premières séances.</EmptyState>}
@@ -416,6 +455,14 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
                 summary={refs.vmaKmh === null ? `Pas encore de VMA${bilanVma ? ` (≈ ${String(bilanVma).replace('.', ',')} km/h d’après son bilan)` : ''} : planifier un test ou la déduire de ses performances`
                   : 'Mettre à jour la VMA : planifier un test ou la déduire de ses performances'}>
                 <VmaPanel wid={wid} aid={aid} first={first} />
+              </Disclosure>
+            ) : null}
+            {/* Audit par l’usage : le tableau d’allures que les coachs de course connaissent, calculé depuis la VMA validée. */}
+            {paceTable(refs.vmaKmh).length ? (
+              <Disclosure summary={`Tableau d’allures de ${first} · VMA ${String(refs.vmaKmh).replace('.', ',')} km/h`}>
+                <DataTable caption={`Temps de passage de ${first} selon le pourcentage de VMA`}
+                  head={['% VMA', 'Allure', ...PACE_TABLE_DISTANCES_M.map((m) => (m === 1000 ? '1 km' : `${m} m`))]}
+                  rows={paceTable(refs.vmaKmh).map((r) => ({ key: String(r.percent), cells: [`${r.percent} %`, `${formatSplit(r.secPerKm)} /km`, ...r.splits.map(formatSplit)] }))} />
               </Disclosure>
             ) : null}
             <ReferencesForm key={`${refs.vmaKmh ?? 'sans'}-${refs.ftpW ?? ''}-${refs.cssSecPer100 ?? ''}`} wid={wid} aid={aid} first={first} vmaKmh={refs.vmaKmh} ftpW={refs.ftpW} cssSecPer100={refs.cssSecPer100}

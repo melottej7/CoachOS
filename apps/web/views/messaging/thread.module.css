@@ -82,7 +82,7 @@
 .feedback:not(:has(.fbComment)) { padding-bottom: 6px; }
 .fbCard { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 14px; background: var(--ds-surface-2); color: var(--ds-ink); white-space: normal; }
 .mine .fbCard { background: color-mix(in srgb, var(--ds-on-coach) 16%, transparent); color: var(--ds-on-coach); }
-.fbHead { display: inline-flex; align-items: center; gap: 5px; font-family: var(--ds-font-display); font-weight: 600; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.75; }
+.fbHead { display: inline-flex; align-items: center; gap: 5px; font-family: var(--ds-font-display); font-weight: 600; font-size: 11px; opacity: 0.75; }
 .fbTitle { font-weight: 700; }
 .fbTitle a { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 2px; }
 .fbMeta { display: flex; flex-wrap: wrap; gap: 4px 10px; justify-content: space-between; font-size: var(--ds-text-sm); opacity: 0.85; }
@@ -120,7 +120,7 @@
 .apptCanceled { opacity: 0.6; }
 .apptTop { display: flex; gap: var(--ds-3); align-items: center; }
 .apptIcon { inline-size: 40px; block-size: 40px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--ds-radius); background: var(--ds-coach-soft); color: var(--ds-coach-text); }
-.apptKind { font-size: var(--ds-text-xs); font-weight: 700; color: var(--ds-ink-2); text-transform: uppercase; letter-spacing: 0.06em; }
+.apptKind { font-size: var(--ds-text-xs); font-weight: 700; color: var(--ds-ink-2); }
 .apptTitle { font-weight: 700; }
 .apptWhen { font-size: var(--ds-text-sm); }
 .apptActions { display: flex; flex-wrap: wrap; gap: var(--ds-2); }
@@ -131,6 +131,11 @@
 .context { display: flex; align-items: center; gap: var(--ds-2); padding: 4px 4px 4px var(--ds-3); border-radius: var(--ds-radius); background: var(--ds-coach-soft); font-size: var(--ds-text-sm); }
 .context > span { flex: 1 1 auto; min-inline-size: 0; }
 .bar { display: flex; align-items: flex-end; gap: var(--ds-2); }
+.aiAsk { display: flex; align-items: center; flex-wrap: wrap; gap: var(--ds-2); }
+.aiDraft { display: flex; flex-direction: column; gap: var(--ds-1); padding: var(--ds-2) var(--ds-2) var(--ds-2) var(--ds-3); border-radius: var(--ds-radius); background: var(--ds-coach-soft); font-size: var(--ds-text-sm); }
+.aiHead { display: flex; align-items: center; gap: var(--ds-2); margin: 0; }
+.aiHead > span:not([class]) { flex: 1 1 auto; min-inline-size: 0; }
+.aiHead > button { margin-inline-start: auto; flex-shrink: 0; }
 .input { flex: 1 1 auto; min-inline-size: 0; min-block-size: 44px; max-block-size: 120px; padding: 10px 16px; border-radius: 22px; border: 1px solid var(--ds-rule-strong); background: var(--ds-surface); color: var(--ds-ink); font: inherit; font-size: var(--ds-text-md); line-height: 1.4; resize: none; }
 .input:focus-visible { outline: none; border-color: var(--ds-focus); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ds-focus) 25%, transparent); }
 .round { inline-size: 44px; block-size: 44px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; border: 1px solid var(--ds-rule-strong); background: var(--ds-surface); color: var(--ds-ink); cursor: pointer; }
@@ -157,4 +162,5 @@
 /* D-273 · Vocal illisible : le dire sous le lecteur. */
 .voiceWrap { display: flex; flex-direction: column; gap: 4px; min-inline-size: 0; }
 .voiceError { font-size: var(--ds-text-sm); font-weight: 600; color: inherit; max-inline-size: 260px; }
-
+/* Décision 2026-12-09-gestes-instantanes : message en cours d’envoi. */
+.sending .bubble { opacity: 0.72; }

@@ -5,7 +5,8 @@ import { useState, type FormEvent } from 'react';
 import { formatLongDate, SPORT_LABELS, SPORTS, weekStart, type Sport } from '@coachos/domain';
 
 /** Une course se court, se roule ou se nage : pas de « Musculation ». */
-const RACE_SPORTS = SPORTS.filter((x) => x !== 'strength');
+// Hyrox et CrossFit ont leurs compétitions ; musculation et remise en forme, non.
+const RACE_SPORTS = SPORTS.filter((x) => x !== 'strength' && x !== 'fitness');
 import { useIntent } from '@/components/use-intent';
 import { Button, Field, Input, Popover, Select, Stack, Text } from '@/design';
 import { ErrorSummary } from '@/views/error-summary';
@@ -56,7 +57,7 @@ export function AddRace({ wid, aid, sport, date, weekParam = 'week', after, comp
                 <Input id={`race-date-${aid}`} name="targetDate" type="date" required defaultValue={date} />
               </Field>
               <Field id={`race-sport-${aid}`} label="Sport de la course">
-                <Select id={`race-sport-${aid}`} name="sport" defaultValue={sport && sport !== 'strength' ? sport : 'running'}>{RACE_SPORTS.map((x) => <option key={x} value={x}>{SPORT_LABELS[x]}</option>)}</Select>
+                <Select id={`race-sport-${aid}`} name="sport" defaultValue={sport && (RACE_SPORTS as readonly Sport[]).includes(sport) ? sport : 'running'}>{RACE_SPORTS.map((x) => <option key={x} value={x}>{SPORT_LABELS[x]}</option>)}</Select>
               </Field>
               <Text size="sm" muted>Elle devient un objectif daté, visible par l’élève.</Text>
               <Button type="submit" size="sm" variant="primary" icon="flag" loading={intent.pending}>Ajouter la course</Button>

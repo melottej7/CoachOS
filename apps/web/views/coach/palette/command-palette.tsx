@@ -68,10 +68,12 @@ export function CommandPalette({ wid, owner, strength }: { wid: string; owner: b
       { id: 'n-ath', group: 'Aller à', label: 'Élèves', icon: 'users', href: `${base}/athletes` },
       { id: 'n-rev', group: 'Aller à', label: 'Retours à traiter', icon: 'inbox', href: `${base}/review`, keywords: 'boite reception' },
       { id: 'n-msg', group: 'Aller à', label: 'Messages', icon: 'chat', href: `${base}/messages` },
+      { id: 'n-advice', group: 'Aller à', label: 'Conseils aux élèves', icon: 'leaf', href: `${base}/conseils` },
       { id: 'n-lib', group: 'Aller à', label: 'Séances types', icon: 'library', href: `${base}/library`, keywords: 'bibliotheque' },
       ...(strength ? [{ id: 'n-ex', group: 'Aller à', label: 'Exercices', icon: 'library' as IconName, href: `${base}/exercises`, keywords: 'musculation' }] : []),
       { id: 'n-meth', group: 'Aller à', label: 'Ma méthode', icon: 'library', href: `${base}/methode` },
       { id: 'n-grp', group: 'Aller à', label: 'Séances de groupe', icon: 'users', href: `${base}/group-sessions` },
+      { id: 'n-notif', group: 'Aller à', label: 'Notifications', icon: 'bell', href: `${base}/notifications`, keywords: 'alertes push telephone activer desactiver rappels' },
       { id: 'n-set', group: 'Aller à', label: 'Paramètres', icon: 'settings', href: `${base}/settings` },
       { id: 'n-time', group: 'Aller à', label: 'Mon temps', icon: 'settings', href: `${base}/settings?onglet=temps`, keywords: 'temps gagne minutes mesure chronometre' },
       { id: 'n-acc', group: 'Aller à', label: 'Mon compte', icon: 'user', href: '/profile' },
@@ -82,7 +84,7 @@ export function CommandPalette({ wid, owner, strength }: { wid: string; owner: b
       { id: 'a-tpl', group: 'Actions', label: 'Nouvelle séance type', icon: 'plus', href: `${base}/library/new` },
       { id: 'a-imp', group: 'Actions', label: 'Importer des séances', icon: 'upload', href: `${base}/library/import` },
       { id: 'a-impp', group: 'Actions', label: 'Importer un programme', icon: 'upload', href: `${base}/library/import?mode=programme`, keywords: 'transferer photo pdf word excel eleve' },
-      { id: 'a-prep', group: 'Actions', label: 'Semaines à préparer', icon: 'calendar', href: `${base}/to-plan` },
+      { id: 'a-prep', group: 'Actions', label: 'Préparer la semaine', icon: 'calendar', href: `${base}/to-plan` },
       { id: 'a-theme', group: 'Actions', label: 'Apparence : clair, sombre, densité', icon: 'sun', href: `${base}/settings?onglet=apparence` },
     ];
     const people: Entry[] = (data?.athletes ?? []).flatMap((a) => [

@@ -12,9 +12,22 @@
 .segment[aria-pressed='true'] { background: var(--ds-surface); color: var(--ds-ink); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12); }
 .head { display: flex; flex-direction: column; gap: 2px; }
 .total { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--ds-3); }
-.big { font-family: var(--ds-font-display); font-size: var(--ds-text-3xl); font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--ds-ink); }
+.big { font-family: var(--ds-font-display); font-size: var(--ds-text-3xl); font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--ds-ink); }
 .sub { font-size: var(--ds-text-sm); color: var(--ds-ink-2); }
 .delta { margin: 0; font-size: var(--ds-text-sm); font-weight: 600; color: var(--ds-ink-2); }
 .delta[data-dir='up'] { color: var(--ds-coach-text); }
 .week { margin: 0; padding: var(--ds-2) var(--ds-3); border-radius: var(--ds-radius-sm); background: var(--ds-surface-2); font-size: var(--ds-text-sm); font-weight: 600; color: var(--ds-ink); font-variant-numeric: tabular-nums; }
 .hint { margin: 0; font-size: var(--ds-text-sm); color: var(--ds-ink-2); }
+/* Aperçu de la progression sur Aujourd’hui (élève). */
+.mini { display: flex; flex-direction: column; gap: var(--ds-2); min-width: 0; }
+.miniHead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px var(--ds-3); }
+.miniTitle { margin: 0; font-size: var(--ds-text-base); font-weight: 700; }
+.miniTitle a { color: var(--ds-ink); text-decoration: none; }
+.miniTitle a:hover { text-decoration: underline; }
+.mini .sub { margin: 0; }
+
+/* Téléphone : période et mesure tiennent sur une ligne quand il y a la place, passent à la ligne sinon. */
+@media (max-width: 559px) {
+  .controls { gap: var(--ds-2); }
+  .segment { padding: 0 var(--ds-2); }
+}

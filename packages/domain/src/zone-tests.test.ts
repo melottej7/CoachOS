@@ -58,7 +58,7 @@ describe('tests reconnus et repères proposés', () => {
 describe('cibles par groupe de zones', () => {
   it('allure, puissance et allure de nage d’un groupe, du plus lent au plus rapide', () => {
     const [easy, , , hard] = zoneGroups('intermediate');
-    expect(groupTarget(easy!, 'vma', 15)).toBe('7:16 à 5:20 /km');
+    expect(groupTarget(easy!, 'vma', 15)).toBe('6:05 à 5:05 /km');
     expect(groupTarget(hard!, 'ftp', 240)).toBe('255 à 360 W');
     expect(groupTarget(easy!, 'css', 105)).toBe('2:30 à 1:59 /100 m');
     expect(formatRef('vma', 15.2)).toBe('15,2 km/h');

@@ -9,7 +9,7 @@ type Params = { params: Promise<{ wid: string; pid: string }> };
 export async function PATCH(req: NextRequest, { params }: Params) {
   const p = await params;
   return handleMutation(req, p, 'tasks', (ctx) => {
-    syncCoachSoon(p.wid, ctx.actorId); // D-282 : l’agenda Google du coach suit, après la réponse.
+    syncCoachSoon(p.wid, ctx.actorId); // décision 2026-12-12-google-agenda : l’agenda Google du coach suit, après la réponse.
     return updateAppointment({ ...ctx, workspaceId: p.wid, appointmentId: p.pid }, ctx.body);
   });
 }

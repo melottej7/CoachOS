@@ -25,13 +25,13 @@ export function Grid({ as: As = 'div', gap = 4, cols, min, className, style, ...
   return <As className={cx(min ? s.gridAuto : s.grid, s[`g${gap}`], className)} style={vars} {...rest} />;
 }
 
-/** Titre en Barlow Condensed. `level` règle la balise, `size` l’apparence. */
+/** Titre (Inter, graisse 600). `level` règle la balise, `size` l’apparence. */
 export function Heading({ level = 2, size, className, children, ...rest }: { level?: 1 | 2 | 3 | 4; size?: 1 | 2 | 3 | 4 } & HTMLAttributes<HTMLHeadingElement>) {
   const Tag = `h${level}` as 'h1';
   return <Tag className={cx(s.display, s[`h${size ?? level}`], className)} {...rest}>{children}</Tag>;
 }
 
-/** Petite ligne en capitales au-dessus d’un titre (date, contexte). */
+/** Petite ligne discrète au-dessus d’un titre (date, contexte). */
 export function Eyebrow({ tone, as: As = 'p', className, ...rest }: { tone?: 'coach' | 'signal'; as?: ElementType } & HTMLAttributes<HTMLElement>) {
   return <As className={cx(s.eyebrow, tone === 'coach' && s.eyebrowAccent, tone === 'signal' && s.eyebrowSignal, className)} {...rest} />;
 }
