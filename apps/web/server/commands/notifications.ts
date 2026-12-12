@@ -52,10 +52,14 @@ export async function notify(tx: Tx, n: { wid: string; aid: string; kind: Notifi
         : me && me === athlete ? coaches.map((c) => ({ user: c, role: 'coach' as const })) : athlete ? [{ user: athlete, role: 'athlete' }] : [];
   for (const r of recipients) {
     if (r.user === me) continue;
+    // D-118 : rappel push à chaque nouvel événement, même regroupé dans une notification non lue (sinon un coach qui
+    // ne vide pas sa liste ne reçoit plus rien) ; sur le téléphone, l’alerte du même type remplace la précédente.
+    const wantsPush = PUSH_KINDS[r.role].includes(n.kind) && (await hasPushDevice(tx, n.wid, r.user));
     const open = await tx.query<{ id: string }>(
-      `update public.notifications set item_count = least(1000, item_count + $5), entity_id = $6, created_at = now()
+      `update public.notifications set item_count = least(1000, item_count + $5), entity_id = $6, created_at = now(),
+         push_state = case when $7 then 'pending' else push_state end
        where workspace_id = $1 and user_id = $2 and kind = $3 and athlete_id = $4 and read_at is null returning id`,
-      [n.wid, r.user, n.kind, n.aid, n.count ?? 1, n.entityId],
+      [n.wid, r.user, n.kind, n.aid, n.count ?? 1, n.entityId, wantsPush],
     );
     if (open.rows.length) continue;
     const pref = await tx.query<{ email: EmailPreference }>('select email from public.notification_settings where workspace_id = $1 and user_id = $2', [n.wid, r.user]);
@@ -69,8 +73,7 @@ export async function notify(tx: Tx, n: { wid: string; aid: string; kind: Notifi
       );
       if (recent.rows.length) state = 'skipped';
     }
-    // D-118 : rappel push à la création seulement (une notification non lue regroupe les suivantes), si un appareil est abonné.
-    const push = PUSH_KINDS[r.role].includes(n.kind) && (await hasPushDevice(tx, n.wid, r.user)) ? 'pending' : 'none';
+    const push = wantsPush ? 'pending' : 'none';
     await tx.query(
       `insert into public.notifications(workspace_id, user_id, kind, entity_id, athlete_id, item_count, email_state, push_state) values ($1, $2, $3, $4, $5, $6, $7, $8)`,
       [n.wid, r.user, n.kind, n.entityId, n.aid, n.count ?? 1, state, push],
@@ -135,13 +138,15 @@ export async function notifyTeam(tx: Tx, wid: string, tid: string, messageId: st
   );
   for (const { user_id: user } of r.rows) {
     if (user === me) continue;
+    const wantsPush = await hasPushDevice(tx, wid, user);
     const open = await tx.query(
-      `update public.notifications set item_count = least(1000, item_count + 1), entity_id = $4, created_at = now()
+      `update public.notifications set item_count = least(1000, item_count + 1), entity_id = $4, created_at = now(),
+         push_state = case when $5 then 'pending' else push_state end
        where workspace_id = $1 and user_id = $2 and kind = 'group_message' and team_id = $3 and read_at is null returning id`,
-      [wid, user, tid, messageId],
+      [wid, user, tid, messageId, wantsPush],
     );
     if (open.rows.length) continue;
-    const push = (await hasPushDevice(tx, wid, user)) ? 'pending' : 'none';
+    const push = wantsPush ? 'pending' : 'none';
     await tx.query(
       `insert into public.notifications(workspace_id, user_id, kind, entity_id, team_id, email_state, push_state) values ($1, $2, 'group_message', $3, $4, 'none', $5)`,
       [wid, user, messageId, tid, push],

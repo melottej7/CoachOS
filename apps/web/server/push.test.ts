@@ -97,6 +97,14 @@ describe('rappels (flushPushNotifications)', () => {
     expect(sent[0]!.payload.body).toBe('Nouveau message de Camille Laurent');
     expect(JSON.stringify(sent[0]!.payload)).not.toContain('Genou');
     expect(JSON.stringify(sent[0]!.payload)).not.toContain('mieux');
+
+    // Notification encore non lue : le message suivant est regroupé, et le téléphone est quand même prévenu.
+    await sendMessage({ ...meta(USERS.camille), conversationId: cid }, { body: 'Je pars courir' });
+    expect(await pushState(USERS.marine, 'message')).toBe('pending');
+    sent.length = 0;
+    expect(await flushPushNotifications(ORIGIN)).toBe(1);
+    expect(sent).toHaveLength(1);
+    expect(sent[0]!.payload.tag).toBe('message');
   });
 
   it('désabonnement : l’appareil est oublié, un inconnu ne change rien', async () => {
