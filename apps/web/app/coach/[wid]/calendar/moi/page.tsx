@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { APPOINTMENT_KIND_LABELS, ATTENTION_ORDER, daySessionsSummary, dayOfMonth, formatWeekRange, formatWeekday, isLocalDate, needsAttention, sessionState, SPORT_LABELS, todayIn, WEEK_DOT_LABELS, weekStart } from '@coachos/domain';
+import { addDays, APPOINTMENT_KIND_LABELS, ATTENTION_ORDER, daySessionsSummary, dayOfMonth, formatWeekRange, formatWeekday, isLocalDate, needsAttention, sessionState, SPORT_LABELS, todayIn, WEEK_DOT_LABELS, weekStart } from '@coachos/domain';
 import { requireActor } from '@/server/auth/session';
 import { coachContext } from '@/server/repo/context';
 import { coachWeekOverview, home } from '@/server/repo/portfolio';
@@ -9,6 +9,10 @@ import { cx } from '@/design/cx';
 import { CalendarChooser } from '@/views/coach/calendar/calendar-chooser';
 import { WeekNav } from '@/views/coach/calendar/week-nav';
 import s from '@/views/coach/calendar/calendar.module.css';
+import { googleCalendarStatus, myBusy } from '@/server/commands/google-calendar';
+import { syncMineSoon } from '@/server/google/soon';
+import { GoogleCalendarCard } from '@/views/shared/google-calendar-card';
+import { isGoogleNotice } from '@/views/shared/google-calendar-messages';
 
 export const metadata = { title: 'Mon calendrier' };
 
@@ -23,7 +27,7 @@ const SHOW_ALL = 3;
  * Décision 2026-12-08-mon-calendrier-resume : à 20 élèves et plus, les séances se résument en une ligne par jour ; seules
  * celles à regarder (sans nouvelle, non faites, faites en partie) restent nommées, le reste se déplie. Filtre par groupe.
  */
-export default async function MyCalendar({ params, searchParams }: { params: Promise<{ wid: string }>; searchParams: Promise<{ week?: string; team?: string }> }) {
+export default async function MyCalendar({ params, searchParams }: { params: Promise<{ wid: string }>; searchParams: Promise<{ week?: string; team?: string; google?: string }> }) {
   const { wid } = await params;
   const sp = await searchParams;
   const actor = await requireActor();
@@ -32,7 +36,12 @@ export default async function MyCalendar({ params, searchParams }: { params: Pro
   const tz = ctx.workspace.timeZone;
   const today = todayIn(tz);
   const monday = weekStart(sp.week && isLocalDate(sp.week) ? sp.week : today);
-  const [data, over] = await Promise.all([home(actor.userId, wid, tz, monday), coachWeekOverview(actor.userId, wid, monday)]);
+  const [data, over, google, busy] = await Promise.all([
+    home(actor.userId, wid, tz, monday), coachWeekOverview(actor.userId, wid, monday),
+    googleCalendarStatus(actor.userId, wid), myBusy(actor.userId, wid, tz, monday, addDays(monday, 6)),
+  ]);
+  // décision 2026-12-12-google-agenda : à l’ouverture, Google Agenda se met à jour après la réponse (au plus toutes les 30 secondes).
+  if (google.connected) syncMineSoon(wid, actor.userId);
   const base = `/coach/${wid}`;
   const first = (n: string) => n.split(' ')[0] ?? n;
   const team = sp.team && data.teams.some((t) => t.id === sp.team) ? sp.team : null;
@@ -66,7 +75,8 @@ export default async function MyCalendar({ params, searchParams }: { params: Pro
           const sum = daySessionsSummary(today, sessions.map((x) => ({ localDate: d.date, state: x.result })));
           const rated = sessions.map((x) => ({ ...x, st: sessionState({ localDate: d.date, state: x.result }, today) }));
           const look = rated.filter((x) => needsAttention(x.st)).sort((a, b) => ATTENTION_ORDER.indexOf(a.st) - ATTENTION_ORDER.indexOf(b.st));
-          const free = !d.appointments.length && !d.slots.length && !d.tasksDue && !sessions.length && !races.length;
+          const taken = busy.get(d.date) ?? [];
+          const free = !d.appointments.length && !d.slots.length && !d.tasksDue && !sessions.length && !races.length && !taken.length;
           return (
             <li key={d.date} className={cx(s.myDay, d.date === today && s.myToday, d.date < today && s.myPast)} aria-current={d.date === today ? 'date' : undefined}>
               <div className={s.myDate}><span>{formatWeekday(d.date).slice(0, 3)}</span><strong>{dayOfMonth(d.date)}</strong></div>
@@ -78,6 +88,13 @@ export default async function MyCalendar({ params, searchParams }: { params: Pro
                     <span className={s.myMeta}>{APPOINTMENT_KIND_LABELS[a.kind]}{a.status === 'done' ? ' · fait' : ''}</span>
                   </Link>
                 ))}
+                {taken.length ? (
+                  <div className={cx(s.myLine, s.myBusy)}>
+                    <Icon name="calendar" size={14} />
+                    <span className={s.myText}>Occupé {taken.map((b) => `${b.from}–${b.to}`).join(', ')}</span>
+                    <span className={s.myMeta}>Google</span>
+                  </div>
+                ) : null}
                 {d.slots.map((x) => (
                   <div key={x.key} className={s.myLine}>
                     <Icon name="clock" size={14} />
@@ -121,6 +138,12 @@ export default async function MyCalendar({ params, searchParams }: { params: Pro
           );
         })}
       </ol>
+
+      {/* décision 2026-12-12-google-agenda : Google Agenda dans les deux sens. */}
+      {google.available ? (
+        <GoogleCalendarCard wid={wid} role="coach" account={google.account} lastSyncAt={google.lastSyncAt} problem={google.problem} timeZone={tz}
+          notice={isGoogleNotice(sp.google) ? sp.google : null} />
+      ) : null}
     </Stack>
   );
 }

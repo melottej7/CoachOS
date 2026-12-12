@@ -165,3 +165,4 @@ a.myLine:hover .myText { text-decoration: underline; text-decoration-color: var(
 @media (max-width: 767px) { .prepBar { bottom: calc(72px + env(safe-area-inset-bottom)); } }
 .prepSum { font-size: var(--ds-text-sm); color: var(--ds-ink-2); }
 .prepSum strong { font-weight: 600; }
+.myBusy { color: var(--ds-ink-2); font-size: var(--ds-text-sm); }

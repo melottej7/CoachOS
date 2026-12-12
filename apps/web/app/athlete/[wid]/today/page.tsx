@@ -8,6 +8,7 @@ import {
 } from '@coachos/domain';
 import { myCheckinState } from '@/server/commands/checkins';
 import { requireActor } from '@/server/auth/session';
+import { syncMineSoon } from '@/server/google/soon';
 import { athleteSchedule, nextWorkout, type AthleteWorkout } from '@/server/repo/athlete';
 import { athleteContext } from '@/server/repo/context';
 import { athleteActivities } from '@/server/repo/stats';
@@ -39,6 +40,7 @@ export default async function Today({ params, searchParams }: { params: Promise<
   const ctx = await athleteContext(actor.userId, wid);
   if (!ctx) notFound();
   const aid = ctx.athlete.id;
+  syncMineSoon(wid, actor.userId); // décision 2026-12-12-google-agenda : son Google Agenda suit, après la réponse (sans lien : rien).
   const today = todayIn(ctx.athlete.timeZone);
   const yesterday = addDays(today, -1);
   const monday = weekStart(today);
