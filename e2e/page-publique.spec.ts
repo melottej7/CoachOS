@@ -13,7 +13,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
     const p = await context.newPage();
 
     await p.goto('/');
-    await expect(p.getByRole('heading', { level: 1 })).toHaveText('Moins de tableurs. Plus de coaching.');
+    await expect(p.getByRole('heading', { level: 1 })).toHaveText('Plus proche de tes élèves, même à distance.');
     await expect(p.getByRole('link', { name: 'Créer un compte coach' }).first()).toHaveAttribute('href', '/signup');
     await expect(p.getByText('Gratuit pendant la phase pilote, sans carte bancaire.', { exact: false })).toBeVisible();
     expect(await overflow(p)).toBeLessThanOrEqual(0);
@@ -46,5 +46,5 @@ test('connecté, « / » mène à son espace et non à la présentation', async 
   await page.waitForURL((u) => !u.pathname.startsWith('/demo'));
   await page.goto('/');
   await expect(page).not.toHaveURL(/\/$/);
-  await expect(page.getByRole('heading', { name: 'Moins de tableurs. Plus de coaching.' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Plus proche de tes élèves, même à distance.' })).toHaveCount(0);
 });

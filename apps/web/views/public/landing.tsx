@@ -18,10 +18,10 @@ export function Landing() {
         <div className={s.heroText}>
         <Stack gap={5}>
           <Eyebrow tone="coach">Pour les coachs de course, vélo, natation, trail et musculation</Eyebrow>
-          <h1 id="titre" className={s.title}>Moins de tableurs. Plus de coaching.</h1>
+          <h1 id="titre" className={s.title}>Plus proche de tes élèves, même à distance.</h1>
           <p className={s.lead}>
-            Tu prépares les séances, tes élèves les trouvent sur leur téléphone et te disent ce qu’ils ont fait.
-            Tout est au même endroit, plus de messages éparpillés.
+            Tu prépares sa séance, ton élève la trouve sur son téléphone, te dit comment ça s’est passé et tu lui réponds.
+            Un fil continu entre vous, au lieu de messages éparpillés.
           </p>
           <Cluster gap={3}>
             <LinkButton href="/signup" variant="primary" size="lg" icon="plus">Créer un compte coach</LinkButton>
