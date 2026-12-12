@@ -18,7 +18,7 @@ export function Landing() {
         <div className={s.heroText}>
         <Stack gap={5}>
           <Eyebrow tone="coach">Pour les coachs de course, vélo, natation, trail et musculation</Eyebrow>
-          <h1 id="titre" className={s.title}>Coache plus, sans perdre le lien.</h1>
+          <h1 id="titre" className={s.title}>Coache plus, en gardant le lien.</h1>
           <p className={s.lead}>
             Prépare les séances, suis chaque élève et échange avec lui au même endroit.
             L’appli te montre qui a besoin de toi, fait les calculs et te fait gagner du temps.
