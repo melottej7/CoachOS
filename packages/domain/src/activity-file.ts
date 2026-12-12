@@ -1,4 +1,5 @@
 import type { Sport } from './sports';
+import { cleanLaps, type ActivityLap } from './laps';
 
 /**
  * Lecture d’un fichier d’activité de montre (CE-X-02, D-048) : FIT, TCX ou GPX.
@@ -22,6 +23,8 @@ export interface ActivitySummary {
   /** Temps en mouvement (chronomètre), sinon temps écoulé. */
   seconds: number | null;
   distanceM: number | null;
+  /** Décision 2026-12-10-blocs-de-seance : les tours de la montre (deux au moins), sinon aucun. */
+  laps: ActivityLap[];
 }
 
 export type ActivityRead = { ok: true; summary: ActivitySummary } | { ok: false; error: string };
@@ -144,11 +147,12 @@ function readFit(b: Uint8Array): ActivityRead {
       summary: {
         format: 'fit', sport: sports.size === 1 ? [...sports][0]! : null, startedAt: start !== undefined ? fitDate(start) : firstTs !== null ? fitDate(firstTs) : null,
         seconds: timer !== null && timer > 0 ? Math.round(timer) : null, distanceM: dist !== null && dist > 0 ? Math.round(dist) : null,
+        laps: cleanLaps(laps.map((l) => ({ seconds: (l.get(8) ?? l.get(7) ?? 0) / 1000, distanceM: l.has(9) ? l.get(9)! / 100 : null }))),
       },
     };
   }
   if (firstTs !== null && lastTs !== null && lastTs > firstTs) {
-    return { ok: true, summary: { format: 'fit', sport: null, startedAt: fitDate(firstTs), seconds: lastTs - firstTs, distanceM: lastDist ? Math.round(lastDist / 100) : null } };
+    return { ok: true, summary: { format: 'fit', sport: null, startedAt: fitDate(firstTs), seconds: lastTs - firstTs, distanceM: lastDist ? Math.round(lastDist / 100) : null, laps: [] } };
   }
   return { ok: false, error: 'Aucune durée ni distance trouvée dans ce fichier.' };
 }
@@ -169,6 +173,7 @@ function readTcx(xml: string): ActivityRead {
   const activities = [...xml.matchAll(/<(?:\w+:)?Activity\b[^>]*Sport="([^"]*)"[^>]*>([\s\S]*?)<\/(?:\w+:)?Activity>/g)];
   if (!activities.length) return { ok: false, error: 'Aucune activité trouvée dans ce fichier TCX.' };
   let seconds = 0, meters = 0, start: string | null = null;
+  const lapList: { seconds: number; distanceM: number | null }[] = [];
   const sports = new Set<Sport | null>();
   for (const [, sport, body] of activities) {
     sports.add(tcxSport(sport));
@@ -176,15 +181,17 @@ function readTcx(xml: string): ActivityRead {
     for (const lap of body!.matchAll(/<(?:\w+:)?Lap\b([^>]*)>([\s\S]*?)<\/(?:\w+:)?Lap>/g)) {
       start ??= lap[1]!.match(/StartTime="([^"]+)"/)?.[1] ?? null;
       const own = lap[2]!.replace(/<(?:\w+:)?Track>[\s\S]*?<\/(?:\w+:)?Track>/g, '');
-      seconds += num(tag(own, 'TotalTimeSeconds')) ?? 0;
-      meters += num(tag(own, 'DistanceMeters')) ?? 0;
+      const ls = num(tag(own, 'TotalTimeSeconds')) ?? 0, lm = num(tag(own, 'DistanceMeters'));
+      seconds += ls;
+      meters += lm ?? 0;
+      lapList.push({ seconds: ls, distanceM: lm });
     }
   }
   if (!seconds && !meters) return { ok: false, error: 'Aucune durée ni distance trouvée dans ce fichier TCX.' };
   const t = start ? Date.parse(start) : NaN;
   return {
     ok: true,
-    summary: { format: 'tcx', sport: sports.size === 1 ? [...sports][0]! : null, startedAt: Number.isNaN(t) ? null : new Date(t).toISOString(), seconds: seconds ? Math.round(seconds) : null, distanceM: meters ? Math.round(meters) : null },
+    summary: { format: 'tcx', sport: sports.size === 1 ? [...sports][0]! : null, startedAt: Number.isNaN(t) ? null : new Date(t).toISOString(), seconds: seconds ? Math.round(seconds) : null, distanceM: meters ? Math.round(meters) : null, laps: cleanLaps(lapList) },
   };
 }
 
@@ -209,7 +216,7 @@ function readGpx(xml: string): ActivityRead {
   const sport: Sport | null = type ? (/run|course/.test(type) ? 'running' : /bik|cycl|vélo|velo/.test(type) ? 'cycling' : /swim|nat/.test(type) ? 'swimming' : null) : null;
   const seconds = first !== null && last !== null && last > first ? Math.round((last - first) / 1000) : null;
   if (!seconds && !meters) return { ok: false, error: 'Aucune durée ni distance trouvée dans ce fichier GPX.' };
-  return { ok: true, summary: { format: 'gpx', sport, startedAt: first !== null ? new Date(first).toISOString() : null, seconds, distanceM: meters ? Math.round(meters) : null } };
+  return { ok: true, summary: { format: 'gpx', sport, startedAt: first !== null ? new Date(first).toISOString() : null, seconds, distanceM: meters ? Math.round(meters) : null, laps: [] } };
 }
 
 /** Lit un fichier d’activité ; le format est reconnu au contenu, pas seulement au nom. */

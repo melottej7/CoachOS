@@ -3531,6 +3531,13 @@
               "null"
             ],
             "pattern": "^[0-9]{1,30}$"
+          },
+          "laps": {
+            "type": "array",
+            "maxItems": 60,
+            "items": {
+              "$ref": "#/components/schemas/ActivityLap"
+            }
           }
         },
         "description": "Activité rattachée à un retour : fichier de montre (D-048, D-064) ou activité choisie dans le compte Strava relié de l’élève (D-260, identifiant Strava obligatoire). Jamais envoyée à l’IA."
@@ -4411,6 +4418,29 @@
             "type": "null"
           }
         ]
+      },
+      "ActivityLap": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "seconds"
+        ],
+        "properties": {
+          "seconds": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 86400
+          },
+          "distanceM": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 1000000
+          }
+        },
+        "description": "Un tour d’une activité (montre ou Strava) : durée et distance, rien d’autre (décision 2026-12-10-blocs-de-seance)."
       }
     }
   },
@@ -42591,6 +42621,146 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "TEMPORARILY_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/workspaces/{wid}/strava/activities/{id}/laps": {
+      "get": {
+        "operationId": "myStravaLaps",
+        "summary": "L’élève lui-même : les tours d’une de ses activités Strava (durée et distance de chaque tour), lus en direct quand il la choisit ; ils partent avec elle dans son retour. Aucun coach, aucune IA (décision 2026-12-10-blocs-de-seance).",
+        "tags": [
+          "strava"
+        ],
+        "x-release": "MVP",
+        "x-role": "A",
+        "x-requests-per-minute": 3,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wid",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]{1,30}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Tours, dans l’ordre (aucun quand l’activité n’en a pas deux au moins)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "laps"
+                  ],
+                  "properties": {
+                    "laps": {
+                      "type": "array",
+                      "maxItems": 60,
+                      "items": {
+                        "$ref": "#/components/schemas/ActivityLap"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "AUTH_REQUIRED_OR_INVALID_SIGNATURE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "ACTION_FORBIDDEN_OR_FEATURE_DISABLED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RESOURCE_NOT_VISIBLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "CONFLICT_OR_QUOTA",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INVALID_FIELDS",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
                 }
               }
             }

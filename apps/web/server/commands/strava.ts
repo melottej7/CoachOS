@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { addDays, fromStrava, isLocalDate, stravaQueryBounds, utcToLocal, type FeedbackActivity, type LocalDate } from '@coachos/domain';
+import { addDays, fromStrava, isLocalDate, lapsFromStrava, stravaQueryBounds, utcToLocal, type FeedbackActivity, type LocalDate } from '@coachos/domain';
 import { openSecret, sealSecret, sha256 } from '../crypto';
 import { commandAs, systemTx, type Tx } from '../db/client';
 import { AppError, conflict, invalid, notVisible } from '../errors';
@@ -131,7 +131,7 @@ async function readConn(userId: string, wid: string): Promise<Conn | null> {
   });
 }
 
-export type StravaListed = FeedbackActivity & { name: string };
+export type StravaListed = Omit<FeedbackActivity, 'laps'> & { name: string };
 
 /**
  * Activités Strava de l’élève entre deux jours (dans son fuseau), lues en direct : rien n’est gardé ici. Lui seul les
@@ -171,8 +171,32 @@ export async function listMyStravaActivities(userId: string, wid: string, from: 
     })
     .sort((a, b) => (b.activity.startedAt ?? '').localeCompare(a.activity.startedAt ?? ''))
     .slice(0, 50)
-    .map((x) => ({ ...x.activity, name: x.name }));
+    // Les tours se lisent à part, pour l’activité choisie seulement (myStravaLaps).
+    .map((x) => { const { laps: _laps, ...activity } = x.activity; return { ...activity, name: x.name }; });
   return { status: 200, body: { activities } };
+}
+
+/**
+ * Décision 2026-12-10-blocs-de-seance · Les tours d’une de ses activités Strava, lus en direct quand l’élève la choisit :
+ * durée et distance de chaque tour, rien d’autre. Lui seul les lit ; ils partent avec l’activité choisie, jamais à l’IA.
+ */
+export async function myStravaLaps(userId: string, wid: string, activityId: string): Promise<StoredResponse> {
+  const api = stravaApi();
+  if (!api) throw unavailable();
+  if (!/^[0-9]{1,30}$/.test(activityId)) throw invalid([{ path: 'id', rule: 'Identifiant Strava invalide' }]);
+  const wait = await overLimit('strava.user', userId);
+  if (wait) throw rateLimited(wait);
+  const c = await readConn(userId, wid);
+  if (!c) throw conflict('Strava n’est pas relié. Relie ton compte depuis ton Profil.');
+  try {
+    const token = await usableToken(api, wid, c);
+    return { status: 200, body: { laps: lapsFromStrava(await api.laps(token, activityId)) } };
+  } catch (e) {
+    // Les tours sont un plus : sans eux, l’activité reste utilisable (durée et distance).
+    if (e instanceof StravaError && e.status === 404) return { status: 200, body: { laps: [] } };
+    if (e instanceof StravaError && e.status === 429) throw new AppError('RATE_LIMITED', 'Strava est très demandé en ce moment. Réessaie dans quelques minutes.');
+    throw new AppError('TEMPORARILY_UNAVAILABLE', 'Strava ne répond pas : les tours de cette activité n’ont pas pu être lus.');
+  }
 }
 
 /**

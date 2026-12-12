@@ -51,6 +51,7 @@ export function ActivityImport({ wid, plannedDate, plannedSport, plannedSeconds 
   const input = useRef<HTMLInputElement>(null);
   const [errors, setErrors] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  const [lapsFor, setLapsFor] = useState<string | null>(null);
   const [picker, setPicker] = useState<{ state: 'loading' } | { state: 'error'; message: string } | { state: 'ready'; list: RankedStrava[] } | null>(null);
 
   async function pick(files: FileList | null) {
@@ -62,7 +63,7 @@ export function ActivityImport({ wid, plannedDate, plannedSport, plannedSeconds 
       try {
         const r = readActivityFile(file.name, new Uint8Array(await file.arrayBuffer()));
         if (!r.ok) { errs.push(`${file.name} : ${r.error}`); continue; }
-        const a: FeedbackActivity = { format: r.summary.format, sport: r.summary.sport, startedAt: r.summary.startedAt, seconds: r.summary.seconds, distanceM: r.summary.distanceM, elevationM: null, externalId: null };
+        const a: FeedbackActivity = { format: r.summary.format, sport: r.summary.sport, startedAt: r.summary.startedAt, seconds: r.summary.seconds, distanceM: r.summary.distanceM, elevationM: null, externalId: null, laps: r.summary.laps };
         if (!a.seconds && !a.distanceM) { errs.push(`${file.name} : aucune durée ni distance dans ce fichier.`); continue; }
         if (next.some((x) => activityFingerprint(x) === activityFingerprint(a))) { errs.push(`${file.name} : cette activité est déjà ajoutée.`); continue; }
         if (next.length >= 10) { errs.push('10 activités au plus par séance.'); break; }
@@ -95,10 +96,21 @@ export function ActivityImport({ wid, plannedDate, plannedSport, plannedSeconds 
     }
   }
 
-  function addStrava(a: FeedbackActivity, name?: string) {
+  async function addStrava(a: FeedbackActivity, name?: string) {
     if (name) onStravaName?.(name);
     if (items.length >= 10) { setErrors(['10 activités au plus par séance.']); return; }
-    const next = [...items, a].sort((x, y) => (x.startedAt ?? '').localeCompare(y.startedAt ?? ''));
+    // Décision 2026-12-10-blocs-de-seance : ses tours, pour que son coach voie les blocs ; sans eux, l’activité reste utilisable.
+    let laps = a.laps ?? [];
+    if (a.externalId && !laps.length) {
+      setLapsFor(a.externalId);
+      try {
+        const res = await fetch(`/api/v1/workspaces/${wid}/strava/activities/${a.externalId}/laps`, { credentials: 'same-origin', cache: 'no-store' });
+        const body = (await res.json().catch(() => null)) as { laps?: FeedbackActivity['laps'] } | null;
+        if (res.ok && Array.isArray(body?.laps)) laps = body.laps;
+      } catch { /* sans tours */ }
+      setLapsFor(null);
+    }
+    const next = [...items, { ...a, laps }].sort((x, y) => (x.startedAt ?? '').localeCompare(y.startedAt ?? ''));
     setErrors([]);
     setPicker(null);
     onChange(next);
@@ -161,7 +173,7 @@ export function ActivityImport({ wid, plannedDate, plannedSport, plannedSeconds 
                       <span><strong>{x.name}</strong>{x.suggested && !free ? <> <Badge tone="success">Ta séance ?</Badge></> : null}</span>
                       <span className={s.meta}>{describe(x.activity, timeZone)}</span>
                     </span>
-                    <Button size="sm" variant={x.suggested && !free ? 'coach' : 'secondary'} disabled={added} onClick={() => addStrava(x.activity, x.name)}
+                    <Button size="sm" variant={x.suggested && !free ? 'coach' : 'secondary'} disabled={added} loading={lapsFor === x.activity.externalId} onClick={() => void addStrava(x.activity, x.name)}
                       aria-label={added ? `${x.name} : déjà ajoutée` : `Ajouter ${x.name} à mon retour`}>{added ? 'Ajoutée' : 'Ajouter'}</Button>
                   </li>
                 );
@@ -187,7 +199,7 @@ export function ActivityImport({ wid, plannedDate, plannedSport, plannedSeconds 
                 <li key={activityFingerprint(a)} className={s.item}>
                   <Icon name={a.format === 'strava' ? 'download' : 'watch'} size={18} />
                   <span className={s.text}>
-                    <span>{ACTIVITY_FORMAT_LABELS[a.format]} · {describe(a, timeZone)}</span>
+                    <span>{ACTIVITY_FORMAT_LABELS[a.format]} · {describe(a, timeZone)}{a.laps?.length ? ` · ${a.laps.length} tours` : ''}</span>
                     {otherDay ? <span className={s.warn}>Activité du {formatLongDate(local!.date).toLowerCase()}, séance prévue le {formatLongDate(plannedDate).toLowerCase()}. Vérifie que c’est la bonne.</span> : null}
                     {otherSport ? <span className={s.warn}>Sport différent du prévu ({SPORT_LABELS[a.sport!]}) : précise-le dans « Ma séance était différente du prévu ».</span> : null}
                   </span>

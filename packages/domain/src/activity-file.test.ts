@@ -54,7 +54,7 @@ describe('lecture d’un fichier d’activité (CE-X-02)', () => {
       .message(2, 18, [[2, 4, T0], [5, 1, 1], [6, 1, 3], [7, 4, 3_000_000], [8, 4, 2_710_500], [9, 4, 812_345]], { big: true })
       .build();
     const r = readActivityFile('sortie.fit', f);
-    expect(r).toEqual({ ok: true, summary: { format: 'fit', sport: 'trail', startedAt: '2026-11-19T06:30:00.000Z', seconds: 2711, distanceM: 8123 } });
+    expect(r).toEqual({ ok: true, summary: { format: 'fit', sport: 'trail', startedAt: '2026-11-19T06:30:00.000Z', seconds: 2711, distanceM: 8123, laps: [] } });
     expect(JSON.stringify(r)).not.toMatch(/150/); // rien de la fréquence cardiaque
   });
 
@@ -84,7 +84,16 @@ describe('lecture d’un fichier d’activité (CE-X-02)', () => {
         <Lap StartTime="2026-11-19T07:00:00Z"><TotalTimeSeconds>900</TotalTimeSeconds><DistanceMeters>2500.6</DistanceMeters></Lap>
       </Activity></Activities></TrainingCenterDatabase>`;
     const r = readActivityFile('a.tcx', new TextEncoder().encode(tcx));
-    expect(r).toEqual({ ok: true, summary: { format: 'tcx', sport: 'running', startedAt: '2026-11-19T06:30:00.000Z', seconds: 2700, distanceM: 7501 } });
+    expect(r).toEqual({ ok: true, summary: { format: 'tcx', sport: 'running', startedAt: '2026-11-19T06:30:00.000Z', seconds: 2700, distanceM: 7501, laps: [{ seconds: 1800, distanceM: 5000 }, { seconds: 900, distanceM: 2501 }] } });
+  });
+
+  it('décision 2026-12-10-blocs-de-seance · FIT : les tours de la montre, durée et distance de chacun', () => {
+    const lap = (ms: number, cm: number): F[] => [[2, 4, T0], [7, 4, ms], [8, 4, ms], [9, 4, cm]];
+    const f = new FitBuilder().message(0, 0, [[0, 1, 4]])
+      .message(1, 19, lap(600_000, 200_000)).message(1, 19, lap(230_000, 100_000)).message(1, 19, lap(120_000, 30_000))
+      .message(2, 18, [[2, 4, T0], [5, 1, 1], [8, 4, 950_000], [9, 4, 330_000]]).build();
+    const r = readActivityFile('fractionne.fit', f);
+    expect(r.ok && r.summary.laps).toEqual([{ seconds: 600, distanceM: 2000 }, { seconds: 230, distanceM: 1000 }, { seconds: 120, distanceM: 300 }]);
   });
 
   it('GPX : durée entre premier et dernier point, distance le long du tracé', () => {
