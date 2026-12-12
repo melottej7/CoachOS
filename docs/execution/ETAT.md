@@ -66,14 +66,11 @@ Une ligne par sujet. Le détail de chaque décision est dans DECISIONS.md (numé
 - **Vercel ne déploie plus que `main`** (9 décembre, Pull Request n° 198) : fin des prévisualisations de branche et de PR, pour rester sous la limite de 100 déploiements par jour du plan gratuit (décision 2026-12-09-deploiements-production-seule).
 - **Séance libre de l’élève** : « + » sur Programme et « Ajouter » sur les jours de repos, saisie en quatre touchers avec ressenti ; « Hors programme » chez le coach (calendrier, conversation, retour) (décision 2026-12-10-seance-libre-rapide) ; « J’ai fait une séance » sur Aujourd’hui, qui demande d’abord si c’est une séance du programme (laquelle) ou une autre (décision 2026-12-10-jai-fait-une-seance) ; « Depuis Strava » dans le formulaire, l’activité remplit tout et le coach voit sa provenance (décision 2026-12-10-seance-libre-strava).
 - **Blocs d’une séance** : tours de la montre ou de Strava gardés avec l’activité, blocs rapides et leur allure sur le retour du coach, sans IA ; migration `20261210100000_activity_laps.sql` appliquée en ligne par le fondateur le 12 décembre (décision 2026-12-10-blocs-de-seance).
+- **Calendrier** : choisir d’entrée le mien, celui d’un élève ou d’un groupe, onglet « Le mien » (D-274) ; **Google Agenda dans les deux sens**, coach et élève, interrupteur éteint tant que l’application Google manque (décision 2026-12-12-google-agenda).
 
 ## En cours et à suivre
 
-**Prochaine action** : (1) le fondateur fusionne la Pull Request du point A1 (D-274) ; (2) fait : « Parcours de bout en bout » vert (décision 2026-12-08-parcours-en-quatre) ; (3) Google Agenda dans les deux sens (D-274, en cours) ; (4) refonte 2 de la bibliothèque terminée ([BIBLIOTHEQUE.md](BIBLIOTHEQUE.md)) ; sur demande : dessins des éducatifs, choix d’un éducatif dans l’éditeur, fiches dans « Suivre la séance ». Les demandes du fondateur passent avant.
-
-**Calendrier (D-274)** :
-1. **Choix d’entrée** : fait, en attente de fusion (point A1).
-2. **Google Agenda dans les deux sens** (choix du fondateur : « le chantier long, c’est plus efficace »), côté coach et côté élève. À prévoir : application Google à créer par le fondateur (comme Strava) ; en mode « Testing », 100 testeurs au plus et autorisation à refaire tous les 7 jours ; pour la vraie vie, validation par Google (portée d’agenda dite sensible), qui demande un site, une page de confidentialité et un domaine vérifié. Code à écrire comme Strava (D-260) : jetons chiffrés et correspondance séance ↔ événement (migration additive), faux Google pour les parcours, interrupteur éteint tant que les clés manquent.
+**Prochaine action** : (1) Google Agenda en vrai dès les points B16 et B17 (décision 2026-12-12-google-agenda) ; (2) fait : « Parcours de bout en bout » vert (décision 2026-12-08-parcours-en-quatre) ; (4) refonte 2 de la bibliothèque terminée ([BIBLIOTHEQUE.md](BIBLIOTHEQUE.md)) ; sur demande : dessins des éducatifs, choix d’un éducatif dans l’éditeur, fiches dans « Suivre la séance ». Les demandes du fondateur passent avant.
 
 **L’essentiel d’abord au téléphone (2026-12-09-essentiel-telephone-eleves)** : écrans principaux et petits nettoyages faits ; Jérôme nomme les écrans encore lourds.
 
@@ -109,6 +106,8 @@ Liste unique. Chaque point tient en une ligne ; la marche à suivre clic par cli
 - B13. **Essayer le point de la semaine** · 2 minutes : dossier d’un élève › Progression › « Activer le point de la semaine » ; l’élève le voit sur « Aujourd’hui » du vendredi au mardi.
 - B14. **Voir « Vue par l’élève »** · 1 minute : ouvre une séance avec ton compte élève de test, puis regarde ton calendrier de coach : la séance porte « Vue par l’élève ».
 - B15. **Exiger les parcours de bout en bout** · 2 minutes : GitHub › Settings › Rules › « main protégé » › Require status checks › ajouter « Parcours de bout en bout » (désormais vert en 5 à 8 min).
+- B16. **Migration Google Agenda** · 1 minute : Terminal du Mac, dossier CoachOS, `git checkout main && git pull` puis `npx supabase db push --remote` ; bon quand s’affiche « Finished supabase db push. » (décision 2026-12-12-google-agenda).
+- B17. **Application Google pour Google Agenda** · 20 minutes, gratuit, après B16 : console.cloud.google.com › nouveau projet « CoachOS » › API et services › Bibliothèque › « Google Calendar API » › **Activer** ; Google Auth Platform › Branding (nom CoachOS, ton e-mail) › Audience : **External**, mode **Testing**, tes comptes testeurs › Accès aux données : `calendar.app.created` et `calendar.freebusy` › Clients › **Create client** › Web application › URI de redirection `https://coach-os-xi-kohl.vercel.app/api/google/callback` ; ID et secret dans Vercel (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`) › Redeploy. Puis Calendrier › « Le mien » › « Relier Google Agenda ». En mode Testing, relier à nouveau tous les 7 jours ; pour tous, validation Google (demande le domaine, B2).
 - B11. **Paiement en mode test** · 20 minutes (ancien point 9) : compte Stripe et deux clés ; étape 6 du plan, pas avant.
 
 **C. Contenus que toi seul peux fournir**
