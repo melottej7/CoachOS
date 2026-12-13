@@ -5,7 +5,7 @@
 .segment[aria-current='page'] { background: var(--ds-surface); color: var(--ds-ink); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12); }
 
 /* Semaine jour par jour */
-.days { display: flex; flex-direction: column; border: 1px solid var(--ds-rule); border-radius: var(--ds-radius-lg); background: var(--ds-surface); overflow: hidden; }
+.days { display: flex; flex-direction: column; border: 1px solid var(--ds-card-rule); border-radius: var(--ds-radius-lg); background: var(--ds-surface); overflow: hidden; box-shadow: var(--ds-elev-1); }
 .day { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: var(--ds-3); padding: var(--ds-3) var(--ds-4); min-height: 64px; align-items: center; }
 .day + .day { border-top: 1px solid var(--ds-rule); }
 .dayToday { background: var(--ds-coach-soft); }
@@ -31,7 +31,7 @@
 .canceled .itemTitle { text-decoration: line-through; color: var(--ds-ink-2); }
 
 /* Mois */
-.month { border: 1px solid var(--ds-rule); border-radius: var(--ds-radius-lg); background: var(--ds-surface); overflow: hidden; }
+.month { border: 1px solid var(--ds-card-rule); border-radius: var(--ds-radius-lg); background: var(--ds-surface); overflow: hidden; box-shadow: var(--ds-elev-1); }
 .monthHead, .monthWeek { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)) minmax(52px, 0.9fr); }
 .monthHead > span { padding: var(--ds-2) 4px; text-align: center; font-family: var(--ds-font-display); font-weight: 600; font-size: var(--ds-text-xs); color: var(--ds-ink-2); }
 .monthWeek { border-top: 1px solid var(--ds-rule); }

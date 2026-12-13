@@ -60,7 +60,7 @@
 .price small { font-family: var(--ds-font); font-weight: 400; font-size: var(--ds-text-sm); color: var(--ds-ink-2); }
 
 .faq { display: flex; flex-direction: column; gap: var(--ds-2); }
-.faq details { border: 1px solid var(--ds-rule); border-radius: var(--ds-radius-lg); background: var(--ds-surface); padding: 0 var(--ds-4); }
+.faq details { border: 1px solid var(--ds-card-rule); border-radius: var(--ds-radius-lg); background: var(--ds-surface); padding: 0 var(--ds-4); box-shadow: var(--ds-elev-1); }
 .faq summary { cursor: pointer; min-height: 48px; padding: var(--ds-3) 0; display: flex; align-items: center; font-weight: 600; }
 .faq details p { margin: 0 0 var(--ds-4); line-height: 1.6; color: var(--ds-ink-2); max-width: 70ch; }
 .faq summary:focus-visible { outline: 2px solid var(--ds-focus); outline-offset: 2px; border-radius: var(--ds-radius-sm); }

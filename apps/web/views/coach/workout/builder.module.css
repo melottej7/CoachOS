@@ -1,5 +1,5 @@
 /* Constructeur de séance (D-023, refonte Chrono D-147) : blocs aux couleurs des sept zones, répétitions encadrées. */
-.builder { position: relative; display: flex; flex-direction: column; gap: var(--ds-4); padding: var(--ds-4); border: 1px solid var(--ds-rule); border-radius: var(--ds-radius-lg); background: var(--ds-surface); }
+.builder { position: relative; display: flex; flex-direction: column; gap: var(--ds-4); padding: var(--ds-4); border: 1px solid var(--ds-card-rule); border-radius: var(--ds-radius-lg); background: var(--ds-surface); box-shadow: var(--ds-elev-1); }
 .sorting, .sorting * { cursor: grabbing !important; user-select: none; }
 .title { margin: 0; font-family: var(--ds-font-display); font-size: var(--ds-text-xl); font-weight: 600; }
 .empty { margin: 0; padding: var(--ds-5); border: 1px dashed var(--ds-rule-strong); border-radius: var(--ds-radius-lg); color: var(--ds-ink-2); text-align: center; }

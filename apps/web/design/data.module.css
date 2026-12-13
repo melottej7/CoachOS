@@ -1,4 +1,4 @@
-.stats { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); border: 1px solid var(--ds-rule); border-radius: var(--ds-radius-lg); background: var(--ds-surface); overflow: hidden; }
+.stats { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); border: 1px solid var(--ds-card-rule); border-radius: var(--ds-radius-lg); background: var(--ds-surface); overflow: hidden; box-shadow: var(--ds-elev-1); }
 .stat { display: flex; flex-direction: column; gap: 2px; padding: var(--ds-3) var(--ds-4); min-width: 0; }
 @media (max-width: 559px) { .stat { padding: var(--ds-3); } }
 .stat + .stat { border-left: 1px solid var(--ds-rule); }

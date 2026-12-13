@@ -1,4 +1,4 @@
-.list { display: flex; flex-direction: column; border: 1px solid var(--ds-rule); border-radius: var(--ds-radius-lg); background: var(--ds-surface); overflow: hidden; }
+.list { display: flex; flex-direction: column; border: 1px solid var(--ds-card-rule); border-radius: var(--ds-radius-lg); background: var(--ds-surface); overflow: hidden; box-shadow: var(--ds-elev-1); }
 .item + .item { border-top: 1px solid var(--ds-rule); }
 .link { display: flex; align-items: center; gap: var(--ds-3); min-height: var(--ds-row); padding: var(--ds-2) var(--ds-4); text-decoration: none; color: inherit; transition: background-color var(--ds-fast) var(--ds-ease); }
 .link:hover { background: var(--ds-surface-2); }

@@ -15,7 +15,7 @@
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color var(--ds-fast) var(--ds-ease), border-color var(--ds-fast) var(--ds-ease), color var(--ds-fast) var(--ds-ease), transform var(--ds-fast) var(--ds-ease);
+  transition: background-color var(--ds-fast) var(--ds-ease), border-color var(--ds-fast) var(--ds-ease), color var(--ds-fast) var(--ds-ease), transform var(--ds-fast) var(--ds-ease), box-shadow var(--ds-fast) var(--ds-ease);
   -webkit-tap-highlight-color: transparent;
 }
 .button:active:not(:disabled):not([aria-disabled='true']) { transform: translateY(1px); }
@@ -26,10 +26,10 @@
 .lg { --h: var(--ds-control-lg); padding: 0 var(--ds-5); font-size: var(--ds-text-lg); border-radius: var(--ds-radius-lg); }
 .block { display: flex; width: 100%; }
 
-.primary { background: var(--ds-primary); color: var(--ds-on-primary); }
+.primary { background: var(--ds-primary); color: var(--ds-on-primary); box-shadow: var(--ds-btn-elev); }
 .primary:hover:not(:disabled):not([aria-disabled='true']) { background: var(--ds-primary-hover); }
 
-.secondary { background: var(--ds-surface); color: var(--ds-ink); border-color: var(--ds-rule-strong); }
+.secondary { background: var(--ds-surface); color: var(--ds-ink); border-color: var(--ds-rule-strong); box-shadow: var(--ds-btn-elev-soft); }
 .secondary:hover:not(:disabled):not([aria-disabled='true']) { background: var(--ds-surface-2); }
 
 .ghost { background: transparent; color: var(--ds-ink); }
