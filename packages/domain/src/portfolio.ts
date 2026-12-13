@@ -179,7 +179,7 @@ export type AutoRule = (typeof AUTO_RULES)[number];
 export const AUTO_RULE_INFO: Record<AutoRule, { title: string; kind: TaskKind; priority: Priority; reason: string }> = {
   feedback_review: { title: 'Examiner le retour', kind: 'review', priority: 2, reason: 'Retour envoyé, pas encore traité' },
   no_upcoming: { title: 'Préparer les prochaines séances', kind: 'program', priority: 2, reason: 'Aucune séance publiée sur les 7 prochains jours' },
-  invite_pending: { title: 'Relancer l’invitation', kind: 'message', priority: 1, reason: 'Invité·e, pas encore connecté·e' },
+  invite_pending: { title: 'Relancer l’invitation', kind: 'message', priority: 1, reason: 'Lien d’invitation créé, pas encore utilisé' },
   profile_missing: { title: 'Relancer le questionnaire', kind: 'questionnaire', priority: 1, reason: 'Profil sportif pas encore rempli' },
   level_unconfirmed: { title: 'Confirmer le niveau', kind: 'check', priority: 1, reason: 'Niveau déclaré, pas encore confirmé par toi' },
   message_reply: { title: 'Répondre au message', kind: 'message', priority: 2, reason: 'Message reçu, pas encore de réponse' },
@@ -192,6 +192,21 @@ export const AUTO_RULE_INFO: Record<AutoRule, { title: string; kind: TaskKind; p
   checkin_drop: { title: 'Faire le point avec l’élève', kind: 'message', priority: 2, reason: 'Point de la semaine en baisse' },
 };
 export const snoozeSchema = z.object({ rule: z.enum(AUTO_RULES), until: optionalDate }).strict();
+// ---------- Accès de l’élève (audit UX du 13 décembre 2026) ----------
+
+/**
+ * Où en est l’accès d’un élève pas encore connecté. « none » : fiche préparée sans invitation ;
+ * « pending » : lien créé, valable ; « expired » : dernier lien expiré ou retiré. Un élève actif n’en a pas.
+ */
+export type InviteState = 'none' | 'pending' | 'expired';
+export const INVITE_LABEL: Record<InviteState, string> = { none: 'Fiche seule', pending: 'Invitation en attente', expired: 'Lien expiré' };
+
+/** Ce que le coach lit après une publication : l’élève voit ses séances, ou les verra en rejoignant l’espace. */
+export function publishedSeenText(first: string, n: number, joined: boolean): string {
+  if (joined) return `${first} ${n > 1 ? 'les' : 'la'} voit maintenant`;
+  return `${first} y aura accès en rejoignant ton espace`;
+}
+
 
 // ---------- Réglage des suivis (CE-H-04, D-045) ----------
 

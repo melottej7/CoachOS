@@ -9,7 +9,7 @@ import { athleteFileTab,
   EQUIPMENT_LABELS, PREFERRED_TIME_LABELS, WEEKDAY_MINUTES_LABELS, STRENGTH_FOCUS_LABELS, TRAINING_PLACE_LABELS,
   measureFreshness, assessGoal, bilanEstimates, describeReference, COMMITMENT_HINTS, COMMITMENT_LABELS, INTERVALS_TASTE_LABELS, RECENT_HOURS_LABELS, WEEKEND_MINUTES_LABELS, BILAN_FIELD_LABELS, BILAN_STATUS_LABELS, chronoFromTitle, BREAK_LENGTH_LABELS, DEFAULT_GOAL_KM, distanceFromTitle, FEASIBILITY_LABELS, bilanCompletion, deriveBilan, LONGEST_RECENT_LABELS, PRACTICE_STATUS_LABELS, RESUMED_SINCE_LABELS,
   type ResultState, type Sport, loadProgress, describeGoal, GOAL_KIND_LABELS, usesVma,
-  formatSplit, PACE_TABLE_DISTANCES_M, paceTable,
+  formatSplit, PACE_TABLE_DISTANCES_M, paceTable, INVITE_LABEL,
 } from '@coachos/domain';
 import { readAthleteProfile, readBilanDraft, readBilanVersions } from '@/server/commands/athlete-profile';
 import { goalsAwaitingProgram } from '@/server/commands/programs';
@@ -59,7 +59,8 @@ import { MonthReport } from '@/views/coach/athlete/month-report';
 export const metadata = { title: 'Fiche élève' };
 
 const NOTICES: Record<string, { title: string; text?: string }> = {
-  created: { title: 'Fiche créée', text: 'Crée son lien d’invitation quand tu as son adresse.' },
+  created: { title: 'Fiche créée', text: 'Fiche seule pour l’instant : prépare ses séances quand tu veux, invite-le quand tu as son adresse.' },
+  link: { title: 'Lien prêt', text: 'À toi de le partager (SMS, WhatsApp, e-mail). Ses séances l’attendent dès qu’il rejoint ton espace.' },
   invited: { title: 'Invitation envoyée', text: 'Le lien précédent, s’il existait, ne fonctionne plus.' },
   revoked: { title: 'Invitation annulée', text: 'Le lien ne permet plus de rejoindre l’espace.' },
   bilan: { title: 'Bilan de l’entretien enregistré et confirmé' },
@@ -237,7 +238,7 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
             <Eyebrow tone="coach" className="ds-hide-narrow">Élève · {a.timeZone.replace(/_/g, ' ')}</Eyebrow>
             <Heading level={1} size={1}>{a.name}</Heading>
             <Cluster gap={2}>
-              {active ? <span className="ds-hide-narrow"><Badge tone="success" dot>A rejoint l’espace</Badge></span> : <Badge>Invité·e, pas encore connecté·e</Badge>}
+              {active ? <span className="ds-hide-narrow"><Badge tone="success" dot>A rejoint l’espace</Badge></span> : <Badge>{INVITE_LABEL[a.invite ?? 'none']}</Badge>}
               <Badge tone={URGENCY_TONE[u] ?? 'neutral'}>{u}</Badge>
             </Cluster>
           </Stack>
@@ -262,13 +263,13 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
       {tab === 'apercu' ? (
         <Stack gap={6}>
           {a.state === 'invited' ? (
-            <Section id="inv" title="Invitation">
-              {!inv ? <Text>Aucune invitation pour l’instant.</Text> : null}
-              {inv?.state === 'pending' ? <Text>Créée le {fmt(inv.createdAt, tz)}, valable jusqu’au {fmt(inv.expiresAt, tz)}. {first} doit créer son compte avec l’adresse saisie pour l’invitation. Lien perdu ? Crée un nouveau lien ci-dessous : l’ancien cessera de fonctionner.</Text> : null}
+            <Section id="inv" title={`Accès de ${first}`}>
+              {!inv ? <Text>Fiche seule : {first} n’a pas encore reçu d’invitation.</Text> : null}
+              {inv?.state === 'pending' ? <Text>Lien créé le {fmt(inv.createdAt, tz)}, valable jusqu’au {fmt(inv.expiresAt, tz)}. {first} doit créer son compte avec l’adresse saisie pour l’invitation. Lien perdu ? Crée un nouveau lien ci-dessous : l’ancien cessera de fonctionner.</Text> : null}
               {inv?.state === 'expired' ? <Banner tone="warning" title="Lien expiré">Le dernier lien a expiré le {fmt(inv.expiresAt, tz)}. Crée-en un nouveau.</Banner> : null}
               {inv?.state === 'revoked' ? <Text>Le dernier lien a été annulé.</Text> : null}
-              <Text size="sm" muted>Tu peux préparer et publier des séances dès maintenant : {first} les verra en rejoignant l’espace.</Text>
-              <ResendInvitation wid={wid} aid={aid} name={first} label={inv ? 'Renvoyer l’invitation' : 'Envoyer l’invitation'} />
+              <Text size="sm" muted>Tu peux préparer et publier ses séances dès maintenant : {first} y aura accès en rejoignant ton espace.</Text>
+              <ResendInvitation wid={wid} aid={aid} name={first} label={inv ? 'Créer un nouveau lien' : `Inviter ${first}`} />
               {inv?.state === 'pending' && owner ? <RevokeInvitation wid={wid} aid={aid} iid={inv.id} /> : null}
             </Section>
           ) : null}
@@ -290,9 +291,9 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
             {/* Les mêmes pastilles que sur la page Élèves, pour la semaine affichée : seules comptent les séances publiées, non annulées. */}
             <WeekDotsLine today={goalToday} week={weekDots(goalToday, workouts.filter((w) => w.publishedRevision !== null && !w.canceled).map((w) => ({ localDate: w.localDate, state: w.feedback?.state ?? null })), { monday })} />
             {/* D-269 : publier la semaine affichée ou tout le programme, là où le coach regarde. */}
-            <PublishDrafts wid={wid} athleteId={aid} first={first} programCapped={pending.length > PUBLISH_BATCH_MAX} program={pending.slice(0, PUBLISH_BATCH_MAX)}
+            <PublishDrafts wid={wid} athleteId={aid} first={first} joined={active} programCapped={pending.length > PUBLISH_BATCH_MAX} program={pending.slice(0, PUBLISH_BATCH_MAX)}
               week={workouts.filter((w) => w.status !== 'published').map((w) => ({ id: w.id, revision: w.workingRevision, title: w.title, localDate: w.localDate, changed: w.status === 'changed', canceled: w.canceled }))} />
-            <WeekGrid wid={wid} aid={aid} first={first} days={days} workouts={workouts} today={goalToday} tourDay="" flagged={flags} races={races} />
+            <WeekGrid wid={wid} aid={aid} first={first} joined={active} days={days} workouts={workouts} today={goalToday} tourDay="" flagged={flags} races={races} />
           </Stack>
 
           {/* D-230 : sans assez de séances publiées, la semaine dernière n’a rien à dire ; elle ne prend pas le haut du dossier. */}

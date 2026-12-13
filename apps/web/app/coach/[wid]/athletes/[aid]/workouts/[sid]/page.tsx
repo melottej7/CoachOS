@@ -93,7 +93,8 @@ export default async function CoachWorkout({ params, searchParams }: { params: P
   const first = w.athlete.displayName.split(' ')[0] ?? w.athlete.displayName;
   const base = `/coach/${wid}`;
   const back = `${base}/calendar?athlete=${aid}&week=${weekStart(w.working.localDate)}`;
-  const n = notice ? NOTICES[notice] : null;
+  // Audit UX : un élève qui n’a pas encore rejoint l’espace ne « voit » rien ; sa séance l’attend.
+  const n = notice === 'published' && !w.athlete.joined ? { title: 'Séance publiée', text: `${first} y aura accès en rejoignant ton espace.` } : notice ? NOTICES[notice] : null;
 
   return (
     <Stack gap={6}>

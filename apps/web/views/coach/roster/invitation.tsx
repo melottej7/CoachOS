@@ -30,7 +30,7 @@ export function InvitationLinkPanel({ link, name, email, next }: { link: string;
   const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
   return (
     <Stack gap={4} role="status">
-      <Banner tone="success" title="Lien d’invitation prêt">Envoie-le à {first} par SMS, WhatsApp ou de vive voix.</Banner>
+      <Banner tone="success" title="Lien prêt · à toi de le partager">CoachOS n’envoie rien : envoie-le à {first} par SMS, WhatsApp ou de vive voix.</Banner>
       <Field id="invite-link" label={`Lien pour ${first}`}>
         <Input id="invite-link" readOnly value={link} onFocus={(e) => e.currentTarget.select()} />
       </Field>
@@ -75,7 +75,7 @@ export function AthleteForm({ wid, zones, defaultZone }: { wid: string; zones: s
     else if (sent) router.push(`/coach/${wid}/athletes/${id}?notice=invited`);
   }
 
-  if (link && createdId) return <InvitationLinkPanel link={link} name={displayName} email={email.trim().toLowerCase()} next={`/coach/${wid}/athletes/${createdId}?notice=created`} />;
+  if (link && createdId) return <InvitationLinkPanel link={link} name={displayName} email={email.trim().toLowerCase()} next={`/coach/${wid}/athletes/${createdId}?notice=link`} />;
   const error = create.error ?? invite.error;
   const err = (p: string) => fieldError(error, p);
   const label = pending ? undefined : email.trim()

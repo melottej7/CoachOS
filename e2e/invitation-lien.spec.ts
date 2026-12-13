@@ -43,7 +43,7 @@ test('créer la fiche et le lien, le copier, l’élève l’ouvre et rejoint ; 
   const avatar = await card.locator('span').first().boundingBox();
   await phone.mouse.click(avatar!.x + avatar!.width / 2, avatar!.y + avatar!.height / 2);
   await phone.waitForURL(/\/athletes\/[0-9a-f-]{36}/);
-  await expect(phone.getByRole('heading', { name: 'Invitation' })).toBeVisible();
+  await expect(phone.getByRole('heading', { name: /^Accès de / })).toBeVisible();
   // La petite flèche de l’en-tête ramène à la liste filtrée d’où l’on vient ; D-265 : la page principale a la sienne aussi (vers l’accueil).
   await phone.getByRole('button', { name: 'Revenir en arrière' }).click();
   await phone.waitForURL(/\/athletes\?status=invited$/);

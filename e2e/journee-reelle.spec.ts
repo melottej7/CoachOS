@@ -50,6 +50,8 @@ test('coach : la raison se lit dans la file, les réponses rapides suivent l’�
   await expect(row).toContainText('En partie · plus courte · manque de temps · effort 6/10');
   await row.click();
   await expect(c.getByRole('heading', { name: 'Retour de Noah' })).toBeVisible();
+  // Décision 2026-12-13-reponse-et-retour-lisibles : les réponses rapides sont repliées sous le champ.
+  await c.getByRole('button', { name: 'Réponses rapides' }).click();
   // Jamais « Bravo ! » sous une séance faite en partie ; la raison est connue, donc pas de « Qu’est-ce qui… ».
   await expect(c.getByRole('button', { name: /^Bravo/ })).toHaveCount(0);
   await expect(c.getByRole('button', { name: /^Qu’est-ce qui/ })).toHaveCount(0);

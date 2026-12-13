@@ -82,7 +82,8 @@ export default async function CoachHome({ params, searchParams }: { params: Prom
   const toPlan = data.roster.filter((a) => a.state === 'active' && !a.upcoming7).length;
   const load = dayLoad(data.tasks, today);
   const apptMin = appts.reduce((m, a) => m + a.durationMin, 0);
-  const invited = data.roster.filter((a) => a.state === 'invited').length;
+  // Audit UX du 13 décembre : seuls les liens créés comptent comme invitations en attente ; une fiche seule n’attend rien.
+  const invited = data.roster.filter((a) => a.state === 'invited' && a.invite !== null && a.invite !== 'none').length;
   // D-271 : le brief en tuiles (un chiffre, deux mots, un lien), de la plus urgente à la moins urgente.
   const plural = (k: number, one: string, many: string) => (k > 1 ? many : one);
   const tiles: BriefTile[] = [];
@@ -101,6 +102,10 @@ export default async function CoachHome({ params, searchParams }: { params: Prom
     full: `${toPlan} ${plural(toPlan, 'élève', 'élèves')} sans séance publiée sur 7 jours` });
   if (invited) tiles.push({ key: 'invited', count: invited, label: plural(invited, 'Invitation', 'Invitations'), sub: 'en attente', href: `${base}/athletes?status=invited`,
     full: `${invited} ${plural(invited, 'invitation', 'invitations')} en attente : ${plural(invited, 'élève qui n’a', 'élèves qui n’ont')} pas encore rejoint ton espace` });
+  // Audit UX : une fiche seule n’attend rien ; elle se signale sans urgence, « à inviter » quand le coach le voudra.
+  const alone = data.roster.filter((a) => a.state === 'invited' && a.invite === 'none').length;
+  if (alone) tiles.push({ key: 'to-invite', count: alone, label: 'À inviter', sub: plural(alone, 'fiche seule', 'fiches seules'), href: `${base}/athletes?status=invited`, tone: 'quiet',
+    full: `${alone} ${plural(alone, 'élève', 'élèves')} à inviter : ${plural(alone, 'fiche préparée', 'fiches préparées')} sans lien d’invitation` });
   // D-217 : élèves arrivés d’eux-mêmes par le lien d’invitation cette semaine ; un seul : son dossier, plusieurs : la liste.
   if (joins.length) tiles.push({ key: 'joins', count: joins.length, label: plural(joins.length, 'Nouveau', 'Nouveaux'), sub: joins.map((j) => j.name).join(', '), tone: 'quiet',
     href: joins.length === 1 ? `${base}/athletes/${joins[0]!.athleteId}` : `${base}/athletes`,

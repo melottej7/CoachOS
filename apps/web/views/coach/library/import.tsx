@@ -199,7 +199,7 @@ const PROGRAM_EXAMPLE = [
 
 /** Élève choisi comme destination : son jour, le lundi proposé et les jours déjà occupés de son calendrier. */
 export interface ImportTarget { id: string; name: string; today: string; monday: string; planned: string[] }
-export function ProgramImport({ wid, ai = false, athletes = [], target = null }: { wid: string; ai?: boolean; athletes?: { id: string; name: string }[]; target?: ImportTarget | null }) {
+export function ProgramImport({ wid, ai = false, athletes = [], target = null }: { wid: string; ai?: boolean; athletes?: { id: string; name: string; joined?: boolean }[]; target?: ImportTarget | null }) {
   const router = useRouter();
   const { run, pending, error } = useIntent<{ id: string; sessions: number; weeks: number }>();
   const give = useIntent<{ created: { workoutId: string; localDate: string }[]; templateId: string | null }>();
@@ -219,7 +219,7 @@ export function ProgramImport({ wid, ai = false, athletes = [], target = null }:
   const [keep, setKeep] = useState(false);
   /** Déjà dans la bibliothèque pendant cet import : on ne l’y range pas deux fois. */
   const [saved, setSaved] = useState(false);
-  const [given, setGiven] = useState<{ aid: string; first: string; monday: string; ids: string[] } | null>(null);
+  const [given, setGiven] = useState<{ aid: string; first: string; monday: string; ids: string[]; joined?: boolean } | null>(null);
   // D-237 : la destination se choisit en bas, à côté du bouton ; elle vit dans l’adresse (`eleve`) pour que le serveur lise le calendrier.
   const [dest, setDest] = useState<'athlete' | 'library'>(athletes.length ? 'athlete' : 'library');
   const [wanted, setWanted] = useState(target?.id ?? '');
@@ -380,7 +380,7 @@ export function ProgramImport({ wid, ai = false, athletes = [], target = null }:
                             onClick={async () => {
                               if (!toAthlete || !monday) return;
                               const r = await give.run('POST', `/api/v1/workspaces/${wid}/athletes/${target.id}/programs/import`, { ...payload(), monday, keep: keep && !saved });
-                              if (r) { clock.done(); setGiven({ aid: target.id, first: firstName, monday, ids: r.created.map((c) => c.workoutId) }); if (r.templateId) setSaved(true); router.refresh(); }
+                              if (r) { clock.done(); setGiven({ aid: target.id, first: firstName, monday, joined: athletes.find((x) => x.id === target.id)?.joined ?? true, ids: r.created.map((c) => c.workoutId) }); if (r.templateId) setSaved(true); router.refresh(); }
                             }}>
                             {toAthlete ? `Ajouter ${pl(chosen.length, 'brouillon')} chez ${firstName}` : `Ajouter ${pl(chosen.length, 'brouillon')}`}
                           </Button>
