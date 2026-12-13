@@ -2,12 +2,13 @@ import { copyWorkoutSchema, moveWorkoutSchema, parseWith, revisionOnlySchema, ty
 import { commandAs, type Tx } from '../db/client';
 import { conflict, invalid, notVisible } from '../errors';
 import { audit, idempotent, type StoredResponse } from './idempotency';
-import { insertRevision, requireAssignedCoach, type CommandMeta } from './workouts';
+import { insertRevision, publishInTx, requireAssignedCoach, type CommandMeta } from './workouts';
 
 /**
- * D-158 · Gestes du calendrier : déplacer, copier, retirer un brouillon, le rétablir. Chaque geste crée une révision
- * (les révisions sont immuables) ou une nouvelle séance en brouillon ; rien n’est publié, rien n’est effacé. L’annulation
- * des 10 secondes, côté écran, est le geste inverse : déplacer à l’ancienne date, retirer la copie, rétablir le brouillon.
+ * D-158 · Gestes du calendrier : déplacer, copier, supprimer une séance, la rétablir. Chaque geste crée une révision
+ * (les révisions sont immuables) ou une nouvelle séance en brouillon ; rien n’est effacé, et seule la suppression d’une
+ * séance publiée publie (son annulation). L’annulation des 10 secondes, côté écran, est le geste inverse : déplacer à
+ * l’ancienne date, retirer la copie, rétablir la séance.
  */
 
 type Meta = CommandMeta & { workoutId: string };
@@ -102,7 +103,12 @@ export async function copyWorkout(meta: Meta, body: unknown): Promise<StoredResp
   });
 }
 
-/** discardWorkout · C : retire un brouillon jamais publié (révision d’annulation ; il disparaît du calendrier). */
+/**
+ * discardWorkout · C : supprime une séance du calendrier (révision d’annulation ; rien n’est effacé).
+ * Brouillon jamais publié : il disparaît, l’élève ne l’a jamais vu. Séance publiée (décision 2026-12-13-supprimer-seance) :
+ * l’annulation est publiée dans le même geste, l’élève est prévenu et voit « Annulée » à cette date. Une séance que
+ * l’élève a déjà renseignée reste : son retour fait partie de son historique.
+ */
 export async function discardWorkout(meta: Meta, body: unknown): Promise<StoredResponse> {
   const parsed = parseWith(revisionOnlySchema, body);
   if (!parsed.ok) throw invalid(parsed.fields);
@@ -111,16 +117,18 @@ export async function discardWorkout(meta: Meta, body: unknown): Promise<StoredR
     return idempotent(tx, scope(meta, 'workout.discard', body), async () => {
       const row = await readWorking(tx, meta.workspaceId, meta.athleteId, meta.workoutId);
       expectRevision(row, parsed.value.expectedRevision);
-      if (row.published_revision !== null) throw conflict('Cette séance a été publiée : elle ne se retire pas d’ici. Ouvre-la pour l’annuler.');
-      if (row.canceled) throw conflict('Ce brouillon est déjà retiré.');
-      const next = await nextRevision(tx, meta, row, toInput(row), 'Brouillon retiré par le coach');
+      if (row.canceled) throw conflict('Cette séance est déjà supprimée.');
+      if (row.has_result) throw conflict('L’élève a déjà renseigné cette séance : elle reste dans son historique.');
+      const published = row.published_revision !== null;
+      const next = await nextRevision(tx, meta, row, toInput(row), published ? 'Supprimée par le coach' : 'Brouillon retiré par le coach');
+      if (published) await publishInTx(tx, meta, [{ id: meta.workoutId, revision: next }]);
       await audit(tx, meta.workspaceId, meta.actorId, 'workout.discard', meta.workoutId, meta.requestId);
-      return { status: 200, body: { id: meta.workoutId, workingRevision: next } };
+      return { status: 200, body: { id: meta.workoutId, workingRevision: next, published } };
     });
   });
 }
 
-/** restoreWorkout · C : rétablit un brouillon retiré (son contenu d’avant le retrait). */
+/** restoreWorkout · C : rétablit une séance supprimée (son contenu d’avant) ; republiée si sa suppression l’avait été. */
 export async function restoreWorkout(meta: Meta, body: unknown): Promise<StoredResponse> {
   const parsed = parseWith(revisionOnlySchema, body);
   if (!parsed.ok) throw invalid(parsed.fields);
@@ -129,11 +137,14 @@ export async function restoreWorkout(meta: Meta, body: unknown): Promise<StoredR
     return idempotent(tx, scope(meta, 'workout.restore', body), async () => {
       const row = await readWorking(tx, meta.workspaceId, meta.athleteId, meta.workoutId);
       expectRevision(row, parsed.value.expectedRevision);
-      if (!row.canceled || row.published_revision !== null || row.working_revision < 2) throw conflict('Ce brouillon n’est pas retiré.');
+      if (!row.canceled || row.working_revision < 2) throw conflict('Cette séance n’est pas supprimée.');
       const before = await readWorking(tx, meta.workspaceId, meta.athleteId, meta.workoutId, 'previous');
+      if (before.canceled) throw conflict('Cette séance n’est pas supprimée.');
+      const published = row.published_revision === row.working_revision;
       const next = await nextRevision(tx, meta, row, toInput(before));
+      if (published) await publishInTx(tx, meta, [{ id: meta.workoutId, revision: next }]);
       await audit(tx, meta.workspaceId, meta.actorId, 'workout.restore', meta.workoutId, meta.requestId);
-      return { status: 200, body: { id: meta.workoutId, workingRevision: next } };
+      return { status: 200, body: { id: meta.workoutId, workingRevision: next, published } };
     });
   });
 }

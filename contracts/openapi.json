@@ -37747,7 +37747,7 @@
           }
         ],
         "operationId": "discardWorkout",
-        "summary": "D-158 · Retirer un brouillon jamais publié (révision d’annulation, rien n’est effacé). 409 si publiée ou déjà retirée.",
+        "summary": "D-158, décision 2026-12-13-supprimer-seance · Supprimer une séance (révision d’annulation, rien n’est effacé). Publiée : l’annulation est publiée et l’élève prévenu. 409 si déjà supprimée ou déjà renseignée par l’élève.",
         "requestBody": {
           "required": true,
           "content": {
@@ -37788,6 +37788,9 @@
                     "workingRevision": {
                       "type": "integer",
                       "minimum": 1
+                    },
+                    "published": {
+                      "type": "boolean"
                     }
                   }
                 }
@@ -37937,7 +37940,7 @@
           }
         ],
         "operationId": "restoreWorkout",
-        "summary": "D-158 · Rétablir un brouillon retiré (annulation du retrait).",
+        "summary": "D-158 · Rétablir une séance supprimée (annulation de la suppression) ; republiée si sa suppression l’avait été.",
         "requestBody": {
           "required": true,
           "content": {
@@ -37978,6 +37981,9 @@
                     "workingRevision": {
                       "type": "integer",
                       "minimum": 1
+                    },
+                    "published": {
+                      "type": "boolean"
                     }
                   }
                 }
