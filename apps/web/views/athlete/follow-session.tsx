@@ -336,6 +336,11 @@ export function FollowSession({ wid, sid, title, blocks, exercises, backHref, fe
   const curK = partOf(i);
   // D-196 : l’échauffement et le retour au calme ne comptent pas comme des exercices (« Exercice 1 sur 2 »).
   const coreCount = parts.filter((p) => !p.phase).length;
+  const nth = { k: Math.min(coreCount, new Set([...doneParts, ...skipped].filter((x) => x !== curK && !parts[x]?.phase)).size + 1), n: coreCount };
+  // Musculation : « Exercice 2 sur 4 » parle mieux à un débutant que « Étape 7 sur 20 » ; l’endurance garde les étapes.
+  const where = done ? 'Terminé' : cur && parts.length > 1 && coreCount > 1 && seq.some((f) => f.step.measure.kind === 'reps')
+    ? (cur.phase === 'warmup' ? 'Échauffement' : cur.phase === 'cooldown' ? 'Retour au calme' : `Exercice ${nth.k} sur ${nth.n}`)
+    : `Étape ${i + 1} sur ${seq.length}`;
   const openParts = parts.map((p, k) => ({ k, name: p.name, summary: p.summary })).filter((o) => o.k !== curK && !doneParts.includes(o.k) && !skipped.includes(o.k));
   const swapList = Object.values(swaps);
   // D-229 : sur un échauffement, un retour au calme ou un cardio sur machine, « Machine prise ? » veut dire « j’en fais une autre ».
@@ -361,7 +366,7 @@ export function FollowSession({ wid, sid, title, blocks, exercises, backHref, fe
       <Cluster between align="center" nowrap>
         <Button size="sm" variant="ghost" icon="list" aria-haspopup="dialog" className={s.where}
           onClick={() => { outline.current?.showModal(); outline.current?.querySelector('[aria-current]')?.scrollIntoView({ block: 'center' }); }}>
-          {done ? 'Terminé' : `Étape ${i + 1} sur ${seq.length}`}
+          {where}
         </Button>
         <Cluster gap={1} nowrap>
           <Button size="sm" variant={prefs.sound ? 'secondary' : 'ghost'} icon={prefs.sound ? 'volume' : 'volumeOff'} aria-pressed={prefs.sound}
@@ -403,7 +408,7 @@ export function FollowSession({ wid, sid, title, blocks, exercises, backHref, fe
         </section>
       ) : gate && gate.at === i && parts[partOf(i)] ? (
         <GateScreen key={`pret-${i}`} wid={wid} f={seq[i]!} part={parts[partOf(i)]!} k={Math.min(parts.length, new Set([...doneParts, ...skipped].filter((x) => x !== curK)).size + 1)} n={parts.length}
-          nth={{ k: Math.min(coreCount, new Set([...doneParts, ...skipped].filter((x) => x !== curK && !parts[x]?.phase)).size + 1), n: coreCount }} seq={seq} after={gate.after}
+          nth={nth} seq={seq} after={gate.after}
           exercises={shownExercises} lastDone={lastDone} started={clock.started} pausedFor={clock.pausedFor} cues={cues} speak={entry === 'flow'}
           onGo={ready} onSkip={skipPart} onPrev={i > 0 ? () => go(i - 1) : null} onChange={() => setSheet('change')} machineNote={machineNote} />
       ) : breath && breath.at === i ? (
@@ -526,19 +531,21 @@ function StepScreen({ wid, sid, f, prev, next, exercises, logged, carriedKg = nu
         <p className={s.since} aria-label={`Depuis ${formatElapsed(elapsed - since)} sur cette étape`}><Icon name="clock" size={16} />{formatElapsed(elapsed - since)}</p>
       ) : null}
       {rest && next ? <UpNext f={next} change={loadChange(prev, next)} /> : null}
+      {/* Ce qu’on a fait se note juste sous l’objectif, à portée de pouce, pas sous les consignes. */}
+      {!rest && st.exercise && st.measure.kind === 'reps' ? (
+        <DoneInputs planned={{ reps: st.measure.reps, kg: st.intensity.kind === 'load' ? st.intensity.min : null }} value={logged} onChange={onLog}
+          loadable={isLoadable(ex?.equipment, st.exercise.name)} lastKg={last?.topKg ?? null} carriedKg={carriedKg} />
+      ) : null}
       {media || hasSteps(ex) ? (
         <Stack gap={2}>
           {media}
           {/* D-209 : les conseils de position se lisent d’un coup d’œil, sans ouvrir les consignes. */}
           {ex ? <PositionTips exercise={ex} /> : null}
+          {/* Le geste a été lu avant l’exercice : pendant les séries, il reste à un toucher. */}
           {ex?.instructions ? (
-            <Disclosure summary="Consignes" open={!media}><MachineSteps exercise={ex} tips={false} /></Disclosure>
+            <Disclosure summary="Comment faire ?"><MachineSteps exercise={ex} tips={false} /></Disclosure>
           ) : null}
         </Stack>
-      ) : null}
-      {!rest && st.exercise && st.measure.kind === 'reps' ? (
-        <DoneInputs planned={{ reps: st.measure.reps, kg: st.intensity.kind === 'load' ? st.intensity.min : null }} value={logged} onChange={onLog}
-          loadable={isLoadable(ex?.equipment, st.exercise.name)} lastKg={last?.topKg ?? null} carriedKg={carriedKg} />
       ) : null}
       {paused ? (
         // D-172 : la pause se lève au même endroit, sous le pouce ; l’étape reste visible, son chrono figé.
@@ -630,7 +637,8 @@ function GateScreen({ wid, f, part, k, n, nth, seq, after, exercises, lastDone, 
         <Stack gap={2}>
           {media}
           {ex ? <PositionTips exercise={ex} /> : null}
-          {ex?.instructions ? <Disclosure summary="Consignes"><MachineSteps exercise={ex} tips={false} /></Disclosure> : null}
+          {/* Avant l’exercice, le temps de lire : le geste est déplié quand il n’y a pas d’animation. */}
+          {ex?.instructions ? <Disclosure summary="Comment faire ?" open={!media}><MachineSteps exercise={ex} tips={false} /></Disclosure> : null}
         </Stack>
       ) : null}
       <Stack gap={3} className={s.actions}>

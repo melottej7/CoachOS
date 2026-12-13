@@ -247,6 +247,31 @@ export const CATALOG_EXERCISES: CatalogExercise[] = [...STARTER_CATALOG, ...BODY
 const CATALOG_BY_KEY: ReadonlyMap<string, CatalogExercise> = new Map(CATALOG_EXERCISES.map((e) => [e.key, e]));
 export const catalogExercise = (key: string | null | undefined): CatalogExercise | null => (key ? CATALOG_BY_KEY.get(key) ?? null : null);
 
+// ---------- Unité naturelle d’un exercice ----------
+
+/**
+ * Une planche se tient, un traîneau se pousse sur une distance : choisis, ces exercices arrivent dans la séance en
+ * secondes ou en mètres, à des doses de débutant, plutôt qu’en « 10 répétitions ». Les autres restent en répétitions.
+ */
+const HOLD_SECONDS: Readonly<Record<string, number>> = {
+  planche: 30, 'planche-bras-tendus': 30, 'planche-genoux-au-sol': 20, 'planche-avec-touches-d-epaules': 30, 'planche-haute-basse': 30,
+  'planche-avec-levee-de-jambe': 30, 'planche-jacks': 30, 'planche-inversee': 20, 'planche-de-l-ours': 20, 'planche-laterale': 20,
+  'planche-laterale-genou-au-sol': 20, 'planche-laterale-jambe-levee': 20, 'planche-copenhague': 15, 'hollow-position-creuse': 20,
+  'battements-de-jambes': 30, ciseaux: 30, chaise: 30, 'l-sit': 10, 'mountain-climbers': 30, 'mountain-climbers-croises': 30,
+  'jumping-jacks': 30, 'corde-a-sauter': 60, 'montees-de-genoux': 30, 'talons-fesses': 30, 'marche-de-l-ours': 30,
+  'mobilite-des-hanches-90-90': 60, 'etirement-des-flechisseurs-de-hanche': 30, 'chat-vache': 60, 'marche-rapide': 300,
+};
+const DISTANCE_METERS: Readonly<Record<string, number>> = {
+  course: 400, 'traineau-pousse': 25, 'traineau-tire': 25, 'marche-du-fermier': 40, 'fentes-avec-sandbag': 20, 'burpee-broad-jump': 20,
+};
+export type ExerciseDose = { kind: 'reps'; reps: number } | { kind: 'time'; seconds: number } | { kind: 'distance'; meters: number };
+/** La dose de départ d’un exercice du catalogue, par sa clé : secondes, mètres, sinon 10 répétitions. */
+export function exerciseDose(key: string | null | undefined): ExerciseDose {
+  if (key && HOLD_SECONDS[key]) return { kind: 'time', seconds: HOLD_SECONDS[key]! };
+  if (key && DISTANCE_METERS[key]) return { kind: 'distance', meters: DISTANCE_METERS[key]! };
+  return { kind: 'reps', reps: 10 };
+}
+
 // ---------- Conseils de position (D-209) ----------
 
 /**

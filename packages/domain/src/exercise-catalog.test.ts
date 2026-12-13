@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
+import { exerciseDose,
   BODYWEIGHT_EXERCISES, CATALOG_EXERCISES, catalogExercise, FREE_WEIGHT_EXERCISES, defaultTips, HYBRID_EXERCISES, POSITION_TIPS, shownTips, STARTER_CATALOG, storedTips, tipsCoverage,
 } from './exercise-catalog';
 import { matchExercise } from './exercise-match';
@@ -143,5 +143,18 @@ describe('Hyrox, CrossFit et remise en forme (décision 2026-12-08-catalogue-hyb
     expect(names('sled')).toEqual(['Traîneau poussé', 'Traîneau tiré']);
     expect(names('crossfit halterophilie')).toEqual(expect.arrayContaining(['Power clean', 'Power snatch', 'Push jerk']));
     expect(names('hyrox')).toEqual(expect.arrayContaining(['Course', 'Wall ball', 'Fentes avec sandbag']));
+  });
+});
+
+describe('unité naturelle d’un exercice', () => {
+  it('une planche se tient, un traîneau se pousse, un squat se compte', () => {
+    expect(exerciseDose('planche')).toEqual({ kind: 'time', seconds: 30 });
+    expect(exerciseDose('traineau-pousse')).toEqual({ kind: 'distance', meters: 25 });
+    expect(exerciseDose('squat')).toEqual({ kind: 'reps', reps: 10 });
+    expect(exerciseDose(null)).toEqual({ kind: 'reps', reps: 10 });
+  });
+  it('toutes les clés de dose existent dans le catalogue', () => {
+    const timed = CATALOG_EXERCISES.filter((e) => exerciseDose(e.key).kind !== 'reps');
+    expect(timed.length).toBe(35);
   });
 });
