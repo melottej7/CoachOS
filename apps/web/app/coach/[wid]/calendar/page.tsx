@@ -72,7 +72,7 @@ export default async function Calendar({ params, searchParams }: { params: Promi
   syncAthleteSoon(wid, athlete.id);
   const upcomingFlags = flags.filter((d) => d >= today && d <= ahead);
   // Une séance annulée jamais publiée n’a rien à montrer ; annulée après publication, elle attend la republication (D-063).
-  const workouts = week.filter((w) => !(w.canceled && w.publishedRevision === null));
+  const workouts = week.filter((w) => !(w.canceled && (w.publishedRevision === null || w.status === 'published'))); // supprimée : hors du calendrier (décision 2026-12-13-supprimer-seance)
   const weekHref = (m: string) => `${base}/calendar?athlete=${athlete.id}&week=${m}`;
   const thisWeek = today >= days[0]! && today <= days[6]!;
   const tourDay = thisWeek ? today : days[0]!;

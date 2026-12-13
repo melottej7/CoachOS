@@ -148,7 +148,7 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
   // Décision 2026-12-08-journal-ia : les changements faits avec l’IA, annulables 7 jours, en tête de l’aperçu.
   const journal = overview ? await aiJournal(actor.userId, wid, aid) : [];
   // Comme au calendrier : une séance annulée jamais publiée n’a rien à montrer (D-063).
-  const workouts = week.filter((w) => !(w.canceled && w.publishedRevision === null));
+  const workouts = week.filter((w) => !(w.canceled && (w.publishedRevision === null || w.status === 'published'))); // supprimée : hors du calendrier (décision 2026-12-13-supprimer-seance)
   // D-280 : la VMA que donne le chrono du bilan (marathon ramené au semi), rappelée tant qu’aucune n’est fixée.
   const bilanVma = profile ? bilanEstimates(profile).vmaKmh : null;
   const shownDraft = profile ? null : bilanDraft;

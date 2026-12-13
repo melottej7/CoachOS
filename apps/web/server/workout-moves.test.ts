@@ -13,7 +13,7 @@ import { AppError } from './errors';
 import { copyWorkout, discardWorkout, moveWorkout, restoreWorkout } from './commands/workout-moves';
 import { publishWorkouts } from './commands/workouts';
 
-// D-158 · Gestes du calendrier : déplacer, copier, retirer un brouillon, le rétablir ; droits, conflits, contrat OpenAPI.
+// D-158 · Gestes du calendrier : déplacer, copier, supprimer une séance, la rétablir ; droits, conflits, contrat OpenAPI.
 
 let db: Db;
 const spec = JSON.parse(fs.readFileSync(path.join(repoRoot(), 'contracts', 'openapi.json'), 'utf8'));
@@ -127,19 +127,46 @@ describe('copier une séance (D-158)', () => {
   });
 });
 
-describe('retirer un brouillon, le rétablir (D-158)', () => {
-  it('brouillon retiré puis rétabli à l’identique ; une séance publiée ne se retire pas d’ici', async () => {
+describe('supprimer une séance, la rétablir (D-158, décision 2026-12-13-supprimer-seance)', () => {
+  it('brouillon supprimé puis rétabli à l’identique, sans rien publier', async () => {
     const d = await state(SEED_WORKOUTS.camilleDraft);
     const r = await discardWorkout(meta(USERS.marine, SEED_WORKOUTS.camilleDraft), { expectedRevision: d.working_revision });
     conforms('discard', 200, r.body);
+    expect(r.body).toMatchObject({ published: false });
     expect(await state(SEED_WORKOUTS.camilleDraft)).toMatchObject({ canceled: true, published_revision: null });
     expect(await codeOf(discardWorkout(meta(USERS.marine, SEED_WORKOUTS.camilleDraft), { expectedRevision: d.working_revision + 1 }))).toBe('CONFLICT_OR_QUOTA');
     const back = await restoreWorkout(meta(USERS.marine, SEED_WORKOUTS.camilleDraft), { expectedRevision: d.working_revision + 1 });
     conforms('restore', 200, back.body);
-    expect(await state(SEED_WORKOUTS.camilleDraft)).toMatchObject({ canceled: false, title: d.title, local_date: d.local_date, working_revision: d.working_revision + 2 });
+    expect(back.body).toMatchObject({ published: false });
+    expect(await state(SEED_WORKOUTS.camilleDraft)).toMatchObject({ canceled: false, title: d.title, local_date: d.local_date, working_revision: d.working_revision + 2, published_revision: null });
     expect(await codeOf(restoreWorkout(meta(USERS.marine, SEED_WORKOUTS.camilleDraft), { expectedRevision: d.working_revision + 2 }))).toBe('CONFLICT_OR_QUOTA');
-    const p = await state(SEED_WORKOUTS.camilleToday);
-    expect(await codeOf(discardWorkout(meta(USERS.marine, SEED_WORKOUTS.camilleToday), { expectedRevision: p.working_revision }))).toBe('CONFLICT_OR_QUOTA');
     expect(await codeOf(discardWorkout(meta(USERS.hugo, SEED_WORKOUTS.camilleDraft), { expectedRevision: d.working_revision + 2 }))).toBe('RESOURCE_NOT_VISIBLE');
+    expect(await codeOf(discardWorkout(meta(USERS.camille, SEED_WORKOUTS.camilleDraft), { expectedRevision: d.working_revision + 2 }))).toBe('RESOURCE_NOT_VISIBLE');
+  });
+
+  it('séance publiée : l’annulation est publiée et l’élève prévenu ; rétablie, elle est republiée', async () => {
+    const src = await state(SEED_WORKOUTS.camilleToday);
+    const copy = await copyWorkout(meta(USERS.marine, SEED_WORKOUTS.camilleToday), { localDate: addDays(src.local_date, 3) });
+    const sid = (copy.body as { id: string }).id;
+    const m = (actorId: string) => ({ actorId, workspaceId: WORKSPACE_A, athleteId: ATHLETES.camille, idempotencyKey: randomUUID(), requestId: randomUUID() });
+    await publishWorkouts(m(USERS.marine), { changes: [{ id: sid, revision: 1 }] });
+    const notes = async () => Number((await db.query<{ n: string }>(
+      `select coalesce(sum(item_count), 0) as n from public.notifications where workspace_id = $1 and user_id = $2 and kind = 'workouts_published'`, [WORKSPACE_A, USERS.camille])).rows[0]!.n);
+    const before = await notes();
+    const r = await discardWorkout(meta(USERS.marine, sid), { expectedRevision: 1 });
+    conforms('discard', 200, r.body);
+    expect(r.body).toMatchObject({ workingRevision: 2, published: true });
+    expect(await state(sid)).toMatchObject({ canceled: true, working_revision: 2, published_revision: 2 });
+    expect(await notes()).toBeGreaterThan(before);
+    const back = await restoreWorkout(meta(USERS.marine, sid), { expectedRevision: 2 });
+    conforms('restore', 200, back.body);
+    expect(back.body).toMatchObject({ workingRevision: 3, published: true });
+    expect(await state(sid)).toMatchObject({ canceled: false, working_revision: 3, published_revision: 3, title: src.title });
+  });
+
+  it('séance déjà renseignée par l’élève : elle reste', async () => {
+    const y = await state(SEED_WORKOUTS.camilleYesterday);
+    expect(await codeOf(discardWorkout(meta(USERS.marine, SEED_WORKOUTS.camilleYesterday), { expectedRevision: y.working_revision }))).toBe('CONFLICT_OR_QUOTA');
+    expect(await state(SEED_WORKOUTS.camilleYesterday)).toMatchObject({ canceled: false, working_revision: y.working_revision });
   });
 });

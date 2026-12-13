@@ -4,7 +4,7 @@ import { handleMutation } from '@/server/http';
 
 type Params = { params: Promise<{ wid: string; aid: string; sid: string }> };
 
-/** discardWorkout · C · D-158 : retirer un brouillon jamais publié (révision d’annulation). */
+/** discardWorkout · C · D-158 : supprimer une séance (révision d’annulation ; publiée, l’élève est prévenu). */
 export async function POST(req: NextRequest, { params }: Params) {
   const p = await params;
   return handleMutation(req, p, 'calendar', (ctx) =>

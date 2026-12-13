@@ -26,7 +26,7 @@ const readClip = (wid: string): Clip | null => {
 
 /**
  * Semaine d’un élève (X18, refonte Chrono D-146), gestes du calendrier (D-158) : glisser une séance sur un autre jour pour
- * la déplacer (Option ou Alt : la copier) ; menu de chaque séance (déplacer, copier, retirer un brouillon) ; « Coller ici »
+ * la déplacer (Option ou Alt : la copier) ; menu de chaque séance (déplacer, copier, supprimer) ; « Coller ici »
  * sur chaque jour tant qu’une séance est copiée, même dans une autre semaine ou chez un autre élève ; « Annuler » pendant
  * 10 secondes (aussi ⌘Z / Ctrl+Z). Clavier : ⌘C / Ctrl+C sur une séance la copie, ⌘V / Ctrl+V la colle au jour où l’on est.
  * Rien n’est publié : une séance publiée déplacée attend ta republication (« Publier » dans le message qui suit, D-221).
@@ -105,11 +105,15 @@ export function WeekGrid({ wid, aid, first, days, workouts, today, tourDay, flag
     });
   }
 
+  /** Décision 2026-12-13-supprimer-seance : brouillon retiré sans bruit ; séance publiée supprimée et l’élève prévenu. */
   async function discard(w: CoachWorkoutCard) {
-    const r = await call<{ workingRevision: number }>(api(`${w.id}/discard`), { expectedRevision: w.workingRevision });
+    const r = await call<{ workingRevision: number; published?: boolean }>(api(`${w.id}/discard`), { expectedRevision: w.workingRevision });
     if (!r) return;
     router.refresh();
-    offerUndo({ text: `Brouillon « ${w.title} » retiré`, run: async () => Boolean(await call(api(`${w.id}/restore`), { expectedRevision: r.workingRevision })) });
+    offerUndo({
+      text: r.published ? `« ${w.title} » supprimée · ${first} est prévenu·e` : `« ${w.title} » supprimée`,
+      run: async () => Boolean(await call(api(`${w.id}/restore`), { expectedRevision: r.workingRevision })),
+    });
   }
 
   function takeClip(w: CoachWorkoutCard) {
@@ -251,12 +255,12 @@ export function WeekGrid({ wid, aid, first, days, workouts, today, tourDay, flag
   );
 }
 
-/** Menu d’une séance : la publier (D-269), déplacer à une date, copier pour la coller ailleurs, retirer un brouillon jamais publié. */
+/** Menu d’une séance : la publier (D-269), déplacer à une date, copier pour la coller ailleurs, la supprimer (décision 2026-12-13-supprimer-seance). */
 function CardMenu({ w, first, days, movable, close, busy, onMove, onCopy, onDiscard, onPublish }: {
   w: CoachWorkoutCard; first: string; days: string[]; movable: boolean; close: () => void; busy: boolean;
   onMove: (to: string) => void; onCopy: () => void; onDiscard: () => void; onPublish: () => void;
 }) {
-  const [moving, setMoving] = useState<false | 'days' | 'date' | 'publish'>(false);
+  const [moving, setMoving] = useState<false | 'days' | 'date' | 'publish' | 'delete'>(false);
   const [to, setTo] = useState(days.find((d) => d > w.localDate) ?? w.localDate);
   if (moving === 'days') {
     // D-221 : les autres jours de la semaine en un toucher ; une autre semaine par la date.
@@ -282,6 +286,18 @@ function CardMenu({ w, first, days, movable, close, busy, onMove, onCopy, onDisc
       </div>
     );
   }
+  if (moving === 'delete') {
+    // Décision 2026-12-13-supprimer-seance : l’élève voit déjà cette séance, la supprimer le prévient.
+    return (
+      <div className={s.menuForm} role="group" aria-label={`Supprimer « ${w.title} »`}
+        ref={(el) => { el?.scrollIntoView?.({ block: 'center' }); }}>
+        <Text as="p" size="sm" strong>Supprimer « {w.title} » du {day(w.localDate)} ?</Text>
+        <Text as="p" size="sm" muted>{first} la voit déjà : elle passera en « Annulée », avec une notification. Tu pourras annuler juste après.</Text>
+        <Button size="sm" variant="danger" icon="trash" disabled={busy} onClick={() => { close(); setMoving(false); onDiscard(); }}>Supprimer</Button>
+        <Button size="sm" variant="ghost" onClick={() => setMoving(false)}>Retour</Button>
+      </div>
+    );
+  }
   if (moving === 'date') {
     return (
       <form className={s.menuForm} onSubmit={(e) => { e.preventDefault(); close(); setMoving(false); onMove(to); }}>
@@ -297,9 +313,10 @@ function CardMenu({ w, first, days, movable, close, busy, onMove, onCopy, onDisc
       {w.status !== 'published' ? <MenuItem icon="send" disabled={busy} onClick={() => setMoving('publish')}>Publier pour {first}…</MenuItem> : null}
       {movable ? <MenuItem icon="calendar" onClick={() => setMoving('days')}>Déplacer au…</MenuItem> : null}
       <MenuItem icon="copy" onClick={() => { close(); onCopy(); }}>Copier (pour coller ailleurs)</MenuItem>
-      {w.status === 'draft' && w.publishedRevision === null && !w.feedback
-        ? <MenuItem icon="trash" tone="danger" disabled={busy} onClick={() => { close(); onDiscard(); }}>Retirer le brouillon</MenuItem> : null}
-      {!movable ? <Text as="p" size="sm" muted>{w.feedback ? 'Déjà renseignée par l’élève : elle reste à sa date.' : ''}</Text> : null}
+      {w.feedback ? null : w.publishedRevision === null
+        ? <MenuItem icon="trash" tone="danger" disabled={busy} onClick={() => { close(); onDiscard(); }}>Supprimer</MenuItem>
+        : <MenuItem icon="trash" tone="danger" disabled={busy} onClick={() => setMoving('delete')}>Supprimer…</MenuItem>}
+      {!movable ? <Text as="p" size="sm" muted>{w.feedback ? 'Déjà renseignée par l’élève : elle reste à sa date et dans son historique.' : ''}</Text> : null}
     </>
   );
 }

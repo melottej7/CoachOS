@@ -2,8 +2,8 @@ import { expect, test, type Page } from './contextes';
 
 /**
  * D-158 · Gestes du calendrier dans un vrai navigateur : glisser pour déplacer puis « Annuler », copier par le menu et
- * coller un autre jour puis « Annuler », retirer un brouillon puis ⌘Z / Ctrl+Z, copier-coller au clavier, déplacer une
- * séance publiée (à republier). Les séances du test sont créées trois semaines plus loin : rien ne dépend du jour du lancement.
+ * coller un autre jour puis « Annuler », supprimer un brouillon puis ⌘Z / Ctrl+Z, copier-coller au clavier, déplacer une
+ * séance publiée (à republier), la supprimer puis « Annuler ». Les séances du test sont créées trois semaines plus loin : rien ne dépend du jour du lancement.
  */
 
 const WS_A = '10000000-0000-4000-8000-00000000000a';
@@ -68,9 +68,9 @@ test('glisser, annuler, copier-coller, retirer, raccourcis ; une séance publié
   await expect.poll(() => p.locator('[data-workout]', { hasText: pub }).count()).toBe(1);
   await p.getByRole('button', { name: 'Terminer' }).click();
 
-  // Retirer le brouillon, puis ⌘Z / Ctrl+Z le rétablit.
+  // Supprimer le brouillon (sans confirmation : Camille ne l’a jamais vu), puis ⌘Z / Ctrl+Z le rétablit.
   await p.getByLabel(`Gestes pour « ${draft} »`).click();
-  await p.getByRole('button', { name: 'Retirer le brouillon' }).click();
+  await p.getByRole('button', { name: 'Supprimer', exact: true }).click();
   await expect(p.locator('[data-workout]', { hasText: draft })).toHaveCount(0);
   await p.locator(`[data-day="${monday}"]`).getByRole('link', { name: /Ajouter une séance/ }).focus();
   await p.keyboard.press('ControlOrMeta+z');
@@ -92,6 +92,16 @@ test('glisser, annuler, copier-coller, retirer, raccourcis ; une séance publié
   await p.getByRole('button', { name: 'Déplacer', exact: true }).click();
   await expect(p.getByRole('status').filter({ hasText: /à republier pour que Camille la voie/ })).toBeVisible();
   await expect(p.locator('[data-workout]', { hasText: pub }).getByText('Modifiée, non publiée')).toBeVisible();
+
+  // Décision 2026-12-13-supprimer-seance : supprimer la séance publiée demande confirmation, prévient Camille, s’annule.
+  await p.getByLabel(`Gestes pour « ${pub} »`).click();
+  await p.getByRole('button', { name: 'Supprimer…' }).click();
+  await expect(p.getByText(/Camille la voit déjà/)).toBeVisible();
+  await p.getByRole('button', { name: 'Supprimer', exact: true }).click();
+  await expect(p.getByRole('status').filter({ hasText: /supprimée · Camille est prévenu·e/ })).toBeVisible();
+  await expect(p.locator('[data-workout]', { hasText: pub })).toHaveCount(0);
+  await p.getByRole('button', { name: 'Annuler' }).click();
+  await expect(p.locator('[data-workout]', { hasText: pub })).toHaveCount(1);
 });
 
 /**
