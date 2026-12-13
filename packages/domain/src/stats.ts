@@ -15,6 +15,8 @@ export interface StatItem {
   feeling: number | null;
   /** Sport de la séance (répartition du volume réalisé, D-121). */
   sport?: Sport | null;
+  /** Audit UX (13 déc. 2026) : séance ajoutée par l’élève, hors programme. Son volume compte, pas sa régularité. */
+  extra?: boolean;
 }
 
 /** Part d’un sport dans le volume réalisé de la période. */
@@ -34,6 +36,8 @@ export interface WeekStat {
   doneSeconds: number;
   plannedMeters: number;
   doneMeters: number;
+  /** Séances hors programme faites dans la semaine (non comptées dans planned ni done). */
+  extra: number;
   /** D-121 · Charge : minutes réalisées × effort ressenti, séances faites avec effort noté. */
   load: number;
   /** Effort moyen des séances faites de la semaine. */
@@ -54,6 +58,10 @@ export interface StatsSummary {
   doneSeconds: number;
   plannedMeters: number;
   doneMeters: number;
+  /** Séances hors programme faites (« + 1 sortie libre ») ; ni dans due, ni dans done. */
+  extra: number;
+  /** Part du volume réalisé reprise de la durée prévue, faute de durée déclarée (« estimée d’après le programme »). */
+  estimatedSeconds: number;
   avgRpe: number | null;
   avgFeeling: number | null;
   /** Semaines consécutives (jusqu’à la semaine en cours) avec au moins une séance faite. */
@@ -77,13 +85,21 @@ function doneVolume(i: StatItem): { s: number; m: number } {
   return { s: i.doneSeconds ?? (full ? i.plannedSeconds ?? 0 : 0), m: i.doneMeters ?? (full ? i.plannedMeters ?? 0 : 0) };
 }
 
+/** Durée reprise du programme : séance prévue faite en entier, sans durée déclarée. */
+const estimatedOf = (i: StatItem): number => (!i.extra && i.state === 'completed' && i.doneSeconds === null ? i.plannedSeconds ?? 0 : 0);
+
 export function summarize(items: StatItem[], from: LocalDate, to: LocalDate, today: LocalDate): StatsSummary {
-  const live = items.filter((i) => !i.canceled && i.localDate >= from && i.localDate <= to);
+  const all = items.filter((i) => !i.canceled && i.localDate >= from && i.localDate <= to);
+  // Audit UX : « 1/1 prévue faite · + 1 sortie libre » ; une séance ajoutée par l’élève ne gonfle pas la régularité.
+  const live = all.filter((i) => !i.extra);
+  const extras = all.filter((i) => i.extra && isDone(i.state));
   const weeks: WeekStat[] = [];
   for (let m = weekStart(from); m <= to; m = addDays(m, 7)) {
-    const w = live.filter((i) => i.localDate >= m && i.localDate <= addDays(m, 6));
-    const v = w.map(doneVolume);
-    const wr = w.filter((i) => isDone(i.state)).map((i) => i.rpe).filter((x): x is number => x !== null);
+    const inWeek = (i: StatItem) => i.localDate >= m && i.localDate <= addDays(m, 6);
+    const w = live.filter(inWeek);
+    const wa = all.filter(inWeek);
+    const v = wa.map(doneVolume);
+    const wr = wa.filter((i) => isDone(i.state)).map((i) => i.rpe).filter((x): x is number => x !== null);
     weeks.push({
       monday: m,
       planned: w.length,
@@ -93,12 +109,13 @@ export function summarize(items: StatItem[], from: LocalDate, to: LocalDate, tod
       doneSeconds: v.reduce((n, x) => n + x.s, 0),
       plannedMeters: w.reduce((n, i) => n + (i.plannedMeters ?? 0), 0),
       doneMeters: v.reduce((n, x) => n + x.m, 0),
-      load: w.reduce((n, i) => n + loadOf(i), 0),
+      extra: extras.filter(inWeek).length,
+      load: wa.reduce((n, i) => n + loadOf(i), 0),
       avgRpe: avg(wr),
     });
   }
   const share = new Map<Sport, number>();
-  for (const i of live) {
+  for (const i of all) {
     const sec = doneVolume(i).s;
     if (i.sport && sec) share.set(i.sport, (share.get(i.sport) ?? 0) + sec);
   }
@@ -112,7 +129,7 @@ export function summarize(items: StatItem[], from: LocalDate, to: LocalDate, tod
   for (let k = weeks.length - 1; k >= 0; k--) {
     const w = weeks[k]!;
     if (w.monday > today) continue;
-    if (w.done > 0) streakWeeks++;
+    if (w.done + w.extra > 0) streakWeeks++;
     else if (w.monday === weekStart(today)) continue; // la semaine en cours n’interrompt pas la série
     else break;
   }
@@ -127,11 +144,13 @@ export function summarize(items: StatItem[], from: LocalDate, to: LocalDate, tod
     doneSeconds: weeks.reduce((n, w) => n + w.doneSeconds, 0),
     plannedMeters: live.reduce((n, i) => n + (i.plannedMeters ?? 0), 0),
     doneMeters: weeks.reduce((n, w) => n + w.doneMeters, 0),
+    extra: extras.length,
+    estimatedSeconds: all.reduce((n, i) => n + estimatedOf(i), 0),
     avgRpe: avg(done.map((i) => i.rpe).filter((x): x is number => x !== null)),
     avgFeeling: avg(done.map((i) => i.feeling).filter((x): x is number => x !== null)),
     streakWeeks,
     load: weeks.reduce((n, w) => n + w.load, 0),
-    loadSessions: live.filter((i) => loadOf(i) > 0).length,
+    loadSessions: all.filter((i) => loadOf(i) > 0).length,
     bySport,
   };
 }
@@ -182,8 +201,8 @@ export function loadTrendText(t: LoadTrend, you: boolean): { title: string; text
 
 /** Définitions affichées sous les statistiques (CE-S-03). */
 export const STAT_DEFINITIONS = [
-  ['Régularité', 'séances faites (en entier ou en partie) parmi les séances publiées déjà passées, annulées exclues'],
-  ['Volume réalisé', 'durée déclarée par l’élève ; à défaut, durée prévue pour une séance faite en entier'],
+  ['Régularité', 'séances prévues faites (en entier ou en partie) parmi les séances publiées déjà passées, annulées exclues ; une séance ajoutée par l’élève est comptée à part (« sortie libre »)'],
+  ['Volume réalisé', 'durée déclarée par l’élève ; à défaut, durée prévue pour une séance faite en entier, dite « estimée d’après le programme » ; les sorties libres comprises'],
   ['Effort ressenti', 'moyenne de l’effort de 0 à 10 donné dans les retours'],
   ['Charge d’entraînement', 'minutes réalisées multipliées par l’effort ressenti (0 à 10), séance par séance, puis additionnées ; une séance sans effort noté ne compte pas. Rien à voir avec les charges en kilos de la musculation'],
   ['Forme et fatigue', 'charge des 7 derniers jours comparée à la moyenne par semaine des 28 derniers jours ; « forte hausse » à partir de +50 %, « hausse » à partir de +30 %, « baisse » sous −20 %. Affichée seulement avec au moins trois séances à effort noté dans les trois semaines d’avant. Un repère, pas un diagnostic'],

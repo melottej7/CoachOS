@@ -26,6 +26,23 @@ describe('statistiques d’entraînement', () => {
     expect(s.completion).toBe(60);
   });
 
+  it('audit UX : la sortie libre compte à part et la durée reprise du programme est dite estimée', () => {
+    const t = '2026-12-13';
+    const xs = [
+      item('2026-12-12', { plannedSeconds: 1800, state: 'completed', rpe: 8 }), // prévue, faite, sans durée : 30 min estimées
+      item('2026-12-13', { extra: true, plannedSeconds: 1200, state: 'completed', doneSeconds: 1200 }), // sortie libre de 20 min
+    ];
+    const s = summarize(xs, '2026-12-07', '2026-12-13', t);
+    expect([s.done, s.due, s.completion, s.extra]).toEqual([1, 1, 100, 1]);
+    expect(s.doneSeconds).toBe(3000);
+    expect(s.estimatedSeconds).toBe(1800);
+    expect(s.plannedSeconds).toBe(1800);
+    expect(s.weeks[0]).toMatchObject({ planned: 1, done: 1, extra: 1, doneSeconds: 3000 });
+    // Durée corrigée à 26 min : 46 min au total, plus rien d’estimé.
+    const fixed = summarize([{ ...xs[0]!, doneSeconds: 1560 }, xs[1]!], '2026-12-07', '2026-12-13', t);
+    expect([fixed.doneSeconds, fixed.estimatedSeconds]).toEqual([2760, 0]);
+  });
+
   it('volume réalisé : déclaré, sinon prévu pour une séance faite en entier', () => {
     const s = summarize(items, '2026-11-02', '2026-11-22', today);
     expect(s.weeks.map((w) => w.doneSeconds)).toEqual([3600, 1800, 4000]);
