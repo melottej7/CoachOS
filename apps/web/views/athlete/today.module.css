@@ -46,3 +46,6 @@
 .yesterday { border-top: 1px solid var(--ds-rule); }
 .yesterday summary { min-width: 0; }
 .yesterdayTitle { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Audit UX du 13 décembre : la phrase du coach et « Voir ma séance » dans l’aperçu de la séance du jour. */
+.coachLine { color: var(--ds-ink-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.peekMore { display: inline-flex; align-items: center; gap: 2px; align-self: flex-start; font-size: var(--ds-text-sm); font-weight: 600; color: var(--ds-coach-text); }

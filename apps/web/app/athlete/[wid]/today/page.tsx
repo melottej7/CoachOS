@@ -33,6 +33,13 @@ const strength = (w: AthleteWorkout) => isStrength(w.sport) || JSON.stringify(w.
  * le retour en 15 secondes, puis la suite de la semaine. Toutes les lectures partent en même temps.
  * Fluidité (bilan produit) : la séance et son retour d’abord, sur le premier écran ; le bilan et l’installation ensuite.
  */
+/** La première phrase de la consigne du coach, 140 caractères au plus ; null sans consigne. */
+function coachLine(instructions: string): string | null {
+  const first = instructions.trim().split(/(?<=[.!?])\s|\n/)[0]?.trim() ?? '';
+  if (!first) return null;
+  return first.length > 140 ? `${first.slice(0, 139).trimEnd()}…` : first;
+}
+
 export default async function Today({ params, searchParams }: { params: Promise<{ wid: string }>; searchParams: Promise<{ notice?: string }> }) {
   const { wid } = await params;
   const { notice } = await searchParams;
@@ -106,7 +113,10 @@ export default async function Today({ params, searchParams }: { params: Promise<
                 {w.canceled ? <Badge tone="warning">Annulée</Badge> : <Icon name="chevronRight" size={20} />}
               </Cluster>
               {meta ? <Text size="sm" muted>{meta}</Text> : null}
+              {/* Audit UX du 13 décembre : une phrase du coach sous le titre, avant de partir. */}
+              {coachLine(w.instructions) ? <Text size="sm" className={t.coachLine}>« {coachLine(w.instructions)} »</Text> : null}
               <SessionStrip view={view} />
+              {w.canceled ? null : <span className={t.peekMore} aria-hidden="true">Voir ma séance<Icon name="chevronRight" size={14} /></span>}
             </div>
             {follow ? <Cluster gap={2} grow><FollowButton href={`${base}/workouts/${w.id}/suivre`} sid={w.id} /></Cluster> : null}
             {fb ? <><hr className={t.rule} />{fb}</> : null}
@@ -144,9 +154,11 @@ export default async function Today({ params, searchParams }: { params: Promise<
       </Stack>
       <Stack gap={6}>
       {!profile ? (
-        <Banner tone="coach" title="Ton bilan" action={<LinkButton href={`${base}/setup?bilan=1`} size="sm" variant="coach">{progress ? 'Continuer' : 'Commencer'}</LinkButton>}>
-          {progress ? `${progress.answered} réponse${progress.answered > 1 ? 's' : ''} sur ${progress.total}.` : '2 minutes'} pour que ton coach prépare un programme qui te ressemble.
-        </Banner>
+        // Audit UX du 13 décembre : « Commencer » en couleur prêtait à confusion avant une sortie ; le bilan devient une ligne calme.
+        <LinkList label="Ton bilan">
+          <LinkListItem href={`${base}/setup?bilan=1`} title="Ton bilan pour ton programme"
+            meta={progress ? `${progress.answered}/${progress.total}` : '2 min'} />
+        </LinkList>
       ) : null}
       {/* Point de la semaine : une ligne à toucher, du vendredi au mardi, tant qu’il n’est pas envoyé. */}
       {point.enabled && point.dueWeek && !point.answered ? (
