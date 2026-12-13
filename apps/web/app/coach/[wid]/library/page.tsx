@@ -5,7 +5,8 @@ import { isFounder } from '@/server/founder';
 import { coachContext } from '@/server/repo/context';
 import { fouleeMeta, listBlockTemplates, listLibrary, listWeekTemplates } from '@/server/repo/library';
 import { portfolio } from '@/server/repo/portfolio';
-import { Cluster, Heading, LinkButton, Stack, Text } from '@/design';
+import Link from 'next/link';
+import { Banner, Cluster, Heading, LinkButton, Stack, Text } from '@/design';
 import { ActionButton } from '@/views/coach/action-button';
 import { FouleeButton, LibraryBrowser, StarterButton } from '@/views/coach/library/library-browser';
 import { CoachosCatalog } from '@/views/coach/library/coachos-catalog';
@@ -30,6 +31,7 @@ export default async function Library({ params, searchParams }: { params: Promis
     listWeekTemplates(actor.userId, wid),
     listBlockTemplates(actor.userId, wid),
   ]);
+  const forAthlete = pour ? p.roster.find((a) => a.id === pour) ?? null : null;
   const athletes = p.roster.map((a) => ({ id: a.id, name: a.name, timeZone: a.timeZone, joined: a.state === 'active' }));
   // D-093 : fractions courtes Foulée encore en Z7 (import antérieur, non modifiées par le coach).
   const foulee = items.filter((i) => i.meta?.source === 'foulee');
@@ -41,6 +43,12 @@ export default async function Library({ params, searchParams }: { params: Promis
   const outdated = fouleeOutdated(foulee.map((i) => ({ title: i.workout.title, intervals: i.workout.intervals })));
   return (
     <Stack gap={8}>
+      {/* Audit UX du 13 décembre : venu du dossier d’un élève, son nom reste en tête jusqu’au choix du plan. */}
+      {forAthlete ? (
+        <Banner tone="coach" title={`Programme pour ${forAthlete.name.split(' ')[0]}`}>
+          Choisis un programme CoachOS ou une semaine type : il arrive en brouillons chez {forAthlete.name.split(' ')[0]}, rien n’est publié sans toi. <Link href={`/coach/${wid}/athletes/${forAthlete.id}`}>Son dossier</Link>
+        </Banner>
+      ) : null}
       <Cluster between gap={3} align="end">
         <Stack gap={1}>
           <Heading level={1} size={1}>Séances types</Heading>
@@ -67,29 +75,29 @@ export default async function Library({ params, searchParams }: { params: Promis
         </Cluster>
       </nav>
 
-      <Stack as="section" gap={3} aria-label="Séances" id="seances">
+      <Stack as="section" gap={3} aria-label="Séances" id="seances" className={s.anchor}>
         <LibraryBrowser wid={wid} athletes={athletes} preselect={pour}
           teams={p.teams.filter((t) => !t.archived && t.members > 0).map((t) => ({ id: t.id, name: t.name }))}
           items={items.map((i) => ({ id: i.id, revision: i.revision, category: i.category, workout: i.workout, meta: fouleeMeta(i.meta), favorite: i.favorite, level: i.level, coachos: i.meta?.source === 'coachos', mine: i.mine }))} />
       </Stack>
 
-      <Stack as="section" gap={3} aria-labelledby="coachos-title" id="coachos">
+      <Stack as="section" gap={3} aria-labelledby="coachos-title" id="coachos" className={s.anchor}>
         <CoachosCatalog wid={wid} athletes={athletes} copies={copies} modules={ctx.modules} />
       </Stack>
 
       {ctx.modules.endurance ? (
-        <Stack as="section" gap={3} aria-labelledby="educatifs-title" id="educatifs">
+        <Stack as="section" gap={3} aria-labelledby="educatifs-title" id="educatifs" className={s.anchor}>
           <DrillCatalog sports={DRILL_SPORTS} />
         </Stack>
       ) : null}
 
       {programs ? (
-        <Stack as="section" gap={3} aria-labelledby="coachos-programs-title" id="programmes-coachos">
+        <Stack as="section" gap={3} aria-labelledby="coachos-programs-title" id="programmes-coachos" className={s.anchor}>
           <CoachosPrograms wid={wid} athletes={athletes} copies={programCopies} modules={ctx.modules} preselect={pour} />
         </Stack>
       ) : null}
 
-      <Stack as="section" gap={3} aria-labelledby="weeks-title" id="semaines">
+      <Stack as="section" gap={3} aria-labelledby="weeks-title" id="semaines" className={s.anchor}>
         <Stack gap={1}>
           <Heading level={2} size={3} id="weeks-title">Semaines types</Heading>
           <Text size="sm" muted className="ds-hide-narrow">Une semaine ou un programme de plusieurs semaines. « Donner à un élève » l’ajoute dans son calendrier, en brouillons.</Text>
@@ -97,7 +105,7 @@ export default async function Library({ params, searchParams }: { params: Promis
         <WeekTemplateList wid={wid} athletes={athletes} preselect={pour} items={weeks.map((w) => ({ id: w.id, revision: w.revision, title: w.title, days: w.days, weeks: w.weeks, notes: w.notes }))} />
       </Stack>
 
-      <Stack as="section" gap={3} aria-labelledby="blocs-title" id="blocs">
+      <Stack as="section" gap={3} aria-labelledby="blocs-title" id="blocs" className={s.anchor}>
         <Stack gap={1}>
           <Heading level={2} size={3} id="blocs-title">Mes blocs</Heading>
           <Text size="sm" muted className="ds-hide-narrow">Parties de séance à réutiliser : échauffement type, série type…</Text>

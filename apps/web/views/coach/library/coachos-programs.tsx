@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react';
 import { coachosProgramsFor, describePerWeek, SPORT_LABELS, TEMPLATE_LEVEL_LABELS, TEMPLATE_LEVELS, templateDayLabel, type Modules, type Sport, type TemplateLevel } from '@coachos/domain';
 import { mutate, newKey } from '@/components/api-client';
 import { Badge, Button, ChipChoice, Disclosure, Heading, LinkButton, Stack, Text } from '@/design';
-import { GiveTemplate, type GiveAthlete } from './give-program';
+import { GiveTemplate, giveLabel, type GiveAthlete } from './give-program';
 import s from './library.module.css';
 
 /**
@@ -118,7 +118,7 @@ export function CoachosPrograms({ wid, athletes, copies, modules = { endurance: 
                 <div className={s.cardActions}>
                   <Button size="sm" variant="primary" icon="send" disabled={!athletes.length || Boolean(busy)} loading={busy === p.id}
                     onClick={async () => { const c = await copy(p.id); if (c) setGiving({ program: p.id, ...c }); }}>
-                    Donner à un élève
+                    {giveLabel(athletes, preselect)}
                   </Button>
                   {mine
                     ? <LinkButton size="sm" href="#semaines" icon="check">Dans mes semaines types</LinkButton>

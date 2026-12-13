@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { formatClock, structureTotals, templateDayLabel, type WeekDay } from '@coachos/domain';
 import { useIntent } from '@/components/use-intent';
 import { Button, Cluster, Disclosure, Input, Text } from '@/design';
-import { GiveTemplate, type GiveAthlete } from './give-program';
+import { GiveTemplate, giveLabel, type GiveAthlete } from './give-program';
 import s from './library.module.css';
 
 // D-051, refonte Chrono (D-154) : semaines types et programmes types. On les donne à un élève d’ici (D-237) ou depuis sa semaine.
@@ -66,7 +66,7 @@ export function WeekTemplateList({ wid, items, athletes, preselect }: { wid: str
               </div>
               {editing === t.id ? null : (
                 <Cluster gap={1}>
-                  {athletes.length && t.days.length ? <Button size="sm" icon="send" aria-expanded={giving === t.id} onClick={() => setGiving(giving === t.id ? null : t.id)}>Donner à un élève</Button> : null}
+                  {athletes.length && t.days.length ? <Button size="sm" icon="send" aria-expanded={giving === t.id} onClick={() => setGiving(giving === t.id ? null : t.id)}>{giveLabel(athletes, preselect)}</Button> : null}
                   <Button size="sm" variant="ghost" icon="edit" onClick={() => { setEditing(t.id); setTitle(t.title); }}>Renommer</Button>
                   <Button size="sm" variant="ghost" icon="trash" disabled={pending}
                     onClick={() => { if (window.confirm(`Archiver « ${t.title} » ? Les séances déjà données ne changent pas.`)) void patch(t, { archive: true }); }}>Archiver</Button>

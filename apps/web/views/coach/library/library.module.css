@@ -129,3 +129,5 @@
 /* Téléphone : le sommaire tient sur une ligne qu’on fait glisser. */
 .toc { overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--ds-1)); padding: 0 var(--ds-1); }
 .toc::-webkit-scrollbar { display: none; }
+/* Audit UX du 13 décembre : une ancre ne glisse plus sous l’en-tête collé. */
+.anchor { scroll-margin-top: 88px; }
