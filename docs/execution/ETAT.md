@@ -72,6 +72,7 @@ Une ligne par sujet. Le détail de chaque décision est dans DECISIONS.md (numé
 - **Calendrier** : choisir d’entrée le mien, celui d’un élève ou d’un groupe, onglet « Le mien » (D-274) ; **Google Agenda dans les deux sens**, coach et élève, interrupteur éteint tant que l’application Google manque (décision 2026-12-12-google-agenda).
 - **Retour de séance au téléphone** : réponse dans un champ pleine largeur qui grandit, réponses rapides repliées, un seul champ à l’écran ; détail du retour réordonné (alerte « 100 % », mots de l’élève, chiffres en 2 × 2, source repliée) (13 décembre, Pull Request n° 230, décision 2026-12-13-reponse-et-retour-lisibles).
 - **Relief « Doux »** : fond gris chaud, cartes et listes blanches à ombre douce, boutons en relief, séance du jour en carte au téléphone ; jetons d’élévation dans `design/tokens.css` (13 décembre, Pull Request n° 233, décision 2026-12-13-relief-doux). Étendu aux retours à traiter et aux conversations (Pull Request n° 235, décision 2026-12-13-relief-retours-messages).
+- **Supprimer une séance** depuis le calendrier coach (⋯ › « Supprimer ») ; publiée, l’élève est prévenu et voit « Annulée » ; séance renseignée protégée ; annulable 10 s (13 décembre, Pull Request n° 237, décision 2026-12-13-supprimer-seance).
 
 ## En cours et à suivre
 
