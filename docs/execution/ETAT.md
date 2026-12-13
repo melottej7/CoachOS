@@ -71,6 +71,7 @@ Une ligne par sujet. Le détail de chaque décision est dans DECISIONS.md (numé
 - **Accueil, accroche et téléphone** : titre « Coache plus, en gardant le lien. » choisi par le fondateur ; séance d’exemple dans un téléphone, en barres de zones (12 décembre, Pull Request n° 228, décision 2026-12-12-accueil-accroche-telephone).
 - **Calendrier** : choisir d’entrée le mien, celui d’un élève ou d’un groupe, onglet « Le mien » (D-274) ; **Google Agenda dans les deux sens**, coach et élève, interrupteur éteint tant que l’application Google manque (décision 2026-12-12-google-agenda).
 - **Retour de séance au téléphone** : réponse dans un champ pleine largeur qui grandit, réponses rapides repliées, un seul champ à l’écran ; détail du retour réordonné (alerte « 100 % », mots de l’élève, chiffres en 2 × 2, source repliée) (13 décembre, Pull Request n° 230, décision 2026-12-13-reponse-et-retour-lisibles).
+- **Relief « Doux »** : fond gris chaud, cartes et listes blanches à ombre douce, boutons en relief, séance du jour en carte au téléphone ; jetons d’élévation dans `design/tokens.css` (13 décembre, Pull Request n° 233, décision 2026-12-13-relief-doux). À suivre : ombre des cartes du retour de séance et des messages après la Pull Request n° 230.
 
 ## En cours et à suivre
 
