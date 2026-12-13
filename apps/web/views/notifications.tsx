@@ -119,7 +119,25 @@ export function PushSettings({ wid, publicKey, devices, role = 'athlete' }: { wi
   const [count, setCount] = useState(devices);
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [sentOk, setSentOk] = useState(false);
+  const probe = useIntent<{ ok: boolean; status: number | null; reason: string | null } | { id: string; devices: number }>();
   const url = `/api/v1/workspaces/${wid}/push-subscriptions`;
+
+  /** Envoie une notification d’essai à cet appareil et dit clairement ce que le service du téléphone a répondu. */
+  async function test(sub: PushSubscription) {
+    setProblem(null); setSentOk(false);
+    const r = await probe.run('POST', `${url}/test`, { endpoint: sub.endpoint });
+    if (!r || !('ok' in r)) { setProblem('L’essai n’a pas pu partir. Vérifie ta connexion, puis touche « Tester ».'); return; }
+    if (r.ok) { setSentOk(true); return; }
+    if (r.status === 404 || r.status === 410) {
+      await sub.unsubscribe().catch(() => undefined);
+      setState('off');
+      setProblem('Ton téléphone avait oublié cet abonnement. Touche « Activer » pour le refaire.');
+      return;
+    }
+    const what = r.status ? `a refusé l’envoi (code ${r.status}${r.reason ? `, ${r.reason}` : ''})` : 'n’a pas pu être joint par le serveur';
+    setProblem(`Le service de notifications de ton téléphone ${what}. Envoie cette phrase à CoachOS par « Une idée, un souci ? » : c’est un réglage du serveur à corriger.`);
+  }
 
   useEffect(() => {
     let alive = true;
@@ -134,6 +152,12 @@ export function PushSettings({ wid, publicKey, devices, role = 'athlete' }: { wi
         if (!reg) { if (alive) setState('unsupported'); return; }
         const sub = await reg.pushManager.getSubscription();
         if (alive) setState(sub ? 'on' : 'off');
+        // Abonnement connu du téléphone : on le redonne au serveur (sans effet s’il le connaît déjà), pour cet espace aussi.
+        if (sub && alive) {
+          const json = sub.toJSON();
+          const r = await probe.run('POST', url, { endpoint: json.endpoint, keys: json.keys });
+          if (alive && r && 'devices' in r) setCount(r.devices);
+        }
       } catch { if (alive) setState('unsupported'); }
     })();
     return () => { alive = false; };
@@ -156,7 +180,7 @@ export function PushSettings({ wid, publicKey, devices, role = 'athlete' }: { wi
       } catch { setProblem('Ton téléphone a refusé l’abonnement. Ferme CoachOS complètement, rouvre-la depuis son icône, puis réessaie.'); return; }
       const json = sub.toJSON();
       const r = await run('POST', url, { endpoint: json.endpoint, keys: json.keys });
-      if (r && 'devices' in r) { setCount(r.devices); setState('on'); } else await sub.unsubscribe().catch(() => undefined);
+      if (r && 'devices' in r) { setCount(r.devices); setState('on'); await test(sub); } else await sub.unsubscribe().catch(() => undefined);
     } catch {
       setProblem('L’activation n’a pas abouti. Recharge la page, puis réessaie.');
     } finally { setBusy(false); }
@@ -172,6 +196,13 @@ export function PushSettings({ wid, publicKey, devices, role = 'athlete' }: { wi
       setCount((c) => Math.max(0, c - 1));
     }
     setState('off');
+    setSentOk(false);
+  }
+
+  async function retest() {
+    const reg = await ready();
+    const sub = reg ? await reg.pushManager.getSubscription() : null;
+    if (sub) await test(sub); else { setState('off'); setProblem('Cet appareil n’est plus abonné. Touche « Activer ».'); }
   }
 
   const note = !publicKey ? 'Les notifications sur téléphone ne sont pas encore réglées sur ce serveur.'
@@ -187,11 +218,15 @@ export function PushSettings({ wid, publicKey, devices, role = 'athlete' }: { wi
       {note ? <Text size="sm">{note}</Text> : state === 'on' ? (
         <Cluster between gap={2}>
           <Badge tone="success" dot>Notifications activées{count > 1 ? ` · ${count} appareils` : ''}</Badge>
-          <Button size="sm" variant="ghost" loading={pending} onClick={() => void disable()}>Désactiver</Button>
+          <Cluster gap={2}>
+            <Button size="sm" variant="ghost" icon="bell" loading={probe.pending} onClick={() => void retest()}>Tester</Button>
+            <Button size="sm" variant="ghost" loading={pending} onClick={() => void disable()}>Désactiver</Button>
+          </Cluster>
         </Cluster>
       ) : (
         <Cluster between gap={2}><Badge tone="neutral">Notifications désactivées</Badge><Button icon="bell" variant={role === 'coach' ? 'primary' : 'coach'} loading={pending || busy} onClick={() => void enable()}>{pending || busy ? 'Activation…' : 'Activer'}</Button></Cluster>
       )}
+      {sentOk ? <Text size="sm" tone="success" role="status">Notification d’essai envoyée : elle doit s’afficher dans quelques secondes. Sinon, vérifie que le mode Concentration ou Ne pas déranger est coupé.</Text> : null}
       {problem ? <Text size="sm" tone="danger" role="alert">{problem}</Text> : null}
       {error ? <Text size="sm" tone="danger" role="alert">{error.kind === 'error' ? error.message : 'Connexion perdue. Réessaie.'}</Text> : null}
     </Stack>

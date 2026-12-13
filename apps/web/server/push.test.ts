@@ -6,7 +6,7 @@ import { ATHLETES, TIME_ZONE, USERS, WORKSPACE_A } from './db/fixtures';
 import { AppError } from './errors';
 import { openConversation, sendMessage } from './commands/messages';
 import { markAllNotificationsRead } from './commands/notifications';
-import { countMyPushDevices, deletePushSubscription, flushPushNotifications, savePushSubscription, setPushSender, type PushTarget } from './commands/push';
+import { countMyPushDevices, deletePushSubscription, flushPushNotifications, savePushSubscription, setPushSender, testPushSubscription, type PushTarget } from './commands/push';
 import { createWorkout, publishWorkouts } from './commands/workouts';
 
 // D-118 · Rappels push : abonnement par appareil, rappel à la création d’une notification, appareil disparu oublié.
@@ -16,6 +16,7 @@ const sent: { endpoint: string; payload: { title: string; body: string; url: str
 const ORIGIN = 'https://coachos.test';
 const OK = 'https://push.example.test/ok';
 const EXPIRED = 'https://push.example.test/expired';
+const REFUSED = 'https://push.example.test/refused';
 const meta = (actorId: string, extra: { athleteId?: string } = {}) => ({ actorId, workspaceId: WORKSPACE_A, athleteId: ATHLETES.camille, idempotencyKey: randomUUID(), requestId: randomUUID(), ...extra });
 const sub = (endpoint: string) => ({ endpoint, keys: { p256dh: 'p256dh-test', auth: 'auth-test' } });
 
@@ -37,6 +38,7 @@ beforeAll(async () => {
   setPushSender(async (target: PushTarget, payload: string) => {
     sent.push({ endpoint: target.endpoint, payload: JSON.parse(payload) });
     if (target.endpoint === EXPIRED) throw Object.assign(new Error('gone'), { statusCode: 410 });
+    if (target.endpoint === REFUSED) throw Object.assign(new Error('refused'), { statusCode: 403, body: '{"reason":"BadJwtToken"}' });
   });
 });
 
@@ -56,6 +58,29 @@ describe('abonnement (savePushSubscription, deletePushSubscription)', () => {
     expect(await codeOf(savePushSubscription(meta(USERS.hugo), sub(OK)))).toBe('RESOURCE_NOT_VISIBLE');
     expect(await codeOf(savePushSubscription(meta(USERS.camille), sub('http://push.example.test/clair')))).toBe('INVALID_FIELDS');
     expect(await codeOf(savePushSubscription(meta(USERS.camille), { endpoint: OK }))).toBe('INVALID_FIELDS');
+  });
+});
+
+describe('essai (testPushSubscription)', () => {
+  const t = (actorId: string, endpoint: string) => testPushSubscription({ ...meta(actorId), origin: ORIGIN }, { endpoint });
+  it('envoie à cet appareil seulement et rapporte la réponse du service du téléphone', async () => {
+    await savePushSubscription(meta(USERS.marine), sub('https://push.example.test/essai'));
+    sent.length = 0;
+    expect((await t(USERS.marine, 'https://push.example.test/essai')).body).toEqual({ ok: true, status: null, reason: null });
+    expect(sent).toHaveLength(1);
+    expect(sent[0]!.payload.tag).toBe('test');
+
+    await savePushSubscription(meta(USERS.marine), sub(REFUSED));
+    expect((await t(USERS.marine, REFUSED)).body).toEqual({ ok: false, status: 403, reason: 'BadJwtToken' });
+    await deletePushSubscription(meta(USERS.marine), { endpoint: REFUSED });
+    await deletePushSubscription(meta(USERS.marine), { endpoint: 'https://push.example.test/essai' });
+  });
+
+  it('refuse l’appareil d’un autre et une personne étrangère à l’espace', async () => {
+    await savePushSubscription(meta(USERS.camille), sub('https://push.example.test/camille'));
+    expect(await codeOf(t(USERS.marine, 'https://push.example.test/camille'))).toBe('RESOURCE_NOT_VISIBLE');
+    expect(await codeOf(t(USERS.hugo, 'https://push.example.test/camille'))).toBe('RESOURCE_NOT_VISIBLE');
+    await deletePushSubscription(meta(USERS.camille), { endpoint: 'https://push.example.test/camille' });
   });
 });
 
