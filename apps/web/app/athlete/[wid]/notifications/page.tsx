@@ -25,13 +25,14 @@ export default async function AthleteNotifications({ params }: { params: Promise
           <Text muted className="ds-hide-narrow">Séances publiées et messages de ton coach.</Text>
         </Stack>
       </Stack>
-      <SettingsFold summary={`Réglages · alertes ${devices ? 'activées' : 'coupées'} · ${settings.email === 'none' ? 'sans e-mail' : 'e-mails'}`}>
-        <Stack as="section" gap={3} aria-labelledby="rappels">
-          <Heading level={2} size={4} id="rappels">Sur cet appareil</Heading>
-          <PushSettings wid={wid} publicKey={publicVapidKey()} devices={devices} />
-        </Stack>
+      {/* 13 déc. 2026 : le réglage du téléphone toujours visible (activer en un geste) ; seuls les e-mails sont repliés. */}
+      <Stack as="section" gap={3} aria-labelledby="rappels">
+        <Heading level={2} size={4} id="rappels">Sur cet appareil</Heading>
+        <PushSettings wid={wid} publicKey={publicVapidKey()} devices={devices} />
+      </Stack>
+      <SettingsFold summary={`E-mails · ${settings.email === 'none' ? 'aucun' : 'l’essentiel'}`}>
         <Stack as="section" gap={3} aria-labelledby="emails">
-          <Heading level={2} size={4} id="emails">E-mails</Heading>
+          <Heading level={2} size={4} id="emails" className="ds-visually-hidden">E-mails</Heading>
           <NotificationSettings wid={wid} email={settings.email} />
         </Stack>
       </SettingsFold>

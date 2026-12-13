@@ -85,6 +85,48 @@ export async function deletePushSubscription(meta: Meta, body: unknown): Promise
   });
 }
 
+export interface PushTestResult {
+  ok: boolean;
+  /** Code HTTP du service push du téléphone (Apple, Google, Mozilla) en cas d’échec. */
+  status: number | null;
+  /** Raison donnée par ce service (ex. « BadJwtToken »), sans contenu personnel. */
+  reason: string | null;
+}
+
+/**
+ * testPushSubscription · CA : envoie tout de suite une notification d’essai à cet appareil seulement, et dit si le
+ * service push du téléphone l’a acceptée. Sert à activer en une fois et à comprendre un échec sans deviner.
+ */
+export async function testPushSubscription(meta: Meta & { origin: string }, body: unknown): Promise<StoredResponse> {
+  const p = parseWith(pushUnsubscribeSchema, body);
+  if (!p.ok) throw invalid(p.fields);
+  const v = p.value as { endpoint: string };
+  const wid = meta.workspaceId;
+  const target = await commandAs(meta.actorId, async (tx) => {
+    await requireMember(tx, wid);
+    const r = await tx.query<{ endpoint: string; p256dh: string; auth: string }>(
+      'select endpoint, p256dh, auth from public.push_subscriptions where workspace_id = $1 and user_id = auth.uid() and endpoint = $2', [wid, v.endpoint],
+    );
+    return r.rows[0] ?? null;
+  });
+  if (!target) throw notVisible();
+  if (!pushConfigured()) return { status: 200, body: { ok: false, status: null, reason: 'NotConfigured' } satisfies PushTestResult };
+  const payload = JSON.stringify({ title: 'CoachOS', body: 'Les notifications marchent sur cet appareil.', url: `${meta.origin}/choose-workspace`, tag: 'test' });
+  try {
+    await send({ endpoint: target.endpoint, keys: { p256dh: target.p256dh, auth: target.auth } }, payload);
+    return { status: 200, body: { ok: true, status: null, reason: null } satisfies PushTestResult };
+  } catch (error) {
+    const e = error as { statusCode?: number; body?: string };
+    let reason: string | null = null;
+    try { reason = (JSON.parse(e.body ?? '') as { reason?: string }).reason ?? null; } catch { reason = (e.body ?? '').slice(0, 80) || null; }
+    console.warn(JSON.stringify({ module: 'push', code: 'test_failed', status: e.statusCode ?? null, reason }));
+    if (e.statusCode === 404 || e.statusCode === 410) {
+      await systemTx((tx) => tx.query('delete from public.push_subscriptions where workspace_id = $1 and endpoint = $2', [wid, target.endpoint]));
+    }
+    return { status: 200, body: { ok: false, status: e.statusCode ?? null, reason } satisfies PushTestResult };
+  }
+}
+
 /** Nombre d’appareils abonnés de la personne dans l’espace (RLS : les siens seulement). */
 export async function countMyPushDevices(userId: string, wid: string): Promise<number> {
   return readAs(userId, async (tx) => (await tx.query<{ n: number }>('select count(*)::int as n from public.push_subscriptions where workspace_id = $1', [wid])).rows[0]?.n ?? 0);
