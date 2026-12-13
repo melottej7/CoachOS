@@ -205,3 +205,16 @@ describe('Google Agenda · contrat', () => {
     check('/workspaces/{wid}/google-calendar', 'delete', (await disconnectMyGoogleCalendar(meta(USERS.noah))).body);
   });
 });
+
+describe('Google Agenda · plages occupées de toute la semaine en cours', () => {
+  it('un dimanche, les plages du mardi de la même semaine restent lues', async () => {
+    const { weekStart } = await import('@coachos/domain');
+    let asked = '';
+    const base = fakeGoogle();
+    setGoogleApi({ ...base, freeBusy: async (t, a, b) => { asked = a; return base.freeBusy(t, a, b); } });
+    expect((await connect(USERS.noah)).outcome).toBe('ok');
+    expect(asked.slice(0, 10)).toBe(weekStart(today));
+    await disconnectMyGoogleCalendar(meta(USERS.noah));
+    setGoogleApi(fakeGoogle());
+  });
+});

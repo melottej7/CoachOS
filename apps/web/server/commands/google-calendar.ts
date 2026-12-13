@@ -1,5 +1,5 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import { addDays, APPOINTMENT_KIND_LABELS, SPORT_LABELS, todayIn, utcToLocal, type LocalDate, type Sport } from '@coachos/domain';
+import { addDays, APPOINTMENT_KIND_LABELS, SPORT_LABELS, todayIn, utcToLocal, weekStart, type LocalDate, type Sport } from '@coachos/domain';
 import { openSecret, sealSecret, sha256 } from '../crypto';
 import { commandAs, readAs, systemTx, type Tx } from '../db/client';
 import { AppError, notVisible } from '../errors';
@@ -382,7 +382,8 @@ export async function syncGoogleCalendar(wid: string, userId: string, opts: { fo
     if (res.pushed || res.removed) next = (await api.listEvents(token, cal, { syncToken: next, timeMin: new Date(`${from}T00:00:00Z`).toISOString() }).catch(() => ({ nextSyncToken: null }))).nextSyncToken;
 
     // 5. Plages occupées de l’agenda principal, sans titre ni détail.
-    const busyFrom = new Date(`${today}T00:00:00Z`).toISOString();
+    // Depuis le lundi de la semaine en cours : la semaine affichée reste complète, même un dimanche.
+    const busyFrom = new Date(`${weekStart(today)}T00:00:00Z`).toISOString();
     const busyTo = new Date(`${addDays(today, BUSY_DAYS)}T00:00:00Z`).toISOString();
     const busy = (await api.freeBusy(token, busyFrom, busyTo)).slice(0, 400).map((b) => ({ start: new Date(b.start).toISOString(), end: new Date(b.end).toISOString() }));
     await systemTx((tx) => tx.query(
