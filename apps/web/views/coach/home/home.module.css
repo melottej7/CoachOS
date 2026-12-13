@@ -121,3 +121,9 @@
 .adjust { padding: var(--ds-3); border: 1px solid var(--ds-rule); border-radius: var(--ds-radius-lg); }
 .adjustChanges { margin: 0; padding-left: 1.2em; font-size: var(--ds-text-sm); color: var(--ds-ink-2); }
 .adjustLink { font-size: var(--ds-text-sm); font-weight: 600; align-self: center; }
+/* Audit UX du 13 décembre : la première décision en haut de l’Accueil, puis deux suivis en lignes. */
+.decideNext { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; border-top: 1px solid var(--ds-rule); }
+.decideNext li { display: flex; flex-direction: column; gap: 2px; padding: var(--ds-3) 0; border-bottom: 1px solid var(--ds-rule); font-size: var(--ds-text-sm); }
+.decideNext li:last-child { border-bottom: 0; padding-bottom: 0; }
+.decideNext a { color: var(--ds-ink); font-weight: 600; text-decoration: none; }
+.decideNext span { color: var(--ds-ink-2); }

@@ -8,14 +8,15 @@ import { requireActor } from '@/server/auth/session';
 import { coachContext } from '@/server/repo/context';
 import { home, type HomeTask } from '@/server/repo/portfolio';
 import { relances } from '@/server/repo/relances';
-import { firstSteps, openReviewCount } from '@/server/repo/coach';
+import { firstSteps, openReviews } from '@/server/repo/coach';
 import { coachInbox } from '@/server/repo/messages';
 import { readJoinLink, recentJoins } from '@/server/commands/join-links';
 import { pageOrigin } from '@/server/page-origin';
 import { countMyPushDevices } from '@/server/commands/push';
 import { isSimpleMode } from '@/server/simple-mode';
 import { FirstSteps } from '@/views/coach/home/first-steps';
-import { Button, Card, Cluster, Disclosure, EmptyState, Eyebrow, Heading, Icon, LinkButton, Select, Stack, Text } from '@/design';
+import { FirstDecision } from '@/views/coach/home/first-decision';
+import { Button, Card, Cluster, Disclosure, EmptyState, Eyebrow, Heading, Icon, LinkButton, PhoneFold, Select, Stack, Text } from '@/design';
 import { Agenda } from '@/views/coach/home/agenda';
 import { BriefTiles, type BriefTile } from '@/views/coach/home/brief-tiles';
 import { HomeActions } from '@/views/coach/home/home-actions';
@@ -46,8 +47,8 @@ export default async function CoachHome({ params, searchParams }: { params: Prom
   const tz = ctx.workspace.timeZone;
   const monday = weekStart(sp.week && isLocalDate(sp.week) ? sp.week : todayIn(tz));
   const owner = ctx.role === 'owner';
-  const [data, rl, pendingReviews, inbox, steps, simple, joins, joinLink, ai, pushDevices, adjust] = await Promise.all([
-    home(actor.userId, wid, tz, monday), relances(actor.userId, wid), openReviewCount(actor.userId, wid), coachInbox(actor.userId, wid),
+  const [data, rl, reviews, inbox, steps, simple, joins, joinLink, ai, pushDevices, adjust] = await Promise.all([
+    home(actor.userId, wid, tz, monday), relances(actor.userId, wid), openReviews(actor.userId, wid), coachInbox(actor.userId, wid),
     firstSteps(actor.userId, wid), isSimpleMode(), recentJoins(actor.userId, wid, 7),
     owner ? readJoinLink(actor.userId, wid, await pageOrigin()) : null, aiEnabled(actor.userId, wid),
     owner ? countMyPushDevices(actor.userId, wid) : 0,
@@ -55,6 +56,7 @@ export default async function CoachHome({ params, searchParams }: { params: Prom
     pendingAdjustments(actor.userId, wid, tz),
   ]);
   const unread = inbox.reduce((k, e) => k + e.unread, 0);
+  const pendingReviews = reviews.length;
   const today = data.today;
   const base = `/coach/${wid}`;
   const keep = (extra: Record<string, string>) => {
@@ -89,7 +91,8 @@ export default async function CoachHome({ params, searchParams }: { params: Prom
   const tiles: BriefTile[] = [];
   // D-272 : retours de séance et messages non lus dans la même boîte, donc dans la même tuile.
   const inboxCount = pendingReviews + unread;
-  if (inboxCount) tiles.push({ key: 'messages', count: inboxCount, label: plural(inboxCount, 'Message', 'Messages'), sub: 'à traiter', href: `${base}/messages`, tone: 'urgent',
+  // Audit UX : un seul retour à traiter, sans autre message, s’ouvre directement.
+  if (inboxCount) tiles.push({ key: 'messages', count: inboxCount, label: plural(inboxCount, 'Message', 'Messages'), sub: 'à traiter', href: inboxCount === 1 && pendingReviews === 1 ? `${base}/review/${reviews[0]!.id}` : `${base}/messages`, tone: 'urgent',
     full: `${inboxCount} ${plural(inboxCount, 'message', 'messages')} à traiter : ${[pendingReviews ? `${pendingReviews} ${plural(pendingReviews, 'retour', 'retours')} de séance` : '', unread ? `${unread} ${plural(unread, 'message non lu', 'messages non lus')}` : ''].filter(Boolean).join(', ')}` });
   const due = dueToday + overdue;
   if (due) tiles.push({ key: 'tasks', count: due, label: plural(due, 'Tâche', 'Tâches'), sub: !overdue ? 'aujourd’hui' : overdue === due ? 'en retard' : `dont ${overdue} en retard`, href: '#a-faire',
@@ -129,6 +132,7 @@ export default async function CoachHome({ params, searchParams }: { params: Prom
             <Eyebrow tone="coach">{formatLongDate(today)}{workMin ? ` · environ ${formatEstimate(workMin)} de travail` : ''}</Eyebrow>
             <Heading level={1} size={1}>Bonjour {first}</Heading>
           </Stack>
+          {data.roster.length ? <FirstDecision base={base} reviews={reviews} tasks={tasks} /> : null}
           {!data.roster.length ? <Text className={s.brief}>Ajoute tes élèves : chaque jour, cet écran te dira ensuite qui a besoin de toi.</Text>
             : tiles.length ? <BriefTiles items={tiles} />
               : <p className={s.calm}><Icon name="check" size={18} /> Rien d’urgent aujourd’hui.</p>}
@@ -138,13 +142,13 @@ export default async function CoachHome({ params, searchParams }: { params: Prom
               {toLook ? <> · <Link href={`${base}/athletes?status=regarder`}>{toLook} à regarder</Link></> : null}
             </p>
           ) : null}
-          {ai && active.length ? <MorningBrief wid={wid} today={today} /> : null}
+          {ai && active.length ? <PhoneFold summary="Préparer mon brief"><MorningBrief wid={wid} today={today} /></PhoneFold> : null}
         </Stack>
         <HomeActions wid={wid} athletes={athletes} teams={data.teams} today={today} timeZone={tz} work={!simple}
           join={owner ? { link: joinLink, coachFirstName: first, pushDevices } : null} ask={Boolean(data.roster.length && ai)} />
       </Stack>
 
-      {showSteps ? <FirstSteps base={base} state={stepsState} /> : !data.roster.length ? (
+      {showSteps ? (data.roster.length ? <PhoneFold summary="Premiers pas"><FirstSteps base={base} state={stepsState} /></PhoneFold> : <FirstSteps base={base} state={stepsState} />) : !data.roster.length ? (
         <EmptyState icon="users" title="Pas encore d’élève">Le propriétaire de l’espace ajoute les élèves ; ton Accueil te dira ensuite quoi faire chaque jour.</EmptyState>
       ) : null}
 
@@ -154,7 +158,7 @@ export default async function CoachHome({ params, searchParams }: { params: Prom
           <Card as="section" pad={5} id="a-faire" className={s.anchor} aria-labelledby="todo-title" data-tour="planning-todo">
             <Stack gap={5}>
               <Cluster between gap={2}>
-                <Heading level={2} size={4} id="todo-title">À décider</Heading>
+                <Heading level={2} size={4} id="todo-title">Tous les suivis</Heading>
                 <Text size="sm" muted>{tasks.length} {plural(tasks.length, 'tâche', 'tâches')} · <Link href={`${base}/settings?onglet=suivis`}>Régler les suivis</Link></Text>
               </Cluster>
               {/* Décision 2026-12-08-accueil-file-unique : relances, retours, messages, élèves sans séance et tâches dans une seule file. */}
