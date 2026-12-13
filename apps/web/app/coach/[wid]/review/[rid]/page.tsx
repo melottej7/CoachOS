@@ -114,7 +114,10 @@ export default async function ReviewDetail({ params, searchParams }: { params: P
   const km = fb.distanceM ? formatDistance(fb.distanceM) : null;
   const doneSport = fb.actualSport ?? observed?.sport ?? null;
   const doneStats: StatItem[] = [
-    { label: 'Durée', value: fb.durationSeconds ? Math.round(fb.durationSeconds / 60) : '—', unit: fb.durationSeconds ? ' min' : undefined, sub: fb.durationSeconds ? undefined : 'non renseignée' },
+    // Audit UX (13 déc. 2026) : sans durée déclarée, la durée prévue d’une séance faite en entier est dite estimée, pas « non renseignée ».
+    fb.durationSeconds ? { label: 'Durée', value: Math.round(fb.durationSeconds / 60), unit: ' min' }
+      : !unplanned && fb.state === 'completed' && observed?.durationSeconds ? { label: 'Durée', value: Math.round(observed.durationSeconds / 60), unit: ' min', sub: 'prévue · à confirmer' }
+      : { label: 'Durée', value: '—', sub: 'non renseignée' },
     ...(km ? [{ label: 'Distance', value: km.replace(/\s?(km|m)$/, ''), unit: `\u00a0${km.endsWith('km') ? 'km' : 'm'}` }] : []),
     // Une allure au kilomètre pour la course ; une vitesse pour le vélo (2:18 /km n’a pas de sens à vélo).
     ...(fb.distanceM && fb.durationSeconds && doneSport === 'cycling' ? [{ label: 'Vitesse', value: (fb.distanceM / fb.durationSeconds * 3.6).toFixed(1).replace('.', ','), unit: '\u00a0km/h' }] : []),

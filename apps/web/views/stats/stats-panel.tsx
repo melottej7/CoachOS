@@ -17,6 +17,9 @@ function delta(value: number | null | undefined, unit: 'pts' | 'pct' | 'rpe', we
 
 const TREND_TONE = { spike: 'warning', up: 'info', steady: 'success', down: 'info' } as const;
 
+/** Audit UX (13 déc. 2026) : une séance ajoutée par l’élève se lit à part, « + 1 sortie libre ». */
+const extraText = (n: number) => (n ? ` · + ${n} sortie${n > 1 ? 's' : ''} libre${n > 1 ? 's' : ''}` : '');
+
 export function StatsPanel({ s: st, weeks, periodHref, you, delta: d, volumeBars = true, trend }: { s: StatsSummary; weeks: number; periodHref: (w: number) => string; you: boolean; delta?: PeriodDelta; volumeBars?: boolean; trend?: LoadTrend | null }) {
   const any = st.weeks.some((w) => w.planned);
   const tt = trend ? loadTrendText(trend, you) : null;
@@ -28,8 +31,8 @@ export function StatsPanel({ s: st, weeks, periodHref, you, delta: d, volumeBars
       </Cluster>
       <KpiGrid items={[
         { label: 'Régularité', value: st.completion === null ? '—' : `${st.completion} %`, meter: st.completion ?? 0,
-          sub: `${st.done} séance${st.done > 1 ? 's' : ''} faite${st.done > 1 ? 's' : ''} sur ${st.due}${st.noFeedback ? ` · ${st.noFeedback} sans retour` : ''}`, delta: delta(d?.completionPts, 'pts', weeks) },
-        { label: 'Volume réalisé', value: hours(st.doneSeconds), sub: `sur ${hours(st.plannedSeconds)} prévues`, delta: delta(d?.volumePct, 'pct', weeks) },
+          sub: `${st.done} prévue${st.done > 1 ? 's' : ''} faite${st.done > 1 ? 's' : ''} sur ${st.due}${extraText(st.extra)}${st.noFeedback ? ` · ${st.noFeedback} sans retour` : ''}`, delta: delta(d?.completionPts, 'pts', weeks) },
+        { label: 'Volume réalisé', value: hours(st.doneSeconds), sub: `sur ${hours(st.plannedSeconds)} prévues${st.estimatedSeconds ? ` · dont ${hours(st.estimatedSeconds)} estimées d’après le programme` : ''}`, delta: delta(d?.volumePct, 'pct', weeks) },
         { label: 'Distance', value: st.doneMeters ? formatKm(st.doneMeters) : '—', sub: st.plannedMeters ? `sur ${formatKm(st.plannedMeters)} prévus` : 'déclarée dans les retours', delta: delta(d?.distancePct, 'pct', weeks) },
         { label: 'Effort ressenti', value: st.avgRpe === null ? '—' : `${String(st.avgRpe).replace('.', ',')}/10`, sub: 'moyenne des retours', delta: delta(d?.rpeDiff, 'rpe', weeks) },
         { label: 'Série', value: `${st.streakWeeks} sem.`, sub: st.streakWeeks ? `${you ? 'tu t’entraînes' : 's’entraîne'} chaque semaine` : 'à relancer' },
@@ -59,7 +62,7 @@ export function StatsPanel({ s: st, weeks, periodHref, you, delta: d, volumeBars
           {volumeBars ? <WeekBars title={`Volume par semaine sur ${weeks} semaines : prévu et réalisé`} legend={{ track: 'Prévu', fill: 'Réalisé' }}
             bars={st.weeks.map((w) => ({
               key: w.monday, label: day(w.monday), track: Math.round(w.plannedSeconds / 60), fill: Math.round(w.doneSeconds / 60),
-              detail: `Semaine du ${day(w.monday)} : ${hours(w.doneSeconds)} réalisées sur ${hours(w.plannedSeconds)} prévues · ${w.done} séance${w.done > 1 ? 's' : ''} faite${w.done > 1 ? 's' : ''} sur ${w.planned}`,
+              detail: `Semaine du ${day(w.monday)} : ${hours(w.doneSeconds)} réalisées sur ${hours(w.plannedSeconds)} prévues · ${w.done} prévue${w.done > 1 ? 's' : ''} faite${w.done > 1 ? 's' : ''} sur ${w.planned}${extraText(w.extra)}`,
             }))} /> : null}
           {st.load ? (
             <WeekBars unit="points" title={`Charge d’entraînement par semaine sur ${weeks} semaines`} legend={{ fill: 'Charge (minutes × effort)' }}
