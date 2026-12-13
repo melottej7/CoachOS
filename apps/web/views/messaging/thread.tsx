@@ -313,7 +313,7 @@ export function Thread({ wid, target, messages, showNames, emptyText, otherName,
                     : <span className={s.quote}><span className={s.quoteLabel}>{m.workout.label}</span></span>}
                 </div>
               ) : null}
-              <MessageRow m={m} first={first || Boolean(m.replyTo || m.workout)} lastOfGroup={lastOfGroup} flash={flash === m.id} pressed={sheet === m.id}
+              <MessageRow m={m} first={first || Boolean(m.replyTo || m.workout)} lastOfGroup={lastOfGroup} flash={flash === m.id} pressed={sheet === m.id} wide={Boolean(m.event && answering === m.event.feedbackId)}
                 avatar={!m.mine ? (lastOfGroup ? <Avatar name={author} coach={m.fromCoach} size={28} /> : null) : undefined}
                 onReply={() => startReply(m)} onMenu={() => { setPicker(null); setSheet(m.id); }}
                 toolbar={(
@@ -328,7 +328,7 @@ export function Thread({ wid, target, messages, showNames, emptyText, otherName,
                     {!m.voiceId && !m.appointment ? <button type="button" className={s.tool} aria-label="Copier le texte" title={copied === m.id ? 'Copié' : 'Copier'} onClick={() => void copy(m)}><Icon name={copied === m.id ? 'check' : 'copy'} size={16} /></button> : null}
                   </div>
                 )}>
-                {m.event ? <div className={s.fbWrap}><FeedbackBubble m={m} />{review ? <FeedbackActions wid={wid} review={review} e={m.event} open={answering === m.event.feedbackId} onToggle={() => setAnswering((x) => (x === m.event!.feedbackId ? null : m.event!.feedbackId))} /> : null}</div> : (
+                {m.event ? <div className={cx(s.fbWrap, answering === m.event.feedbackId && s.fbWrapOpen)}><FeedbackBubble m={m} />{review ? <FeedbackActions wid={wid} review={review} e={m.event} open={answering === m.event.feedbackId} onToggle={() => setAnswering((x) => (x === m.event!.feedbackId ? null : m.event!.feedbackId))} /> : null}</div> : (
                   <div className={cx(s.bubble, m.voiceId && s.bubbleVoice, m.appointment && s.bubbleCard)} title={`${m.day} · ${m.time}`}>
                     {m.appointment ? <AppointmentCard a={m.appointment} /> : m.voiceId ? (
                       <VoicePlayer src={`/media/workspaces/${wid}/voice/${m.voiceId}`} seconds={m.voiceDurationS ?? 0}
@@ -373,7 +373,7 @@ export function Thread({ wid, target, messages, showNames, emptyText, otherName,
           </div>
         </div>
       ) : null}
-      <Composer wid={wid} target={target} about={about ?? null} reply={reply} onCancelReply={() => setReply(null)} onSent={() => setReply(null)} ai={answering ? null : aiReply} sending={sending} />
+      <Composer wid={wid} target={target} about={about ?? null} reply={reply} onCancelReply={() => setReply(null)} onSent={() => setReply(null)} ai={answering ? null : aiReply} sending={sending} answering={Boolean(answering)} />
     </div>
   );
 }
@@ -394,7 +394,9 @@ function EmojiRow({ current, onPick, className, autoFocus }: { current: string |
  * Une bulle et ses gestes (D-249) : survol ou focus → barre d’actions ; appui long ou clic droit → menu ;
  * balayer vers le centre (téléphone) → répondre, comme dans les messageries instantanées.
  */
-function MessageRow({ m, first, lastOfGroup, flash, pressed, avatar, toolbar, onReply, onMenu, children }: {
+function MessageRow({ m, first, lastOfGroup, flash, pressed, avatar, toolbar, onReply, onMenu, children, wide = false }: {
+  /** Réponse ouverte sous ce retour : la ligne prend toute la largeur du fil. */
+  wide?: boolean;
   m: UiMessage; first: boolean; lastOfGroup: boolean; flash: boolean; pressed: boolean; avatar: ReactNode | undefined; toolbar: ReactNode;
   onReply: () => void; onMenu: () => void; children: ReactNode;
 }) {
@@ -440,8 +442,8 @@ function MessageRow({ m, first, lastOfGroup, flash, pressed, avatar, toolbar, on
       onContextMenu={(e) => { if ((e.target as HTMLElement).closest('a')) return; e.preventDefault(); onMenu(); }}>
       {avatar !== undefined ? <span className={s.avatarSlot} aria-hidden="true">{avatar}</span> : null}
       <span className={s.swipeHint} style={{ opacity: Math.min(1, dx / SWIPE_REPLY_PX) }} aria-hidden="true"><Icon name="reply" size={16} /></span>
-      <div className={s.slide} style={dx ? { transform: `translateX(${dx * dir}px)` } : undefined}>{children}</div>
-      {toolbar}
+      <div className={cx(s.slide, wide && s.slideWide)} style={dx ? { transform: `translateX(${dx * dir}px)` } : undefined}>{children}</div>
+      {wide ? null : toolbar}
     </div>
   );
 }
@@ -502,7 +504,9 @@ function FeedbackActions({ wid, review, e, open, onToggle }: { wid: string; revi
 /** Barre d’écriture : réponse citée, micro, champ en pastille, envoi. Entrée envoie, Maj + Entrée passe à la ligne. */
 type AiDraft = { id: string; text: string; adjustment: string; caution: string; source: string };
 
-function Composer({ wid, target, about, reply, onCancelReply, onSent, ai, sending }: {
+function Composer({ wid, target, about, reply, onCancelReply, onSent, ai, sending, answering = false }: {
+  /** Un panneau de réponse est ouvert sous un retour : au téléphone, un seul champ à l’écran (13 déc. 2026). */
+  answering?: boolean;
   wid: string; target: Target; about: { workoutId: string; label: string } | null;
   reply: ReplyDraft | null; onCancelReply: () => void; onSent: () => void;
   /** Décision 2026-12-09-gestes-instantanes : bulle « Envoi… » affichée par le fil dès le toucher. */
@@ -589,7 +593,7 @@ function Composer({ wid, target, about, reply, onCancelReply, onSent, ai, sendin
   }
 
   return (
-    <div className={s.composer} data-tour="message-composer">
+    <div className={cx(s.composer, answering && s.composerAside)} data-tour="message-composer">
       {error ? <Text size="sm" tone="danger" role="alert">{error.kind === 'error' ? error.fields[0]?.rule ?? error.message : 'Connexion perdue. Ton message est conservé : réessaie.'}</Text> : null}
       {reply ? (
         <div className={s.replyBar}>

@@ -13,11 +13,14 @@
 @media (min-width: 1100px) { .compare { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; } }
 .reps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--ds-1); }
 /* Réponses toutes faites : une phrase longue passe à la ligne au lieu de sortir de la carte. */
-.quick button { height: auto; min-height: 36px; padding-top: 6px; padding-bottom: 6px; white-space: normal; text-align: left; }
+.quick { display: flex; flex-direction: column; align-items: stretch; gap: var(--ds-2); }
+.quick button { justify-content: flex-start; height: auto; min-height: 36px; padding-top: 6px; padding-bottom: 6px; white-space: normal; text-align: left; }
 
 /* IA-6 (D-206) : réponse proposée, à relire avant l’envoi. */
 .draftLabel { font-weight: 700; }
-.draftArea { inline-size: 100%; min-block-size: 96px; field-sizing: content; line-height: 1.45; }
+/* Réponse sous un retour : le champ en pleine largeur, qui grandit avec le texte ; les boutons dessous, sur une ligne. */
+.replyArea { inline-size: 100%; min-block-size: 88px; max-block-size: 50vh; field-sizing: content; line-height: 1.45; font-size: var(--ds-text-md); resize: vertical; }
+.replyBar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-2); }
 .private { color: var(--ds-ink-2); font-style: italic; }
 
 /* Retour de séance : le prévu replié sous le réalisé, une ligne qui résume (Jérôme, 8 déc. 2026). */
@@ -27,10 +30,24 @@
 .planned[open] > summary::after { transform: rotate(180deg); }
 .planned > summary:focus-visible { outline: 2px solid var(--ds-focus); outline-offset: 4px; border-radius: var(--ds-radius-sm, 4px); }
 .plannedBody { margin-block-start: var(--ds-4); }
-/* Quatre chiffres du réalisé tiennent sur une ligne à 390 px. */
+/* Les chiffres du réalisé : une ligne sur ordinateur, une grille de deux colonnes au téléphone (rien ne se chevauche). */
 .doneStats dl > div { padding-inline: var(--ds-3); }
 .doneStats dd:first-of-type { white-space: nowrap; }
-@media (max-width: 420px) { .doneStats dl > div { padding-inline: var(--ds-2); } }
+@media (max-width: 559px) {
+  .doneStats dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .doneStats dl > div:nth-child(odd) { border-left: 0; }
+  .doneStats dl > div:nth-child(even) { border-left: 1px solid var(--ds-rule); }
+  .doneStats dl > div:nth-child(n + 3) { border-top: 1px solid var(--ds-rule); }
+}
+/* Ce qui demande une action, en tête du retour. */
+.alert { display: flex; flex-direction: column; gap: 2px; padding: var(--ds-3); border-radius: var(--ds-radius); background: var(--ds-warning-soft); color: var(--ds-warning); border-inline-start: 3px solid currentColor; }
+.alert p { color: inherit; }
+/* Les mots de l’élève, mis en avant. */
+.said { margin: 0; padding: var(--ds-1) 0 var(--ds-1) var(--ds-3); border-inline-start: 3px solid var(--ds-rule-strong); display: flex; flex-direction: column; gap: 2px; }
+/* Provenance et activités : en petit, repliées. */
+.source { font-size: var(--ds-text-sm); color: var(--ds-ink-2); }
+.source p { margin: 0; }
+.source ul { margin: var(--ds-1) 0 0; padding-inline-start: var(--ds-4); }
 /* Face au prévu : une ligne par mesure, l’écart en pastille à droite. */
 .vsPlan ul { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--ds-rule); }
 .vsPlan li { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'label badge' 'values badge'; align-items: center; column-gap: var(--ds-3); padding: var(--ds-2) 0; border-bottom: 1px solid var(--ds-rule); }

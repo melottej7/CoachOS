@@ -42,6 +42,8 @@ test('répondre à un retour le marque traité ; l’élève lit la réponse', a
   await row.click();
   await expect(coach.getByText('Les côtes piquent, mais ça passe.')).toBeVisible();
   await expect(coach.getByText(/le message part quand tu cliques, et le retour est marqué traité/)).toBeVisible();
+  // Les réponses toutes faites se déplient au toucher, sous le champ.
+  await coach.getByRole('button', { name: 'Réponses rapides' }).click();
   await coach.getByRole('button', { name: 'Bien joué, continue comme ça.' }).click();
   await expect(coach.getByText(/^Réponse envoyée, (retour traité|retour précédent traité · voici le suivant)$/)).toBeVisible();
   await coach.goto(`/coach/${WS_A}/review`);
