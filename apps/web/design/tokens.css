@@ -55,7 +55,8 @@
 
   /* Couleurs, thème clair */
   /* Épure : fond blanc, gris chauds très légers, filets fins plutôt que cadres marqués. */
-  --ds-bg: #FFFFFF;
+  /* Relief « Doux » (2026-12-13) : fond gris chaud très léger, cartes blanches portées par une ombre douce. */
+  --ds-bg: #F4F4F1;
   --ds-surface: #FFFFFF;
   --ds-surface-2: #F5F5F3;
   --ds-surface-3: #EBEBE8;
@@ -68,15 +69,15 @@
   --ds-shadow-lg: 0 12px 40px rgba(22, 24, 29, 0.14);
 
   /* Relief (2026-12-13) : élévation des cartes, des boutons et des barres. */
-  --ds-card-rule: var(--ds-rule);
-  --ds-elev-1: none;
-  --ds-elev-2: none;
-  --ds-btn-elev: none;
-  --ds-btn-elev-soft: none;
-  --ds-bar-elev: none;
+  --ds-card-rule: rgba(22, 24, 29, 0.06);
+  --ds-elev-1: 0 1px 2px rgba(22, 24, 29, 0.04), 0 4px 14px rgba(22, 24, 29, 0.06);
+  --ds-elev-2: 0 2px 4px rgba(22, 24, 29, 0.06), 0 10px 28px rgba(22, 24, 29, 0.1);
+  --ds-btn-elev: 0 1px 2px rgba(22, 24, 29, 0.16), 0 3px 8px rgba(22, 24, 29, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  --ds-btn-elev-soft: 0 1px 2px rgba(22, 24, 29, 0.06);
+  --ds-bar-elev: 0 -4px 16px rgba(22, 24, 29, 0.05);
 
   /* Épure : menu du coach clair, séparé du contenu par un filet. */
-  --ds-rail: #F7F7F5;
+  --ds-rail: #EFEFEB;
   --ds-rail-ink: #5F646C;
   --ds-rail-active: #16181D;
   --ds-rail-hover: rgba(22, 24, 29, 0.05);
@@ -126,9 +127,9 @@
 
 /* Thème sombre : choisi, ou celui du système quand rien n’est choisi. Mêmes valeurs dans les deux blocs. */
 html[data-theme='dark'] .chrono {
-  --ds-bg: #0F1012;
-  --ds-surface: #141518;
-  --ds-surface-2: #1B1C20;
+  --ds-bg: #0A0B0D;
+  --ds-surface: #17181C;
+  --ds-surface-2: #1F2025;
   --ds-surface-3: #25272B;
   --ds-ink: #F2F3F5;
   --ds-ink-2: #9EA2AA;
@@ -137,7 +138,13 @@ html[data-theme='dark'] .chrono {
   --ds-overlay: rgba(0, 0, 0, 0.6);
   --ds-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.35);
   --ds-shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.55);
-  --ds-rail: #0B0C0E;
+  --ds-card-rule: rgba(255, 255, 255, 0.06);
+  --ds-elev-1: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 1px 2px rgba(0, 0, 0, 0.4), 0 6px 18px rgba(0, 0, 0, 0.3);
+  --ds-elev-2: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 2px 4px rgba(0, 0, 0, 0.5), 0 12px 30px rgba(0, 0, 0, 0.45);
+  --ds-btn-elev: 0 1px 2px rgba(0, 0, 0, 0.5), 0 4px 10px rgba(0, 0, 0, 0.35);
+  --ds-btn-elev-soft: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 1px 2px rgba(0, 0, 0, 0.4);
+  --ds-bar-elev: 0 -4px 16px rgba(0, 0, 0, 0.35);
+  --ds-rail: #08090B;
   --ds-rail-ink: #9EA2AA;
   --ds-rail-active: #F2F3F5;
   --ds-rail-hover: rgba(255, 255, 255, 0.06);
@@ -172,9 +179,9 @@ html[data-theme='dark'] .chrono {
 }
 @media (prefers-color-scheme: dark) {
   html:not([data-theme='light']) .chrono {
-    --ds-bg: #0F1012;
-    --ds-surface: #141518;
-    --ds-surface-2: #1B1C20;
+    --ds-bg: #0A0B0D;
+    --ds-surface: #17181C;
+    --ds-surface-2: #1F2025;
     --ds-surface-3: #25272B;
     --ds-ink: #F2F3F5;
     --ds-ink-2: #9EA2AA;
@@ -183,7 +190,13 @@ html[data-theme='dark'] .chrono {
     --ds-overlay: rgba(0, 0, 0, 0.6);
     --ds-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.35);
     --ds-shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.55);
-    --ds-rail: #0B0C0E;
+    --ds-card-rule: rgba(255, 255, 255, 0.06);
+    --ds-elev-1: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 1px 2px rgba(0, 0, 0, 0.4), 0 6px 18px rgba(0, 0, 0, 0.3);
+    --ds-elev-2: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 2px 4px rgba(0, 0, 0, 0.5), 0 12px 30px rgba(0, 0, 0, 0.45);
+    --ds-btn-elev: 0 1px 2px rgba(0, 0, 0, 0.5), 0 4px 10px rgba(0, 0, 0, 0.35);
+    --ds-btn-elev-soft: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 1px 2px rgba(0, 0, 0, 0.4);
+    --ds-bar-elev: 0 -4px 16px rgba(0, 0, 0, 0.35);
+    --ds-rail: #08090B;
     --ds-rail-ink: #9EA2AA;
     --ds-rail-active: #F2F3F5;
     --ds-rail-hover: rgba(255, 255, 255, 0.06);
@@ -284,67 +297,3 @@ html[data-density='compact'] .chrono {
 /* Colonne d’édition (formulaire de séance) : plus large que la lecture, sans s’étirer sur tout l’écran. */
 .chrono .ds-narrow-wide { width: 100%; max-width: 920px; }
 
-/* APERÇU TEMPORAIRE · trois niveaux de relief à comparer (html[data-relief]). Retiré une fois le niveau choisi. */
-html[data-relief='1'] .chrono {
-  --ds-bg: #F8F8F6;
-  --ds-rail: #F3F3F0;
-  --ds-elev-1: 0 1px 2px rgba(22, 24, 29, 0.05);
-  --ds-elev-2: 0 2px 8px rgba(22, 24, 29, 0.08);
-  --ds-btn-elev: 0 1px 2px rgba(22, 24, 29, 0.14);
-  --ds-btn-elev-soft: 0 1px 2px rgba(22, 24, 29, 0.05);
-}
-html[data-relief='2'] .chrono {
-  --ds-bg: #F4F4F1;
-  --ds-rail: #EFEFEB;
-  --ds-card-rule: rgba(22, 24, 29, 0.06);
-  --ds-elev-1: 0 1px 2px rgba(22, 24, 29, 0.04), 0 4px 14px rgba(22, 24, 29, 0.06);
-  --ds-elev-2: 0 2px 4px rgba(22, 24, 29, 0.06), 0 10px 28px rgba(22, 24, 29, 0.1);
-  --ds-btn-elev: 0 1px 2px rgba(22, 24, 29, 0.16), 0 3px 8px rgba(22, 24, 29, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.12);
-  --ds-btn-elev-soft: 0 1px 2px rgba(22, 24, 29, 0.06);
-  --ds-bar-elev: 0 -4px 16px rgba(22, 24, 29, 0.05);
-}
-html[data-relief='3'] .chrono {
-  --ds-bg: #EEEEEA;
-  --ds-rail: #E8E8E3;
-  --ds-surface-2: #F3F3F0;
-  --ds-card-rule: transparent;
-  --ds-elev-1: 0 1px 3px rgba(22, 24, 29, 0.07), 0 8px 24px rgba(22, 24, 29, 0.09);
-  --ds-elev-2: 0 4px 8px rgba(22, 24, 29, 0.08), 0 16px 40px rgba(22, 24, 29, 0.14);
-  --ds-btn-elev: 0 2px 4px rgba(22, 24, 29, 0.18), 0 8px 18px rgba(22, 24, 29, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.16);
-  --ds-btn-elev-soft: 0 1px 2px rgba(22, 24, 29, 0.08), 0 3px 8px rgba(22, 24, 29, 0.06);
-  --ds-bar-elev: 0 -6px 24px rgba(22, 24, 29, 0.08);
-}
-html[data-theme='dark'][data-relief='1'] .chrono {
-  --ds-bg: #0C0D0F;
-  --ds-surface: #151619;
-  --ds-rail: #0A0B0D;
-  --ds-elev-1: inset 0 1px 0 rgba(255, 255, 255, 0.03);
-  --ds-elev-2: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 4px 14px rgba(0, 0, 0, 0.4);
-  --ds-btn-elev: 0 1px 2px rgba(0, 0, 0, 0.5);
-  --ds-btn-elev-soft: inset 0 1px 0 rgba(255, 255, 255, 0.04);
-  --ds-bar-elev: none;
-}
-html[data-theme='dark'][data-relief='2'] .chrono {
-  --ds-bg: #0A0B0D;
-  --ds-surface: #17181C;
-  --ds-surface-2: #1F2025;
-  --ds-rail: #08090B;
-  --ds-card-rule: rgba(255, 255, 255, 0.06);
-  --ds-elev-1: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 1px 2px rgba(0, 0, 0, 0.4), 0 6px 18px rgba(0, 0, 0, 0.3);
-  --ds-elev-2: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 2px 4px rgba(0, 0, 0, 0.5), 0 12px 30px rgba(0, 0, 0, 0.45);
-  --ds-btn-elev: 0 1px 2px rgba(0, 0, 0, 0.5), 0 4px 10px rgba(0, 0, 0, 0.35);
-  --ds-btn-elev-soft: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 1px 2px rgba(0, 0, 0, 0.4);
-  --ds-bar-elev: 0 -4px 16px rgba(0, 0, 0, 0.35);
-}
-html[data-theme='dark'][data-relief='3'] .chrono {
-  --ds-bg: #08090A;
-  --ds-surface: #1A1B20;
-  --ds-surface-2: #22242A;
-  --ds-rail: #060708;
-  --ds-card-rule: rgba(255, 255, 255, 0.07);
-  --ds-elev-1: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 2px 4px rgba(0, 0, 0, 0.5), 0 10px 28px rgba(0, 0, 0, 0.45);
-  --ds-elev-2: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 4px 8px rgba(0, 0, 0, 0.55), 0 18px 44px rgba(0, 0, 0, 0.55);
-  --ds-btn-elev: 0 2px 4px rgba(0, 0, 0, 0.55), 0 8px 18px rgba(0, 0, 0, 0.45);
-  --ds-btn-elev-soft: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 2px 4px rgba(0, 0, 0, 0.45);
-  --ds-bar-elev: 0 -6px 24px rgba(0, 0, 0, 0.5);
-}
