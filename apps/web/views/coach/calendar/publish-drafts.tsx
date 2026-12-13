@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { formatWeekRange, publishedSeenText, pendingByWeek, pendingCountLabel, pendingShortLabel, pendingSpanLabel, shortDay } from '@coachos/domain';
+import { formatWeekRange, publishedSeenText, weekStart, pendingByWeek, pendingCountLabel, pendingShortLabel, pendingSpanLabel, shortDay } from '@coachos/domain';
 import type { DraftToPublish } from '@/server/repo/coach';
 import { useIntent, type IntentError } from '@/components/use-intent';
 import { Banner, Button, Card, Cluster, Stack, Text } from '@/design';
@@ -56,7 +56,8 @@ export function PublishDrafts({ wid, athleteId, first, week, program, programCap
       <Cluster gap={2}>
         {week.length ? (
           <Button variant="primary" icon="send" className={s.publishButton} aria-expanded={mode === 'week'} onClick={() => toggle('week')}>
-            Publier la semaine ({pendingShortLabel(week)})
+            {/* Audit UX du 13 décembre : la semaine nommée, pour ne pas publier une autre que celle qu’on regarde. */}
+            Publier la semaine du {formatWeekRange(weekStart(week[0]!.localDate))} ({pendingShortLabel(week)})
           </Button>
         ) : null}
         {showProgram ? (

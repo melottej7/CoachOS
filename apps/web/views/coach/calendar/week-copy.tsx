@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { addDays } from '@coachos/domain';
+import { addDays, formatWeekRange } from '@coachos/domain';
 import { useIntent } from '@/components/use-intent';
 import { Banner, Button, Cluster, Text } from '@/design';
 
@@ -38,13 +38,14 @@ export function WeekCopy({ wid, aid, first, monday, previousCount, currentCount,
           <Button size="sm" icon="repeat" loading={busy === 'past'} disabled={pending} onClick={() => void copy('past')}>Refaire la semaine passée</Button>
         ) : null}
         {currentCount ? (
-          <Button size="sm" icon="copy" loading={busy === 'next'} disabled={pending} onClick={() => void copy('next')}>Copier sur la suivante</Button>
+          <Button size="sm" icon="copy" loading={busy === 'next'} disabled={pending} onClick={() => void copy('next')}>Copier vers le {formatWeekRange(addDays(monday, 7))}</Button>
         ) : null}
       </Cluster>
       {done ? (
-        <Banner tone="success" title={`${plural(done.n)} ajouté${done.n > 1 ? 's' : ''}`}
-          action={done.next ? <Link href={weekHref}>Voir la semaine suivante</Link> : undefined}>
-          Rien n’est encore visible pour {first}.
+        // Audit UX du 13 décembre : où sont les brouillons, et un lien pour les vérifier ; la page d’arrivée repart sans ce message.
+        <Banner tone="success" title={`${plural(done.n)} ajouté${done.n > 1 ? 's' : ''} · ${done.next ? `semaine du ${formatWeekRange(addDays(monday, 7))}` : 'cette semaine'}`}
+          action={done.next ? <Link href={weekHref}>Vérifier</Link> : undefined}>
+          Rien n’est encore visible pour {first} : publie quand c’est bon.
         </Banner>
       ) : null}
       {error ? <Text size="sm" tone="danger" role="alert">{error.kind === 'error' ? (error.fields[0]?.rule ?? error.message) : 'Connexion perdue. Réessaie.'}</Text> : null}

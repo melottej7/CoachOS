@@ -29,7 +29,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
     // L’essentiel d’abord : au téléphone, ces gestes sont repliés en une ligne, juste au-dessus de la grille.
     if (narrow) await coach.getByText('Course, programme, copier la semaine').click();
     const actions = coach.getByTestId('week-copy');
-    const copy = actions.getByRole('button', { name: 'Copier sur la suivante' });
+    const copy = actions.getByRole('button', { name: /^Copier vers le / });
     await expect(copy).toBeVisible();
     // Avant la grille : sur téléphone, sur le premier écran.
     const box = await copy.boundingBox();
@@ -39,7 +39,9 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
     if (narrow) return; // une seule copie par jeu de données
     await copy.click();
     await expect(coach.getByText(/brouillons? ajoutés?/)).toBeVisible();
-    await coach.getByRole('link', { name: 'Voir la semaine suivante' }).click();
+    await coach.getByRole('link', { name: 'Vérifier' }).click();
+    // À destination, le message de copie ne reste pas.
+    await expect(coach.getByText(/brouillons? ajoutés?/)).toHaveCount(0);
     await expect(coach.getByTestId('week-copy').getByRole('button', { name: 'Refaire la semaine passée' })).toBeVisible();
     await expect(coach.getByText('Brouillon').first()).toBeVisible();
   });

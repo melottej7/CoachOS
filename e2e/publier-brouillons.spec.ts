@@ -68,7 +68,7 @@ test('publier une séance, puis la semaine, puis tout le programme ; la semaine 
   const phoneWeek = phone.getByRole('region', { name: 'Semaine de Noah' });
   await expect(phoneWeek.getByTestId('semaine-affichee')).toContainText('Dans 5 semaines');
   await expect(phoneWeek.getByRole('link', { name: 'Revenir à cette semaine' })).toBeVisible();
-  await expect(phoneWeek.getByRole('button', { name: 'Publier la semaine (2 brouillons)' })).toBeVisible();
+  await expect(phoneWeek.getByRole('button', { name: /^Publier la semaine du .+ \(2 brouillons\)$/ })).toBeVisible();
   await expect(phoneWeek.getByRole('button', { name: /^Publier tout le programme \(\d+ (brouillons?|séances?)\)/ })).toBeVisible();
   expect(await overflow(phone)).toBe(0);
   await shot(phone, 'publier-fiche-390');
@@ -86,7 +86,7 @@ test('publier une séance, puis la semaine, puis tout le programme ; la semaine 
   await expect(week.locator('[data-workout]').filter({ hasText: t.seuil })).toContainText('Publiée');
 
   // 2) La semaine : il reste un brouillon ; la confirmation dit combien, pour qui, quel jour.
-  await week.getByRole('button', { name: 'Publier la semaine (1 brouillon)' }).click();
+  await week.getByRole('button', { name: /^Publier la semaine du .+ \(1 brouillon\)$/ }).click();
   await expect(week.getByText(/^Publier 1 séance pour Noah, le jeu\./)).toBeVisible();
   await expect(week.getByText(new RegExp(`· ${t.footing}`))).toBeVisible();
   await week.getByRole('button', { name: 'Publier 1 séance' }).click();
