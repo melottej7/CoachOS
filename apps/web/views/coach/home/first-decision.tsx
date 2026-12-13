@@ -20,7 +20,9 @@ export function reviewLine(r: Pick<ReviewRow, 'resultState' | 'rpe' | 'excerpt'>
  * suivis au plus ; le reste dans la file « À décider » plus bas. Rien n’est inventé pour remplir l’écran.
  */
 export function FirstDecision({ base, reviews, tasks }: { base: string; reviews: ReviewRow[]; tasks: HomeTask[] }) {
-  const lead = reviews.find((r) => !isRoutineReview(r)) ?? null;
+  // D’abord ce qui pèse (pas faite, en partie, dur), puis ce qui est commenté ; à poids égal, l’ordre de la file.
+  const weight = (r: ReviewRow) => (r.resultState !== 'completed' || (r.rpe ?? 0) >= 8 ? 0 : 1);
+  const lead = reviews.filter((r) => !isRoutineReview(r)).map((r, i) => ({ r, i })).sort((a, b) => weight(a.r) - weight(b.r) || a.i - b.i)[0]?.r ?? null;
   const rest = tasks.filter((t) => !(lead && t.rule === 'feedback_review' && t.ref === lead.id) && t.link);
   const head = lead ? null : rest[0] ?? null;
   const next = (lead ? rest : rest.slice(1)).slice(0, 2);
