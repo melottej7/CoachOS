@@ -7,7 +7,7 @@ import {
   type Block, type Intensity, type Measure, type Phase, type References, type Sport, type Step, type Zone, exerciseFits, missingEquipment, type AthleteGear, type ExerciseEquipment, exerciseKey, formatShortDate, type LastDone,
   CADENCE_UNIT, MACHINE_DEFAULT_SETTINGS, MACHINE_LABELS, MACHINE_SETTINGS, MACHINES, STAGE_SETTING_LABELS, stageProfile, stagesSeconds,
   type Cardio, type Machine, type Stage, type StageSetting, fitSetsToTimes, type SetPlan, MUSCLES, MUSCLE_SHORT, type Muscle, isLoadable, splitExerciseName,
-  catalogToShelve, linkExercisesToMine, matchExercise, isStrength, isHybrid, WOD_FORMAT_LABELS, WOD_FORMAT_HINTS, type WodFormat, type WodKind,
+  catalogToShelve, exerciseDose, linkExercisesToMine, matchExercise, isStrength, isHybrid, WOD_FORMAT_LABELS, WOD_FORMAT_HINTS, type WodFormat, type WodKind,
 } from '@coachos/domain';
 import { canDrop, find, lift, moveBlock, shift, type DropTarget } from '@/components/block-tree';
 import { mutate, newKey } from '@/components/api-client';
@@ -113,10 +113,11 @@ const newStrengthRepeat = (): ERepeat => ({
   type: 'repeat', times: 3, _k: key(),
   steps: [newStrengthStep('work'), { ...newStep('rest'), measure: { kind: 'time', seconds: 90 } }],
 });
-/** D-181 : un exercice choisi parmi les machines devient 3 séries de 10, repos 1 min 30. */
+/** D-181 : un exercice choisi parmi les machines devient 3 séries de 10, repos 1 min 30 ; une planche 3 × 30 s, un traîneau 3 × 25 m. */
 const withExercise = (x: PickedExercise): ERepeat => {
   const r = newStrengthRepeat();
-  return { ...r, steps: r.steps.map((st, k) => (k === 0 && st.type === 'step' ? { ...st, exercise: { id: x.id, name: x.name } } : st)) };
+  const measure = exerciseDose(x.option?.starterKey);
+  return { ...r, steps: r.steps.map((st, k) => (k === 0 && st.type === 'step' ? { ...st, exercise: { id: x.id, name: x.name }, measure } : st)) };
 };
 /** Noms (en minuscules) des exercices déjà dans la séance. */
 function exerciseNames(blocks: Block[]): string[] {
@@ -262,15 +263,15 @@ const MEASURE_LABEL: Record<Measure['kind'], string> = { reps: 'Répétitions', 
 
 function MeasureEditor({ id, m, strength = false, hideValue = false, onChange }: { id: string; m: Measure; strength?: boolean; hideValue?: boolean; onChange: (m: Measure) => void }) {
   const km = m.kind === 'distance' && m.meters >= 1000 && m.meters % 100 === 0;
-  // D-096 : en musculation, répétitions d’abord ; la distance n’a pas de sens.
-  const kinds = (strength ? ['reps', 'time', 'open'] : ['time', 'distance', 'open']) as Measure['kind'][];
+  // D-096 : en musculation, répétitions d’abord ; la distance sert au traîneau, à la marche du fermier, à la course Hyrox.
+  const kinds = (strength ? ['reps', 'time', 'distance', 'open'] : ['time', 'distance', 'open']) as Measure['kind'][];
   return (
     <div className={s.field}>
       <div className={s.seg} role="radiogroup" aria-label="Mesure du bloc">
         {kinds.map((k) => (
           <label key={k} className={s.segItem}>
             <input type="radio" name={`${id}-measure`} checked={m.kind === k}
-              onChange={() => onChange(k === 'time' ? { kind: 'time', seconds: strength ? 30 : 600 } : k === 'distance' ? { kind: 'distance', meters: 1000 } : k === 'reps' ? { kind: 'reps', reps: 10 } : { kind: 'open' })} />
+              onChange={() => onChange(k === 'time' ? { kind: 'time', seconds: strength ? 30 : 600 } : k === 'distance' ? { kind: 'distance', meters: strength ? 25 : 1000 } : k === 'reps' ? { kind: 'reps', reps: 10 } : { kind: 'open' })} />
             {MEASURE_LABEL[k]}
           </label>
         ))}
