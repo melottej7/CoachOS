@@ -89,7 +89,7 @@ test('le retour arrive dans Messages ; répondre le traite, « Marquer comme tra
   const reply = `Bien joué, on garde ce rythme (${tag}).`;
   const before = await coach.getByRole('button', { name: 'Marquer comme traité' }).count();
   await coach.getByLabel('Ta réponse à Camille').fill(reply);
-  await coach.getByRole('button', { name: 'Envoyer', exact: true }).click();
+  await coach.getByRole('button', { name: 'Envoyer et traiter' }).last().click();
   await expect(coach.getByText(reply).last()).toBeVisible();
   // Répondre, c’est traiter : ce retour n’a plus ses gestes.
   await expect(coach.getByRole('button', { name: 'Marquer comme traité' })).toHaveCount(before - 1);
