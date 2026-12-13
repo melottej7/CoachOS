@@ -130,6 +130,8 @@
 .composer { position: sticky; bottom: var(--ds-bottom-bar, 0px); z-index: 20; display: flex; flex-direction: column; gap: var(--ds-2); padding: var(--ds-2) 0 var(--ds-3); background: var(--ds-bg); }
 .context { display: flex; align-items: center; gap: var(--ds-2); padding: 4px 4px 4px var(--ds-3); border-radius: var(--ds-radius); background: var(--ds-coach-soft); font-size: var(--ds-text-sm); }
 .context > span { flex: 1 1 auto; min-inline-size: 0; }
+/* Réponse ouverte sous un retour : au téléphone, la barre d’écriture s’efface pour ne laisser qu’un champ. */
+@media (max-width: 559px) { .composerAside { display: none; } }
 .bar { display: flex; align-items: flex-end; gap: var(--ds-2); }
 .aiAsk { display: flex; align-items: center; flex-wrap: wrap; gap: var(--ds-2); }
 .aiDraft { display: flex; flex-direction: column; gap: var(--ds-1); padding: var(--ds-2) var(--ds-2) var(--ds-2) var(--ds-3); border-radius: var(--ds-radius); background: var(--ds-coach-soft); font-size: var(--ds-text-sm); }
@@ -156,6 +158,9 @@
 .recError { flex-basis: 100%; }
 /* D-272 · Gestes du coach sous un retour non traité. */
 .fbWrap { display: flex; flex-direction: column; align-items: flex-start; min-inline-size: 0; max-inline-size: 100%; }
+/* Réponse ouverte sous un retour : le panneau prend toute la largeur du fil, le champ reste lisible au téléphone. */
+.row > .slide.slideWide { flex: 1 1 auto; max-inline-size: 100%; }
+.fbWrapOpen { inline-size: 100%; }
 .fbBlock { display: flex; flex-direction: column; gap: var(--ds-2); align-self: stretch; min-inline-size: 0; }
 .fbActions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-2); margin-top: var(--ds-2); }
 .fbReply { padding: var(--ds-3); border: 1px solid var(--ds-rule); border-radius: var(--ds-radius-lg); background: var(--ds-surface); inline-size: min(100%, 520px); }

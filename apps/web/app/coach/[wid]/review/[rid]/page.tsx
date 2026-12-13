@@ -11,7 +11,7 @@ import { coachWorkout, openReviews, reviewItem, revisionByNumber } from '@/serve
 import { coachContext } from '@/server/repo/context';
 import { readEstimateReferences } from '@/server/commands/athlete-references';
 import {
-  Badge, Banner, Card, Cluster, EmptyState, Eyebrow, Facts, Heading, LinkButton, SessionRows, SessionStats, SessionStrip, Stack, Stats, Text, type Fact, type StatItem,
+  Badge, Banner, Card, Cluster, EmptyState, Eyebrow, Facts, Heading, LinkButton, PhoneFold, SessionRows, SessionStats, SessionStrip, Stack, Stats, Text, type Fact, type StatItem,
 } from '@/design';
 import { StrengthLog } from '@/views/athlete/strength-log';
 import { MarkReviewed, QuickReply, ReviewKeys, SnoozeReview, TestResultActions } from '@/views/coach/review-actions';
@@ -121,29 +121,23 @@ export default async function ReviewDetail({ params, searchParams }: { params: P
     ...(fb.distanceM && fb.durationSeconds && doneSport !== 'cycling' && doneSport !== 'swimming' ? [{ label: 'Allure', value: formatPace(Math.round(fb.durationSeconds / (fb.distanceM / 1000))).replace(/\s?\/km$/, ''), unit: '/km' }] : []),
     { label: 'Effort', value: fb.rpe ?? '—', unit: fb.rpe !== null ? '/10' : undefined, sub: fb.rpe === null ? 'non renseigné' : undefined },
   ];
+  // Jérôme (13 déc. 2026) : ce qui demande une action d’abord, puis les mots de l’élève et les chiffres ; la source en petit, repliée.
+  const readinessWarn = fb.readiness ? readinessAlert(fb.readiness) : false;
   const facts: Fact[] = [
-    ...(fb.durationSeconds || fb.distanceM ? [{
-      label: 'Provenance', value: fb.measureFile
-        ? (fb.activities.length > 1 ? `Additionnée de ${fb.activities.length} activités ${activitySources(fb.activities)}`
-          : fb.measureFile === 'strava' ? 'Choisie dans son compte Strava' : `Lue dans un fichier ${fb.measureFile.toUpperCase()} de sa montre`)
-        : fb.activities.length ? `Saisie à la main (activités ${activitySources(fb.activities)} jointes)` : 'Saisie à la main',
-    }] : []),
-    ...(fb.activities.length ? [{
-      label: 'Activités', value: (
-        <Stack as="ul" gap={1}>{fb.activities.map((a, i) => {
-          const t = a.startedAt ? new Intl.DateTimeFormat('fr-BE', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: w.athlete.timeZone }).format(new Date(a.startedAt)) : null;
-          return <li key={i}>{[a.format === 'strava' ? 'Strava' : null, a.sport ? SPORT_LABELS[a.sport] : null, formatDuration(a.seconds), a.distanceM ? formatDistance(a.distanceM) : null, a.elevationM ? `D+ ${a.elevationM} m` : null, t].filter(Boolean).join(' · ')}</li>;
-        })}</Stack>
-      ),
-    }] : []),
-    ...(fb.readiness ? [{
-      label: READINESS_QUESTION, value: readinessAlert(fb.readiness)
-        ? <Stack gap={1}><span><Badge tone="warning" dot>{READINESS_LABELS[fb.readiness]}</Badge></span><Text size="sm" muted>Parles-en avec l’élève (message ou de vive voix) avant d’ajuster la suite.</Text></Stack>
-        : READINESS_LABELS[fb.readiness],
-    }] : []),
+    ...(fb.readiness && !readinessWarn ? [{ label: READINESS_QUESTION, value: READINESS_LABELS[fb.readiness] }] : []),
     { label: 'Ressenti général', value: fb.overallFeeling ? FEELING_LABELS[fb.overallFeeling as 1 | 2 | 3 | 4 | 5] : 'Non renseigné' },
     ...(fb.difficulties.length ? [{ label: 'Difficultés', value: fb.difficulties.map((d) => DIFFICULTY_LABELS[d]).join(', ') }] : []),
   ];
+  const provenance = fb.durationSeconds || fb.distanceM
+    ? (fb.measureFile
+      ? (fb.activities.length > 1 ? `Additionnée de ${fb.activities.length} activités ${activitySources(fb.activities)}`
+        : fb.measureFile === 'strava' ? 'Choisie dans son compte Strava' : `Lue dans un fichier ${fb.measureFile.toUpperCase()} de sa montre`)
+      : fb.activities.length ? `Saisie à la main (activités ${activitySources(fb.activities)} jointes)` : 'Saisie à la main')
+    : null;
+  const activityLines = fb.activities.map((a) => {
+    const t = a.startedAt ? new Intl.DateTimeFormat('fr-BE', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: w.athlete.timeZone }).format(new Date(a.startedAt)) : null;
+    return [a.format === 'strava' ? 'Strava' : null, a.sport ? SPORT_LABELS[a.sport] : null, formatDuration(a.seconds), a.distanceM ? formatDistance(a.distanceM) : null, a.elevationM ? `D+ ${a.elevationM} m` : null, t].filter(Boolean).join(' · ');
+  });
 
   return (
     <Stack gap={6}>
@@ -197,6 +191,19 @@ export default async function ReviewDetail({ params, searchParams }: { params: P
         <Card as="section" pad={5} aria-labelledby="declared">
           <Stack gap={5}>
             <Cluster between gap={2}><Heading level={2} size={4} id="declared">Fait par {first}</Heading><Badge tone={fb.state === 'completed' ? 'success' : fb.state === 'partial' ? 'warning' : 'neutral'}>{RESULT_STATE_LABELS[fb.state]}</Badge></Cluster>
+            {readinessWarn && fb.readiness ? (
+              <div className={s.alert} role="note" data-testid="alerte-forme">
+                <Text size="sm">{READINESS_QUESTION}</Text>
+                <Text strong>« {READINESS_LABELS[fb.readiness]} »</Text>
+                <Text size="sm">Parles-en avec l’élève (message ou de vive voix) avant d’ajuster la suite.</Text>
+              </div>
+            ) : null}
+            {fb.comment ? (
+              <blockquote className={s.said}>
+                <Text size="sm" muted>{first} a écrit</Text>
+                <Text prose>{fb.comment}</Text>
+              </blockquote>
+            ) : null}
             {fb.state === 'completed' || fb.state === 'partial' ? <div className={s.doneStats}><Stats items={doneStats} size={26} /></div> : null}
             {vsPlan ? <PlanCompare c={vsPlan} /> : null}
             {/* Décision 2026-12-10-blocs-de-seance : les tours de la montre ou de Strava, lus en blocs, sans IA. */}
@@ -227,10 +234,15 @@ export default async function ReviewDetail({ params, searchParams }: { params: P
                 ) : null}
               </Stack>
             ) : null}
-            <Stack gap={1}>
-              <Text strong>Commentaire</Text>
-              <Text prose muted={!fb.comment}>{fb.comment ?? 'Pas de commentaire.'}</Text>
-            </Stack>
+            {fb.comment ? null : <Text size="sm" muted>Pas de commentaire.</Text>}
+            {provenance || activityLines.length ? (
+              <PhoneFold summary={fb.measureFile === 'strava' || fb.activities.some((a) => a.format === 'strava') ? 'Source : Strava' : 'Source des chiffres'}>
+                <div className={s.source}>
+                  {provenance ? <p>{provenance}</p> : null}
+                  {activityLines.length ? <ul>{activityLines.map((l, i) => <li key={i}>{l}</li>)}</ul> : null}
+                </div>
+              </PhoneFold>
+            ) : null}
           </Stack>
         </Card>
         {unplanned ? null : <Card as="section" pad={5} aria-labelledby="planned">

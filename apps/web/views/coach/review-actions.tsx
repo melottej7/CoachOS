@@ -2,11 +2,11 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { formatRef, quickRepliesFor, ZONE_REF_LABELS, type References, type ResultState, type TestProposal } from '@coachos/domain';
 import { mutate, newKey } from '@/components/api-client';
 import { useIntent } from '@/components/use-intent';
-import { Badge, Button, Cluster, Input, Kbd, Stack, Text, Textarea } from '@/design';
+import { Badge, Button, Cluster, Kbd, Stack, Text, Textarea } from '@/design';
 import { ErrorSummary } from '@/views/error-summary';
 import { useAction } from '@/views/coach/use-action';
 import s from '@/views/coach/review/review.module.css';
@@ -83,6 +83,15 @@ export function QuickReply({ wid, athleteId, first, workoutId, review, ai = fals
   // IA-6 : la proposition reste un brouillon dans le champ ; son issue (envoyée telle quelle, corrigée, écartée) est notée.
   const [draft, setDraft] = useState<{ id: string; text: string; adjustment: string; caution: string; source: string } | null>(null);
   const [aiState, setAiState] = useState<{ busy: boolean; note: string | null }>({ busy: false, note: null });
+  const [quickOpen, setQuickOpen] = useState(false);
+  // Le champ grandit avec le texte (repli pour les navigateurs sans « field-sizing »).
+  const area = useRef<HTMLTextAreaElement>(null);
+  useLayoutEffect(() => {
+    const el = area.current;
+    if (!el || CSS.supports?.('field-sizing', 'content')) return;
+    el.style.height = 'auto';
+    el.style.height = `${el.scrollHeight + 2}px`;
+  }, [text]);
   const settle = (outcome: 'sent' | 'edited' | 'dismissed') => {
     if (!draft) return;
     void mutate('PUT', `/api/v1/workspaces/${wid}/ai-reply/${draft.id}`, { outcome }, newKey());
@@ -120,47 +129,49 @@ export function QuickReply({ wid, athleteId, first, workoutId, review, ai = fals
     }
     setBusy(false);
   }
+  // Jérôme (13 déc. 2026) : le champ d’abord, pleine largeur, qui grandit avec le texte ; les réponses toutes faites
+  // se déplient au toucher ; l’IA tient dans un bouton à côté d’« Envoyer ».
+  const quick = quickRepliesFor(resultState, reasonGiven);
   return (
     <Stack gap={3}>
-      <Text size="sm" muted>{review
+      <Text size="sm" muted className="ds-hide-narrow">{review
         ? <>Répondre à {first} en un geste : le message part quand tu cliques, et le retour est marqué traité.</>
         : <>Répondre à {first} en un geste : le message part seulement quand tu cliques.</>}</Text>
-      <Cluster gap={2} className={s.quick}>
-        {quickRepliesFor(resultState, reasonGiven).map((q) => <Button key={q} size="sm" disabled={busy} onClick={() => void send(q)}>{q}</Button>)}
-      </Cluster>
-      {ai && workoutId ? (
-        <Cluster gap={2} align="center">
-          <Button size="sm" icon="bolt" loading={aiState.busy} disabled={busy} onClick={() => void propose()}>{draft ? 'Proposer une autre réponse' : 'Proposer une réponse (IA)'}</Button>
-          {!draft ? <Text as="span" size="sm" muted>Un brouillon dans ton ton, à relire : rien ne part sans toi.</Text> : null}
-        </Cluster>
-      ) : null}
-      {aiState.note ? <Text size="sm" muted role="status">{aiState.note}</Text> : null}
-      {draft ? (
-        <form aria-label="Réponse proposée" onSubmit={(e) => { e.preventDefault(); void send(text); }}>
-          <Stack gap={2}>
+      <form aria-label={draft ? 'Réponse proposée' : undefined} onSubmit={(e) => { e.preventDefault(); void send(text); }}>
+        <Stack gap={2}>
+          {draft ? (
             <Cluster gap={2} align="center">
               <label className={s.draftLabel} htmlFor="qr-text">Ta réponse à {first}</label>
               <Badge tone="coach">À relire</Badge>
               {draft.source === 'simulation' ? <Badge>IA simulée</Badge> : null}
             </Cluster>
-            <Textarea id="qr-text" className={s.draftArea} maxLength={2000} rows={4} value={text} onChange={(e) => setText(e.target.value)} />
-            {draft.caution ? <Text size="sm" tone="danger" role="note"><strong>À vérifier :</strong> {draft.caution}</Text> : null}
-            {draft.adjustment ? <Text size="sm" muted><strong>Piste pour toi :</strong> {draft.adjustment} <span className={s.private}>(jamais envoyée)</span></Text> : null}
-            <Cluster gap={2}>
-              <Button type="submit" variant="primary" icon="send" loading={busy} disabled={!text.trim()}>Envoyer</Button>
-              <Button variant="ghost" disabled={busy} onClick={() => { settle('dismissed'); setDraft(null); setText(''); }}>Écarter</Button>
-            </Cluster>
-          </Stack>
-        </form>
-      ) : (
-        <form onSubmit={(e) => { e.preventDefault(); void send(text); }}>
-          <Cluster gap={2} nowrap>
-            <label className="ds-visually-hidden" htmlFor="qr-text">Ta réponse à {first}</label>
-            <Input id="qr-text" maxLength={2000} placeholder="Ou écris ta réponse…" value={text} onChange={(e) => setText(e.target.value)} />
+          ) : <label className="ds-visually-hidden" htmlFor="qr-text">Ta réponse à {first}</label>}
+          <Textarea ref={area} id="qr-text" className={s.replyArea} maxLength={2000} rows={3} placeholder={`Ta réponse à ${first}…`} value={text} onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); void send(text); } }} />
+          {draft?.caution ? <Text size="sm" tone="danger" role="note"><strong>À vérifier :</strong> {draft.caution}</Text> : null}
+          {draft?.adjustment ? <Text size="sm" muted><strong>Piste pour toi :</strong> {draft.adjustment} <span className={s.private}>(jamais envoyée)</span></Text> : null}
+          <div className={s.replyBar}>
             <Button type="submit" variant="primary" icon="send" loading={busy} disabled={!text.trim()}>Envoyer</Button>
-          </Cluster>
-        </form>
-      )}
+            {draft ? <Button variant="ghost" disabled={busy} onClick={() => { settle('dismissed'); setDraft(null); setText(''); }}>Écarter</Button> : null}
+            {ai && workoutId ? (
+              <Button size="sm" icon="bolt" loading={aiState.busy} disabled={busy} onClick={() => void propose()}
+                aria-label={draft ? 'Proposer une autre réponse' : 'Proposer une réponse (IA)'} title="Un brouillon dans ton ton, à relire : rien ne part sans toi.">
+                {draft ? 'Autre' : 'IA'}
+              </Button>
+            ) : null}
+            {quick.length ? (
+              <Button size="sm" variant="ghost" iconRight={quickOpen ? 'minus' : 'plus'} aria-expanded={quickOpen} aria-controls="qr-quick"
+                onClick={() => setQuickOpen((o) => !o)}>Réponses rapides</Button>
+            ) : null}
+          </div>
+        </Stack>
+      </form>
+      {quickOpen ? (
+        <div id="qr-quick" className={s.quick}>
+          {quick.map((q) => <Button key={q} size="sm" disabled={busy} onClick={() => void send(q)}>{q}</Button>)}
+        </div>
+      ) : null}
+      {aiState.note ? <Text size="sm" muted role="status">{aiState.note}</Text> : null}
       {sent ? <Text size="sm" tone="success" role="status">Envoyé à {first} : « {sent} ». <Link href={`/coach/${wid}/messages/${athleteId}`}>Voir la conversation</Link></Text> : null}
       {error ? <Text size="sm" tone="danger" role="alert">{error}</Text> : null}
     </Stack>

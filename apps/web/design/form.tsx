@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
+import { useId, useState, type InputHTMLAttributes, type ReactNode, type Ref, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 import { Icon, type IconName } from './icons';
 import { cx } from './cx';
 import s from './form.module.css';
@@ -24,7 +24,7 @@ export function Input({ invalid, hasHint, className, ...rest }: InputHTMLAttribu
   return <input className={cx(s.control, className)} aria-invalid={invalid || undefined} aria-describedby={described(rest.id, hasHint, invalid)} {...rest} />;
 }
 
-export function Textarea({ invalid, hasHint, className, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement> & { invalid?: boolean; hasHint?: boolean }) {
+export function Textarea({ invalid, hasHint, className, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement> & { invalid?: boolean; hasHint?: boolean; ref?: Ref<HTMLTextAreaElement> }) {
   return <textarea className={cx(s.control, className)} aria-invalid={invalid || undefined} aria-describedby={described(rest.id, hasHint, invalid)} {...rest} />;
 }
 
