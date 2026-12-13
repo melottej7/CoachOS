@@ -17,6 +17,11 @@ export const QUICK_EFFORTS = [
   { rpe: 10, label: 'Très dur' },
 ] as const;
 
+/** Le mot du ressenti rapide le plus proche d’un effort 1 à 10 (« Dur » pour 8), tel que l’élève l’a choisi. */
+export function effortWord(rpe: number): string {
+  return QUICK_EFFORTS.find((e) => rpe <= e.rpe)?.label ?? 'Très dur';
+}
+
 /** Zone 1–2 ou effort ≤ 4 : facile ; zone 3–4 ou effort 5–6 : modérée ; au-delà : difficile. */
 export function intentOfRpe(rpe: number): Intent {
   return rpe <= 4 ? 'easy' : rpe <= 6 ? 'moderate' : 'hard';

@@ -356,6 +356,8 @@ export interface ReviewRow {
   /** D-212 : pourquoi et ce qui a changé, lisibles dès la file (« En partie » ou « Pas faite » en un toucher). */
   difficulties: Difficulty[];
   changes: Change[];
+  /** Audit UX du 13 décembre : les premiers mots de l’élève, cités tels quels sur l’Accueil. */
+  excerpt: string | null;
 }
 
 /** Cas ouverts, triés par rang, échéance puis id (PRD §24). Seuls les retours sans revue (C09-01). */
@@ -364,10 +366,10 @@ export async function openReviews(userId: string, wid: string, athleteId?: strin
     const r = await tx.query<{
       id: string; athlete_id: string; display_name: string; workout_id: string | null; title: string | null; local_date: string | null;
       state: ResultState | null; rpe: number | null; has_comment: boolean; created_at: Date; team_ids: string[] | null; snoozed_until: Date | null; readiness: Readiness | null; revision: number | null;
-      difficulties: Difficulty[] | null; changes: Change[] | null;
+      difficulties: Difficulty[] | null; changes: Change[] | null; excerpt: string | null;
     }>(
       `select ri.id, ri.athlete_id, a.display_name, res.workout_id, rev.title, to_char(rev.local_date, 'YYYY-MM-DD') as local_date,
-              res.state, f.rpe, (f.comment is not null) as has_comment, ri.created_at, f.readiness, f.revision, f.difficulties, f.changes,
+              res.state, f.rpe, (f.comment is not null) as has_comment, left(f.comment, 160) as excerpt, ri.created_at, f.readiness, f.revision, f.difficulties, f.changes,
               (select array_agg(ta.team_id) from public.team_athletes ta where ta.workspace_id = ri.workspace_id and ta.athlete_id = ri.athlete_id) as team_ids,
               case when ri.state = 'snoozed' and ri.due_at > now() then ri.due_at end as snoozed_until
        from public.review_items ri
@@ -401,6 +403,7 @@ export async function openReviews(userId: string, wid: string, athleteId?: strin
       revision: x.revision,
       difficulties: x.difficulties ?? [],
       changes: x.changes ?? [],
+      excerpt: x.excerpt,
     }));
   });
 }

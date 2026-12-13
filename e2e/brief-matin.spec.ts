@@ -22,6 +22,8 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
   test(`brief du matin à ${viewport.width} px : préparé d’un bouton, gardé pour la journée`, async ({ browser }) => {
     const p = await as(browser, 'Marine Roy', viewport);
     await p.goto(`/coach/${WS_A}/planning`);
+    // Audit UX du 13 décembre : au téléphone, le brief est replié sous la première décision.
+    if (viewport.width < 560) await p.getByText('Préparer mon brief', { exact: true }).click();
     const card = p.getByRole('region', { name: 'Mon brief du matin' });
     await expect(card).toBeVisible();
     await card.getByRole('button', { name: 'Préparer avec l’IA' }).click();
@@ -33,6 +35,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
 
     // Gardé sur l’appareil : en revenant, le brief est encore là sans nouvel appel.
     await p.reload();
+    if (viewport.width < 560) await p.getByText('Préparer mon brief', { exact: true }).click();
     await expect(card.getByText(/élèves? suivis? : (\d+ demanden?t? une action|rien à décider) aujourd’hui\./)).toBeVisible();
 
     const link = card.getByRole('listitem').getByRole('link').first();
