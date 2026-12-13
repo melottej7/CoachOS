@@ -52,7 +52,7 @@ export default async function ImportLibraryPage({ params, searchParams }: { para
         { href: base, label: 'Des séances', current: !program },
         { href: `${base}?mode=programme`, label: 'Un programme entier', current: program },
       ]} />}
-      {program ? <ProgramImport wid={wid} ai={await aiEnabled(actor.userId, wid)} athletes={roster.map((a) => ({ id: a.id, name: a.displayName }))} target={target} /> : <LibraryImport wid={wid} existing={existing} />}
+      {program ? <ProgramImport wid={wid} ai={await aiEnabled(actor.userId, wid)} athletes={roster.map((a) => ({ id: a.id, name: a.displayName, joined: a.state === 'active' }))} target={target} /> : <LibraryImport wid={wid} existing={existing} />}
     </Stack>
   );
 }

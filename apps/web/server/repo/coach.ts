@@ -230,7 +230,7 @@ export interface FeedbackView {
 
 export interface CoachWorkoutDetail {
   id: string;
-  athlete: { id: string; displayName: string; timeZone: string };
+  athlete: { id: string; displayName: string; timeZone: string; joined: boolean };
   status: WorkoutStatus;
   working: RevisionView;
   published: RevisionView | null;
@@ -242,8 +242,8 @@ export interface CoachWorkoutDetail {
 
 export async function coachWorkout(userId: string, wid: string, aid: string, sid: string): Promise<CoachWorkoutDetail | null> {
   return readAs(userId, async (tx) => {
-    const w = await tx.query<{ working_revision: number; published_revision: number | null; display_name: string; time_zone: string; added_by_athlete: boolean }>(
-      `select w.working_revision, w.published_revision, a.display_name, a.time_zone, w.added_by_athlete
+    const w = await tx.query<{ working_revision: number; published_revision: number | null; display_name: string; time_zone: string; added_by_athlete: boolean; state: string }>(
+      `select w.working_revision, w.published_revision, a.display_name, a.time_zone, w.added_by_athlete, a.state
        from public.workouts w join public.athletes a on a.workspace_id = w.workspace_id and a.id = w.athlete_id
        where w.workspace_id = $1 and w.athlete_id = $2 and w.id = $3`,
       [wid, aid, sid],
@@ -265,7 +265,7 @@ export async function coachWorkout(userId: string, wid: string, aid: string, sid
       : null;
     return {
       id: sid,
-      athlete: { id: aid, displayName: head.display_name, timeZone: head.time_zone },
+      athlete: { id: aid, displayName: head.display_name, timeZone: head.time_zone, joined: head.state === 'active' },
       status: workoutStatus(head.working_revision, head.published_revision),
       working: byNumber.get(head.working_revision)!,
       published: head.published_revision === null ? null : byNumber.get(head.published_revision)!,

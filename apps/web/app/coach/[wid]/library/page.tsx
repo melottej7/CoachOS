@@ -30,7 +30,7 @@ export default async function Library({ params, searchParams }: { params: Promis
     listWeekTemplates(actor.userId, wid),
     listBlockTemplates(actor.userId, wid),
   ]);
-  const athletes = p.roster.map((a) => ({ id: a.id, name: a.name, timeZone: a.timeZone }));
+  const athletes = p.roster.map((a) => ({ id: a.id, name: a.name, timeZone: a.timeZone, joined: a.state === 'active' }));
   // D-093 : fractions courtes Foulée encore en Z7 (import antérieur, non modifiées par le coach).
   const foulee = items.filter((i) => i.meta?.source === 'foulee');
   // D-214 : séances CoachOS déjà copiées par le coach (une seule copie active par séance).

@@ -125,9 +125,9 @@ export default async function Calendar({ params, searchParams }: { params: Promi
       <Stack as="section" gap={4} aria-labelledby="week-title">
         <h2 id="week-title" className="ds-visually-hidden">Séances de la semaine du {formatShortDate(monday)}</h2>
         {/* D-269 : publier la semaine affichée ou tout le programme, avant même de faire défiler. */}
-        <PublishDrafts wid={wid} athleteId={athlete.id} first={first} programCapped={pending.length > PUBLISH_BATCH_MAX} program={pending.slice(0, PUBLISH_BATCH_MAX)}
+        <PublishDrafts wid={wid} athleteId={athlete.id} first={first} joined={athlete.state === 'active'} programCapped={pending.length > PUBLISH_BATCH_MAX} program={pending.slice(0, PUBLISH_BATCH_MAX)}
           week={drafts.map((w) => ({ id: w.id, revision: w.workingRevision, title: w.title, localDate: w.localDate, changed: w.status === 'changed', canceled: w.canceled }))} />
-        <WeekGrid wid={wid} aid={athlete.id} first={first} days={days} workouts={workouts} today={today} tourDay={tourDay} flagged={flags} races={races} />
+        <WeekGrid wid={wid} aid={athlete.id} first={first} joined={athlete.state === 'active'} days={days} workouts={workouts} today={today} tourDay={tourDay} flagged={flags} races={races} />
         {busy.size ? (
           <Text size="sm" muted>
             <strong>Occupé selon son Google Agenda</strong> · {[...busy.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([d, l]) => `${formatWeekday(d as never)} ${l.map((b) => `${b.from}–${b.to}`).join(', ')}`).join(' · ')}

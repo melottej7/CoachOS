@@ -82,7 +82,8 @@ export default async function CoachHome({ params, searchParams }: { params: Prom
   const toPlan = data.roster.filter((a) => a.state === 'active' && !a.upcoming7).length;
   const load = dayLoad(data.tasks, today);
   const apptMin = appts.reduce((m, a) => m + a.durationMin, 0);
-  const invited = data.roster.filter((a) => a.state === 'invited').length;
+  // Audit UX du 13 décembre : seuls les liens créés comptent comme invitations en attente ; une fiche seule n’attend rien.
+  const invited = data.roster.filter((a) => a.state === 'invited' && a.invite !== null && a.invite !== 'none').length;
   // D-271 : le brief en tuiles (un chiffre, deux mots, un lien), de la plus urgente à la moins urgente.
   const plural = (k: number, one: string, many: string) => (k > 1 ? many : one);
   const tiles: BriefTile[] = [];

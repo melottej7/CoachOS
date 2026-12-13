@@ -80,7 +80,7 @@ test('coach : retirer un élève en un toucher, « Annuler », puis le rétablir
   await p.getByText('Élèves retirés (1)').click();
   await p.getByRole('list', { name: 'Élèves retirés' }).getByRole('button', { name: 'Rétablir' }).click();
   await p.waitForURL((u) => u.pathname === dossier);
-  await expect(p.getByText('Invité·e, pas encore connecté·e').first()).toBeVisible();
+  await expect(p.getByText('Fiche seule', { exact: true }).first()).toBeVisible();
 });
 
 test('coach : sans bilan, le sport de l’élève vient de ses séances', async ({ browser }) => {

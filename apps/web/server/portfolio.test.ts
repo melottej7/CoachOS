@@ -219,8 +219,15 @@ describe('lot H · tâches, suivis automatiques, rendez-vous', () => {
     expect(await autoRuleSettings(USERS.marine, WORKSPACE_A)).toMatchObject({
       message_reply: { enabled: true, delayDays: 1 }, invite_pending: { enabled: true, delayDays: 3 }, vma_missing: { enabled: true, delayDays: null },
     });
+    // Audit UX du 13 décembre : une fiche seule (aucun lien créé) n’a rien à relancer ; le suivi naît avec le lien.
+    expect((await tasks()).some((t) => t.rule === 'invite_pending' && t.athlete?.id === ATHLETES.ines)).toBe(false);
+    expect((await portfolio(USERS.marine, WORKSPACE_A, TIME_ZONE)).roster.find((a) => a.id === ATHLETES.ines)!.invite).toBe('none');
+    const { issueInvitation } = await import('./commands/invitations');
+    await issueInvitation({ ...meta(USERS.marine), workspaceId: WORKSPACE_A, athleteId: ATHLETES.ines, appOrigin: 'http://localhost:3000' }, { email: 'ines@demo.coachos.test', delivery: 'link' });
+    expect((await portfolio(USERS.marine, WORKSPACE_A, TIME_ZONE)).roster.find((a) => a.id === ATHLETES.ines)!.invite).toBe('pending');
     const invite = (await tasks()).find((t) => t.rule === 'invite_pending' && t.athlete?.id === ATHLETES.ines)!;
     expect(invite).toBeTruthy();
+    expect(invite.dueOn).toBe(addDays(today, 3));
     const save = (actor: string, rules: unknown[]) => saveAutoRuleSettings(meta(actor), { rules });
 
     // Délai porté de 3 à 10 jours : échéance décalée de 7 jours ; horizon de 21 jours pour « Préparer les prochaines séances ».

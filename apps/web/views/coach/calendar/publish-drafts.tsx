@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { formatWeekRange, pendingByWeek, pendingCountLabel, pendingShortLabel, pendingSpanLabel, shortDay } from '@coachos/domain';
+import { formatWeekRange, publishedSeenText, pendingByWeek, pendingCountLabel, pendingShortLabel, pendingSpanLabel, shortDay } from '@coachos/domain';
 import type { DraftToPublish } from '@/server/repo/coach';
 import { useIntent, type IntentError } from '@/components/use-intent';
 import { Banner, Button, Card, Cluster, Stack, Text } from '@/design';
@@ -17,8 +17,10 @@ const note = (d: DraftToPublish) => (d.canceled ? ' (annulation)' : d.changed ? 
  * le programme à partir de cette semaine. Toujours après une confirmation qui dit combien, pour qui et sur quelles dates ;
  * l’élève est prévenu une seule fois par lot. Une séance seule se publie depuis son menu « ⋯ » (WeekGrid).
  */
-export function PublishDrafts({ wid, athleteId, first, week, program, programCapped = false }: {
+export function PublishDrafts({ wid, athleteId, first, week, program, programCapped = false, joined = true }: {
   wid: string; athleteId: string; first: string;
+  /** Audit UX : l’élève n’a pas encore rejoint l’espace, ses séances l’attendront. */
+  joined?: boolean;
   /** Ce qui attend dans la semaine affichée. */
   week: DraftToPublish[];
   /** Ce qui attend à partir de la semaine en cours (tout le programme). */
@@ -42,7 +44,7 @@ export function PublishDrafts({ wid, athleteId, first, week, program, programCap
     const list = chosen;
     const r = await publish.run('POST', `/api/v1/workspaces/${wid}/athletes/${athleteId}/publications`, { changes: list.map((d) => ({ id: d.id, revision: d.revision })) });
     if (r) {
-      setDone(`${seances(list.length)} publiée${list.length > 1 ? 's' : ''} : ${first} ${list.length > 1 ? 'les' : 'la'} voit maintenant (une seule notification).`);
+      setDone(`${seances(list.length)} publiée${list.length > 1 ? 's' : ''} : ${publishedSeenText(first, list.length, joined)}${joined ? ' (une seule notification)' : ''}.`);
       setMode(null);
     }
     // Réussi ou refusé (une séance a changé entre-temps), la page se remet à jour : la liste suivante est juste.

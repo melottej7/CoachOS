@@ -1,8 +1,8 @@
 import {
   addDays, athleteFileHref, AUTO_RULE_INFO, autoRuleReason, bilanCompletion, checkinTrend, type Checkin, deriveBilan, excerpt, resolveRuleSettings, type BilanAnswers, rankTasks, todayIn, urgencyScore, usesVma, utcToLocal, weekDots, weekStart,
-  type AppointmentKind, type AppointmentStatus, type AutoRule, type AutoRuleSetting, type TaskRecurrence, type GoalState, type Level, type LocalDate, type Readiness, type ResultState, type Sport, type TaskKind, type TaskStatus, type WeekDots,
+  type AppointmentKind, type AppointmentStatus, type AutoRule, type AutoRuleSetting, type TaskRecurrence, type GoalState, type InviteState, type Level, type LocalDate, type Readiness, type ResultState, type Sport, type TaskKind, type TaskStatus, type WeekDots,
 } from '@coachos/domain';
-import { readAs, type Tx } from '../db/client';
+import { commandAs, readAs, type Tx } from '../db/client';
 import { apptCols, toAppt, type AppointmentItem, type ApptRow } from '../commands/tasks';
 
 // Lectures des lots G et H (D-032), toutes sous RLS : un coach ne voit que ses élèves affectés.
@@ -46,6 +46,8 @@ export interface RosterEntry {
   name: string;
   timeZone: string;
   state: 'invited' | 'active';
+  /** Audit UX du 13 décembre : accès d’un élève pas encore connecté (fiche seule, lien en attente, lien expiré) ; null s’il a rejoint. */
+  invite: InviteState | null;
   teams: TeamRef[];
   sport: Sport | null;
   /** D-178 · Sport le plus fréquent de ses séances, tant que le bilan (profil) ne dit rien. */
@@ -69,6 +71,29 @@ export interface RosterEntry {
 }
 
 type AthleteRow = { id: string; display_name: string; time_zone: string; state: 'invited' | 'active'; created_at: Date };
+
+type InviteRow = { state: 'pending' | 'expired'; createdAt: Date };
+
+/**
+ * Dernière invitation de chaque élève affecté au coach connecté. La table des invitations n’est pas lisible
+ * sous RLS : lecture en commande, filtrée par private.assigned comme latestInvitation.
+ */
+async function inviteStates(userId: string, wid: string): Promise<Map<string, InviteRow>> {
+  return commandAs(userId, async (tx) => {
+    const r = await tx.query<{ athlete_id: string; created_at: Date; used_at: Date | null; revoked_at: Date | null; expired: boolean }>(
+      `select distinct on (athlete_id) athlete_id, created_at, used_at, revoked_at, expires_at <= now() as expired
+       from public.invitations where workspace_id = $1 and private.assigned($1, athlete_id)
+       order by athlete_id, created_at desc, id`,
+      [wid],
+    );
+    const out = new Map<string, InviteRow>();
+    for (const x of r.rows) {
+      if (x.used_at) continue;
+      out.set(x.athlete_id, { state: x.revoked_at || x.expired ? 'expired' : 'pending', createdAt: new Date(x.created_at) });
+    }
+    return out;
+  });
+}
 
 async function snoozed(tx: Tx, wid: string): Promise<Map<string, string | null>> {
   const r = await tx.query<{ rule: string; source_ref: string; snoozed_until: string | null }>(
@@ -120,7 +145,7 @@ async function manualTasks(tx: Tx, wid: string, open: boolean): Promise<(HomeTas
  * Portefeuille complet : élèves affectés, groupes, niveaux, couverture des 7 prochains jours,
  * suivis automatiques (dédoublonnés par règle et objet, clos quand l’objet est résolu) et tâches.
  */
-async function loadRoster(tx: Tx, wid: string, today: LocalDate, tz: string): Promise<{ roster: RosterEntry[]; tasks: (HomeTask & { athleteId: string | null; teamId: string | null })[] }> {
+async function loadRoster(tx: Tx, wid: string, today: LocalDate, tz: string, invites: Map<string, InviteRow>): Promise<{ roster: RosterEntry[]; tasks: (HomeTask & { athleteId: string | null; teamId: string | null })[] }> {
   const base = `/coach/${wid}`;
   const end = addDays(today, 6);
   const athletes = (await tx.query<AthleteRow>(
@@ -266,7 +291,9 @@ async function loadRoster(tx: Tx, wid: string, today: LocalDate, tz: string): Pr
       const trend = checkinTrend(points);
       if (trend.drop) push('checkin_drop', a.id, addDays(localDay(lastPoint.updatedAt), delay('checkin_drop')), athleteFileHref(wid, a.id, 'point-semaine'), trend.reasons[0] ?? null);
     }
-    if (a.state === 'invited') push('invite_pending', a.id, addDays(localDay(a.created_at), delay('invite_pending')), athleteFileHref(wid, a.id, 'inv-title'));
+    // Audit UX : une fiche seule n’a rien à relancer ; seul un lien créé et pas encore utilisé se relance, compté depuis sa création.
+    const inv = a.state === 'invited' ? invites.get(a.id) ?? null : null;
+    if (inv) push('invite_pending', a.id, addDays(localDay(inv.createdAt), delay('invite_pending')), athleteFileHref(wid, a.id, 'inv-title'), inv.state === 'expired' ? 'lien expiré' : null);
     if (a.state === 'active') {
       if (!upcoming.some((d) => d > today && d <= addDays(horizonEnd, 1))) push('no_upcoming', a.id, today, `${base}/calendar?athlete=${a.id}`);
       if (!profile) {
@@ -283,6 +310,7 @@ async function loadRoster(tx: Tx, wid: string, today: LocalDate, tz: string): Pr
     const todo = rankTasks([...auto, ...own], today);
     return {
       id: a.id, name: a.display_name, timeZone: a.time_zone, state: a.state,
+      invite: a.state === 'invited' ? (inv?.state ?? 'none') : null,
       teams: (teamsBy.get(a.id) ?? []).map((t) => ({ id: t.id, name: t.name })),
       sport: profile?.sport_code ?? null, sessionSport: sessionSports.find((x) => x.athlete_id === a.id)?.sport_code ?? null, declaredLevel: profile?.level ?? null, levels: confirmed, vmaKmh,
       openReviews: (reviewsBy.get(a.id) ?? []).length,
@@ -304,8 +332,9 @@ export interface PortfolioView { today: LocalDate; roster: RosterEntry[]; teams:
 /** Lot G : élèves, groupes et indicateurs par groupe (effectif, retours, élèves sans séance sur 7 jours). */
 export async function portfolio(userId: string, wid: string, tz: string): Promise<PortfolioView> {
   const today = todayIn(tz);
+  const invites = await inviteStates(userId, wid);
   return readAs(userId, async (tx) => {
-    const { roster } = await loadRoster(tx, wid, today, tz);
+    const { roster } = await loadRoster(tx, wid, today, tz, invites);
     const t = await tx.query<{ id: string; name: string; sort_order: number; archived_at: Date | null }>(
       'select id, name, sort_order, archived_at from public.teams where workspace_id = $1 order by archived_at nulls first, sort_order, name',
       [wid],
@@ -332,8 +361,9 @@ export interface HomeView { today: LocalDate; tasks: HomeTask[]; week: AgendaDay
 /** Lot H : tâches classées (humaines et automatiques) et agenda de la semaine du coach. */
 export async function home(userId: string, wid: string, tz: string, monday: LocalDate): Promise<HomeView> {
   const today = todayIn(tz);
+  const invites = await inviteStates(userId, wid);
   return readAs(userId, async (tx) => {
-    const { roster, tasks } = await loadRoster(tx, wid, today, tz);
+    const { roster, tasks } = await loadRoster(tx, wid, today, tz, invites);
     const auto = roster.flatMap((a) => a.todo.filter((t) => t.source === 'auto'));
     const snooze = await snoozed(tx, wid);
     const replyRule = (await ruleSettingsIn(tx, wid)).message_reply;
@@ -414,8 +444,9 @@ export interface AthleteFileView {
 /** Fiche élève centrale (CE-G-06) : tout ce qui concerne un élève, sous RLS. */
 export async function athleteFile(userId: string, wid: string, aid: string, tz: string): Promise<AthleteFileView> {
   const today = todayIn(tz);
+  const invites = await inviteStates(userId, wid);
   return readAs(userId, async (tx) => {
-    const { roster } = await loadRoster(tx, wid, today, tz);
+    const { roster } = await loadRoster(tx, wid, today, tz, invites);
     const entry = roster.find((a) => a.id === aid) ?? null;
     const allTeams = (await tx.query<TeamRef>('select id, name from public.teams where workspace_id = $1 and archived_at is null order by sort_order, name', [wid])).rows;
     const goals = (await tx.query<{ id: string; title: string; sport_code: Sport; target_date: string | null; state: GoalState }>(

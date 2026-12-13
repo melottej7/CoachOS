@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ADHERENCE_LABELS, addDays, daysUntil, formatShortDate, formatWeekday, LEVEL_LABELS, LEVELS, READINESS_COACH, readinessAlert, SPORT_LABELS, SPORTS, urgencyLabel, weekNeedsLook, type Level } from '@coachos/domain';
+import { ADHERENCE_LABELS, INVITE_LABEL, addDays, daysUntil, formatShortDate, formatWeekday, LEVEL_LABELS, LEVELS, READINESS_COACH, readinessAlert, SPORT_LABELS, SPORTS, urgencyLabel, weekNeedsLook, type Level } from '@coachos/domain';
 import { requireActor } from '@/server/auth/session';
 import { coachContext } from '@/server/repo/context';
 import { portfolio, type RosterEntry } from '@/server/repo/portfolio';
@@ -157,7 +157,7 @@ export default async function Roster({ params, searchParams }: { params: Promise
                 <Select name="sport" aria-label="Sport" defaultValue={sp.sport ?? ''}><option value="">Tous les sports</option>{SPORTS.map((x) => <option key={x} value={x}>{SPORT_LABELS[x]}</option>)}</Select>
                 <Select name="level" aria-label="Niveau" defaultValue={sp.level ?? ''}><option value="">Tous les niveaux</option>{LEVELS.map((l) => <option key={l} value={l}>{LEVEL_LABELS[l].label}</option>)}</Select>
                 <Select name="status" aria-label="Statut" defaultValue={sp.status ?? ''}>
-                  <option value="">Tous les statuts</option><option value="attention">Demande une action</option><option value="active">Actif</option><option value="invited">Invité·e</option><option value="irregular">Régularité sous 50 %</option><option value="regarder">Semaine à regarder</option>
+                  <option value="">Tous les statuts</option><option value="attention">Demande une action</option><option value="active">Actif</option><option value="invited">Pas encore connecté·e</option><option value="irregular">Régularité sous 50 %</option><option value="regarder">Semaine à regarder</option>
                 </Select>
                 <Select name="goal" aria-label="Objectif" defaultValue={sp.goal ?? ''}>
                   <option value="">Tous les objectifs</option><option value="with">Avec un objectif</option><option value="soon">Objectif dans les 8 semaines</option><option value="none">Sans objectif</option>
@@ -196,7 +196,7 @@ export default async function Roster({ params, searchParams }: { params: Promise
                     <div className={s.rowText}>
                       <Cluster gap={2}>
                         <Link className={s.rowName} href={`${base}/athletes/${a.id}?from=${encodeURIComponent(here)}`}>{a.name}</Link>
-                        {a.state === 'invited' ? <Badge>Invité·e</Badge> : null}
+                        {a.state === 'invited' ? <Badge>{INVITE_LABEL[a.invite ?? 'none']}</Badge> : null}
                         {joinedByLink.has(a.id) ? <Badge tone="info">Arrivé·e par ton lien</Badge> : null}
                         <Badge tone={URGENCY_TONE[u] ?? 'neutral'} dot={u !== 'À jour'}>{u}</Badge>
                         {flagged ? <Badge tone={ADHERENCE_TONE[r!.status] ?? 'neutral'}>{ADHERENCE_LABELS[r!.status]}</Badge>
