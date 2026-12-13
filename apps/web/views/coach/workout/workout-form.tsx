@@ -4,12 +4,13 @@ import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import {
   athleteFileHref, coachosCountFor, DAY_FLAG_LABEL, LIBRARY_CATEGORIES, LIBRARY_CATEGORY_LABELS, SPORT_LABELS, TEMPLATE_LEVEL_LABELS, TEMPLATE_LEVELS, type Block, type LibraryCategory, type References, type Sport,
-  sportsFor, type Modules, type LastDone, SPORT_TITLE_EXAMPLES, writesInWords, type TemplateLevel, type TemplateOption, isStrength
+  sportsFor, type Modules, type LastDone, SPORT_TITLE_EXAMPLES, writesInWords, type TemplateLevel, type TemplateOption, isStrength, structureTotals
 } from '@coachos/domain';
 import { fromEditor, toEditor, WorkoutBuilder, type AthleteGearInfo, type EBlock, type ExerciseOption, type SavedBlock } from './builder';
 import { mutate, newKey } from '@/components/api-client';
 import { fieldError, useIntent } from '@/components/use-intent';
-import { AnchorButton, Banner, Button, Checkbox, Cluster, Field, Grid, Input, Select, Stack, Text, Textarea } from '@/design';
+import { AnchorButton, Banner, Button, Checkbox, Cluster, Disclosure, Field, Grid, Input, Select, Stack, Text, Textarea } from '@/design';
+import f from './workout-form.module.css';
 import { ErrorSummary } from '@/views/error-summary';
 import { TemplatePicker } from './template-picker';
 import { useGestureClock } from '@/components/gesture-clock';
@@ -127,6 +128,14 @@ export function WorkoutForm({ wid, aid, athleteName, timeZone, initial, edit, ca
   }
 
   const err = (path: string) => fieldError(error, path);
+  const first = athleteName.split(' ')[0] ?? athleteName;
+  // La durée du bouton suit chaque modification : blocs, sinon la durée saisie.
+  const totalMin = (() => {
+    try {
+      const sec = blocks.length ? structureTotals(fromEditor(blocks), { sport: values.sport as Sport, refs }).seconds : (Number(values.minutes) || 0) * 60;
+      return sec > 0 ? Math.round(sec / 60) : null;
+    } catch { return null; }
+  })();
   const conflict = error?.kind === 'error' && error.code === 'CONFLICT_OR_QUOTA';
 
   return (
@@ -178,6 +187,8 @@ export function WorkoutForm({ wid, aid, athleteName, timeZone, initial, edit, ca
         <Field id="instructions" label="Consignes générales" hint="Facultatif · ce que l’élève lira en plus des blocs">
           <Textarea id="instructions" maxLength={5000} value={values.instructions} onChange={set('instructions')} hasHint />
         </Field>
+        {/* Audit UX du 13 décembre : ce qui sert moins se range sous « Autres options ». */}
+        <Disclosure summary="Autres options" open={asTemplate}>
         <Stack gap={3}>
           <Checkbox id="as-template" checked={asTemplate} onChange={setAsTemplate} label="Ajouter aussi à mes séances types"
             hint="Pour la réutiliser avec un autre élève, ou en partir pour en créer une autre. La séance de l’élève reste à part." />
@@ -197,13 +208,19 @@ export function WorkoutForm({ wid, aid, athleteName, timeZone, initial, edit, ca
             </Grid>
           ) : null}
         </Stack>
-        <Cluster gap={2}>
-          <Button type="submit" variant="primary" icon="check" loading={(pending || finishing) && !publishing} disabled={publishing} data-tour="save-draft">Enregistrer le brouillon</Button>
-          <Button type="button" variant="coach" icon="send" loading={(pending || finishing) && publishing} disabled={(pending || finishing) && !publishing} onClick={() => void submit(undefined, true)}>
-            {edit?.published ? 'Enregistrer et republier' : 'Enregistrer et publier'}
-          </Button>
-          <AnchorButton href={cancelHref} variant="ghost">Annuler</AnchorButton>
-        </Cluster>
+        </Disclosure>
+        {/* Audit UX du 13 décembre : publier, l’action principale, collée en bas au-dessus de la navigation, avec la durée totale. */}
+        <div className={f.bar}>
+          <Cluster gap={2} nowrap>
+            <Button type="button" variant="primary" icon="send" loading={(pending || finishing) && publishing} disabled={(pending || finishing) && !publishing} onClick={() => void submit(undefined, true)}>
+              {`${edit?.published ? 'Republier' : 'Publier'} pour ${first}${totalMin ? ` · ${totalMin} min` : ''}`}
+            </Button>
+            <Button type="submit" variant="ghost" loading={(pending || finishing) && !publishing} disabled={publishing} data-tour="save-draft" aria-label="Enregistrer le brouillon">
+              <span className="ds-hide-narrow">Enregistrer le brouillon</span><span className="ds-only-narrow">Brouillon</span>
+            </Button>
+            <span className="ds-hide-narrow"><AnchorButton href={cancelHref} variant="ghost">Annuler</AnchorButton></span>
+          </Cluster>
+        </div>
       </Stack>
     </form>
   );

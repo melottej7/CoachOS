@@ -68,10 +68,6 @@ export default async function NewWorkout({ params, searchParams }: { params: Pro
         {w ? <Text muted>À partir de « {w.title} » ({cos ? 'séance CoachOS' : 'bibliothèque'}). Ajuste-la pour {first} : la séance {cos ? 'CoachOS' : 'de la bibliothèque'} ne change pas.</Text> : null}
         {fromAi ? <Text muted>Brouillon préparé par l’IA : relis-le et corrige-le ; rien n’est enregistré ni publié tant que tu ne le fais pas.</Text> : null}
       </Stack>
-      {/* D-257 : « Ajouter » sur un jour mène ici ; une course se note en trois champs, sans bâtir une séance. */}
-      {w || fromAi ? null : (
-        <Cluster gap={2}><Text muted>Une course ce jour-là ?</Text><AddRace wid={wid} aid={aid} sport={defaultSport} date={localDate} after={back} /></Cluster>
-      )}
       {/* D-201 : choisir une séance type recharge la page ; la clé repart d’un formulaire neuf, prérempli. */}
       <WorkoutForm flagged={flagged} key={fromId ?? 'vide'} startedFrom={fromId ? 'template' : fromAi ? 'ai' : 'hand'} templates={library.map(templateOption)} levels={levels} ai={await aiEnabled(actor.userId, wid)} modules={modules} exercises={exercises.map(toExerciseOption)} gear={gear} lastDone={lastDoneByExercise(loadProgress(history))}
         savedBlocks={savedBlocks} refs={est.refs} estimate={est.estimate} wid={wid} aid={aid} athleteName={athlete.displayName} timeZone={athlete.timeZone} cancelHref={back}
@@ -79,6 +75,10 @@ export default async function NewWorkout({ params, searchParams }: { params: Pro
           ? { title: w.title, localDate, sport: w.sport, minutes: w.durationSeconds ? String(Math.round(w.durationSeconds / 60)) : '', instructions: w.instructions ?? '', intervals: w.intervals }
           : fromAi ? { title: fromAi.title, localDate, sport: fromAi.sport, minutes: '', instructions: '', intervals: fromAi.intervals }
           : { title: '', localDate, sport: defaultSport, minutes: '45', instructions: '' }} />
+      {/* D-257 : une course se note en trois champs, sans bâtir une séance ; audit UX : après le formulaire, plus avant le titre. */}
+      {w || fromAi ? null : (
+        <Cluster gap={2}><Text muted>Une course ce jour-là ?</Text><AddRace wid={wid} aid={aid} sport={defaultSport} date={localDate} after={back} /></Cluster>
+      )}
     </Stack>
   );
 }

@@ -102,7 +102,7 @@ export default async function Calendar({ params, searchParams }: { params: Promi
             <AddRace wid={wid} aid={athlete.id} sport={sport} />
             {/* D-259 : un programme se crée aussi d’ici (à la main, bibliothèque ou IA : le point d’entrée unique de D-247). */}
             <LinkButton href={`${base}/athletes/${athlete.id}/creer-programme`} size="sm" icon="calendar">Nouveau programme</LinkButton>
-            <WeekCopy wid={wid} aid={athlete.id} first={first} monday={monday} weekHref={weekHref(addDays(monday, 7))}
+            <WeekCopy key={`${athlete.id}:${monday}`} wid={wid} aid={athlete.id} first={first} monday={monday} weekHref={weekHref(addDays(monday, 7))}
               previousCount={lastWeek.filter((w) => !w.canceled).length} currentCount={workouts.filter((w) => !w.canceled).length} />
           </Cluster>
         </PhoneFold>
