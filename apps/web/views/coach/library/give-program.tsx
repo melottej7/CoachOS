@@ -14,6 +14,11 @@ export interface GiveAthlete { id: string; name: string; timeZone: string; joine
 export const pl = (n: number, one: string, many = `${one}s`) => `${n} ${n > 1 ? many : one}`;
 export const errText = (e: ReturnType<typeof useIntent>['error']) => (e ? (e.kind === 'error' ? (e.fields[0]?.rule ?? e.message) : 'Connexion perdue. Réessaie.') : null);
 export const firstOf = (name: string) => name.split(' ')[0] ?? name;
+/** Audit UX du 13 décembre : venu du dossier d’un élève, le bouton dit pour qui (« Préparer pour Noé »). */
+export const giveLabel = (athletes: GiveAthlete[], preselect?: string) => {
+  const a = preselect ? athletes.find((x) => x.id === preselect) : undefined;
+  return a ? `Préparer pour ${firstOf(a.name)}` : 'Donner à un élève';
+};
 
 /** Lundis proposés : cette semaine et les 26 suivantes, plus le lundi demandé s’il est hors de cette liste. */
 export function StartField({ id, today, value, onChange }: { id: string; today: string; value: string; onChange: (monday: string) => void }) {
