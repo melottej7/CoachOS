@@ -1,6 +1,6 @@
 /* Pages hors espace (D-156) : identités de démonstration, sommaire de la confidentialité. */
 .identities { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--ds-3); }
-.identity { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: var(--ds-1); padding: var(--ds-4); border: 1px solid var(--ds-rule); border-radius: var(--ds-radius-lg); background: var(--ds-surface); color: var(--ds-ink); font: inherit; text-align: left; cursor: pointer; }
+.identity { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: var(--ds-1); padding: var(--ds-4); border: 1px solid var(--ds-card-rule); border-radius: var(--ds-radius-lg); background: var(--ds-surface); color: var(--ds-ink); font: inherit; text-align: left; cursor: pointer; box-shadow: var(--ds-elev-1); }
 .identity:hover { border-color: var(--ds-coach); }
 .identity:focus-visible { outline: 2px solid var(--ds-focus); outline-offset: 2px; }
 .who { display: flex; align-items: center; gap: var(--ds-2); font-weight: 700; }

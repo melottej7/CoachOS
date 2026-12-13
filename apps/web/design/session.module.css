@@ -1,4 +1,4 @@
-.rows { display: flex; flex-direction: column; border: 1px solid var(--ds-rule); border-radius: var(--ds-radius-lg); background: var(--ds-surface); overflow: hidden; }
+.rows { display: flex; flex-direction: column; border: 1px solid var(--ds-card-rule); border-radius: var(--ds-radius-lg); background: var(--ds-surface); overflow: hidden; box-shadow: var(--ds-elev-1); }
 .row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--ds-3); padding: var(--ds-3) var(--ds-4); min-height: 56px; }
 .row + .row { border-top: 1px solid var(--ds-rule); }
 .rowText { display: flex; flex-direction: column; gap: 2px; min-width: 0; }

@@ -4,7 +4,9 @@
 .card dl { border: 0; border-radius: 0; background: none; }
 .card dl > div:first-child { padding-inline-start: 0; }
 /* Épure (décision 2026-12-09-epure-eleve) · Au téléphone, la séance du jour n’est plus encadrée : elle occupe la page. */
-@media (max-width: 559px) { .card { padding: 0; border: 0; border-radius: 0; background: none; } }
+@media (max-width: 559px) { .card { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; } }
+/* APERÇU TEMPORAIRE relief 2 et 3 : la séance du jour redevient une carte en relief au téléphone. */
+@media (max-width: 559px) { :global(html[data-relief='2']) .card, :global(html[data-relief='3']) .card { padding: var(--ds-4); border: 1px solid var(--ds-card-rule); border-radius: var(--ds-radius-lg); background: var(--ds-surface); box-shadow: var(--ds-elev-1); } }
 .rule { border: 0; border-top: 1px solid var(--ds-rule); margin: 0; }
 .thumb { position: fixed; left: 0; right: 0; bottom: var(--ds-bottom-bar, 0px); z-index: 35; padding: var(--ds-2) var(--ds-4); background: color-mix(in srgb, var(--ds-bg) 92%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-top: 1px solid var(--ds-rule); }
 .thumb > * { display: flex; width: 100%; max-width: 608px; margin: 0 auto; }

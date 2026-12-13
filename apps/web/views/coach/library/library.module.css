@@ -3,7 +3,7 @@
 @media (max-width: 559px) { .filters { grid-template-columns: minmax(0, 1fr); } }
 
 .grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--ds-3); }
-.card { display: flex; flex-direction: column; gap: var(--ds-2); padding: var(--ds-4); border: 1px solid var(--ds-rule); border-radius: var(--ds-radius-lg); background: var(--ds-surface); min-width: 0; }
+.card { display: flex; flex-direction: column; gap: var(--ds-2); padding: var(--ds-4); border: 1px solid var(--ds-card-rule); border-radius: var(--ds-radius-lg); background: var(--ds-surface); min-width: 0; box-shadow: var(--ds-elev-1); }
 .cardTop { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-2); font-size: var(--ds-text-sm); color: var(--ds-ink-2); }
 .src { font-size: var(--ds-text-xs); color: var(--ds-ink-3, var(--ds-ink-2)); border: 1px dashed var(--ds-rule); border-radius: var(--ds-radius-full); padding: 1px 8px; }
 .title { margin: 0; font-family: var(--ds-font-display); font-size: var(--ds-text-lg); font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
@@ -15,7 +15,7 @@
 .use > :last-child { grid-column: 1 / -1; }
 
 /* Listes à lignes (semaines types, blocs, règles). */
-.list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--ds-rule); border-radius: var(--ds-radius-lg); background: var(--ds-surface); overflow: hidden; }
+.list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--ds-card-rule); border-radius: var(--ds-radius-lg); background: var(--ds-surface); overflow: hidden; box-shadow: var(--ds-elev-1); }
 .list > li + li { border-top: 1px solid var(--ds-rule); }
 .row { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--ds-2) var(--ds-3); padding: var(--ds-3) var(--ds-4); }
 .rowMain { flex: 1 1 260px; display: flex; flex-direction: column; gap: var(--ds-1); min-width: 0; overflow-wrap: anywhere; }

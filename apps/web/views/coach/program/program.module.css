@@ -30,7 +30,7 @@
 .blocks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--ds-6); }
 .block { display: flex; flex-direction: column; gap: var(--ds-3); padding-left: var(--ds-4); border-left: 3px solid var(--phase); }
 .weeks { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--ds-3); }
-.week { display: flex; flex-direction: column; gap: var(--ds-2); padding: var(--ds-3); border: 1px solid var(--ds-rule); border-radius: var(--ds-radius-lg); background: var(--ds-surface); scroll-margin-top: 80px; }
+.week { display: flex; flex-direction: column; gap: var(--ds-2); padding: var(--ds-3); border: 1px solid var(--ds-card-rule); border-radius: var(--ds-radius-lg); background: var(--ds-surface); scroll-margin-top: 80px; box-shadow: var(--ds-elev-1); }
 .weekHead { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--ds-1) var(--ds-2); }
 .weekN { font-family: var(--ds-font-display); font-weight: 600; font-size: var(--ds-text-lg); }
 .tiles { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--ds-1); }

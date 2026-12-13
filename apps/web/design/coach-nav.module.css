@@ -16,7 +16,7 @@
 .railSpacer { flex: 1; min-height: var(--ds-6); }
 
 /* Barre basse : téléphone et tablette ; masquée quand la barre latérale apparaît. */
-.bottom { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: grid; grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)); padding: 4px 4px calc(4px + env(safe-area-inset-bottom)); background: var(--ds-surface); border-top: 1px solid var(--ds-rule); }
+.bottom { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: grid; grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)); padding: 4px 4px calc(4px + env(safe-area-inset-bottom)); background: var(--ds-surface); border-top: 1px solid var(--ds-rule); box-shadow: var(--ds-bar-elev); }
 .tab { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 56px; min-width: 0; border-radius: var(--ds-radius); color: var(--ds-ink-2); font-size: var(--ds-text-xs); font-weight: 600; text-decoration: none; transition: color var(--ds-fast) var(--ds-ease); }
 .tab > span:not(.tabCount) { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tab:hover { color: var(--ds-ink); }

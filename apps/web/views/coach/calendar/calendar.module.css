@@ -1,6 +1,6 @@
 /* Calendrier du coach (D-146). */
 .week { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--ds-2); }
-.day { display: flex; flex-direction: column; gap: var(--ds-2); padding: var(--ds-3); border: 1px solid var(--ds-rule); border-radius: var(--ds-radius-lg); background: var(--ds-surface); min-width: 0; }
+.day { display: flex; flex-direction: column; gap: var(--ds-2); padding: var(--ds-3); border: 1px solid var(--ds-card-rule); border-radius: var(--ds-radius-lg); background: var(--ds-surface); min-width: 0; box-shadow: var(--ds-elev-1); }
 .today { border-color: var(--ds-coach); box-shadow: inset 0 3px 0 var(--ds-coach); }
 .dayHead { display: flex; align-items: baseline; gap: var(--ds-2); margin: 0; font-size: var(--ds-text-sm); font-weight: 600; color: var(--ds-ink-2); text-transform: capitalize; }
 .dayHead strong { font-family: var(--ds-font-display); font-size: var(--ds-text-xl); color: var(--ds-ink); }
@@ -57,7 +57,7 @@
 .changes s { color: var(--ds-ink-2); }
 
 /* Listes d’élèves et de groupes */
-.rows { list-style: none; margin: 0; padding: 0; border: 1px solid var(--ds-rule); border-radius: var(--ds-radius-lg); background: var(--ds-surface); overflow: hidden; }
+.rows { list-style: none; margin: 0; padding: 0; border: 1px solid var(--ds-card-rule); border-radius: var(--ds-radius-lg); background: var(--ds-surface); overflow: hidden; box-shadow: var(--ds-elev-1); }
 .rows > li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-3); padding: var(--ds-3) var(--ds-4); }
 .rows > li + li { border-top: 1px solid var(--ds-rule); }
 .rowText { flex: 1 1 220px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
@@ -65,7 +65,7 @@
 .rowMeta { font-size: var(--ds-text-sm); color: var(--ds-ink-2); }
 
 /* Semaine d’un groupe : élèves en lignes, jours en colonnes (défilement horizontal sur téléphone). */
-.tableFrame { overflow-x: auto; border: 1px solid var(--ds-rule); border-radius: var(--ds-radius-lg); background: var(--ds-surface); }
+.tableFrame { overflow-x: auto; border: 1px solid var(--ds-card-rule); border-radius: var(--ds-radius-lg); background: var(--ds-surface); box-shadow: var(--ds-elev-1); }
 .tableFrame:focus-visible { outline: 2px solid var(--ds-focus); outline-offset: 2px; }
 .teamWeek { width: 100%; min-width: 860px; border-collapse: collapse; font-size: var(--ds-text-sm); }
 .teamWeek th, .teamWeek td { padding: var(--ds-2); border-bottom: 1px solid var(--ds-rule); text-align: left; vertical-align: top; }
@@ -124,7 +124,7 @@
 .chooser { display: flex; flex-direction: column; gap: 4px; min-width: 0; inline-size: min(100%, 340px); }
 .chooserLabel { font-family: var(--ds-font-display); font-weight: 600; font-size: var(--ds-text-sm); color: var(--ds-ink-2); }
 .myWeek { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--ds-2); }
-.myDay { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: var(--ds-3); padding: var(--ds-3); border: 1px solid var(--ds-rule); border-radius: var(--ds-radius-lg); background: var(--ds-surface); }
+.myDay { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: var(--ds-3); padding: var(--ds-3); border: 1px solid var(--ds-card-rule); border-radius: var(--ds-radius-lg); background: var(--ds-surface); box-shadow: var(--ds-elev-1); }
 .myToday { border-color: var(--ds-coach); box-shadow: inset 0 3px 0 var(--ds-coach); }
 .myDate { display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
 .myDate span { font-size: var(--ds-text-xs); font-weight: 600; color: var(--ds-ink-2); }

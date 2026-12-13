@@ -1,5 +1,5 @@
 /* Onglet « Conseils » (décision 2026-12-08-conseils) : listes à lignes dépliables, compactes sur téléphone. */
-.list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--ds-rule); border-radius: var(--ds-radius-lg); background: var(--ds-surface); overflow: hidden; }
+.list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--ds-card-rule); border-radius: var(--ds-radius-lg); background: var(--ds-surface); overflow: hidden; box-shadow: var(--ds-elev-1); }
 .list > li + li { border-top: 1px solid var(--ds-rule); }
 .item { padding: var(--ds-1) var(--ds-3); min-width: 0; }
 .summary { display: inline-flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
