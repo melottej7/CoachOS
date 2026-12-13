@@ -9,7 +9,7 @@
 .row.first { margin-top: var(--ds-2); }
 .mine { justify-content: flex-end; }
 .avatarSlot { inline-size: 28px; flex-shrink: 0; display: flex; }
-.bubble { max-inline-size: min(78%, 460px); padding: 9px 14px; border-radius: 20px; background: var(--ds-surface); border: 1px solid var(--ds-rule); color: var(--ds-ink); line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; }
+.bubble { max-inline-size: min(78%, 460px); padding: 9px 14px; border-radius: 20px; background: var(--ds-surface); border: 1px solid var(--ds-card-rule); color: var(--ds-ink); line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; box-shadow: var(--ds-btn-elev-soft); }
 .mine .bubble { background: var(--ds-coach); border-color: var(--ds-coach); color: var(--ds-on-coach); }
 /* Bulles d’un même groupe : coins resserrés du côté de l’auteur. */
 .row:not(.mine):not(.first) .bubble { border-top-left-radius: 6px; }
@@ -17,7 +17,7 @@
 .mine:not(.first) .bubble { border-top-right-radius: 6px; }
 .mine:not(.last) .bubble { border-bottom-right-radius: 6px; }
 .bubbleVoice { padding: 6px 10px 6px 6px; }
-.bubbleCard { padding: 0; background: transparent; border: 0; max-inline-size: min(88%, 420px); }
+.bubbleCard { padding: 0; background: transparent; border: 0; box-shadow: none; max-inline-size: min(88%, 420px); }
 .mine .bubbleCard { background: transparent; color: var(--ds-ink); }
 .link { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 
@@ -116,7 +116,7 @@
 .voiceTrack > .voiceOn { opacity: 1; }
 .voiceTime { font-size: var(--ds-text-xs); font-weight: 600; font-variant-numeric: tabular-nums; }
 
-.appt { display: flex; flex-direction: column; gap: var(--ds-2); padding: var(--ds-4); border-radius: var(--ds-radius-lg); border: 1px solid var(--ds-rule); background: var(--ds-surface); color: var(--ds-ink); }
+.appt { display: flex; flex-direction: column; gap: var(--ds-2); padding: var(--ds-4); border-radius: var(--ds-radius-lg); border: 1px solid var(--ds-card-rule); background: var(--ds-surface); color: var(--ds-ink); box-shadow: var(--ds-elev-1); }
 .apptCanceled { opacity: 0.6; }
 .apptTop { display: flex; gap: var(--ds-3); align-items: center; }
 .apptIcon { inline-size: 40px; block-size: 40px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--ds-radius); background: var(--ds-coach-soft); color: var(--ds-coach-text); }
@@ -163,7 +163,7 @@
 .fbWrapOpen { inline-size: 100%; }
 .fbBlock { display: flex; flex-direction: column; gap: var(--ds-2); align-self: stretch; min-inline-size: 0; }
 .fbActions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-2); margin-top: var(--ds-2); }
-.fbReply { padding: var(--ds-3); border: 1px solid var(--ds-rule); border-radius: var(--ds-radius-lg); background: var(--ds-surface); inline-size: min(100%, 520px); }
+.fbReply { padding: var(--ds-3); border: 1px solid var(--ds-card-rule); border-radius: var(--ds-radius-lg); background: var(--ds-surface); inline-size: min(100%, 520px); box-shadow: var(--ds-elev-1); }
 /* D-273 · Vocal illisible : le dire sous le lecteur. */
 .voiceWrap { display: flex; flex-direction: column; gap: 4px; min-inline-size: 0; }
 .voiceError { font-size: var(--ds-text-sm); font-weight: 600; color: inherit; max-inline-size: 260px; }
