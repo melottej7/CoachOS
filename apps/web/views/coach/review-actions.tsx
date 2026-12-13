@@ -25,7 +25,7 @@ export function MarkReviewed({ wid, aid, sid, expectedRevision, after }: { wid: 
     <Stack gap={3}>
       <ErrorSummary error={error} onRetry={() => void review()} />
       {stale ? <Cluster><Button variant="ghost" onClick={() => router.refresh()}>Afficher la nouvelle version du retour</Button></Cluster> : null}
-      <Cluster><Button id="mark-reviewed" variant="primary" icon="check" loading={pending} onClick={() => void review()}>Marquer comme traité</Button></Cluster>
+      <Cluster><Button id="mark-reviewed" icon="check" loading={pending} onClick={() => void review()}>Marquer comme traité</Button></Cluster>
     </Stack>
   );
 }
@@ -130,12 +130,12 @@ export function QuickReply({ wid, athleteId, first, workoutId, review, ai = fals
     setBusy(false);
   }
   // Jérôme (13 déc. 2026) : le champ d’abord, pleine largeur, qui grandit avec le texte ; les réponses toutes faites
-  // se déplient au toucher ; l’IA tient dans un bouton à côté d’« Envoyer ».
+  // se déplient au toucher et remplissent le champ (audit UX : un toucher n’envoie jamais) ; l’IA tient dans un bouton à côté d’« Envoyer ».
   const quick = quickRepliesFor(resultState, reasonGiven);
   return (
     <Stack gap={3}>
       <Text size="sm" muted className="ds-hide-narrow">{review
-        ? <>Répondre à {first} en un geste : le message part quand tu cliques, et le retour est marqué traité.</>
+        ? <>Répondre à {first} : le message part quand tu cliques « Envoyer et traiter », et le retour est marqué traité.</>
         : <>Répondre à {first} en un geste : le message part seulement quand tu cliques.</>}</Text>
       <form aria-label={draft ? 'Réponse proposée' : undefined} onSubmit={(e) => { e.preventDefault(); void send(text); }}>
         <Stack gap={2}>
@@ -151,7 +151,7 @@ export function QuickReply({ wid, athleteId, first, workoutId, review, ai = fals
           {draft?.caution ? <Text size="sm" tone="danger" role="note"><strong>À vérifier :</strong> {draft.caution}</Text> : null}
           {draft?.adjustment ? <Text size="sm" muted><strong>Piste pour toi :</strong> {draft.adjustment} <span className={s.private}>(jamais envoyée)</span></Text> : null}
           <div className={s.replyBar}>
-            <Button type="submit" variant="primary" icon="send" loading={busy} disabled={!text.trim()}>Envoyer</Button>
+            <Button type="submit" variant="primary" icon="send" loading={busy} disabled={!text.trim()}>{review ? 'Envoyer et traiter' : 'Envoyer'}</Button>
             {draft ? <Button variant="ghost" disabled={busy} onClick={() => { settle('dismissed'); setDraft(null); setText(''); }}>Écarter</Button> : null}
             {ai && workoutId ? (
               <Button size="sm" icon="bolt" loading={aiState.busy} disabled={busy} onClick={() => void propose()}
@@ -168,7 +168,8 @@ export function QuickReply({ wid, athleteId, first, workoutId, review, ai = fals
       </form>
       {quickOpen ? (
         <div id="qr-quick" className={s.quick}>
-          {quick.map((q) => <Button key={q} size="sm" disabled={busy} onClick={() => void send(q)}>{q}</Button>)}
+          {/* Audit UX du 13 décembre : une réponse type remplit le champ, modifiable ; rien ne part sans « Envoyer ». */}
+          {quick.map((q) => <Button key={q} size="sm" disabled={busy} onClick={() => { setText(q); setQuickOpen(false); area.current?.focus(); }}>{q}</Button>)}
         </div>
       ) : null}
       {aiState.note ? <Text size="sm" muted role="status">{aiState.note}</Text> : null}

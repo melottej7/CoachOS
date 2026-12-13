@@ -56,6 +56,7 @@ test('coach : la raison se lit dans la file, les réponses rapides suivent l’�
   await expect(c.getByRole('button', { name: /^Bravo/ })).toHaveCount(0);
   await expect(c.getByRole('button', { name: /^Qu’est-ce qui/ })).toHaveCount(0);
   await c.getByRole('button', { name: 'Pas de souci, j’adapte la suite.' }).click();
+  await c.getByRole('button', { name: 'Envoyer et traiter' }).click();
   await expect(c.getByText(/voici le suivant|plus aucun retour à traiter/)).toBeVisible();
 
   // L’élève lit la réponse dans ses échanges.
