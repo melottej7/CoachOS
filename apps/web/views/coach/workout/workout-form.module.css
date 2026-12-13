@@ -1,0 +1,2 @@
+/* Audit UX du 13 décembre : la barre de publication reste visible en bas, au-dessus de la navigation du téléphone. */
+.bar { position: sticky; inset-block-end: var(--ds-bottom-bar, 0px); z-index: 5; margin-inline: calc(-1 * var(--ds-4)); padding: var(--ds-3) var(--ds-4); background: var(--ds-bg); border-top: 1px solid var(--ds-rule); }

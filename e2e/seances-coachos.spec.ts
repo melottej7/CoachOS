@@ -79,6 +79,8 @@ test('séances types par niveau : séances CoachOS copiées ou utilisées, séan
   // Un geste : enregistrée aussi comme séance type, niveau Intermédiaire.
   const title = `Push de Camille ${tag}`;
   await coach.locator('#title').fill(title);
+  // Audit UX du 13 décembre : l’ajout aux séances types est rangé sous « Autres options ».
+  await coach.getByText('Autres options', { exact: true }).click();
   await coach.getByText('Ajouter aussi à mes séances types').click();
   await coach.locator('#as-template-level').selectOption('intermediate');
   await expect(coach.locator('#as-template-category')).toHaveValue('strength');
