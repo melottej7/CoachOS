@@ -1,6 +1,6 @@
 /* Boîte de réception · retours (D-145). */
 .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--ds-3); align-items: end; }
-.queue { list-style: none; margin: 0; padding: 0; border: 1px solid var(--ds-rule); border-radius: var(--ds-radius-lg); background: var(--ds-surface); overflow: hidden; }
+.queue { list-style: none; margin: 0; padding: 0; border: 1px solid var(--ds-card-rule); border-radius: var(--ds-radius-lg); background: var(--ds-surface); overflow: hidden; box-shadow: var(--ds-elev-1); }
 .queue li + li { border-top: 1px solid var(--ds-rule); }
 .row { display: flex; align-items: center; gap: var(--ds-3); min-height: 64px; padding: var(--ds-3) var(--ds-4); color: var(--ds-ink); text-decoration: none; transition: background-color var(--ds-fast) var(--ds-ease); }
 .row:hover { background: var(--ds-surface-2); }
