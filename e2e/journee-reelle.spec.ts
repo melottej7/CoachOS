@@ -40,7 +40,7 @@ test('élève : « Pas faite » attend quand on touche une raison, « En partie 
   await n.getByRole('checkbox', { name: 'Manque de temps' }).check();
   await n.getByRole('button', { name: 'Moyen', exact: true }).click();
   await expect(n.getByText('Retour envoyé')).toBeVisible();
-  await expect(n.getByText('En partie', { exact: true })).toBeVisible();
+  await expect(n.getByText('En partie · Moyen', { exact: true })).toBeVisible();
 });
 
 test('coach : la raison se lit dans la file, les réponses rapides suivent l’état', async ({ browser }) => {

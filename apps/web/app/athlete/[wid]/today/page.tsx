@@ -70,7 +70,7 @@ export default async function Today({ params, searchParams }: { params: Promise<
     const intent = sessionIntent(w.intervals);
     const detailHref = `${base}/workouts/${w.id}/feedback`;
     if (!w.feedbackState) return <QuickFeedback wid={wid} aid={aid} sid={w.id} revision={w.revision} intent={intent} when={when} detailHref={detailHref} intervals={w.intervals} />;
-    return <FeedbackSent stateLabel={RESULT_STATE_LABELS[w.feedbackState]} gap={effortGap(intent, w.feedbackRpe)} intent={intent} detailHref={detailHref} streak={run.text} />;
+    return <FeedbackSent wid={wid} aid={aid} sid={w.id} stateLabel={RESULT_STATE_LABELS[w.feedbackState]} rpe={w.feedbackRpe} gap={effortGap(intent, w.feedbackRpe)} intent={intent} detailHref={detailHref} streak={run.text} />;
   };
 
   return (

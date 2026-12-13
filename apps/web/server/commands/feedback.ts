@@ -1,4 +1,4 @@
-import { activityFingerprint, canGiveFeedback, formatShortDate, markReviewedSchema, parseWith, readinessAlert, saveFeedbackSchema, snoozeError, todayIn, updateReviewSchema, type UpdateReviewInput, type FeedbackActivity } from '@coachos/domain';
+import { activityFingerprint, appendComment, feedbackCommentSchema, canGiveFeedback, formatShortDate, markReviewedSchema, parseWith, readinessAlert, saveFeedbackSchema, snoozeError, todayIn, updateReviewSchema, type UpdateReviewInput, type FeedbackActivity } from '@coachos/domain';
 import { commandAs, type Tx } from '../db/client';
 import { AppError, conflict, invalid, notVisible } from '../errors';
 import { audit, idempotent, type StoredResponse } from './idempotency';
@@ -292,6 +292,47 @@ export async function updateReview(meta: { actorId: string; idempotencyKey: stri
       await audit(tx, wid, meta.actorId, v.state === 'snoozed' ? 'review.snooze' : 'review.reopen', meta.reviewId, meta.requestId);
       const x = r.rows[0]!;
       return { status: 200, body: { item: { id: x.id, athleteId: x.athlete_id, kind: x.kind, rank: x.rank, state: x.state, dueAt: x.due_at ? x.due_at.toISOString() : null } } };
+    });
+  });
+}
+
+/**
+ * Audit UX du 13 décembre : l’élève ajoute un mot à son retour déjà envoyé (« Ajouter un mot au coach »), sans repasser
+ * par tout le formulaire. Le mot s’ajoute au commentaire du même retour ; le ressenti et le reste ne bougent pas.
+ * Un retour déjà traité est rouvert (un seul dossier) et le coach est prévenu.
+ */
+export async function addFeedbackComment(meta: Meta, body: unknown): Promise<StoredResponse> {
+  const parsed = parseWith(feedbackCommentSchema, body);
+  if (!parsed.ok) throw invalid(parsed.fields);
+  const { comment } = parsed.value;
+  const { workspaceId: wid, athleteId: aid, workoutId: sid } = meta;
+  return commandAs(meta.actorId, async (tx) => {
+    const own = await tx.query<{ ok: boolean }>('select private.own_athlete($1, $2) as ok', [wid, aid]);
+    if (!own.rows[0]?.ok) throw notVisible();
+    return idempotent(tx, { workspaceId: wid, actorId: meta.actorId, action: 'feedback.comment', key: meta.idempotencyKey, body }, async () => {
+      const f = (await tx.query<{ id: string; revision: number; comment: string | null; reviewed: boolean }>(
+        `select f.id, f.revision, f.comment, f.reviewed_at is not null as reviewed
+         from public.workout_results res
+         join public.feedbacks f on f.workspace_id = res.workspace_id and f.athlete_id = res.athlete_id and f.result_id = res.id
+         where res.workspace_id = $1 and res.athlete_id = $2 and res.workout_id = $3
+         for update of f`,
+        [wid, aid, sid],
+      )).rows[0];
+      if (!f) throw notVisible();
+      const next = appendComment(f.comment, comment);
+      if (next === null) throw invalid([{ path: 'comment', rule: 'Ton retour dépasserait 1000 caractères : raccourcis ton mot.' }]);
+      const revision = f.revision + 1;
+      await tx.query('update public.feedbacks set comment = $4, revision = $5, reviewed_at = null where workspace_id = $1 and athlete_id = $2 and id = $3',
+        [wid, aid, f.id, next, revision]);
+      await tx.query(
+        `insert into public.review_items(workspace_id, athlete_id, kind, state, source_ref, rank)
+         values ($1, $2, 'feedback', 'open', $3, 1)
+         on conflict (workspace_id, athlete_id, kind, source_ref) do update set state = 'open', due_at = null`,
+        [wid, aid, f.id],
+      );
+      await notify(tx, { wid, aid, kind: 'feedback', entityId: sid, to: 'coaches' });
+      await audit(tx, wid, meta.actorId, 'feedback.update', f.id, meta.requestId);
+      return { status: 200, body: { revision, comment: next, reopened: f.reviewed } };
     });
   });
 }

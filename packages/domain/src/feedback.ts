@@ -165,3 +165,19 @@ export const saveFeedbackSchema = z
 export type SaveFeedbackInput = z.output<typeof saveFeedbackSchema>;
 
 export const markReviewedSchema = z.object({ expectedRevision: z.number().int().min(1) }).strict();
+
+/**
+ * Audit UX du 13 décembre : « Ajouter un mot au coach » après un retour rapide, sans rouvrir tout le questionnaire.
+ * Le mot s’ajoute au commentaire du même retour (un seul dossier chez le coach).
+ */
+export const feedbackCommentSchema = z
+  .object({
+    comment: z.string().trim().min(1, { message: 'Écris quelques mots' }).max(1000, { message: '1000 caractères au plus' }),
+  })
+  .strict();
+
+/** Le commentaire après ajout d’un mot : à la suite de l’ancien, une ligne vide entre les deux ; null s’il dépasse 1000 caractères. */
+export function appendComment(previous: string | null, added: string): string | null {
+  const next = previous?.trim() ? `${previous.trim()}\n\n${added.trim()}` : added.trim();
+  return next.length > 1000 ? null : next;
+}

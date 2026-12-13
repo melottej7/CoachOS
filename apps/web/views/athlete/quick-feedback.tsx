@@ -4,10 +4,10 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import {
-  adjustForChanges, applyFollowLog, asDone, CHANGE_LABELS, describeFollowChanges, DIFFICULTY_LABELS, followExercises, followSequence, INTENT_LABELS, intentOfRpe,
+  adjustForChanges, applyFollowLog, asDone, CHANGE_LABELS, describeFollowChanges, DIFFICULTY_LABELS, effortWord, followExercises, followSequence, INTENT_LABELS, intentOfRpe,
   QUICK_CHANGES, QUICK_EFFORTS, QUICK_REASONS, quickFeedbackBody, strengthPlan, type Block, type Change, type Difficulty, type Intent, type ResultState,
 } from '@coachos/domain';
-import { Badge, Banner, Button, ChipChecks, Cluster, Grid, Stack, Text } from '@/design';
+import { Badge, Banner, Button, ChipChecks, Cluster, Field, Grid, Stack, Text, Textarea } from '@/design';
 import { useIntent } from '@/components/use-intent';
 import { readFollowChanges, readFollowLog } from './follow-store';
 import q from './quick-feedback.module.css';
@@ -133,18 +133,51 @@ export function QuickFeedback({ wid, aid, sid, revision, intent, detailHref, whe
   );
 }
 
-/** Retour déjà envoyé : rappel du ressenti par rapport à l’intention, et lien pour compléter. */
-export function FeedbackSent({ stateLabel, gap, intent, detailHref, streak }: {
-  stateLabel: string; gap: -1 | 0 | 1 | null; intent: Intent | null; detailHref: string;
+/**
+ * Retour déjà envoyé : « Envoyé · Faite · Dur », le ressenti comparé à l’intention, puis (audit UX du 13 décembre)
+ * « Ajouter un mot au coach » qui ouvre directement le champ : le mot rejoint le même retour, sans le questionnaire.
+ * Le reste (durée, montre, difficultés) reste sous « Modifier les détails ».
+ */
+export function FeedbackSent({ wid, aid, sid, stateLabel, rpe, gap, intent, detailHref, streak }: {
+  wid: string; aid: string; sid: string; stateLabel: string; rpe: number | null; gap: -1 | 0 | 1 | null; intent: Intent | null; detailHref: string;
   /** Décision 2026-12-08-audit-interface : semaines complètes d’affilée, à l’élève seul. */
   streak?: string | null;
 }) {
+  const router = useRouter();
+  const { run, pending, error } = useIntent<{ revision: number; reopened: boolean }>();
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState('');
+  const [added, setAdded] = useState<string | null>(null);
   const gapText = gap === null || !intent ? null : gap < 0 ? 'Plus facile que prévu.' : gap > 0 ? 'Plus dur que prévu : ton coach le verra.' : 'Ressenti conforme à l’objectif.';
+  async function sendWord() {
+    const r = await run('POST', `/api/v1/workspaces/${wid}/athletes/${aid}/workouts/${sid}/feedback/comment`, { comment: text });
+    if (r) { setAdded(text.trim()); setText(''); setOpen(false); router.refresh(); }
+  }
+  const fieldError = error?.kind === 'error' ? (error.fields?.[0]?.rule ?? error.message) : error ? 'Connexion perdue. Réessaie.' : null;
   return (
-    <Banner tone="success" title={<Cluster gap={2}><span>Retour envoyé</span><Badge tone="success">{stateLabel}</Badge></Cluster>}
-      action={<Link href={detailHref}>Compléter</Link>}>
-      {gapText ? `${gapText} (visé : séance ${INTENT_LABELS[intent!]})` : 'Ton coach le verra dans ses Retours.'}
-      {streak ? <Text as="span" size="sm" strong data-testid="streak" style={{ display: 'block', marginBlockStart: 'var(--ds-1)' }}>{streak}</Text> : null}
+    <Banner tone="success" title={<Cluster gap={2}><span>Retour envoyé</span><Badge tone="success">{stateLabel}{rpe !== null ? ` · ${effortWord(rpe)}` : ''}</Badge></Cluster>}>
+      <Stack gap={2}>
+        <span>{gapText ? `${gapText} (visé : séance ${INTENT_LABELS[intent!]})` : 'Ton coach le verra dans ses Retours.'}</span>
+        {streak ? <Text as="span" size="sm" strong data-testid="streak">{streak}</Text> : null}
+        {added ? <Text as="span" size="sm" role="status">Mot envoyé à ton coach : « {added} »</Text> : null}
+        {open ? (
+          <Stack as="form" gap={2} onSubmit={(e) => { e.preventDefault(); if (text.trim()) void sendWord(); }}>
+            <Field id={`word-${sid}`} label="Ton mot pour ton coach" error={fieldError}>
+              <Textarea id={`word-${sid}`} rows={3} maxLength={1000} autoFocus value={text} onChange={(e) => setText(e.target.value)} invalid={!!fieldError}
+                placeholder="Ex. : j’ai ralenti dans la côte, les jambes étaient lourdes." />
+            </Field>
+            <Cluster gap={2}>
+              <Button type="submit" variant="primary" icon="send" loading={pending} disabled={!text.trim()}>Envoyer mon mot</Button>
+              <Button variant="ghost" disabled={pending} onClick={() => { setOpen(false); setText(''); }}>Annuler</Button>
+            </Cluster>
+          </Stack>
+        ) : (
+          <Cluster gap={3} align="center">
+            <Button size="sm" icon="chat" onClick={() => setOpen(true)}>{added ? 'Ajouter un autre mot' : 'Ajouter un mot au coach'}</Button>
+            <Link href={detailHref} className={q.more}>Modifier les détails</Link>
+          </Cluster>
+        )}
+      </Stack>
     </Banner>
   );
 }
