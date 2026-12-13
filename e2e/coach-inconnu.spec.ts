@@ -121,11 +121,13 @@ test('club à trois groupes : de la création de l’espace au premier retour tr
   await coach.setViewportSize(PHONE);
   await coach.goto(`/coach/${wid}/planning`);
   await expect(coach.getByRole('list', { name: 'Aujourd’hui' }).getByRole('link', { name: '1 message à traiter : 1 retour de séance' })).toBeVisible();
+  // Audit UX du 13 décembre : au téléphone, les premiers pas sont repliés sous la première décision.
+  await coach.getByText('Premiers pas', { exact: true }).first().click();
   await expect(coach.getByRole('region', { name: 'Premiers pas' })).toContainText('3 sur 4');
-  // D-272 : la tuile mène à « Messages » ; de là, la file des retours.
+  // La première décision cite le retour ; un seul retour à traiter : la tuile l’ouvre directement.
+  await expect(coach.getByTestId('premiere-decision')).toContainText(title);
   await coach.getByRole('list', { name: 'Aujourd’hui' }).getByRole('link', { name: '1 message à traiter : 1 retour de séance' }).click();
-  await coach.getByRole('link', { name: 'Traiter le retour en attente' }).click();
-  await coach.getByRole('list', { name: 'Retours à traiter' }).getByRole('link').filter({ hasText: title }).click();
+  await coach.waitForURL(/\/review\/[0-9a-f-]{36}/);
   await coach.getByRole('button', { name: 'Marquer comme traité' }).click();
   // Bilan produit : s’il reste un retour dans la file, le traitement enchaîne sur lui.
   await expect(coach.getByText(/Traité le|Retour précédent traité/).first()).toBeVisible();

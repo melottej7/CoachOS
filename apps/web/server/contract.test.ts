@@ -11,7 +11,7 @@ import { SEED_WORKOUTS } from './db/seed';
 import { setMailer } from './email/send';
 import { AppError } from './errors';
 import { errorPayload } from './http';
-import { markFeedbackReviewed, saveFeedback, updateReview } from './commands/feedback';
+import { addFeedbackComment, markFeedbackReviewed, saveFeedback, updateReview } from './commands/feedback';
 import { acceptInvitation, createAthlete, createWorkspace, importRoster, issueInvitation, revokeInvitation } from './commands/invitations';
 import { createWorkout, publishWorkouts, updateWorkout } from './commands/workouts';
 import { confirmBilan, saveAthleteProfile, saveBilanByCoach, saveBilanDraft } from './commands/athlete-profile';
@@ -166,6 +166,20 @@ describe('réponses conformes au contrat OpenAPI', () => {
     check('/workspaces/{wid}/reviews/{rid}', 'patch', op.status, op.body);
     const rv = await markFeedbackReviewed({ ...meta(USERS.marine), workspaceId: WORKSPACE_A, athleteId: ATHLETES.camille, workoutId: SEED_WORKOUTS.camilleToday }, { expectedRevision: 4 });
     check(`${W}/{sid}/feedback/review`, 'post', rv.status, rv.body);
+    // Audit UX du 13 décembre : un mot ajouté après coup, au même retour ; traité, il est rouvert (un seul dossier).
+    const before = (await coachWorkout(USERS.marine, WORKSPACE_A, ATHLETES.camille, SEED_WORKOUTS.camilleToday))!.feedback!;
+    const mot = await addFeedbackComment({ ...m, idempotencyKey: randomUUID() }, { comment: '  J’ai ralenti dans la côte.  ' });
+    check(`${W}/{sid}/feedback/comment`, 'post', mot.status, mot.body);
+    expect(mot.body).toMatchObject({ revision: before.revision + 1, reopened: true });
+    const after = (await coachWorkout(USERS.marine, WORKSPACE_A, ATHLETES.camille, SEED_WORKOUTS.camilleToday))!.feedback!;
+    expect(after.comment).toBe(before.comment ? `${before.comment}\n\nJ’ai ralenti dans la côte.` : 'J’ai ralenti dans la côte.');
+    expect(after.rpe).toBe(before.rpe);
+    expect((await openReviews(USERS.marine, WORKSPACE_A)).filter((r) => r.workoutId === SEED_WORKOUTS.camilleToday)).toHaveLength(1);
+    // Droits : le coach et un autre élève ne peuvent pas écrire à la place de Camille ; un mot vide est refusé.
+    await expect(addFeedbackComment({ ...m, actorId: USERS.marine, idempotencyKey: randomUUID() }, { comment: 'x' })).rejects.toMatchObject({ code: 'RESOURCE_NOT_VISIBLE' });
+    await expect(addFeedbackComment({ ...m, actorId: USERS.noah, idempotencyKey: randomUUID() }, { comment: 'x' })).rejects.toMatchObject({ code: 'RESOURCE_NOT_VISIBLE' });
+    await expect(addFeedbackComment({ ...m, idempotencyKey: randomUUID() }, { comment: '   ' })).rejects.toMatchObject({ code: 'INVALID_FIELDS' });
+    await expect(addFeedbackComment({ ...m, idempotencyKey: randomUUID() }, { comment: 'x'.repeat(1000) })).rejects.toMatchObject({ code: 'INVALID_FIELDS' });
   });
 
   it('espace, fiche, invitation, révocation, acceptation', async () => {
