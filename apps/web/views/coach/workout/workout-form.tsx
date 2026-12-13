@@ -211,12 +211,14 @@ export function WorkoutForm({ wid, aid, athleteName, timeZone, initial, edit, ca
         </Disclosure>
         {/* Audit UX du 13 décembre : publier, l’action principale, collée en bas au-dessus de la navigation, avec la durée totale. */}
         <div className={f.bar}>
-          <Cluster gap={2} nowrap>
+          {/* Un prénom long passe « Brouillon » à la ligne plutôt que de déborder de l’écran. */}
+          <Cluster gap={2}>
             <Button type="button" variant="primary" icon="send" loading={(pending || finishing) && publishing} disabled={(pending || finishing) && !publishing} onClick={() => void submit(undefined, true)}>
               {`${edit?.published ? 'Republier' : 'Publier'} pour ${first}${totalMin ? ` · ${totalMin} min` : ''}`}
             </Button>
-            <Button type="submit" variant="ghost" loading={(pending || finishing) && !publishing} disabled={publishing} data-tour="save-draft" aria-label="Enregistrer le brouillon">
-              <span className="ds-hide-narrow">Enregistrer le brouillon</span><span className="ds-only-narrow">Brouillon</span>
+            <Button type="submit" variant="ghost" loading={(pending || finishing) && !publishing} disabled={publishing} data-tour="save-draft" aria-label="Enregistrer le brouillon" title="Enregistrer le brouillon" icon="edit">
+              {/* Au téléphone, le crayon seul : « Publier pour Camille · 45 min » garde sa ligne. */}
+              <span className="ds-hide-narrow">Enregistrer le brouillon</span>
             </Button>
             <span className="ds-hide-narrow"><AnchorButton href={cancelHref} variant="ghost">Annuler</AnchorButton></span>
           </Cluster>
