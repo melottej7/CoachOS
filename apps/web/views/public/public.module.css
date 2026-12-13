@@ -21,12 +21,21 @@
 .lead { margin: 0; font-size: var(--ds-text-lg); line-height: 1.55; color: var(--ds-ink-2); max-width: 56ch; }
 
 /* Aperçu de la séance du jour, dessiné avec les pièces du produit (aucune image à charger). */
-.phone { margin: 0; justify-self: center; width: min(100%, 340px); border: 1px solid var(--ds-rule); border-radius: 28px; background: var(--ds-surface); padding: var(--ds-5) var(--ds-4); box-shadow: 0 24px 48px -28px rgb(0 0 0 / 0.35); }
-.phoneBar { display: flex; justify-content: space-between; font-size: var(--ds-text-xs); color: var(--ds-ink-2); margin-bottom: var(--ds-4); }
-.blocks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--ds-2); }
-.block { display: grid; grid-template-columns: 6px 1fr auto; gap: var(--ds-3); align-items: center; padding: var(--ds-2) var(--ds-3); border-radius: var(--ds-radius); background: var(--ds-surface-2); font-size: var(--ds-text-sm); }
-.block::before { content: ''; align-self: stretch; border-radius: 3px; background: var(--z, var(--ds-coach)); }
-.block span:last-child { font-variant-numeric: tabular-nums; color: var(--ds-ink-2); }
+.phone { margin: 0; justify-self: center; width: min(100%, 330px); padding: 10px; border-radius: 46px; background: #0e1116; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.14), 0 40px 80px -30px rgb(0 0 0 / 0.7); transform: rotate(-2deg); }
+@media (max-width: 959px) { .phone { transform: none; } }
+.phoneScreen { display: flex; flex-direction: column; gap: var(--ds-3); border-radius: 36px; background: var(--ds-surface); color: var(--ds-ink); padding: var(--ds-3) var(--ds-4) var(--ds-5); }
+.phoneStatus { display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 600; padding: 2px var(--ds-2) 0; }
+.phoneNotch { width: 84px; height: 22px; border-radius: 12px; background: #0e1116; }
+.phoneBar { display: flex; justify-content: space-between; font-size: var(--ds-text-xs); color: var(--ds-ink-2); }
+.phoneTitle { margin: 0; font-family: var(--ds-font-display); font-weight: 600; font-size: 22px; line-height: 1.15; letter-spacing: -0.01em; }
+.phoneStats { display: flex; gap: var(--ds-4); font-size: var(--ds-text-xs); color: var(--ds-ink-2); }
+.phoneStats strong { font-size: 18px; color: var(--ds-ink); font-variant-numeric: tabular-nums; margin-right: 2px; }
+.blocks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.block { display: grid; grid-template-columns: auto 1fr auto; gap: var(--ds-2); align-items: center; padding: 7px 0; border-top: 1px solid var(--ds-rule); font-size: var(--ds-text-sm); }
+.block span:last-child { font-variant-numeric: tabular-nums; color: var(--ds-ink-2); font-size: var(--ds-text-xs); }
+.phoneNote { margin: 0; padding: var(--ds-2) var(--ds-3); border-radius: 14px 14px 14px 4px; background: var(--ds-surface-2); font-size: var(--ds-text-sm); }
+.phoneNote span { color: var(--ds-ink-2); }
+.phoneStart { display: flex; align-items: center; justify-content: center; height: 44px; border-radius: 999px; background: #ff5a1f; color: #fff; font-weight: 600; font-size: var(--ds-text-sm); }
 
 .section { padding: var(--ds-8) 0; border-top: 1px solid var(--ds-rule); }
 @media (min-width: 768px) { .section { padding: var(--ds-12) 0; } }

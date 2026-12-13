@@ -1,5 +1,6 @@
-import type { CSSProperties, ReactNode } from 'react';
-import { Card, Cluster, Eyebrow, Heading, Icon, LinkButton, PublicShell, Stack, Text } from '@/design';
+import type { ReactNode } from 'react';
+import { Card, Cluster, Eyebrow, Heading, Icon, LinkButton, PublicShell, Stack, Text, ZoneChip, ZoneProfile } from '@/design';
+import type { ZoneLevel } from '@/design';
 import { billingEnabled, offers, trialDays } from '@/server/offers';
 import { OfferCards } from './offer-cards';
 import s from './public.module.css';
@@ -17,10 +18,10 @@ export function Landing() {
         <div className={s.heroText}>
         <Stack gap={5}>
           <Eyebrow tone="coach">Pour les coachs de course, vélo, natation, trail et musculation</Eyebrow>
-          <h1 id="titre" className={s.title}>Tes élèves trouvent leur séance. Tu lis leurs retours.</h1>
+          <h1 id="titre" className={s.title}>Coache plus, en gardant le lien.</h1>
           <p className={s.lead}>
-            CoachOS réunit la préparation des séances, leur suivi sur téléphone et les retours de tes élèves.
-            Moins de tableurs et de messages éparpillés, plus de temps pour coacher.
+            Prépare les séances, suis chaque élève et échange avec lui au même endroit.
+            L’appli te montre qui a besoin de toi, fait les calculs et te fait gagner du temps.
           </p>
           <Cluster gap={3}>
             <LinkButton href="/signup" variant="primary" size="lg" icon="plus">Créer un compte coach</LinkButton>
@@ -130,26 +131,33 @@ function Grid2({ children }: { children: ReactNode }) {
   return <div className={s.duo}>{children}</div>;
 }
 
-/** Aperçu de la séance du jour : les mêmes couleurs de zones que dans le produit. */
+/** Aperçu de la séance du jour, dans un téléphone : profil en barres de zones et étapes, comme côté élève. */
 function TodayPreview() {
-  const blocks: { label: string; detail: string; z: string }[] = [
-    { label: 'Échauffement', detail: '15 min · Z1', z: 'var(--ds-z1)' },
-    { label: '6 × 3 min seuil', detail: '4:05/km · Z4', z: 'var(--ds-z4)' },
-    { label: 'Récupération', detail: '2 min · Z1', z: 'var(--ds-z1)' },
-    { label: 'Retour au calme', detail: '10 min · Z2', z: 'var(--ds-z2)' },
+  const steps: { label: string; detail: string; zone: ZoneLevel }[] = [
+    { label: 'Échauffement', detail: '15 min · 5:45/km', zone: 1 },
+    { label: '6 × 3 min seuil', detail: '4:05/km', zone: 4 },
+    { label: 'Récupération trottinée', detail: '2 min', zone: 1 },
+    { label: 'Retour au calme', detail: '10 min · 5:30/km', zone: 2 },
   ];
+  const bars: { zone: ZoneLevel; seconds: number }[] = [{ zone: 1, seconds: 900 }];
+  for (let k = 0; k < 6; k += 1) bars.push({ zone: 4, seconds: 180 }, { zone: 1, seconds: 120 });
+  bars.push({ zone: 2, seconds: 600 });
   return (
     <figure className={s.phone} aria-label="Exemple : la séance du jour sur le téléphone d’un élève">
-      <div className={s.phoneBar} aria-hidden="true"><span>Aujourd’hui</span><span>Course à pied</span></div>
-      <Stack gap={3}>
-        <Heading level={3} size={3}>Seuil en côte douce</Heading>
+      <div className={s.phoneScreen}>
+        <div className={s.phoneStatus} aria-hidden="true"><span>7:42</span><span className={s.phoneNotch} /><span>100 %</span></div>
+        <div className={s.phoneBar} aria-hidden="true"><span>Aujourd’hui · mardi</span><span>Course à pied</span></div>
+        <p className={s.phoneTitle}>Seuil en côte douce</p>
+        <div className={s.phoneStats}><span><strong>55</strong> min</span><span><strong>10,2</strong> km</span><span><strong>18</strong> min en Z4</span></div>
+        <ZoneProfile bars={bars} height={64} title="Profil de la séance : échauffement, six efforts au seuil, retour au calme" />
         <ul className={s.blocks}>
-          {blocks.map((b) => (
-            <li key={b.label} className={s.block} style={{ '--z': b.z } as CSSProperties}><span>{b.label}</span><span>{b.detail}</span></li>
+          {steps.map((b) => (
+            <li key={b.label} className={s.block}><ZoneChip zone={b.zone} size="sm" /><span>{b.label}</span><span>{b.detail}</span></li>
           ))}
         </ul>
-        <Text size="sm" muted>« Garde de la réserve sur les deux dernières. » · ton coach</Text>
-      </Stack>
+        <p className={s.phoneNote}>« Garde de la réserve sur les deux dernières. » <span>· ton coach</span></p>
+        <span className={s.phoneStart} aria-hidden="true">Démarrer la séance</span>
+      </div>
     </figure>
   );
 }
