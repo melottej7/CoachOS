@@ -25,6 +25,15 @@ describe('dicter une séance (IA-1)', () => {
     expect(c.blocks).toEqual([]);
     expect(checkDictation(['3×12 squats', 'n’importe quoi', ''], 'strength').notation).toBe('3×12 squats');
   });
+  it('séance d’endurance : un renforcement écrit sans « renfo » est relu en renfo, une ligne de course jamais', () => {
+    const c = checkDictation([`35' Z2 « footing »`, `3×45" gainage`, `3×15 montée sur pointes « mollets et chevilles »`, `2' Z1`], 'trail');
+    expect(c.lines.map((l) => l.error)).toEqual([null, null, null, null]);
+    expect(c.lines[1]!.text).toBe(`renfo 3×45" gainage`);
+    expect(c.blocks[1]).toMatchObject({ type: 'repeat', times: 3, steps: [{ sport: 'strength', exercise: { name: 'Gainage' } }] });
+    // Une ligne de course illisible reste signalée, jamais changée en exercice.
+    expect(checkDictation([`40' footing`], 'running').lines[0]!.error).not.toBeNull();
+    expect(checkDictation([`3×(1' Z9 + R1')`], 'running').lines[0]!.error).not.toBeNull();
+  });
 
   it('demande bornée et texte balisé : les balises écrites par le coach ne sortent pas du bloc', () => {
     expect(dictationRequestSchema.safeParse({ text: '  ', sport: 'strength' }).success).toBe(false);

@@ -38,8 +38,13 @@ const mmss = (m: string, s: string) => Number(m) * 60 + Number(s);
 /** Découpe au premier niveau sur « + », en respectant les parenthèses. */
 function splitTop(text: string): string[] | null {
   const out: string[] = [];
-  let depth = 0, cur = '';
-  for (const ch of text) {
+  let depth = 0, cur = '', quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i]!;
+    // Une consigne « … » se lit d’un bloc : son « + » (« 250 m D+ ») ou ses parenthèses ne coupent pas l’étape.
+    if (ch === '«' && !quoted && text.indexOf('»', i) > 0) quoted = true;
+    else if (ch === '»') quoted = false;
+    if (quoted) { cur += ch; continue; }
     if (ch === '(') depth++;
     if (ch === ')') depth--;
     if (depth < 0) return null;
@@ -416,6 +421,9 @@ function parseSeq(text: string, depth: number, errors: NotationError[], lenient 
     }
     // Lecture tolérante : « à la fin, 4×(20" + R40") » → la répétition, sans les mots devant.
     if (lenient) { const pre = part.match(/^[^\d()]*?(?=\d+\s*[x×*]\s*[\d(])/i); if (pre && pre[0]) part = part.slice(pre[0].length); }
+    // « renfo 3×45" gainage » : le mot « renfo » devant la répétition vaut pour chacune de ses étapes.
+    const rf = strength ? null : part.match(/^(?:renfo|renforcement|muscu|musculation)\s*:?\s*(?=\d+\s*[x×*])/i);
+    if (rf) part = part.slice(rf[0].length);
     const r = part.match(/^(\d+)\s*[x×*]\s*([\s\S]+)$/i);
     if (r) {
       const times = Number(r[1]);
@@ -447,6 +455,7 @@ function parseSeq(text: string, depth: number, errors: NotationError[], lenient 
         const rec = head.match(/^(.*\S)\s+((?:r|repos|r[ée]cup(?:[ée]ration)?)\s*\d[\d'"′″:]*(?:\s*(?:min|s|sec))?)$/i);
         if (rec) inner = `${rec[1]}${tail ? ` ${tail[1]}` : ''} + ${rec[2]}`;
       }
+      if (rf) inner = (splitTop(inner) ?? [inner]).map((x) => (x.startsWith('(') || SPORT_WORDS.some(([re]) => re.test(x)) ? x : `renfo ${x}`)).join(' + ');
       const steps = parseSeq(inner, depth + 1, errors, lenient, strength, outdoorWalk);
       if (groupNote) {
         const work = steps.filter((x): x is ParsedStep => x.type === 'step' && x.phase !== 'recovery' && x.phase !== 'rest');

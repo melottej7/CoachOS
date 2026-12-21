@@ -95,4 +95,25 @@ describe('D-251 · guillemets du clavier et de l’IA', () => {
     expect(normalizeQuotes(`3×45" gainage "par côté"`)).toBe(`3×45" gainage « par côté »`);
     expect(parseNotation(`10×(30” Z6 + R30”)`, 'running').errors).toEqual([]);
   });
+
+  it('une consigne « … » se lit d’un bloc : son « + » ou ses parenthèses ne coupent pas l’étape', () => {
+    const r = parseNotation(`50' Z2 « sortie longue nature, environ 250 m D+ » + 10' Z1`, 'trail');
+    expect(r.errors).toEqual([]);
+    expect(r.blocks).toHaveLength(2);
+    expect(r.blocks[0]).toMatchObject({ type: 'step', note: 'sortie longue nature, environ 250 m D+' });
+    expect(parseNotation(`35' Z2 « footing (tu peux parler) » + 10' Z1`, 'running').blocks).toHaveLength(2);
+    // Un « « » jamais refermé ne protège rien.
+    expect(parseNotation(`10' Z1 « oups + 5' Z2`, 'running').errors.length).toBeGreaterThan(0);
+  });
+  it('« renfo » devant une répétition vaut pour chacune de ses étapes, dans une séance d’endurance', () => {
+    const r = parseNotation(`renfo 3×45" gainage`, 'trail');
+    expect(r.errors).toEqual([]);
+    expect(r.blocks[0]).toMatchObject({ type: 'repeat', times: 3, steps: [{ sport: 'strength', measure: { kind: 'time', seconds: 45 }, exercise: { name: 'Gainage' } }] });
+    expect(parseNotation(toNotation(r.blocks, 'trail'), 'trail').blocks).toEqual(r.blocks);
+    const two = parseNotation(`renfo 3×(10 squats + repos 1')`, 'running');
+    expect(two.errors).toEqual([]);
+    expect(two.blocks[0]).toMatchObject({ type: 'repeat', steps: [{ sport: 'strength', exercise: { name: 'Squats' } }, { sport: 'strength', phase: 'rest' }] });
+    // Sans « renfo », la course garde ses règles.
+    expect(parseNotation(`3×45" gainage`, 'trail').errors.length).toBeGreaterThan(0);
+  });
 });
