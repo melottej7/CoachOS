@@ -85,14 +85,23 @@ const errText = (e: NotationError[]) => (e[0] ? e[0].message : null);
 const namesOf = (bs: Block[]): string[] => bs.flatMap((b) => (b.type === 'step' ? (b.exercise ? [b.exercise.name] : []) : namesOf(b.steps)));
 
 /** Relit chaque ligne avec parseNotation : une erreur par ligne illisible ; la notation finale ne garde que les lignes lues. */
+/** Ligne qui commence par des séries (« 3×15 », « 3×45" ») ou par des secondes (« 45" gainage »). */
+const STRENGTH_LIKE = /^(?:\d+\s*[x×*]\s*\(?\s*)?\d+\s*(?:"|″|s\b|\s+[a-zà-ÿ])/i;
+
 export function checkDictation(lines: string[], sport: Sport, opts: { words?: boolean; zonesOnly?: boolean } = {}): DictationCheck {
   const out: DictationLine[] = [];
   const ok: string[] = [];
   const blocks: Block[] = [];
   for (const raw of lines.slice(0, MAX_LINES)) {
-    const text = raw.replace(/\s+/g, ' ').trim();
+    let text = raw.replace(/\s+/g, ' ').trim();
     if (!text) continue;
-    const r = parseNotation(text, sport);
+    let r = parseNotation(text, sport);
+    // Renforcement glissé dans une séance d’endurance sans le mot « renfo » (« 3×45" gainage ») : relu en renfo,
+    // seulement si la ligne ne se lit pas autrement, porte des séries ou des secondes et aucune zone.
+    if (r.errors.length && !isStrength(sport) && STRENGTH_LIKE.test(text) && !/\bZ[1-7]\b/i.test(text)) {
+      const again = parseNotation(`renfo ${text}`, sport);
+      if (!again.errors.length && again.blocks.length) { text = `renfo ${text}`; r = again; }
+    }
     const error = r.errors.length ? errText(r.errors) : r.blocks.length ? null : 'Ligne vide après lecture';
     out.push({ text, error });
     if (!error) { ok.push(text); blocks.push(...r.blocks); }
