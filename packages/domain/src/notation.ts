@@ -296,7 +296,9 @@ function parseStep(raw: string, errors: NotationError[], lenient = false, inRepe
   // D-196 : « vélo 10' effort 3/10 », « rameur 12' » : la machine en tête passe après la durée.
   if (gym) { const h = t.match(/^([a-zà-ÿ'’ -]+?)\s*(?=\d)/i); if (h && machineOf(h[1]!, outdoorWalk)) t = `${t.slice(h[0].length)} ${h[1]!.trim()}`; }
   // D-233 : « marche 5' », « trot 200m » : le mot en tête passe après la durée.
-  const free = !lenient && !strength;
+  // La marche et le trot sans guillemets valent aussi pour une récupération ou une étape d’endurance (« course 2' Z2 »)
+  // glissées dans une séance de salle : « 5×(2' Z2 + R2' marche) » se lit partout pareil.
+  const free = !lenient && (!strength || phase === 'recovery' || phase === 'rest' || (sport !== null && !isStrength(sport)));
   if (free) { const h = t.match(GAIT_FIRST); if (h) t = `${t.slice(h[0].length)} ${h[1]!.trim()}`; }
   // D-184 : séries différentes, « 12/10/8 Tirage 10/12/14kg » : la première se lit comme d’habitude, la liste suit la carte.
   let lists: { reps: number[] | null; kg: number[] | null } | null = null;

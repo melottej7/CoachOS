@@ -70,7 +70,8 @@ export function AiDictation({ wid, sport, athleteId, hasBlocks, onApply }: {
     rec.current?.stop();
     setDone(false);
     const r = await run('POST', `/api/v1/workspaces/${wid}/ai-dictation`, { text, sport, athleteId });
-    if (r) { setAnswer(r); setDraft(r.notation); }
+    // Comme pour le programme (D-242) : une ligne non lue reste dans le texte, à corriger sur place, jamais retirée en silence.
+    if (r) { setAnswer(r); setDraft(r.lines.some((l) => l.error) ? r.lines.map((l) => l.text).join(' + ') : r.notation); }
   }
 
   const parsed = parseNotation(draft, sport);
@@ -110,7 +111,7 @@ export function AiDictation({ wid, sport, athleteId, hasBlocks, onApply }: {
             {answer.note ? <Text size="sm">{answer.note}</Text> : null}
             {unread.length ? (
               <Stack gap={1}>
-                <Text size="sm" strong>À reprendre à la main (non inséré) :</Text>
+                <Text size="sm" strong>À corriger dans le texte ci-dessous avant d’insérer :</Text>
                 <ul className={s.qnErrors}>{unread.map((l, k) => <li key={k}>« {l.text} » · {l.error}</li>)}</ul>
               </Stack>
             ) : null}

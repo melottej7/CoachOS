@@ -116,4 +116,16 @@ describe('D-251 · guillemets du clavier et de l’IA', () => {
     // Sans « renfo », la course garde ses règles.
     expect(parseNotation(`3×45" gainage`, 'trail').errors.length).toBeGreaterThan(0);
   });
+
+  it('« R2\' marche » se lit aussi dans une séance de salle : « 5×(2\' Z2 + R2\' marche) » (dictée du 22 décembre)', () => {
+    for (const sport of ['strength', 'fitness', 'running'] as const) {
+      const r = parseNotation(`5×(2' Z2 + R2' marche)`, sport);
+      expect(r.errors).toEqual([]);
+      expect(r.blocks[0]).toMatchObject({ type: 'repeat', times: 5, steps: [{ measure: { seconds: 120 }, intensity: { zone: 2 } }, { phase: 'recovery', measure: { seconds: 120 } }] });
+      expect(parseNotation(toNotation(r.blocks, sport), sport).blocks).toEqual(r.blocks);
+    }
+    expect(parseNotation(`5×(course 2' Z2 + course R2' trot)`, 'strength').errors).toEqual([]);
+    // En salle, « 20' marche » reste le tapis.
+    expect(parseNotation(`20' marche Z1`, 'strength').blocks[0]).toMatchObject({ cardio: { machine: 'treadmill' } });
+  });
 });
