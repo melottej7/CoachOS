@@ -30,9 +30,20 @@ describe('dicter une séance (IA-1)', () => {
     expect(c.lines.map((l) => l.error)).toEqual([null, null, null, null]);
     expect(c.lines[1]!.text).toBe(`renfo 3×45" gainage`);
     expect(c.blocks[1]).toMatchObject({ type: 'repeat', times: 3, steps: [{ sport: 'strength', exercise: { name: 'Gainage' } }] });
-    // Une ligne de course illisible reste signalée, jamais changée en exercice.
-    expect(checkDictation([`40' footing`], 'running').lines[0]!.error).not.toBeNull();
-    expect(checkDictation([`3×(1' Z9 + R1')`], 'running').lines[0]!.error).not.toBeNull();
+    // Une ligne de course n’est jamais changée en exercice : « footing » se lit en endurance facile.
+    expect(checkDictation([`40' footing`], 'running').blocks[0]).toMatchObject({ type: 'step', intensity: { kind: 'zone', zone: 2 } });
+    expect(checkDictation([`40' footing`], 'running').blocks[0]).not.toHaveProperty('exercise');
+    // Un mot incompris reste visible en consigne, jamais perdu.
+    expect(checkDictation([`3×(1' Z9 + R1')`], 'running').notation).toBe(`3×(1' « Z9 » + R1')`);
+  });
+  it('la phrase du 22 décembre : course-marche dans une séance de salle, aucun bloc retiré', () => {
+    const c = checkDictation([`20' marche Z1`, `5×(2' Z2 + R2' marche)`, `3×12 Rowing assis R1'30`], 'strength');
+    expect(c.lines.map((l) => l.error)).toEqual([null, null, null]);
+    expect(c.blocks).toHaveLength(3);
+    expect(c.notation).toContain(`5×(2' Z2 + R2' marche)`);
+    // Une note sans guillemets est rangée en consigne, sur tous les chemins IA.
+    const n = checkDictation([`10' Z2 tranquille en aisance respiratoire`], 'trail');
+    expect(n.lines[0]!.error).toBeNull();
   });
 
   it('demande bornée et texte balisé : les balises écrites par le coach ne sortent pas du bloc', () => {

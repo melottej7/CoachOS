@@ -102,6 +102,14 @@ export function checkDictation(lines: string[], sport: Sport, opts: { words?: bo
       const again = parseNotation(`renfo ${text}`, sport);
       if (!again.errors.length && again.blocks.length) { text = `renfo ${text}`; r = again; }
     }
+    // Dernier recours : la lecture tolérante (celle de l’import de programmes) range les mots restants en consigne ;
+    // la ligne est réécrite dans la notation, gardée seulement si elle se relit alors sans erreur.
+    if (r.errors.length) {
+      const loose = parseNotation(text, sport, { lenient: true });
+      const fixed = !loose.errors.length && loose.blocks.length ? toNotation(loose.blocks, sport) : '';
+      const again = fixed ? parseNotation(fixed, sport) : null;
+      if (again && !again.errors.length && again.blocks.length) { text = fixed; r = again; }
+    }
     const error = r.errors.length ? errText(r.errors) : r.blocks.length ? null : 'Ligne vide après lecture';
     out.push({ text, error });
     if (!error) { ok.push(text); blocks.push(...r.blocks); }
