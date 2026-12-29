@@ -26,7 +26,8 @@
     "supabase:migrate": "PATH=\"$PATH:$HOME/.docker/bin\" supabase migration up",
     "db:backup": "node scripts/db-backup.mjs",
     "db:restore": "node scripts/db-restore.mjs",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "ouvrir": "node scripts/ouvrir.mjs && open .ouvrir/index.html"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",

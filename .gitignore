@@ -14,3 +14,4 @@ backups/
 .next-audit/
 test-results/
 playwright-report/
+.ouvrir/
