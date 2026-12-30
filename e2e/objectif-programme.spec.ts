@@ -46,7 +46,9 @@ test('objectif guidé, analyse de l’IA et trois façons de créer le programme
   await coach.getByRole('link', { name: 'Créer son programme' }).click();
   await expect(coach.getByRole('heading', { level: 1, name: 'Créer son programme' })).toBeVisible();
   await expect(coach.getByText(/Un objectif précis et daté : Semi-marathon · Semi de Namur · .* · chrono visé 1 h 45/)).toBeVisible();
-  await expect(coach.getByRole('heading', { name: 'Trois façons de créer le programme' })).toBeVisible();
+  // Quatre façons de même taille, l’import compris (30 décembre 2026).
+  await expect(coach.getByRole('region', { name: 'Façons de créer le programme' }).getByRole('link')).toHaveCount(4);
+  await expect(coach.getByRole('link', { name: /^Importer un programme/ })).toHaveAttribute('href', /mode=programme&eleve=/);
   await coach.getByRole('button', { name: 'Analyser l’objectif' }).click();
   await expect(coach.getByText(/^Conseil : \d+ semaines · \d séances par semaine$/)).toBeVisible();
   await expect(coach.getByRole('button', { name: 'Relancer l’analyse' })).toBeVisible();
