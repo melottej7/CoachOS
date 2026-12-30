@@ -24,11 +24,11 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
     await p.goto(`/coach/${WS_A}/athletes?by=none`);
     const lines = p.getByTestId('week-dots');
     await expect(lines.first()).toBeVisible();
-    // Sept jours par élève, une phrase pour les lecteurs d’écran, et le compte en toutes lettres (jamais la couleur seule).
+    // Sept jours par élève, chacun avec sa forme (jamais la couleur seule), et le compte en une phrase pour les lecteurs d’écran.
     const first = lines.first();
     await expect(first.getByRole('img')).toHaveAttribute('aria-label', /^Cette semaine : /);
     expect(await first.locator('[title]').count()).toBe(7);
-    await expect(first).toContainText(/faite|à venir|sans nouvelle|non faite|aucune séance publiée/);
+    await expect(first.getByRole('img')).toHaveAttribute('aria-label', /faite|à venir|sans nouvelle|non faite|aucune séance publiée/);
     expect(await overflow(p)).toBeLessThanOrEqual(0);
     await shot(p, `semaine-effectif-${viewport.width}`);
     await p.context().close();

@@ -52,13 +52,13 @@ export function JoinLinkCard({ wid, link, coachFirstName, pushDevices = 0, foote
 
   const message = link ? `${coachFirstName} t’invite sur CoachOS pour retrouver tes séances et lui envoyer tes retours. Crée ton compte ici : ${link.url}` : '';
   if (compact) {
-    const state = !link ? 'pas encore créé' : link.paused ? 'en pause' : 'actif';
+    const state = !link ? null : link.paused ? 'en pause' : 'actif';
     return (
       <section className={r.joinRow} aria-labelledby="join-link-title" data-tour="join-link">
         <div className={r.joinLine}>
           <div className={r.joinText}>
             <Heading level={2} size={4} id="join-link-title" className={r.joinTitle}>Lien d’invitation</Heading>
-            <span className={link?.paused ? r.joinPaused : undefined}> · {state}</span>
+            {state ? <span className={link?.paused ? r.joinPaused : undefined}> · {state}</span> : null}
             {link ? (
               <span className="ds-hide-narrow">
                 {' · '}{link.arrivals ? `${link.arrivals} élève${link.arrivals > 1 ? 's' : ''} arrivé${link.arrivals > 1 ? 's' : ''} par ce lien` : 'personne encore arrivé'}

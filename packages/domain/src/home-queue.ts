@@ -45,6 +45,29 @@ export function needLine(reason: string): string {
   return /«.*»/s.exec(reason)?.[0] ?? reason;
 }
 
+export type Attention = 'Urgent' | 'À suivre' | 'À jour';
+/**
+ * Où en est un élève, d’un mot, sur la page Élèves et en tête de son dossier (décision 2026-12-30-dossier-et-eleves).
+ * « Urgent » se mérite : un suivi en retard, une tâche prioritaire, un retour pas fait ou très dur, « pas à 100 % », ou un
+ * élève qui décroche et qu’on n’a pas encore relancé. Un retour d’hier à lire est « À suivre ». Ce qui n’est jamais pressé
+ * (questionnaire, VMA, invitation) ne compte pas : l’élève est « À jour ». `tags` : les mêmes mots que sur l’Accueil.
+ */
+export function attentionOf(
+  todo: { rule: AutoRule | null; priority: number; dueOn: LocalDate | null }[],
+  relance: { status: AdherenceStatus; relance: RelanceKind | null; waitingSince: LocalDate | null } | null,
+  heavyReviews: number, today: LocalDate,
+): { level: Attention; tags: string[] } {
+  const open = todo.filter((t) => !t.rule || !QUIET.has(t.rule));
+  const drops = relance !== null && ['silent', 'at_risk', 'watch'].includes(relance.status);
+  const toRelaunch = drops && relance.relance !== null && relance.relance !== 'bravo' && !relance.waitingSince;
+  const urgent = heavyReviews > 0 || open.some((t) => (t.dueOn !== null && t.dueOn < today) || t.rule === 'readiness_talk' || (!t.rule && t.priority >= 3)) || (toRelaunch && relance.status !== 'watch');
+  const tags = [
+    ...open.map((t) => (t.rule ? { tag: NEED_TAGS[t.rule], weight: t.rule === 'feedback_review' && heavyReviews ? 80 : BASE[t.rule] } : { tag: 'Tâche', weight: 30 })),
+    ...(toRelaunch ? [{ tag: RELANCE_TAGS[relance.relance!], weight: relance.status === 'watch' ? 35 : 65 }] : []),
+  ].sort((a, b) => b.weight - a.weight).map((x) => x.tag);
+  return { level: urgent ? 'Urgent' : open.length || drops ? 'À suivre' : 'À jour', tags: [...new Set(tags)] };
+}
+
 export function homeQueue(tasks: QueueTask[], reviews: QueueReview[], relances: QueueRelance[], reviewLine: (r: QueueReview) => string): { people: QueuePerson[]; quiet: string[] } {
   const byReview = new Map(reviews.map((r) => [r.id, r]));
   const people = new Map<string, Omit<QueuePerson, 'action' | 'actionKey' | 'line' | 'weight'>>();

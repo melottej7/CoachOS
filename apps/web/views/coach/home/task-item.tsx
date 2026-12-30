@@ -34,7 +34,7 @@ const LATER: [string, number][] = [['Demain', 1], ['Dans 3 jours', 3], ['Dans un
  * quand. D-254 : un toucher ouvre ce qui est à faire (retour, conversation, dossier…), sans dépliage ; à droite,
  * « Fait » quand il a du sens, « Plus tard » et « Annuler ».
  */
-export function TaskItem({ wid, task: t, today, timeZone }: { wid: string; task: TaskView; today: string; timeZone: string }) {
+export function TaskItem({ wid, task: t, today, timeZone, solo }: { wid: string; task: TaskView; today: string; timeZone: string; /** Dans le dossier d’un élève : son nom n’est pas répété à chaque ligne. */ solo?: boolean }) {
   const { act, pending, error } = useAction();
   const [callOpen, setCallOpen] = useState(false);
   // D-270 : « Renseigner la VMA » s’ouvre ici, quatre façons (test, course récente, entraînements, à la main).
@@ -54,14 +54,14 @@ export function TaskItem({ wid, task: t, today, timeZone }: { wid: string; task:
   const [due] = t.meta;
   const line = (
     <>
-      <span className={s.taskTitle}>{name}</span>
+      <span className={s.taskTitle}>{solo ? t.title : name}</span>
       <span className={s.taskDue} data-late={due?.startsWith('En retard') || undefined}>{due}{tone ? ` · ${t.priorityLabel.toLowerCase()}` : ''}</span>
       {t.notes ? <span className={s.taskNotes}>{t.notes}</span> : null}
     </>
   );
 
   return (
-    <li className={s.task} data-prio={t.priority}>
+    <li className={s.task} data-prio={t.priority} data-solo={solo || undefined}>
       {href ? (href.startsWith('#') ? <a href={href} className={s.taskLine}>{line}</a> : <Link href={href} className={s.taskLine}>{line}</Link>)
         : <div className={s.taskLine} data-static>{line}</div>}
       <Cluster gap={1} className={s.taskActions}>

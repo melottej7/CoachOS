@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button, Card, Cluster, Eyebrow, Heading, Icon, LinkButton, Select, Stack, Text, type IconName } from '@/design';
 import s from './home.module.css';
@@ -34,14 +34,10 @@ function Quick({ icon, short, full, href, expanded, disabled, onClick }: {
 /**
  * Les gestes de l’Accueil : « Ajouter un élève », « Nouvelle séance », « Tâche », « Rendez-vous », puis « Demander à CoachOS ».
  * Un seul panneau ouvert à la fois, sous les boutons, sans quitter l’Accueil (D-218 : l’IA ne s’ouvre qu’à la demande).
- * D-271 : sur l’Accueil, une rangée de tuiles égales sous « Ajouter » et une barre pour l’IA ; sur la fiche d’un élève, les boutons d’avant.
+ * D-271 : sur l’Accueil, une rangée de tuiles égales sous « Ajouter » et une barre pour l’IA. Le dossier d’un élève a les siens (dossier-actions).
  */
-export function HomeActions({ wid, athletes, teams, today, timeZone, athleteId, labels = { task: 'Tâche', appointment: 'Rendez-vous' }, join, ask = false, work = true, extra }: {
+export function HomeActions({ wid, athletes, teams, today, timeZone, join, ask = false, work = true }: {
   wid: string; athletes: { id: string; name: string; timeZone: string }[]; teams: { id: string; name: string }[]; today: string; timeZone: string;
-  /** Fiche d’un élève : la tâche et le rendez-vous sont pour lui. */
-  athleteId?: string; labels?: { task: string; appointment: string };
-  /** Au bout de la ligne de boutons du dossier d’un élève (menu « ⋯ »). */
-  extra?: ReactNode;
   /** Propriétaire, sur l’Accueil : « Ajouter un élève » ouvre son lien d’invitation (D-217), prêt à copier. */
   join?: { link: JoinLinkData | null; coachFirstName: string; pushDevices: number } | null;
   /** « Demander à CoachOS », replié jusqu’à ce que le coach le demande. */
@@ -59,43 +55,28 @@ export function HomeActions({ wid, athletes, teams, today, timeZone, athleteId, 
   if (!join && !ask && !work) return null;
   return (
     <Stack gap={4}>
-      {athleteId ? (
-        <Cluster gap={2} data-tour="planning-add">
-          {join ? <Button variant="primary" icon="users" aria-expanded={open === 'athlete'} onClick={() => toggle('athlete')}>Ajouter un élève</Button> : null}
-          {!athleteId && athletes.length === 1
-            ? <LinkButton href={newWorkout(athletes[0]!.id)} icon="edit">Nouvelle séance</LinkButton>
-            : !athleteId && athletes.length > 1
-              ? <Button icon="edit" aria-expanded={open === 'workout'} onClick={() => toggle('workout')}>Nouvelle séance</Button>
-              : null}
-          {work ? <Button icon="plus" aria-expanded={open === 'task'} onClick={() => toggle('task')}>{labels.task}</Button> : null}
-          {work ? <Button icon="calendar" aria-expanded={open === 'appointment'} onClick={() => toggle('appointment')} disabled={!athletes.length}>{labels.appointment}</Button> : null}
-          {ask ? <Button icon="bolt" variant="ghost" aria-expanded={open === 'ask'} onClick={() => toggle('ask')}>Demander à CoachOS</Button> : null}
-          {extra}
-        </Cluster>
-      ) : (
-        <Stack gap={3}>
-          {join || athletes.length || work ? (
-            <Stack gap={2}>
-              <Eyebrow id="quick-title">Ajouter</Eyebrow>
-              <div className={s.quick} role="group" aria-labelledby="quick-title" data-tour="planning-add">
-                {join ? <Quick icon="users" short="Élève" full="Ajouter un élève" expanded={open === 'athlete'} onClick={() => toggle('athlete')} /> : null}
-                {athletes.length === 1
-                  ? <Quick icon="edit" short="Séance" full="Nouvelle séance" href={newWorkout(athletes[0]!.id)} />
-                  : athletes.length > 1
-                    ? <Quick icon="edit" short="Séance" full="Nouvelle séance" expanded={open === 'workout'} onClick={() => toggle('workout')} />
-                    : null}
-                {work ? <Quick icon="check" short={labels.task} full={labels.task} expanded={open === 'task'} onClick={() => toggle('task')} /> : null}
-                {work ? <Quick icon="calendar" short="RDV" full={labels.appointment} expanded={open === 'appointment'} onClick={() => toggle('appointment')} disabled={!athletes.length} /> : null}
-              </div>
-            </Stack>
-          ) : null}
-          {ask ? (
-            <button type="button" className={s.ask} aria-expanded={open === 'ask'} onClick={() => toggle('ask')}>
-              <Icon name="bolt" size={18} />Demander à CoachOS
-            </button>
-          ) : null}
-        </Stack>
-      )}
+      <Stack gap={3}>
+        {join || athletes.length || work ? (
+          <Stack gap={2}>
+            <Eyebrow id="quick-title">Ajouter</Eyebrow>
+            <div className={s.quick} role="group" aria-labelledby="quick-title" data-tour="planning-add">
+              {join ? <Quick icon="users" short="Élève" full="Ajouter un élève" expanded={open === 'athlete'} onClick={() => toggle('athlete')} /> : null}
+              {athletes.length === 1
+                ? <Quick icon="edit" short="Séance" full="Nouvelle séance" href={newWorkout(athletes[0]!.id)} />
+                : athletes.length > 1
+                  ? <Quick icon="edit" short="Séance" full="Nouvelle séance" expanded={open === 'workout'} onClick={() => toggle('workout')} />
+                  : null}
+              {work ? <Quick icon="check" short="Tâche" full="Tâche" expanded={open === 'task'} onClick={() => toggle('task')} /> : null}
+              {work ? <Quick icon="calendar" short="RDV" full="Rendez-vous" expanded={open === 'appointment'} onClick={() => toggle('appointment')} disabled={!athletes.length} /> : null}
+            </div>
+          </Stack>
+        ) : null}
+        {ask ? (
+          <button type="button" className={s.ask} aria-expanded={open === 'ask'} onClick={() => toggle('ask')}>
+            <Icon name="bolt" size={18} />Demander à CoachOS
+          </button>
+        ) : null}
+      </Stack>
       {open === 'athlete' && join ? (
         <JoinLinkCard wid={wid} link={join.link} coachFirstName={join.coachFirstName} pushDevices={join.pushDevices} footer={
           <Stack gap={2}>
@@ -132,8 +113,8 @@ export function HomeActions({ wid, athletes, teams, today, timeZone, athleteId, 
           <Stack gap={4}>
             <Heading level={2} size={4}>{open === 'task' ? 'Nouvelle tâche' : 'Nouveau rendez-vous'}</Heading>
             {open === 'task'
-              ? <TaskForm wid={wid} athletes={athletes} teams={teams} athleteId={athleteId} today={today} onDone={close} onCancel={close} />
-              : <AppointmentForm wid={wid} athletes={athletes} athleteId={athleteId} timeZone={timeZone} today={today} onDone={close} onCancel={close} />}
+              ? <TaskForm wid={wid} athletes={athletes} teams={teams} today={today} onDone={close} onCancel={close} />
+              : <AppointmentForm wid={wid} athletes={athletes} timeZone={timeZone} today={today} onDone={close} onCancel={close} />}
           </Stack>
         </Card>
       ) : null}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { homeQueue, needLine, type QueueReview, type QueueTask } from './home-queue';
+import { attentionOf, homeQueue, needLine, type QueueReview, type QueueTask } from './home-queue';
 
 const who = (id: string, group = false) => ({ id, name: id, group });
 const task = (rule: QueueTask['rule'], id: string, extra: Partial<QueueTask> = {}): QueueTask => ({ key: `${rule}:${id}`, rule, ref: id, dueOn: '2026-12-30', reason: 'Raison', who: who(id), ...extra });
@@ -36,5 +36,31 @@ describe('« Qui a besoin de toi » : une personne, une ligne', () => {
   it('cite les mots de l’élève plutôt que la raison', () => {
     expect(needLine('Message reçu, pas encore de réponse · « Merci ! Je décale ? »')).toBe('« Merci ! Je décale ? »');
     expect(needLine('Aucune séance publiée')).toBe('Aucune séance publiée');
+  });
+});
+
+describe('« Urgent » se mérite (décision 2026-12-30-dossier-et-eleves)', () => {
+  const today = '2026-12-30';
+  const auto = (rule: 'feedback_review' | 'message_reply' | 'profile_missing' | 'vma_missing' | 'invite_pending' | 'readiness_talk' | 'no_upcoming', dueOn: string | null = null) => ({ rule, priority: 2, dueOn });
+  const calm = { status: 'on_track', relance: null, waitingSince: null } as const;
+
+  it('un message et un retour du jour à lire : à suivre, avec les mots de l’Accueil', () => {
+    expect(attentionOf([auto('feedback_review', '2027-01-01'), auto('message_reply', '2026-12-31'), auto('profile_missing')], calm, 0, today)).toEqual({ level: 'À suivre', tags: ['Message', 'Retour'] });
+  });
+  it('questionnaire, VMA, invitation : jamais pressés, l’élève est à jour', () => {
+    expect(attentionOf([auto('profile_missing'), auto('vma_missing'), auto('invite_pending', '2026-12-01')], null, 0, today)).toEqual({ level: 'À jour', tags: [] });
+  });
+  it('en retard, pas à 100 %, retour lourd ou tâche prioritaire : urgent', () => {
+    expect(attentionOf([auto('feedback_review', '2026-12-29')], calm, 0, today).level).toBe('Urgent');
+    expect(attentionOf([auto('readiness_talk', '2027-01-02')], calm, 0, today).level).toBe('Urgent');
+    expect(attentionOf([auto('message_reply', today), auto('feedback_review', today)], calm, 1, today)).toEqual({ level: 'Urgent', tags: ['Retour', 'Message'] });
+    expect(attentionOf([{ rule: null, priority: 3, dueOn: null }], calm, 0, today)).toEqual({ level: 'Urgent', tags: ['Tâche'] });
+    expect(attentionOf([{ rule: null, priority: 1, dueOn: '2027-01-10' }], calm, 0, today).level).toBe('À suivre');
+  });
+  it('un élève qui décroche : urgent tant qu’on ne l’a pas relancé, à suivre ensuite', () => {
+    expect(attentionOf([], { status: 'at_risk', relance: 'missed', waitingSince: null }, 0, today)).toEqual({ level: 'Urgent', tags: ['Manquées'] });
+    expect(attentionOf([], { status: 'at_risk', relance: 'missed', waitingSince: '2026-12-29' }, 0, today)).toEqual({ level: 'À suivre', tags: [] });
+    expect(attentionOf([], { status: 'watch', relance: 'no_feedback', waitingSince: null }, 0, today)).toEqual({ level: 'À suivre', tags: ['Retour attendu'] });
+    expect(attentionOf([], { status: 'on_track', relance: 'bravo', waitingSince: null }, 0, today).level).toBe('À jour');
   });
 });

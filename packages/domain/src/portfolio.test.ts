@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   bucketOf, canTransition, createAppointmentSchema, createTaskSchema, createTeamSchema, localToUtc, parseWith, rankTasks,
-  updateTeamSchema, urgencyLabel, urgencyScore, utcToLocal,
+  updateTeamSchema, urgencyScore, utcToLocal,
 } from './index';
 
 describe('tâches du coach (CE-H-01, CE-H-02)', () => {
@@ -40,14 +40,9 @@ describe('tâches du coach (CE-H-01, CE-H-02)', () => {
     expect(parseWith(createTaskSchema, { ...base, title: '   ' }).ok).toBe(false);
   });
 
-  it('calcule l’urgence d’un élève', () => {
+  it('pèse ce qui attend pour ranger la liste', () => {
     expect(urgencyScore([], today)).toBe(0);
-    expect(urgencyLabel(0)).toBe('À jour');
-    // Un retour à examiner du jour et un profil à relancer : à suivre, pas urgent.
-    expect(urgencyLabel(urgencyScore([{ priority: 2, dueOn: today }, { priority: 1, dueOn: null }], today))).toBe('À suivre');
-    const s = urgencyScore([{ priority: 2, dueOn: '2026-11-15' }, { priority: 2, dueOn: null }], today);
-    expect(s).toBe(8);
-    expect(urgencyLabel(s)).toBe('Urgent');
+    expect(urgencyScore([{ priority: 2, dueOn: '2026-11-15' }, { priority: 2, dueOn: null }], today)).toBe(8);
   });
 });
 

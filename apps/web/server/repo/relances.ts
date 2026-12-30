@@ -6,7 +6,8 @@ import { readRelanceTemplates } from '../commands/relance-templates';
 
 export interface RelanceRow extends Adherence { athleteId: string; name: string; first: string; draft: string | null }
 
-export async function relances(userId: string, wid: string): Promise<RelanceRow[]> {
+/** `only` : un seul élève (son dossier), sans lire ceux des autres. */
+export async function relances(userId: string, wid: string, only: string | null = null): Promise<RelanceRow[]> {
   const mine = await readRelanceTemplates(userId, wid);
   return commandAs(userId, async (tx) => {
     const r = await tx.query<{
@@ -36,9 +37,9 @@ export async function relances(userId: string, wid: string): Promise<RelanceRow[
          where f.workspace_id = a.workspace_id and f.athlete_id = a.id and f.readiness is not null
          order by f.readiness_at desc nulls last limit 1
        ) rd on true
-       where a.workspace_id = $1 and a.state = 'active' and private.assigned($1, a.id)
+       where a.workspace_id = $1 and a.state = 'active' and private.assigned($1, a.id) and ($2::uuid is null or a.id = $2::uuid)
        order by a.display_name`,
-      [wid],
+      [wid, only],
     );
     return r.rows
       .map((x): RelanceRow => {

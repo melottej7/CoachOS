@@ -7,12 +7,22 @@
 .teamName:hover { text-decoration: underline; }
 .teamFacts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; font-size: var(--ds-text-sm); color: var(--ds-ink-2); }
 .attn { color: var(--ds-warning); font-weight: 600; }
-.filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: var(--ds-2); align-items: end; }
+.filters { display: grid; gap: var(--ds-2); width: 240px; padding: var(--ds-2); }
+/* Regrouper, chercher, filtrer : une seule barre dès que la place le permet. */
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-3); }
+.toolbar form { flex: 1 1 320px; min-width: 0; }
+.found { margin-top: var(--ds-2); }
 .list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--ds-card-rule); border-radius: var(--ds-radius-lg); background: var(--ds-surface); overflow: hidden; box-shadow: var(--ds-elev-1); }
 .list > li + li { border-top: 1px solid var(--ds-rule); }
-.row { position: relative; display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--ds-3); padding: var(--ds-3) var(--ds-4); }
-.rowText { flex: 1 1 260px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.rowName { font-weight: 700; color: var(--ds-ink); text-decoration: none; }
+/* Décision 2026-12-30-dossier-et-eleves : une ligne par élève, en colonnes sur ordinateur ; au téléphone, le nom, sa semaine
+   et ce qui l’attend. */
+.row, .columns { display: grid; grid-template-columns: 20px 40px minmax(0, 1fr) 128px 116px minmax(110px, 170px) 104px 36px; align-items: center; column-gap: var(--ds-3); padding-inline: var(--ds-4); }
+.row { position: relative; min-height: 64px; padding-block: var(--ds-2); }
+.columns { margin-bottom: calc(-1 * var(--ds-2)); font-size: var(--ds-text-sm); color: var(--ds-ink-2); }
+.columns > :first-child { grid-column: 1 / span 3; }
+.who { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.nameLine { display: flex; align-items: center; gap: 4px var(--ds-2); min-width: 0; }
+.rowName { flex: none; max-width: 100%; font-weight: 600; font-size: var(--ds-text-md); color: var(--ds-ink); text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rowName:hover { text-decoration: underline; }
 /* Retour du fondateur : toute la carte de l’élève ouvre son dossier (le prénom seul était une cible trop petite au téléphone).
    Les autres commandes de la carte (« Séances », « Relancer ») restent au-dessus et gardent leur action. */
@@ -21,11 +31,32 @@
 .row:has(.rowName:focus-visible) { outline: 2px solid var(--ds-focus); outline-offset: -2px; }
 .row:has(.rowName:hover), .row:has(.rowName:active) { background: var(--ds-surface-2); }
 .row a:not(.rowName), .row button { position: relative; z-index: 1; }
-.meta { font-size: var(--ds-text-sm); color: var(--ds-ink-2); }
-.line { display: flex; align-items: center; gap: 6px; font-size: var(--ds-text-sm); }
-.line svg { flex: none; color: var(--ds-ink-2); }
-.reg { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: center; gap: var(--ds-2); font-size: var(--ds-text-sm); color: var(--ds-ink-2); }
-.regLow { color: var(--ds-warning); }
+.tags { display: inline-flex; align-items: center; gap: 4px; min-width: 0; overflow: hidden; font-size: var(--ds-text-xs); color: var(--ds-ink-2); }
+.meta { font-size: var(--ds-text-sm); color: var(--ds-ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.why { display: flex; align-items: center; gap: var(--ds-2); min-width: 0; font-size: var(--ds-text-sm); }
+.reason { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.why a { flex: none; font-weight: 600; }
+.asked { flex: none; color: var(--ds-ink-2); }
+.asked::before { content: '· '; }
+.reg { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--ds-2); font-size: var(--ds-text-sm); color: var(--ds-ink-2); font-variant-numeric: tabular-nums; }
+.reg strong { min-width: 42px; text-align: end; color: var(--ds-ink); font-weight: 600; }
+.regLow strong { color: var(--ds-warning); }
+.goal { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: var(--ds-text-sm); color: var(--ds-ink-2); }
+.goal > span:not([class]) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.goal strong { flex: none; color: var(--ds-ink); font-variant-numeric: tabular-nums; }
+.next { font-size: var(--ds-text-sm); white-space: nowrap; }
+.nothing { color: var(--ds-ink-2); }
+@media (max-width: 1099px) { .row, .columns { grid-template-columns: 20px 40px minmax(0, 1fr) 128px 116px 36px; } .goal, .next, .columns > :nth-child(4), .columns > :nth-child(5) { display: none; } }
+@media (max-width: 759px) {
+  .columns { display: none; }
+  .row { grid-template-columns: 40px minmax(0, 1fr) 36px; row-gap: 6px; padding-inline: var(--ds-3); }
+  .reg { display: none; }
+  .nameLine { flex-wrap: wrap; }
+  /* Qui décroche : la raison prend la place du sport, la ligne garde sa hauteur. */
+  .flagged .meta { display: none; }
+  .week { grid-column: 2 / span 2; grid-row: 2; }
+  .week:empty { display: none; }
+}
 /* Ajouter plusieurs élèves (D-169). */
 .paste { font-family: var(--ds-font-mono, ui-monospace, monospace); font-size: var(--ds-text-sm); min-height: 12rem; }
 .issues { margin: 0; padding-left: 1.1rem; display: flex; flex-direction: column; gap: 2px; font-size: var(--ds-text-sm); }
@@ -42,20 +73,16 @@
 .teamRowOn { box-shadow: inset 3px 0 0 var(--ds-coach); }
 .teamRowText { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 220px; }
 .teamRowFacts { font-size: var(--ds-text-sm); color: var(--ds-ink-2); }
-@media (max-width: 600px) { .phoneHide { display: none; } .row { padding: var(--ds-2) var(--ds-3); } }
 
 /* Décision 2026-12-08-effectif-actions-en-lot : cases à cocher et barre d’actions collée en bas. */
-.pick { position: relative; z-index: 1; inline-size: 20px; block-size: 20px; flex: none; accent-color: var(--ds-coach); margin: 10px 0 0; cursor: pointer; }
+.pick { position: relative; z-index: 1; inline-size: 20px; block-size: 20px; flex: none; accent-color: var(--ds-coach); margin: 0; cursor: pointer; }
+@media (min-width: 760px) { .phoneOnly { display: none; } }
+/* Au téléphone : la case prend la place de l’avatar quand le coach coche des élèves. */
+@media (max-width: 759px) { .pick { display: none; } [data-picking] .pick { display: block; justify-self: center; } [data-picking] .pick + * { display: none; } }
 .pickAll { display: inline-flex; align-items: center; gap: var(--ds-2); font-size: var(--ds-text-sm); color: var(--ds-ink-2); cursor: pointer; min-height: 32px; }
 .pickAll input { inline-size: 18px; block-size: 18px; accent-color: var(--ds-coach); }
 .bulkBar { position: sticky; bottom: calc(var(--ds-4) + env(safe-area-inset-bottom)); z-index: 5; padding: var(--ds-4); border: 1px solid var(--ds-rule-strong); border-radius: var(--ds-radius-lg); background: var(--ds-surface); box-shadow: 0 8px 24px rgb(0 0 0 / 0.12); }
 @media (max-width: 767px) { .bulkBar { bottom: calc(72px + env(safe-area-inset-bottom)); } }
-/* Affichage compact : une ligne par élève, pour parcourir 50 à 100 élèves. */
-.dense .row { padding-block: var(--ds-2); }
-.dense .phoneHide, .dense .meta + .meta { display: none; }
-/* Avec la case à cocher, le nom reste sur la même ligne que l’avatar au téléphone. */
-@media (max-width: 767px) { .rowText { flex-basis: 180px; } }
-
 /* L’essentiel d’abord (9 déc. 2026) : le lien d’invitation en une ligne, ses options dans « ⋯ ». */
 .joinRow { display: flex; flex-direction: column; gap: var(--ds-2); padding: var(--ds-2) 0; border-block: 1px solid var(--ds-rule); }
 .joinLine { display: flex; align-items: center; justify-content: space-between; gap: var(--ds-3); }

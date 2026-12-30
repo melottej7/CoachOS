@@ -66,6 +66,15 @@ describe('lot G · groupes, niveaux, objectifs, notes', () => {
     expect(await codeOf(setTeamMember({ ...meta(USERS.hugo), teamId: marathon, athleteId: ATHLETES.camille }, true))).toBe('RESOURCE_NOT_VISIBLE');
   });
 
+  it('le dossier d’un élève dit la même chose que la liste, sans lire les autres ; fermé à un autre coach et à l’élève', async () => {
+    const listed = (await portfolio(USERS.marine, WORKSPACE_A, TIME_ZONE)).roster.find((a) => a.id === ATHLETES.camille)!;
+    const file = await athleteFile(USERS.marine, WORKSPACE_A, ATHLETES.camille, TIME_ZONE);
+    expect(file.entry).toEqual(listed);
+    expect(listed.heavyReviews).toBeLessThanOrEqual(listed.openReviews);
+    const other = await athleteFile(USERS.hugo, WORKSPACE_A, ATHLETES.camille, TIME_ZONE);
+    expect(other).toMatchObject({ entry: null, goals: [], notes: [], appointments: [], recentFeedback: [] });
+  });
+
   it('le coach confirme un niveau par sport ; l’élève le lit ; personne d’autre ne l’écrit', async () => {
     const r = await confirmLevel({ ...meta(USERS.marine), athleteId: ATHLETES.camille }, { sport: 'trail', level: 'advanced' });
     expect(r.body).toMatchObject({ item: { sport: 'trail', level: 'advanced' } });

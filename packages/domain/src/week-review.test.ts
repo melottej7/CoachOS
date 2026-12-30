@@ -16,6 +16,7 @@ describe('résumé de la semaine (D-073)', () => {
     expect(r.facts[1]).toBe('Effort moyen déclaré 4,7/10.');
     expect(r.question).toMatch(/^Belle régularité/);
     expect(r.facts.length).toBeLessThanOrEqual(3);
+    expect(r.notes).toEqual([]); // rien d’inhabituel : aucune étiquette
   });
 
   it('manquée, sans retour, effort élevé : la question vise d’abord ce qui manque ; l’absence de retour n’est pas une séance manquée', () => {
@@ -28,6 +29,7 @@ describe('résumé de la semaine (D-073)', () => {
     expect(r.counts).toMatchObject({ planned: 4, completed: 2, missed: 1, noFeedback: 1 });
     expect(r.facts[1]).toBe('1 non faite, 1 séance sans retour (on ne sait pas si elle a été faite).');
     expect(r.facts[2]).toBe('Effort moyen déclaré 8,5/10 (2 séances à 8 ou plus) ; ressenti « fatigué » ou moins sur 1 séance ; difficulté notée : fatigue (2 fois).');
+    expect(r.notes).toEqual(['1 non faite', '1 sans retour', '2 à 8/10 ou plus', 'Ressenti bas', 'Fatigue × 2']);
     expect(r.question).toBe('Qu’est-ce qui t’a empêché de faire « Seuil 3 × 8′ » ? On adapte la semaine prochaine si besoin.');
     // Sans la séance manquée : la question passe à l’effort.
     expect(weekReview([s('2026-11-14', { rpe: 8 }), s('2026-11-15', { rpe: 9 })], monday, today).question).toMatch(/dures/);
@@ -49,6 +51,7 @@ describe('résumé de la semaine : pas à 100 %', () => {
     const r = weekReview([s('2026-11-16', 'full'), s('2026-11-18', 'no'), s('2026-11-20', null)], '2026-11-16', '2026-11-23');
     expect(r.facts.at(-1)).toBe('A répondu ne pas être à 100 % en ce moment.');
     expect(r.question).toMatch(/pas être à 100 %/);
+    expect(r.notes).toEqual(['Pas à 100 %']);
     const one = weekReview([s('2026-11-18', 'not_quite')], '2026-11-16', '2026-11-23');
     expect(one.status).toBe('insufficient');
     expect(one.facts).toContain('A répondu ne pas être tout à fait à 100 % en ce moment.');
