@@ -28,6 +28,17 @@ async function me(tx: Tx, wid: string): Promise<{ id: string; time_zone: string 
   return r.rows[0];
 }
 
+/**
+ * Décision 2026-12-30-strava-en-pause : Strava refuse CoachOS, pas cet élève. Son lien reste en place (il resservira dès
+ * que l’accès revient), et le message dit que le souci ne vient pas de lui.
+ */
+function refusedByStrava(e: unknown): AppError | null {
+  if (!(e instanceof StravaError) || !e.refusal) return null;
+  return new AppError('TEMPORARILY_UNAVAILABLE', e.refusal === 'limit'
+    ? 'CoachOS a atteint le nombre d’élèves que Strava autorise. Rien à changer de ton côté : préviens ton coach. En attendant, importe le fichier de ta montre ou saisis ta séance à la main.'
+    : 'Strava a mis en pause l’accès de CoachOS. Rien à changer de ton côté : préviens ton coach. En attendant, importe le fichier de ta montre ou saisis ta séance à la main.');
+}
+
 export interface StravaStatus { available: boolean; connected: boolean; connectedAt: string | null }
 
 /** État pour les pages de l’élève : disponible sur ce serveur, relié ou non. Rien pour un coach. */
@@ -56,7 +67,7 @@ export async function startStravaConnect(userId: string, wid: string, origin: st
   return api.authorizeUrl({ state, redirectUri: `${origin}/api/strava/callback`, origin });
 }
 
-export type ConnectOutcome = 'ok' | 'refuse' | 'expire' | 'portee' | 'erreur' | 'indisponible';
+export type ConnectOutcome = 'ok' | 'refuse' | 'expire' | 'portee' | 'erreur' | 'indisponible' | 'pause' | 'limite';
 
 /**
  * Retour de Strava. L’élève est retrouvé par l’état, pas par le cookie : sur iPhone, l’app installée et Safari ne
@@ -85,8 +96,9 @@ export async function finishStravaConnect(
   let grant;
   try {
     grant = await api.exchange(q.code);
-  } catch {
-    return { ...base, outcome: 'erreur' };
+  } catch (e) {
+    const refusal = e instanceof StravaError ? e.refusal : null;
+    return { ...base, outcome: refusal === 'app' ? 'pause' : refusal === 'limit' ? 'limite' : 'erreur' };
   }
   const saved = await commandAs(row.user_id, async (tx) => {
     const a = await tx.query('select 1 from public.athletes where workspace_id = $1 and id = $2 and user_id = auth.uid() and state = $3', [row.workspace_id, row.athlete_id, 'active']);
@@ -153,6 +165,8 @@ export async function listMyStravaActivities(userId: string, wid: string, from: 
     const { after, before } = stravaQueryBounds(from, to);
     raw = await api.activities(token, after, before);
   } catch (e) {
+    const refused = refusedByStrava(e);
+    if (refused) throw refused;
     if (e instanceof StravaError && (e.status === 401 || e.status === 400)) {
       // Accès retiré depuis Strava (ou jeton refusé) : le lien ne sert plus, on l’efface.
       await systemTx((tx) => tx.query('delete from public.strava_connections where workspace_id = $1 and athlete_id = $2', [wid, c.athleteId]));
@@ -194,6 +208,8 @@ export async function myStravaLaps(userId: string, wid: string, activityId: stri
   } catch (e) {
     // Les tours sont un plus : sans eux, l’activité reste utilisable (durée et distance).
     if (e instanceof StravaError && e.status === 404) return { status: 200, body: { laps: [] } };
+    const refused = refusedByStrava(e);
+    if (refused) throw refused;
     if (e instanceof StravaError && e.status === 429) throw new AppError('RATE_LIMITED', 'Strava est très demandé en ce moment. Réessaie dans quelques minutes.');
     throw new AppError('TEMPORARILY_UNAVAILABLE', 'Strava ne répond pas : les tours de cette activité n’ont pas pu être lus.');
   }

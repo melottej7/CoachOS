@@ -14,7 +14,7 @@ import { openSecret, sealSecret, sha256 } from './crypto';
 import { saveFeedback } from './commands/feedback';
 import { disconnectMyStrava, finishStravaConnect, listMyStravaActivities, myStravaLaps, startStravaConnect, stravaStatus } from './commands/strava';
 import { coachWorkout } from './repo/coach';
-import { FAKE_INTERVAL_LAPS, fakeActivities, setStravaApi, StravaError, type StravaApi } from './strava/client';
+import { FAKE_INTERVAL_LAPS, fakeActivities, readStravaFault, setStravaApi, stravaApi, StravaError, type StravaApi } from './strava/client';
 
 // D-260 · Strava relié par l’élève : lui seul relie, lit et délie ; jetons chiffrés ; tables fermées aux comptes ;
 // seule l’activité choisie pour un retour est gardée et vue par son coach.
@@ -38,13 +38,15 @@ function conform(route: string, method: string, status: number, body: unknown) {
 
 // Faux Strava contrôlé par le test.
 const calls: string[] = [];
-let failNext: number | null = null;
+let failNext: number | StravaError | null = null;
 let token = 0;
 const api: StravaApi = {
   mode: 'fake',
   authorizeUrl: ({ state, redirectUri }) => `https://strava.test/oauth/mobile/authorize?state=${state}&redirect_uri=${encodeURIComponent(redirectUri)}`,
   exchange: async (code) => {
     calls.push('exchange');
+    if (code === 'pause') throw new StravaError(403, 'Strava', 'app');
+    if (code === 'limite') throw new StravaError(403, 'Strava', 'limit');
     if (code !== 'bon-code') throw new StravaError(400, 'code');
     token += 1;
     return { accessToken: `acces-${token}`, refreshToken: `renouv-${token}`, expiresAt: new Date(Date.now() + 3600_000), athleteId: 77 };
@@ -57,12 +59,12 @@ const api: StravaApi = {
   deauthorize: async (t) => { calls.push(`retrait:${t}`); },
   activities: async (t, after, before) => {
     calls.push(`liste:${t}`);
-    if (failNext) { const s = failNext; failNext = null; throw new StravaError(s, 'Strava'); }
+    if (failNext) { const s = failNext; failNext = null; throw s instanceof StravaError ? s : new StravaError(s, 'Strava'); }
     return fakeActivities().filter((a) => Date.parse(a.start_date!) / 1000 >= after && Date.parse(a.start_date!) / 1000 < before);
   },
   laps: async (t, id) => {
     calls.push(`tours:${t}:${id}`);
-    if (failNext) { const s = failNext; failNext = null; throw new StravaError(s, 'Strava'); }
+    if (failNext) { const s = failNext; failNext = null; throw s instanceof StravaError ? s : new StravaError(s, 'Strava'); }
     return id === '42' ? FAKE_INTERVAL_LAPS : [];
   },
 };
@@ -211,6 +213,58 @@ describe('Strava relié par l’élève (D-260)', () => {
     expect(e).toMatchObject({ code: 'CONFLICT_OR_QUOTA' });
     expect((e as AppError).message).toMatch(/Relie ton compte à nouveau/);
     expect((await stravaStatus(USERS.noah, WORKSPACE_A)).connected).toBe(false);
+  });
+
+  it('décision 2026-12-30-strava-en-pause : Strava refuse CoachOS, le lien de l’élève reste et le message le dit', async () => {
+    await link(USERS.noah);
+    // Même avec un statut 401, un refus qui vise l’application n’efface pas le lien.
+    for (const [refusal, words] of [['app', /mis en pause l’accès de CoachOS/], ['limit', /nombre d’élèves que Strava autorise/]] as const) {
+      for (const read of [() => listMyStravaActivities(USERS.noah, WORKSPACE_A, today, today), () => myStravaLaps(USERS.noah, WORKSPACE_A, '42')]) {
+        failNext = new StravaError(401, 'Strava', refusal);
+        const e = await read().catch((x: AppError) => x);
+        expect(e).toMatchObject({ code: 'TEMPORARILY_UNAVAILABLE' });
+        expect((e as AppError).message).toMatch(words);
+      }
+    }
+    expect((await stravaStatus(USERS.noah, WORKSPACE_A)).connected).toBe(true);
+    // L’accès revient : le même lien resert, sans relier à nouveau.
+    expect((await listMyStravaActivities(USERS.noah, WORKSPACE_A, today, today)).status).toBe(200);
+    await disconnectMyStrava(meta(USERS.noah));
+    // En reliant : le refus est nommé, rien n’est gardé.
+    for (const [code, outcome] of [['pause', 'pause'], ['limite', 'limite']] as const) {
+      const state = stateOf(await startStravaConnect(USERS.noah, WORKSPACE_A, 'https://coachos.exemple'));
+      expect((await finishStravaConnect({ state, code, scope: 'activity:read_all', error: null }, USERS.noah, randomUUID())).outcome).toBe(outcome);
+    }
+    expect((await stravaStatus(USERS.noah, WORKSPACE_A)).connected).toBe(false);
+  });
+
+  it('réponse d’erreur de Strava : application, limite, ou ce compte', async () => {
+    const fault = (status: number, resource: string, field: string, code: string, message = 'Forbidden') => readStravaFault(status, { message, errors: [{ resource, field, code }] });
+    expect(fault(403, 'Application', 'Status', 'Inactive')).toEqual({ refusal: 'app', detail: 'Application/Status/Inactive' });
+    expect(fault(401, 'Application', 'client_id', 'invalid').refusal).toBe('app');
+    expect(fault(403, 'Athlete', '', 'Limit of connected athletes exceeded').refusal).toBe('limit');
+    expect(fault(401, 'Athlete', 'access_token', 'invalid', 'Authorization Error').refusal).toBeNull();
+    expect(fault(400, 'RefreshToken', 'refresh_token', 'invalid', 'Bad Request').refusal).toBeNull();
+    expect(fault(429, 'Application', 'rate limit', 'exceeded').refusal).toBeNull();
+    expect(readStravaFault(502, null)).toEqual({ refusal: null, detail: '' });
+    // Le vrai client lit cette réponse et garde le motif.
+    setStravaApi(undefined);
+    const real = globalThis.fetch;
+    const warn = console.warn;
+    const logged: string[] = [];
+    try {
+      console.warn = (x: string) => { logged.push(x); };
+      globalThis.fetch = (async () => new Response(JSON.stringify({ message: 'Forbidden', errors: [{ resource: 'Application', field: 'Status', code: 'Inactive' }] }), { status: 403 })) as typeof fetch;
+      const live = stravaApi({ STRAVA_CLIENT_ID: '1', STRAVA_CLIENT_SECRET: 'secret-essai' })!;
+      await expect(live.activities('jeton-essai', 1, 2)).rejects.toMatchObject({ status: 403, refusal: 'app' });
+      expect(logged).toHaveLength(1);
+      expect(logged[0]).toContain('Application/Status/Inactive');
+      expect(logged[0]).not.toMatch(/secret-essai|jeton-essai/);
+    } finally {
+      globalThis.fetch = real;
+      console.warn = warn;
+      setStravaApi(api);
+    }
   });
 
   it('délier : lien effacé, accès retiré chez Strava, retours gardés ; deux fois sans erreur', async () => {
