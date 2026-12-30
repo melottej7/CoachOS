@@ -41,7 +41,8 @@ test('répondre à un retour le marque traité ; l’élève lit la réponse', a
   const row = coach.getByRole('list', { name: 'Retours à traiter' }).getByRole('link').filter({ hasText: title });
   await row.click();
   await expect(coach.getByText('Les côtes piquent, mais ça passe.')).toBeVisible();
-  await expect(coach.getByText(/le message part quand tu cliques « Envoyer et traiter », et le retour est marqué traité/)).toBeVisible();
+  // 30 décembre 2026 : le bouton dit ce qu’il fait, la phrase qui le répétait est retirée.
+  await expect(coach.getByRole('button', { name: 'Envoyer et traiter' })).toBeVisible();
   // Les réponses toutes faites se déplient au toucher, sous le champ.
   await coach.getByRole('button', { name: 'Réponses rapides' }).click();
   // Audit UX du 13 décembre : la réponse type remplit le champ, rien ne part avant « Envoyer et traiter ».

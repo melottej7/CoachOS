@@ -40,7 +40,7 @@ test('coach : le texte commencé attend, chez le bon élève, et s’efface à l
 
 test('élève au téléphone : le texte commencé attend au retour dans la conversation', async ({ browser }) => {
   const p = await as(browser, 'Camille Laurent', { width: 390, height: 844 });
-  await p.goto(`/athlete/${WS_A}/messages`);
+  await p.goto(`/athlete/${WS_A}/messages/coach`);
   await p.waitForLoadState('networkidle');
   const field = p.getByLabel('Ton message');
   await field.fill('Je serai en retard samedi');
