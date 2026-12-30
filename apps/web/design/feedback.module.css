@@ -2,6 +2,8 @@
 .banner > svg { flex-shrink: 0; margin-top: 1px; }
 .bannerBody { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .bannerAction { flex-shrink: 0; align-self: center; }
+/* Au téléphone : un bouton trop long passe sous le texte, au lieu de l’écraser à un mot par ligne. */
+@media (max-width: 559px) { .banner { flex-wrap: wrap; } .bannerBody { flex: 1 1 200px; } }
 .info { background: var(--ds-info-soft); color: var(--ds-ink); }
 .info > svg { color: var(--ds-info); }
 .success { background: var(--ds-success-soft); color: var(--ds-ink); }
