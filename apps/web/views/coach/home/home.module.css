@@ -2,21 +2,15 @@
 .brief { max-width: 64ch; font-size: var(--ds-text-lg); line-height: 1.5; }
 .anchor { scroll-margin-top: 76px; }
 
-/* D-271 · Le brief en tuiles : un chiffre, deux mots, un toucher. Deux colonnes au téléphone, une rangée sur ordinateur. */
-.tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ds-2); }
-.tiles > li { display: flex; min-width: 0; }
-@media (max-width: 759px) { .tiles > li:last-child:nth-child(odd) { grid-column: 1 / -1; } }
-@media (min-width: 760px) { .tiles { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); max-width: 1000px; } }
-.tile { flex: 1; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: var(--ds-3); min-width: 0; min-height: 64px; padding: var(--ds-3) var(--ds-4); border: 1px solid transparent; border-radius: var(--ds-radius-lg); background: var(--ds-surface-2); color: var(--ds-ink); text-decoration: none; transition: border-color var(--ds-fast) var(--ds-ease), transform var(--ds-fast) var(--ds-ease); -webkit-tap-highlight-color: transparent; }
-.tile:hover { border-color: var(--ds-rule); background: var(--ds-surface); }
+/* D-271 · La journée en chiffres : des pastilles sur une ligne, sous le bonjour. */
+.tiles { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--ds-2); }
+.tile { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 var(--ds-3); border: 1px solid var(--ds-card-rule); border-radius: var(--ds-radius-full); background: var(--ds-surface); box-shadow: var(--ds-btn-elev-soft); color: var(--ds-ink); font-size: var(--ds-text-sm); font-weight: 500; white-space: nowrap; text-decoration: none; }
+.tile:hover { border-color: var(--ds-rule-strong); }
 .tile:active { transform: translateY(1px); }
 .tile:focus-visible { outline: 2px solid var(--ds-focus); outline-offset: 2px; }
-.tileCount { min-width: 1ch; font-family: var(--ds-font-display); font-weight: 600; font-size: var(--ds-text-3xl); line-height: 1; font-variant-numeric: tabular-nums; text-align: center; color: var(--ds-coach-text); }
+.tileCount { font-weight: 700; font-size: var(--ds-text-base); font-variant-numeric: tabular-nums; color: var(--ds-coach-text); }
 .tile[data-tone='urgent'] .tileCount { color: var(--ds-signal-text); }
 .tile[data-tone='quiet'] .tileCount { color: var(--ds-ink-2); }
-.tileText { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.tileLabel { font-weight: 600; font-size: var(--ds-text-base); line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tileSub { font-size: var(--ds-text-sm); line-height: 1.25; color: var(--ds-ink-2); overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .calm { display: flex; align-items: center; gap: var(--ds-2); margin: 0; padding: var(--ds-3) var(--ds-4); border: 1px solid var(--ds-card-rule); border-radius: var(--ds-radius-lg); background: var(--ds-surface); font-weight: 600; box-shadow: var(--ds-elev-1); }
 .calm svg { flex: none; color: var(--ds-coach-text); }
 @media (min-width: 760px) { .calm { max-width: 420px; } }
@@ -43,7 +37,7 @@
 .ask:hover, .ask[aria-expanded='true'] { border-color: var(--ds-rule-strong); color: var(--ds-ink); }
 .ask:focus-visible { outline: 2px solid var(--ds-focus); outline-offset: 2px; }
 @media (min-width: 760px) { .ask { max-width: 420px; } }
-.columns { display: grid; gap: var(--ds-6); }
+.columns { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ds-6); }
 @media (min-width: 1100px) { .columns { grid-template-columns: minmax(0, 1.65fr) minmax(320px, 1fr); align-items: start; } }
 
 /* À faire */
@@ -78,7 +72,19 @@
 .relanceName { font-weight: 700; color: var(--ds-ink); text-decoration: none; }
 .relanceName:hover { text-decoration: underline; }
 
-/* Semaine */
+/* Semaine : sept jours, le nombre de séances publiées, un point s’il y a un rendez-vous. */
+.agendaTitle { color: inherit; text-decoration: none; }
+.agendaTitle:hover { text-decoration: underline; }
+.week { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+.weekDay { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: var(--ds-2) 0; border-radius: var(--ds-radius); font-variant-numeric: tabular-nums; }
+.weekDay strong { font-size: var(--ds-text-md); font-weight: 600; line-height: 1; }
+.weekLetter { font-size: var(--ds-text-xs); color: var(--ds-ink-2); }
+.weekCount { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; height: 22px; padding: 0 6px; border-radius: var(--ds-radius-full); background: var(--ds-coach-soft); color: var(--ds-coach-text); font-size: var(--ds-text-sm); font-weight: 600; }
+.weekCount[data-none] { background: none; color: var(--ds-ink-2); }
+.weekToday { background: var(--ds-surface-2); }
+.weekToday strong { color: var(--ds-coach-text); }
+.weekPast strong, .weekPast .weekCount { opacity: 0.6; }
+.weekAppt { position: absolute; top: 6px; right: 22%; width: 6px; height: 6px; border-radius: 50%; background: var(--ds-signal); }
 .agenda { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .day { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: var(--ds-3); padding: var(--ds-3) 0; border-top: 1px solid var(--ds-rule); }
 .day:first-child { border-top: 0; padding-top: 0; }
@@ -112,7 +118,6 @@
 .squad strong { color: var(--ds-ink); font-weight: 600; }
 .squad a { color: var(--ds-signal-text); font-weight: 600; }
 /* Décision 2026-12-08-brief-du-matin. */
-.morning { border-color: var(--ds-coach); }
 .briefLines { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--ds-2); }
 .briefLines li { display: flex; align-items: baseline; gap: var(--ds-2); font-size: var(--ds-text-sm); }
 .briefLines li > span:last-child { min-width: 0; }
@@ -121,9 +126,3 @@
 .adjust { padding: var(--ds-3); border: 1px solid var(--ds-rule); border-radius: var(--ds-radius-lg); }
 .adjustChanges { margin: 0; padding-left: 1.2em; font-size: var(--ds-text-sm); color: var(--ds-ink-2); }
 .adjustLink { font-size: var(--ds-text-sm); font-weight: 600; align-self: center; }
-/* Audit UX du 13 décembre : la première décision en haut de l’Accueil, puis deux suivis en lignes. */
-.decideNext { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; border-top: 1px solid var(--ds-rule); }
-.decideNext li { display: flex; flex-direction: column; gap: 2px; padding: var(--ds-3) 0; border-bottom: 1px solid var(--ds-rule); font-size: var(--ds-text-sm); }
-.decideNext li:last-child { border-bottom: 0; padding-bottom: 0; }
-.decideNext a { color: var(--ds-ink); font-weight: 600; text-decoration: none; }
-.decideNext span { color: var(--ds-ink-2); }

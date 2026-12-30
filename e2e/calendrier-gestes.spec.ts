@@ -131,7 +131,12 @@ test('au doigt : appui long puis glisser, balayage sans effet, « Déplacer au�
   expect(r.status(), await r.text()).toBeLessThan(300);
   await p.goto(`/coach/${WS_A}/calendar?athlete=${CAMILLE}&week=${monday}`);
   await p.waitForLoadState('networkidle');
+  // Le mode d’emploi s’ouvre à la demande : Outils › Gestes et repères.
+  await p.getByTestId('week-tools').getByText('Outils', { exact: true }).click();
+  await p.getByRole('button', { name: 'Gestes et repères' }).click();
   await expect(p.getByText('appuie un instant dessus')).toBeVisible();
+  if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/calendrier-reperes-390.png` });
+  await p.getByRole('button', { name: 'Fermer' }).click();
 
   const cdp = await context.newCDPSession(p);
   const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', x: number, y: number) =>

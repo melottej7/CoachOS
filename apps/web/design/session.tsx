@@ -10,10 +10,10 @@ const z = (n: number) => Math.max(0, Math.min(7, n)) as ZoneLevel;
 const keep = (t: string) => t.replace(/ (s|min|km|m|kg|W|rép\.?|répétitions?)\b/g, '\u00a0$1');
 
 /** Chiffres clés d’une séance : durée, distance, zone clé. */
-export function SessionStats({ view }: { view: SessionView }) {
+export function SessionStats({ view, size }: { view: SessionView; /** Taille des chiffres ; plus petite dans un aperçu. */ size?: number }) {
   if (view.kind === 'strength') {
     return (
-      <Stats items={[
+      <Stats size={size} items={[
         // Décision 2026-12-08-seances-hybrides : une course For time sans limite n’a pas de durée connue : « au moins ».
         { label: 'Durée', value: view.minutes ?? '—', unit: view.minutes ? ' min' : undefined, sub: view.minutes ? (view.minutesAtLeast ? 'au moins' : view.minutesApprox ? 'environ' : undefined) : undefined },
         { label: 'Exercices', value: view.exercises || '—' },
@@ -23,7 +23,7 @@ export function SessionStats({ view }: { view: SessionView }) {
   }
   // Une case vide n’apprend rien : sans distance estimable (vélo sans vitesse connue), on ne la montre pas.
   return (
-    <Stats items={[
+    <Stats size={size} items={[
       // Sans durée calculable (distance sans allure connue), on dit pourquoi au lieu d’un « environ » sans valeur.
       // D-266 : une partie sans durée ou sans distance connue (pas de VMA) : « au moins », jamais un « environ » trompeur.
       { label: 'Durée', value: view.minutes ?? '—', unit: view.minutes ? ' min' : undefined, sub: view.minutes ? (view.minutesAtLeast ? 'au moins' : view.minutesApprox ? 'environ' : undefined) : 'selon l’allure' },

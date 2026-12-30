@@ -4,7 +4,7 @@ import { coachContext } from '@/server/repo/context';
 import { coachInbox } from '@/server/repo/messages';
 import { pendingReviewsByAthlete } from '@/server/repo/coach';
 import { toRows } from '@/components/messages-shell';
-import { EmptyState } from '@/design';
+import { EmptyState, LinkButton } from '@/design';
 import { MessagesLayout } from '@/views/messaging/messages-layout';
 
 export const metadata = { title: 'Messages' };
@@ -20,7 +20,11 @@ export default async function CoachMessages({ params }: { params: Promise<{ wid:
   const rows = toRows(entries, ctx.workspace.timeZone, (e) => (e.kind === 'team' ? `${base}/groupe/${e.id}` : `${base}/${e.id}`), null, pending.byAthlete);
   return (
     <MessagesLayout rows={rows} active={false} queue={{ href: `/coach/${wid}/review`, count: pending.total }}>
-      <EmptyState icon="chat" title="Tes messages">Choisis un élève ou un groupe : ses messages et ses retours de séance sont dans la même conversation.</EmptyState>
+      {/* À droite sur ordinateur, tant qu’aucune conversation n’est ouverte : ce qui attend, et le geste pour s’y mettre. */}
+      {pending.total ? (
+        <EmptyState icon="inbox" title={pending.total > 1 ? `${pending.total} retours à traiter` : '1 retour à traiter'}
+          action={<LinkButton href={`/coach/${wid}/review`} variant="primary">{pending.total > 1 ? 'Les traiter à la suite' : 'Le traiter'}</LinkButton>}>Ou choisis une conversation.</EmptyState>
+      ) : <EmptyState icon="chat" title="Choisis une conversation" />}
     </MessagesLayout>
   );
 }

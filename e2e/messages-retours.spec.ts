@@ -63,7 +63,7 @@ test('le retour arrive dans Messages ; répondre le traite, « Marquer comme tra
   // La boîte : Camille en tête, avec son retour à traiter, et l’accès à la file.
   const rows = coach.getByRole('complementary').getByRole('listitem');
   await expect(rows.first()).toContainText('Camille Laurent');
-  await expect(rows.first()).toContainText(/retours? .*à traiter|Retour à traiter/);
+  await expect(rows.first()).toContainText(/Retour : |\d+ retours à traiter/);
   await expect(coach.getByRole('link', { name: /Traiter (le retour en attente|les \d+ retours à la suite)/ })).toHaveAttribute('href', `/coach/${WS_A}/review`);
   expect(await overflow(coach)).toBe(0);
   await shot(coach, 'fusion-boite-390');

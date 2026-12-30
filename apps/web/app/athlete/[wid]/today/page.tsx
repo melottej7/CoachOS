@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { KeepOffline } from '@/components/offline';
 import {
-  addDays, bilanCompletion, canGiveFeedback, deriveBilan, effortGap, formatLongDate, formatShortDate, RESULT_STATE_LABELS, sessionIntent, sessionView, SPORT_LABELS, streak, STREAK_MAX_WEEKS, todayIn, weekStart,
+  addDays, bilanCompletion, canGiveFeedback, deriveBilan, effortGap, formatLongDate, formatShortDate, formatWeekday, RESULT_STATE_LABELS, sessionIntent, sessionView, SPORT_LABELS, streak, STREAK_MAX_WEEKS, todayIn, weekStart,
   type References, isStrength
 } from '@coachos/domain';
 import { myCheckinState } from '@/server/commands/checkins';
@@ -17,7 +17,7 @@ import { readAthleteBackground } from '@/server/commands/athlete-background';
 import { readAthleteProfile, readBilanDraft } from '@/server/commands/athlete-profile';
 import { readEstimateReferences } from '@/server/commands/athlete-references';
 import {
-  Badge, Banner, Card, Cluster, Disclosure, EmptyState, Eyebrow, Heading, Icon, LinkButton, LinkList, LinkListItem, SessionStrip, Stack, Text, VisuallyHidden, ZoneChip, type ZoneLevel,
+  Badge, Banner, Card, Cluster, Disclosure, Eyebrow, Heading, Icon, LinkButton, LinkList, LinkListItem, SessionStats, SessionStrip, Stack, Text, VisuallyHidden, ZoneChip, type ZoneLevel,
 } from '@/design';
 import { FeedbackSent, QuickFeedback } from '@/views/athlete/quick-feedback';
 import { FollowButton } from '@/views/athlete/follow-button';
@@ -71,6 +71,7 @@ export default async function Today({ params, searchParams }: { params: Promise<
   const background = profile ? await readAthleteBackground(actor.userId, wid, aid, profile) : null;
   const progress = draft ? bilanCompletion(deriveBilan(draft.answers)) : null;
   const pending = pastDay.filter((w) => !w.canceled && !w.feedbackState);
+  const askPoint = Boolean(point.enabled && point.dueWeek && !point.answered); // du vendredi au mardi, tant qu’il n’est pas envoyé
   const upcoming = week.filter((w) => !w.canceled).slice(0, 4);
   const base = `/athlete/${wid}`;
 
@@ -78,7 +79,7 @@ export default async function Today({ params, searchParams }: { params: Promise<
     if (w.canceled || !canGiveFeedback(w.localDate, today, w.canceled)) return null;
     const intent = sessionIntent(w.intervals);
     const detailHref = `${base}/workouts/${w.id}/feedback`;
-    if (!w.feedbackState) return <QuickFeedback wid={wid} aid={aid} sid={w.id} revision={w.revision} intent={intent} when={when} detailHref={detailHref} intervals={w.intervals} />;
+    if (!w.feedbackState) return <QuickFeedback main={!strength(w)} wid={wid} aid={aid} sid={w.id} revision={w.revision} intent={intent} when={when} detailHref={detailHref} intervals={w.intervals} />;
     return <FeedbackSent wid={wid} aid={aid} sid={w.id} stateLabel={RESULT_STATE_LABELS[w.feedbackState]} rpe={w.feedbackRpe} gap={effortGap(intent, w.feedbackRpe)} intent={intent} detailHref={detailHref} streak={run.text} />;
   };
 
@@ -90,19 +91,13 @@ export default async function Today({ params, searchParams }: { params: Promise<
       {/* Décision 2026-12-08-eleve-deux-colonnes : à l’ordinateur, la séance à gauche, le reste de la semaine à droite. */}
       <div className={t.duo}>
       <Stack gap={6}>
-      <ActivityMini acts={acts ?? []} today={today} href={`${base}/progress`} />
       {todays.length ? todays.map((w, k) => {
         const view = sessionView(w.intervals, w.sport, refs, w.durationSeconds, est.estimate);
         const fb = feedback(w, 'd’aujourd’hui');
         const follow = strength(w) && w.intervals.length > 0 && !w.canceled;
-        const meta = [
-          view.minutes ? `${view.minutesAtLeast ? 'au moins ' : ''}${view.minutes} min` : null,
-          view.km ? `${view.kmAtLeast ? 'au moins ' : view.kmApprox ? '~' : ''}${view.km}` : null,
-          view.keyZone ? `Z${view.keyZone}` : null,
-        ].filter(Boolean).join(' · ');
         const href = `${base}/workouts/${w.id}`;
-        // L’essentiel d’abord (9 déc. 2026) : un aperçu qu’on touche pour ouvrir la séance, et « Faite » juste dessous ;
-        // chiffres en grand, consignes et blocs restent dans la séance.
+        // Un aperçu qu’on touche pour ouvrir la séance, ses chiffres lisibles d’un coup d’œil, et « Faite » juste dessous ;
+        // les consignes et les blocs restent dans la séance.
         return (
           <Card key={w.id} as="article" pad={4} className={t.card} aria-labelledby={`t-${w.id}`} data-tour={k === 0 ? 'today-card' : undefined}>
             {w.canceled ? null : <MarkSeen wid={wid} sid={w.id} revision={w.revision} />}
@@ -112,12 +107,12 @@ export default async function Today({ params, searchParams }: { params: Promise<
                 <Heading level={2} size={3} id={`t-${w.id}`}>
                   <Link href={href} className={t.peekLink} data-tour={k === 0 ? 'today-open' : undefined}>{w.title}</Link>
                 </Heading>
-                {w.canceled ? <Badge tone="warning">Annulée</Badge> : <Icon name="chevronRight" size={20} />}
+                {w.canceled ? <Badge tone="warning">Annulée</Badge> : null}
               </Cluster>
-              {meta ? <Text size="sm" muted>{meta}</Text> : null}
-              {/* Audit UX du 13 décembre : une phrase du coach sous le titre, avant de partir. */}
+              {view.minutes || view.km || view.kind === 'strength' ? <SessionStats view={view} size={22} /> : null}
+              <SessionStrip view={view} profile height={40} />
+              {/* Audit UX du 13 décembre : une phrase du coach, avant de partir. */}
               {coachLine(w.instructions) ? <Text size="sm" className={t.coachLine}>« {coachLine(w.instructions)} »</Text> : null}
-              <SessionStrip view={view} />
               {w.canceled ? null : <span className={t.peekMore} aria-hidden="true">Voir ma séance<Icon name="chevronRight" size={14} /></span>}
             </div>
             {follow ? <Cluster gap={2} grow><FollowButton href={`${base}/workouts/${w.id}/suivre`} sid={w.id} /></Cluster> : null}
@@ -125,18 +120,20 @@ export default async function Today({ params, searchParams }: { params: Promise<
           </Card>
         );
       }) : (
-        <Stack gap={4}>
-          <Stack gap={1}><Eyebrow tone="coach">{formatLongDate(today)}</Eyebrow><Heading level={2} size={1}>Repos</Heading></Stack>
-          <div data-tour="today-empty">
-            <EmptyState icon="calendar" title="Pas de séance aujourd’hui" action={<Cluster gap={2}>
-              {next ? <LinkButton href={`${base}/workouts/${next.id}`} variant="coach">Voir la prochaine</LinkButton> : null}
-              {/* D-255 : du sport fait quand même, son coach le voit. */}
-              <LinkButton href={`${base}/workouts/new`} variant="secondary" icon="plus">J’ai fait une séance</LinkButton>
-            </Cluster>}>
-              {next ? `Prochaine séance : ${next.title}, ${dayLabel(next.localDate)}.` : 'Ton coach n’a pas encore publié la suite. Tu seras prévenu·e.'}
-            </EmptyState>
-          </div>
-        </Stack>
+        // Repos : une carte au même endroit que la séance, avec la suivante à portée de doigt.
+        <Card as="article" pad={4} className={t.card} data-tour="today-empty">
+          <Stack gap={1}>
+            <Eyebrow tone="coach">{formatLongDate(today)}</Eyebrow>
+            <Heading level={2} size={3}>Repos</Heading>
+            {next ? null : <Text size="sm" muted>Ton coach n’a pas encore publié la suite. Tu seras prévenu·e.</Text>}
+          </Stack>
+          {next ? (
+            <Link href={`${base}/workouts/${next.id}`} className={t.next} aria-label={`Voir la prochaine : ${next.title}, ${dayLabel(next.localDate)}`}>
+              <span className={t.nextText}><Text as="span" size="sm" muted>Prochaine séance · {formatWeekday(next.localDate).toLowerCase()} {dayLabel(next.localDate)}</Text><strong>{next.title}</strong></span>
+              <Icon name="chevronRight" size={18} />
+            </Link>
+          ) : null}
+        </Card>
       )}
 
       {/* Retour de Jérôme (10 déc. 2026) : les boutons du retour ne s’affichent d’office que pour la séance du jour ;
@@ -150,16 +147,18 @@ export default async function Today({ params, searchParams }: { params: Promise<
         ) : null;
       })}
 
-      {/* Retour de Jérôme (10 déc. 2026) : un petit « J’ai fait une séance », du programme ou une autre. */}
-      {todays.length ? <div><LinkButton href={`${base}/workouts/new`} variant="ghost" size="sm" icon="plus" data-testid="today-did">J’ai fait une séance</LinkButton></div> : null}
+      {/* Retour de Jérôme (10 déc. 2026) : un petit « J’ai fait une séance », du programme ou une autre ; D-255 : son coach la voit. */}
+      <div className={t.did}><LinkButton href={`${base}/workouts/new`} variant="ghost" size="sm" icon="plus" data-testid="today-did">J’ai fait une séance</LinkButton></div>
 
+      {/* Retour de Jérôme (9 déc. 2026) : la progression sur le premier écran ; le 30 déc., la séance passe devant. */}
+      <ActivityMini acts={acts ?? []} today={today} href={`${base}/progress`} />
       </Stack>
       <Stack gap={6}>
-      {!profile ? (
-        // Audit UX du 13 décembre : « Commencer » en couleur prêtait à confusion avant une sortie ; le bilan devient une ligne calme.
-        <LinkList label="Ton bilan">
-          <LinkListItem href={`${base}/setup?bilan=1`} title="Ton bilan pour ton programme"
-            meta={progress ? `${progress.answered}/${progress.total}` : '2 min'} />
+      {/* Ce qu’on attend de l’élève, une ligne chacun ; rien à faire : rien à l’écran. */}
+      {!profile || askPoint ? (
+        <LinkList label="À faire">
+          {askPoint ? <LinkListItem href={`${base}/point`} title="Ton point de la semaine" meta="20 s" /> : null}
+          {!profile ? <LinkListItem href={`${base}/setup?bilan=1`} title="Ton bilan pour ton programme" meta={progress ? `${progress.answered}/${progress.total}` : '2 min'} /> : null}
         </LinkList>
       ) : !background?.completedAt ? (
         // Décision 2026-12-30-bilan-approfondi : la suite facultative, une ligne calme jusqu’à l’envoi.
@@ -167,25 +166,20 @@ export default async function Today({ params, searchParams }: { params: Promise<
           <LinkListItem href={`${base}/setup/parcours`} title="Ton bilan : pour aller plus loin" meta={background ? 'à finir' : '4 min'} />
         </LinkList>
       ) : null}
-      {/* Point de la semaine : une ligne à toucher, du vendredi au mardi, tant qu’il n’est pas envoyé. */}
-      {point.enabled && point.dueWeek && !point.answered ? (
-        <LinkList label="Point de la semaine">
-          <LinkListItem href={`${base}/point`} title="Ton point de la semaine" meta="4 réponses · 20 secondes" />
-        </LinkList>
-      ) : null}
-      <InstallGuide variant="today" />
 
       {upcoming.length ? (
         <Stack as="section" gap={3} aria-labelledby="suite">
-          <Cluster between align="baseline"><Heading level={2} size={4} id="suite">La suite de ta semaine</Heading><Link href={`${base}/schedule`}>Tout le programme</Link></Cluster>
+          <Cluster between align="baseline" nowrap><Heading level={2} size={4} id="suite">À venir</Heading><Link href={`${base}/schedule`} className={t.all}>Tout le programme</Link></Cluster>
           <LinkList label="Séances à venir">
             {upcoming.map((w) => {
               const v = sessionView(w.intervals, w.sport, refs, w.durationSeconds, est.estimate);
-              return <LinkListItem key={w.id} href={`${base}/workouts/${w.id}`} leading={v.keyZone ? <ZoneChip zone={Math.min(7, v.keyZone) as ZoneLevel} /> : undefined} title={w.title} meta={`${dayLabel(w.localDate)}${v.minutes ? ` · ${v.minutes} min` : ''}`} />;
+              return <LinkListItem key={w.id} href={`${base}/workouts/${w.id}`} leading={<ZoneChip zone={Math.min(7, v.keyZone ?? 0) as ZoneLevel} />}
+                title={w.title} meta={`${formatWeekday(w.localDate).replace('.', '').toLowerCase()} ${Number(w.localDate.slice(8))}${v.minutes ? ` · ${v.minutes} min` : ''}`} />;
             })}
           </LinkList>
         </Stack>
       ) : null}
+      <InstallGuide variant="today" />
       </Stack>
       </div>
     </Stack>

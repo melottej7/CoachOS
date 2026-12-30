@@ -6,16 +6,13 @@ import { athleteDraftsFrom, coachWeek, listAssignedAthletes, openReviews, usualS
 import { dayFlags } from '@/server/commands/day-flags';
 import { weekProposals } from '@/server/commands/week-proposals';
 import { listWeekTemplates } from '@/server/repo/library';
-import { Avatar, Banner, PhoneFold, Card, Cluster, EmptyState, Eyebrow, Heading, Icon, LinkButton, SegmentedLinks, Stack, Text } from '@/design';
+import { Banner, Card, Cluster, EmptyState, Heading, Icon, LinkButton, SegmentedLinks, Stack, Text } from '@/design';
 import { CalendarChooser } from '@/views/coach/calendar/calendar-chooser';
 import { listTeamRefs } from '@/server/repo/portfolio';
 import { athleteBusy } from '@/server/commands/google-calendar';
 import { syncAthleteSoon } from '@/server/google/soon';
-import { WeekAdapt } from '@/views/coach/calendar/week-adapt';
 import { WeekGrid } from '@/views/coach/calendar/week-grid';
-import { AddRace } from '@/views/coach/calendar/add-race';
-import { WeekTools } from '@/views/coach/calendar/week-tools';
-import { WeekCopy } from '@/views/coach/calendar/week-copy';
+import { WeekMenu } from '@/views/coach/calendar/week-menu';
 import { PublishDrafts } from '@/views/coach/calendar/publish-drafts';
 import { WeekNav } from '@/views/coach/calendar/week-nav';
 import s from '@/views/coach/calendar/calendar.module.css';
@@ -84,10 +81,7 @@ export default async function Calendar({ params, searchParams }: { params: Promi
     <Stack gap={6}>
       <Stack gap={4}>
         <Cluster between gap={3} align="end">
-          <Stack gap={1}>
-            <Eyebrow tone="coach" className="ds-hide-narrow">{formatWeekRange(monday)} · heure de {first}</Eyebrow>
-            <Heading level={1} size={1}>Semaine de <AthleteLink wid={wid} id={athlete.id}>{first}</AthleteLink></Heading>
-          </Stack>
+          <Heading level={1} size={1}>Semaine de <AthleteLink wid={wid} id={athlete.id}>{first}</AthleteLink></Heading>
           <Cluster gap={2}>
             {/* Décision 2026-12-30-programme-vue-ensemble : dézoomer de la semaine à tout le programme. */}
             <div className={s.viewWide}>
@@ -96,41 +90,35 @@ export default async function Calendar({ params, searchParams }: { params: Promi
                 { href: `${base}/athletes/${athlete.id}/ensemble`, label: 'Programme', current: false },
               ]} />
             </div>
-            <LinkButton href={newHref(tourDay)} variant="primary" icon="plus" className={s.newTop}>Nouvelle séance</LinkButton>
+            <LinkButton href={newHref(tourDay)} variant={drafts.length ? 'secondary' : 'primary'} icon="plus" className={s.newTop}>Nouvelle séance</LinkButton>
           </Cluster>
         </Cluster>
-        <Cluster gap={2}>
+        <Cluster gap={2} className={s.toolbar}>
           {/* D-274 : le calendrier de qui ? Moi (coach), un élève ou un groupe. */}
           <CalendarChooser wid={wid} week={monday} selected={`a:${athlete.id}`} teams={teams} athletes={roster.map((a) => ({ id: a.id, name: a.displayName + (a.state === 'invited' ? ' (invité·e)' : '') }))} />
+          {/* Au téléphone, la même bascule tient à côté du nom. */}
+          <LinkButton href={`${base}/athletes/${athlete.id}/ensemble`} size="sm" className={s.viewNarrow}>Programme</LinkButton>
           {/* D-269 : la semaine affichée entre les flèches ; « Revenir à cette semaine » à part, depuis une autre semaine. */}
           <WeekNav monday={monday} today={today} href={weekHref} />
-          {/* Au téléphone, la même bascule tient au bout de la ligne des flèches. */}
-          <LinkButton href={`${base}/athletes/${athlete.id}/ensemble`} size="sm" className={s.viewNarrow}>Programme</LinkButton>
+          <WeekMenu key={`${athlete.id}:${monday}`} wid={wid} aid={athlete.id} first={first} monday={monday} sport={sport}
+            previousCount={lastWeek.filter((w) => !w.canceled).length} currentCount={workouts.filter((w) => !w.canceled).length}
+            templates={weekTemplates.map((t) => ({ id: t.id, title: t.title, weeks: t.weeks, days: t.days.map((d) => ({ offset: d.offset, title: d.workout.title })) }))}
+            adapt={adapt && adapt.sessions.length ? { proposals: adapt.proposals, seen: adapt.sessions.map((x) => ({ id: x.id, revision: x.revision })) } : null} />
         </Cluster>
-        {/* L’essentiel d’abord (9 déc. 2026) : course, programme et copies de semaine repliés en une ligne au téléphone. */}
-        <PhoneFold summary="Course, programme, copier la semaine" testId="week-extras">
-          <Cluster gap={2}>
-            <AddRace wid={wid} aid={athlete.id} sport={sport} />
-            {/* D-259 : un programme se crée aussi d’ici (à la main, bibliothèque ou IA : le point d’entrée unique de D-247). */}
-            <LinkButton href={`${base}/athletes/${athlete.id}/creer-programme`} size="sm" icon="calendar">Nouveau programme</LinkButton>
-            <WeekCopy key={`${athlete.id}:${monday}`} wid={wid} aid={athlete.id} first={first} monday={monday} weekHref={weekHref(addDays(monday, 7))}
-              previousCount={lastWeek.filter((w) => !w.canceled).length} currentCount={workouts.filter((w) => !w.canceled).length} />
-          </Cluster>
-        </PhoneFold>
       </Stack>
 
       {awaiting.map((g) => (
         <Banner key={g.id} tone="coach" title="Prochaine étape"
           action={<LinkButton href={`${base}/athletes/${athlete.id}/programme?objectif=${g.id}`} size="sm" variant="primary" icon="calendar">Générer le programme</LinkButton>}>
-          L’objectif « {g.title} » est validé. Génère le programme qui permet de l’atteindre : tu relis les risques, rien n’est publié.
+          Objectif validé : « {g.title} ». Rien ne sera publié sans toi.
         </Banner>
       ))}
       {upcomingFlags.length ? (
         <Banner tone="info" title={`${first} a signalé ${upcomingFlags.length > 1 ? `${upcomingFlags.length} jours` : 'un jour'} « ${DAY_FLAG_LABEL.toLowerCase()} »`}>
-          {upcomingFlags.map((d) => `${formatWeekday(d)} ${formatShortDate(d)}`).join(', ')}. Évite d’y placer une grosse séance ; {first} n’a pas à dire pourquoi.
+          {upcomingFlags.map((d) => `${formatWeekday(d)} ${formatShortDate(d)}`).join(', ')}.
         </Banner>
       ) : null}
-      {sp.notice === 'program' ? <Banner tone="success" title="Programme créé en brouillons">Semaine par semaine. Relis, ajuste, puis « Publier la semaine » quand tout te convient.</Banner> : null}
+      {sp.notice === 'program' ? <Banner tone="success" title="Programme créé en brouillons">Relis, ajuste, puis publie.</Banner> : null}
       {sp.notice === 'regenerated' ? <Banner tone="success" title="Semaines régénérées en brouillons">Les séances déjà publiées et modifiées attendent ta republication (« Publier la semaine »).</Banner> : null}
 
       <Stack as="section" gap={4} aria-labelledby="week-title">
@@ -138,32 +126,25 @@ export default async function Calendar({ params, searchParams }: { params: Promi
         {/* D-269 : publier la semaine affichée ou tout le programme, avant même de faire défiler. */}
         <PublishDrafts wid={wid} athleteId={athlete.id} first={first} joined={athlete.state === 'active'} programCapped={pending.length > PUBLISH_BATCH_MAX} program={pending.slice(0, PUBLISH_BATCH_MAX)}
           week={drafts.map((w) => ({ id: w.id, revision: w.workingRevision, title: w.title, localDate: w.localDate, changed: w.status === 'changed', canceled: w.canceled }))} />
-        <WeekGrid wid={wid} aid={athlete.id} first={first} joined={athlete.state === 'active'} days={days} workouts={workouts} today={today} tourDay={tourDay} flagged={flags} races={races} />
+        <WeekGrid wid={wid} aid={athlete.id} first={first} joined={athlete.state === 'active'} days={days} workouts={workouts} today={today} tourDay={tourDay} flagged={flags} races={races} sport={sport} />
         {busy.size ? (
           <Text size="sm" muted>
             <strong>Occupé selon son Google Agenda</strong> · {[...busy.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([d, l]) => `${formatWeekday(d as never)} ${l.map((b) => `${b.from}–${b.to}`).join(', ')}`).join(' · ')}
           </Text>
         ) : null}
-        <Text size="sm" muted className="ds-hide-narrow">Brouillon : invisible pour {first} · Publiée : visible · Modifiée : {first} lit encore la version publiée, à republier · Vue par l’élève : {first} l’a ouverte.</Text>
-        <WeekTools wid={wid} athleteId={athlete.id} first={first} monday={monday} hasSessions={workouts.some((w) => !w.canceled)}
-          templates={weekTemplates.map((t) => ({ id: t.id, title: t.title, weeks: t.weeks, days: t.days.map((d) => ({ offset: d.offset, title: d.workout.title })) }))} />
-        {adapt && adapt.sessions.length ? (
-          <WeekAdapt wid={wid} aid={athlete.id} monday={monday} first={first} proposals={adapt.proposals}
-            seen={adapt.sessions.map((x) => ({ id: x.id, revision: x.revision }))} />
-        ) : null}
       </Stack>
 
+      {/* Rien à traiter : rien à afficher. */}
+      {reviews.length ? (
       <Card as="section" pad={5} aria-labelledby="reviews-title">
         <Stack gap={4}>
           <Cluster between gap={2}>
             <Heading level={2} size={4} id="reviews-title">Retours de {first} à traiter</Heading>
             <Link href={`${base}/review`}>Tous les retours</Link>
           </Cluster>
-          {reviews.length ? (
-            <ul className={s.rows}>
+          <ul className={s.rows}>
               {reviews.map((r) => (
                 <li key={r.id}>
-                  <Avatar name={r.athleteName} size={36} />
                   <span className={s.rowText}>
                     <span className={s.rowTitle}>{r.title ?? 'Séance indisponible'}</span>
                     <span className={s.rowMeta}>{[r.localDate ? formatShortDate(r.localDate) : null, r.resultState ? RESULT_STATE_LABELS[r.resultState] : null, r.rpe !== null ? `effort ${r.rpe}/10` : null, r.hasComment ? 'commentaire' : null].filter(Boolean).join(' · ')}</span>
@@ -172,9 +153,9 @@ export default async function Calendar({ params, searchParams }: { params: Promi
                 </li>
               ))}
             </ul>
-          ) : <Text muted>Aucun retour à traiter pour {first}.</Text>}
         </Stack>
       </Card>
+      ) : null}
       {/* Décision 2026-12-08-plus-calendrier : le « + » toujours sous le pouce sur téléphone (Nolio, Final Surge). */}
       <Link href={newHref(tourDay)} className={s.fab} aria-label="Nouvelle séance" title="Nouvelle séance" data-testid="calendar-fab"><Icon name="plus" size={24} /></Link>
       <div className={s.fabSpace} aria-hidden />

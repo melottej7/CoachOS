@@ -18,7 +18,7 @@ export async function MessagesLayout({ rows, active, queue, children }: { rows: 
     <div className={cx(s.layout, active && s.hasActive)}>
       <aside className={s.side} aria-labelledby="discussions">
         <Heading level={active ? 2 : 1} size={active ? 4 : 1} id="discussions">Messages</Heading>
-        {queue?.count ? <LinkButton href={queue.href} size="sm" icon="inbox">{queue.count > 1 ? `Traiter les ${queue.count} retours à la suite` : 'Traiter le retour en attente'}</LinkButton> : null}
+        {queue?.count ? <LinkButton href={queue.href} size="sm" icon="inbox" className={active ? undefined : s.queueNarrow}>{queue.count > 1 ? `Traiter les ${queue.count} retours à la suite` : 'Traiter le retour en attente'}</LinkButton> : null}
         <ConversationList rows={rows} people searchable todoFilter={{ initial: todo }} />
       </aside>
       <section className={s.main} aria-label="Conversation">{children}</section>

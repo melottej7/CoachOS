@@ -1,5 +1,5 @@
 import { cache } from 'react';
-import { workoutStatus, type Block, type Change, type ActivityFormat, type ActivityLap, type Difficulty, type FeedbackActivity, type Readiness, type ResultState, type Sport, type WorkoutStatus , type StrengthEntry, type WodScore } from '@coachos/domain';
+import { cardProfile, overviewMinutes, workoutStatus, type Block, type Change, type ActivityFormat, type ActivityLap, type Difficulty, type FeedbackActivity, type Readiness, type ResultState, type Sport, type WorkoutStatus , type StrengthEntry, type WodScore } from '@coachos/domain';
 import { readAs, type Tx } from '../db/client';
 
 // Lectures du coach, toutes sous RLS (affectation active obligatoire).
@@ -34,6 +34,10 @@ export interface CoachWorkoutCard {
   sport: Sport;
   title: string;
   durationSeconds: number | null;
+  /** Durée prévue en minutes : celle enregistrée, sinon celle du déroulé ; null si elle ne se calcule pas. */
+  minutes: number | null;
+  /** Bande de zones du déroulé, vide sans zone connue. */
+  profile: [zone: number, seconds: number][];
   workingRevision: number;
   publishedRevision: number | null;
   status: WorkoutStatus;
@@ -99,9 +103,9 @@ export async function coachWeek(userId: string, wid: string, aid: string, from: 
   return readAs(userId, async (tx) => {
     const r = await tx.query<{
       id: string; local_date: string; sort_order: number; sport_code: Sport; title: string; duration_seconds: number | null;
-      working_revision: number; published_revision: number | null; result_state: ResultState | null; reviewed_at: Date | null; canceled: boolean; added_by_athlete: boolean; moved_by_athlete: boolean; athlete_seen_revision: number | null; done_seconds: number | null; done_m: number | string | null;
+      working_revision: number; published_revision: number | null; result_state: ResultState | null; reviewed_at: Date | null; canceled: boolean; added_by_athlete: boolean; moved_by_athlete: boolean; athlete_seen_revision: number | null; done_seconds: number | null; done_m: number | string | null; intervals: Block[] | null;
     }>(
-      `select w.id, to_char(r.local_date, 'YYYY-MM-DD') as local_date, r.sort_order, r.sport_code, r.title, r.duration_seconds, r.canceled,
+      `select w.id, to_char(r.local_date, 'YYYY-MM-DD') as local_date, r.sort_order, r.sport_code, r.title, r.duration_seconds, r.canceled, r.intervals,
               w.working_revision, w.published_revision, res.state as result_state, f.reviewed_at, w.added_by_athlete, w.moved_by_athlete, w.athlete_seen_revision,
               res.duration_seconds as done_seconds, res.distance_m as done_m
        from public.workouts w
@@ -115,13 +119,15 @@ export async function coachWeek(userId: string, wid: string, aid: string, from: 
        order by r.local_date, r.sort_order, w.created_at, w.id`,
       [wid, aid, from, to],
     );
-    return r.rows.map((x) => ({
+    return r.rows.map((x) => ({ ...x, blocks: Array.isArray(x.intervals) ? x.intervals : [] })).map((x) => ({
       id: x.id,
       localDate: x.local_date,
       sortOrder: x.sort_order,
       sport: x.sport_code,
       title: x.title,
       durationSeconds: x.duration_seconds,
+      minutes: overviewMinutes({ durationSeconds: x.duration_seconds, blocks: x.blocks, sport: x.sport_code }),
+      profile: cardProfile(x.blocks, x.sport_code),
       workingRevision: x.working_revision,
       publishedRevision: x.published_revision,
       status: workoutStatus(x.working_revision, x.published_revision),

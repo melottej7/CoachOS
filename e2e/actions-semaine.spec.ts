@@ -2,7 +2,7 @@ import { expect, test, type Browser, type Page } from './contextes';
 
 /**
  * Audit d’interface des concurrents (8 décembre 2026) · Décisions 2026-12-08-audit-interface, 2026-12-08-audit-interface
- * et 2026-12-08-audit-interface. Coach : « Refaire la semaine passée » et « Copier sur la suivante » avant la grille.
+ * et 2026-12-08-audit-interface. Coach : « Refaire la semaine passée » et « Copier sur la suivante » dans « Outils », avant la grille.
  * Élève : la séance du jour dans une seule carte, son bouton plein collé en bas du téléphone, et la ligne de régularité
  * sous le retour envoyé. Vu à 1440 et 390 px. Photos si SHOTS est défini.
  */
@@ -26,9 +26,9 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
   test(`à ${viewport.width} px : copier la semaine depuis le haut du calendrier`, async ({ browser }) => {
     const coach = await as(browser, 'Marine Roy', viewport);
     await coach.goto(`/coach/${WS_A}/calendar?athlete=${CAMILLE}`);
-    // L’essentiel d’abord : au téléphone, ces gestes sont repliés en une ligne, juste au-dessus de la grille.
-    if (narrow) await coach.getByText('Course, programme, copier la semaine').click();
-    const actions = coach.getByTestId('week-copy');
+    // 30 décembre 2026 : tous les outils de la semaine tiennent dans un menu, au-dessus de la grille.
+    const actions = coach.getByTestId('week-tools');
+    await actions.getByText('Outils', { exact: true }).click();
     const copy = actions.getByRole('button', { name: /^Copier vers le / });
     await expect(copy).toBeVisible();
     // Avant la grille : sur téléphone, sur le premier écran.
@@ -42,7 +42,8 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
     await coach.getByRole('link', { name: 'Vérifier' }).click();
     // À destination, le message de copie ne reste pas.
     await expect(coach.getByText(/brouillons? ajoutés?/)).toHaveCount(0);
-    await expect(coach.getByTestId('week-copy').getByRole('button', { name: 'Refaire la semaine passée' })).toBeVisible();
+    await coach.getByTestId('week-tools').getByText('Outils', { exact: true }).click();
+    await expect(coach.getByTestId('week-tools').getByRole('button', { name: 'Refaire la semaine passée' })).toBeVisible();
     await expect(coach.getByText('Brouillon').first()).toBeVisible();
   });
 

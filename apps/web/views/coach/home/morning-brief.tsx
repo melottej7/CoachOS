@@ -35,11 +35,11 @@ export function MorningBrief({ wid, today }: { wid: string; today: string }) {
   }
 
   return (
-    <Card as="section" pad={5} aria-labelledby="brief-title" className={s.morning}>
+    <Card as="section" pad={5} aria-labelledby="brief-title">
       <Stack gap={3}>
         <Cluster between gap={2}>
           <Heading level={2} size={4} id="brief-title">Mon brief du matin</Heading>
-          <Button size="sm" icon="bolt" variant={brief ? 'ghost' : 'primary'} disabled={busy} onClick={prepare}>{busy ? 'Préparation…' : brief ? 'Refaire' : 'Préparer avec l’IA'}</Button>
+          <Button size="sm" icon="bolt" variant={brief ? 'ghost' : 'secondary'} disabled={busy} onClick={prepare}>{busy ? 'Préparation…' : brief ? 'Refaire' : 'Préparer avec l’IA'}</Button>
         </Cluster>
         {error ? <Text size="sm" role="alert">{error}</Text> : null}
         {brief ? (
@@ -55,9 +55,9 @@ export function MorningBrief({ wid, today }: { wid: string; today: string }) {
                 ))}
               </ul>
             ) : null}
-            <Text size="sm" muted>Proposé par l’IA d’après les faits chiffrés de la semaine, sans nom : tu décides.</Text>
+            <Text size="sm" muted>Proposé par l’IA, d’après les chiffres de la semaine.</Text>
           </>
-        ) : !busy ? <Text size="sm" muted className="ds-hide-narrow">Qui va mal, qui décroche, qui progresse, et quoi décider aujourd’hui, en deux minutes.</Text> : null}
+        ) : null}
       </Stack>
     </Card>
   );

@@ -3,11 +3,11 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
-import { DAY_FLAG_LABEL, dayOfMonth, distanceShort, dropAction, otherDays, formatDuration, formatShortDate, formatWeekday, RESULT_STATE_LABELS, SPORT_LABELS, WORKOUT_STATUS_LABELS } from '@coachos/domain';
+import { DAY_FLAG_LABEL, dayOfMonth, distanceShort, dropAction, otherDays, formatDuration, formatShortDate, formatWeekday, RESULT_STATE_LABELS, SPORT_LABELS, WORKOUT_STATUS_LABELS, type Sport } from '@coachos/domain';
 import type { CoachWorkoutCard, RaceCard } from '@/server/repo/coach';
 import { mutate, newKey } from '@/components/api-client';
 import { useDayDrag } from '@/design/use-day-drag';
-import { Badge, Banner, Button, Icon, Input, MenuItem, Popover, Text, Toast, type Tone } from '@/design';
+import { Badge, Banner, Button, Icon, Input, MenuItem, Popover, Text, Toast, ZoneStrip, type Tone, type ZoneLevel } from '@/design';
 import { cx } from '@/design/cx';
 import s from './calendar.module.css';
 
@@ -34,12 +34,14 @@ const readClip = (wid: string): Clip | null => {
  * propose les autres jours de la semaine en un toucher.
  * D-269 : ⋯ › « Publier pour … » publie une séance seule (brouillon ou modification), après confirmation.
  */
-export function WeekGrid({ wid, aid, first, days, workouts, today, tourDay, flagged = [], races = [], joined = true }: {
+export function WeekGrid({ wid, aid, first, days, workouts, today, tourDay, flagged = [], sport = null, races = [], joined = true }: {
   wid: string; aid: string; first: string; joined?: boolean; days: string[]; workouts: CoachWorkoutCard[]; today: string; tourDay: string;
   /** D-213 : jours « Pas de grosse séance » signalés par l’élève, sans raison. */
   flagged?: string[];
   /** D-257 : courses de l’élève (objectifs datés), montrées sur leur jour. */
   races?: RaceCard[];
+  /** Son sport habituel : seul un autre sport est écrit sur la carte. */
+  sport?: Sport | null;
 }) {
   const router = useRouter();
   const base = `/coach/${wid}/athletes/${aid}/workouts`;
@@ -186,7 +188,7 @@ export function WeekGrid({ wid, aid, first, days, workouts, today, tourDay, flag
           const items = workouts.filter((w) => w.localDate === d);
           const dayRaces = races.filter((r) => r.localDate === d);
           return (
-            <li key={d} data-day={d} data-flagged={flags.has(d) || undefined} className={cx(s.day, d === today && s.today, d < today && s.past, flags.has(d) && s.flagged, drag?.active && drag.over === d && s.dropTarget)} aria-current={d === today ? 'date' : undefined}>
+            <li key={d} data-day={d} data-flagged={flags.has(d) || undefined} data-empty={items.length || dayRaces.length ? undefined : ''} className={cx(s.day, d === today && s.today, d < today && s.past, flags.has(d) && s.flagged, drag?.active && drag.over === d && s.dropTarget)} aria-current={d === today ? 'date' : undefined}>
               <h3 className={s.dayHead}><span>{formatWeekday(d)}</span> <strong>{dayOfMonth(d)}</strong>{d === today ? <span className="ds-visually-hidden"> (aujourd’hui)</span> : null}</h3>
               {flags.has(d) ? <span className={s.flag} title={`${first} a signalé ce jour, sans dire pourquoi`}><Icon name="flag" size={14} />{DAY_FLAG_LABEL}</span> : null}
               {dayRaces.map((r) => (
@@ -203,23 +205,11 @@ export function WeekGrid({ wid, aid, first, days, workouts, today, tourDay, flag
                       onPointerDown={(e) => onCardPointerDown(e, w)}
                       onContextMenu={onContextMenu} onClickCapture={onClickCapture}>
                       <Link className={cx(s.card, s[w.status], w.canceled && s.canceled)} href={`${base}/${w.id}`} draggable={false}>
+                        <span className={s.cardTime}>{w.minutes ? formatDuration(w.minutes * 60) : SPORT_LABELS[w.sport]}</span>
                         <span className={s.cardTitle}>{w.title}</span>
-                        <span className={s.cardMeta}>{[SPORT_LABELS[w.sport], formatDuration(w.durationSeconds)].filter(Boolean).join(' · ')}</span>
-                        {/* Décision 2026-12-08-prevu-realise : ce que l’élève a fait, sous le prévu. */}
-                        {w.feedback && (w.feedback.doneSeconds || w.feedback.doneMeters) ? (
-                          <span className={s.cardDone}>Réalisé : {[w.feedback.doneSeconds ? formatDuration(w.feedback.doneSeconds) : null, w.feedback.doneMeters ? distanceShort(w.feedback.doneMeters) : null].filter(Boolean).join(' · ')}</span>
-                        ) : null}
-                        <span className={s.badges}>
-                          {w.canceled
-                            ? <Badge tone="danger">{w.status === 'published' ? 'Annulée' : 'Annulée · à republier'}</Badge>
-                            : w.addedByAthlete ? <Badge tone="info">Hors programme</Badge>
-                              : w.movedByAthlete ? <Badge tone="info">Déplacée par l’élève</Badge>
-                              : <Badge tone={STATUS_TONE[w.status]}>{WORKOUT_STATUS_LABELS[w.status]}</Badge>}
-                          {flags.has(d) && !w.canceled ? <Badge tone="signal">Jour signalé</Badge> : null}
-                          {/* Décision 2026-12-08-vue-par-eleve : ouverte par l’élève, tant qu’il n’a pas encore fait son retour. */}
-                          {w.seen && !w.canceled && !w.feedback && !w.addedByAthlete ? <Badge tone="success" dot>Vue par l’élève</Badge> : null}
-                          {w.feedback ? <Badge tone={w.feedback.reviewed ? 'neutral' : 'signal'} dot={!w.feedback.reviewed}>{RESULT_STATE_LABELS[w.feedback.state]}{w.feedback.reviewed ? ' · traité' : ' · à traiter'}</Badge> : null}
-                        </span>
+                        {w.minutes && w.sport !== sport ? <span className={s.cardMeta}>{SPORT_LABELS[w.sport]}</span> : null}
+                        {w.profile.length && !w.canceled ? <CardZones profile={w.profile} /> : null}
+                        <CardState w={w} />
                       </Link>
                       {w.canceled ? null : (
                         <span className={s.cardMenu} data-no-drag="">
@@ -232,25 +222,55 @@ export function WeekGrid({ wid, aid, first, days, workouts, today, tourDay, flag
                     </li>
                   ))}
                 </ul>
-              ) : dayRaces.length ? null : <p className={s.rest}>Rien de prévu</p>}
+              ) : dayRaces.length ? null : <p className="ds-visually-hidden">Rien de prévu</p>}
               {clip ? (
                 <button type="button" className={s.paste} disabled={busy} onClick={() => void copyTo(clip, d)}
                   aria-label={`Coller « ${clip.title} » le ${day(d)}`}><Icon name="copy" size={16} />Coller ici</button>
               ) : null}
-              <Link className={s.add} href={`${base}/new?date=${d}`} aria-label={`Ajouter une séance le ${day(d)}`} data-tour={d === tourDay ? 'day-add' : undefined}>
-                <Icon name="plus" size={16} />Ajouter
+              <Link className={s.add} href={`${base}/new?date=${d}`} title="Ajouter une séance" aria-label={`Ajouter une séance le ${day(d)}`} data-tour={d === tourDay ? 'day-add' : undefined}>
+                <Icon name="plus" size={18} />
               </Link>
             </li>
           );
         })}
       </ol>
-      <Text size="sm" muted className="ds-hide-narrow">Glisse une séance sur un autre jour pour la déplacer ; avec Option (Alt), tu la copies. ⌘Z (Ctrl+Z) annule le dernier geste.</Text>
-      <Text size="sm" muted className={s.narrowHint}>Pour déplacer une séance : appuie un instant dessus, puis glisse-la sur un autre jour. Ou ⋯ › « Déplacer au… ».</Text>
       {drag?.active ? <div className={s.ghost} style={{ left: drag.x, top: drag.y }} aria-hidden="true">{drag.label}</div> : null}
       {undo ? (
         <Toast action={undo.run ? { label: 'Annuler', onClick: () => void runUndo() } : undefined}
           extra={undo.publish ? { label: 'Publier', onClick: () => { const pub = undo.publish!; setUndo(null); void pub(); } } : undefined}>{undo.text}</Toast>
       ) : null}
+    </>
+  );
+}
+
+/** Bande de zones du déroulé : où est l’effort, d’un coup d’œil. */
+function CardZones({ profile }: { profile: CoachWorkoutCard['profile'] }) {
+  const top = Math.max(...profile.map(([z]) => z));
+  return <ZoneStrip height={20} profile title={`Intensité : jusqu’en Z${top}`} segments={profile.map(([zone, seconds]) => ({ zone: zone as ZoneLevel, seconds }))} />;
+}
+
+const DONE_ICON = { completed: 'check', partial: 'half', postponed: 'arrowRight', missed: 'close' } as const;
+
+/**
+ * Où en est la séance, en un seul état, le plus utile : ce que l’élève a fait, sinon ce qui attend le coach, sinon « Vue ».
+ * « Publiée » est le cas normal : dit aux lecteurs d’écran, pas écrit sur chaque carte.
+ */
+function CardState({ w }: { w: CoachWorkoutCard }) {
+  if (w.canceled) return <span className={s.badges}><Badge tone="danger">{w.status === 'published' ? 'Annulée' : 'Annulée · à republier'}</Badge></span>;
+  const f = w.feedback;
+  const done = f ? [RESULT_STATE_LABELS[f.state], f.doneSeconds ? formatDuration(f.doneSeconds) : null, f.doneMeters ? distanceShort(f.doneMeters) : null].filter(Boolean).join(' · ') : null;
+  return (
+    <>
+      {f ? <span className={s.cardDone} data-state={f.state}><Icon name={DONE_ICON[f.state]} size={14} />{done}</span> : null}
+      <span className={s.badges}>
+        {f && !f.reviewed ? <Badge tone="signal" dot>À traiter</Badge> : null}
+        {w.addedByAthlete ? <Badge tone="info">Hors programme</Badge>
+          : w.movedByAthlete ? <Badge tone="info">Déplacée par l’élève</Badge>
+          : w.status !== 'published' ? <Badge tone={STATUS_TONE[w.status]}>{WORKOUT_STATUS_LABELS[w.status]}</Badge>
+          : <span className="ds-visually-hidden">Publiée</span>}
+        {/* Décision 2026-12-08-vue-par-eleve : ouverte par l’élève, tant qu’il n’a pas encore fait son retour. */}
+        {w.seen && !f && !w.addedByAthlete ? <span className={s.seen}>Vue<span className="ds-visually-hidden"> par l’élève</span></span> : null}
+      </span>
     </>
   );
 }

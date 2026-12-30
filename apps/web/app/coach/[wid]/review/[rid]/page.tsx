@@ -128,7 +128,8 @@ export default async function ReviewDetail({ params, searchParams }: { params: P
   const readinessWarn = fb.readiness ? readinessAlert(fb.readiness) : false;
   const facts: Fact[] = [
     ...(fb.readiness && !readinessWarn ? [{ label: READINESS_QUESTION, value: READINESS_LABELS[fb.readiness] }] : []),
-    { label: 'Ressenti général', value: fb.overallFeeling ? FEELING_LABELS[fb.overallFeeling as 1 | 2 | 3 | 4 | 5] : 'Non renseigné' },
+    // Une case vide n’apprend rien : seulement ce que l’élève a dit.
+    ...(fb.overallFeeling ? [{ label: 'Ressenti général', value: FEELING_LABELS[fb.overallFeeling as 1 | 2 | 3 | 4 | 5] }] : []),
     ...(fb.difficulties.length ? [{ label: 'Difficultés', value: fb.difficulties.map((d) => DIFFICULTY_LABELS[d]).join(', ') }] : []),
   ];
   const provenance = fb.durationSeconds || fb.distanceM
@@ -219,7 +220,7 @@ export default async function ReviewDetail({ params, searchParams }: { params: P
                 <Text size="lg"><strong>{describeWodScore(fb.wodScore)}</strong></Text>
               </Stack>
             ) : null}
-            <Facts items={facts} />
+            {facts.length ? <Facts items={facts} /> : null}
             {fb.strengthLog.length && observed ? <StrengthLog plan={strengthPlan(observed.intervals)} log={fb.strengthLog} /> : null}
             {fb.changes.length || fb.actualSport || fb.repeatsDone.length ? (
               <Stack gap={2}>
@@ -237,7 +238,6 @@ export default async function ReviewDetail({ params, searchParams }: { params: P
                 ) : null}
               </Stack>
             ) : null}
-            {fb.comment ? null : <Text size="sm" muted>Pas de commentaire.</Text>}
             {provenance || activityLines.length ? (
               <PhoneFold summary={fb.measureFile === 'strava' || fb.activities.some((a) => a.format === 'strava') ? 'Source : Strava' : 'Source des chiffres'}>
                 <div className={s.source}>
@@ -280,14 +280,13 @@ export default async function ReviewDetail({ params, searchParams }: { params: P
           {done ? (
             <Text>Traité le {new Intl.DateTimeFormat('fr-BE', { dateStyle: 'long', timeStyle: 'short', timeZone: w.athlete.timeZone }).format(new Date(fb.reviewedAt!))}.</Text>
           ) : (
-            <Stack gap={3}>
+            <Cluster gap={2} align="start">
               {/* D-264 : temps actif pour traiter ce retour (« Mon temps »), sans élève ni contenu. */}
               <GestureClock key={rid} wid={wid} gesture="review" initial="hand" />
-              <Text size="sm" muted>Marquer comme traité ferme ce cas dans la file. Aucun message n’est envoyé à {first}.</Text>
               <MarkReviewed wid={wid} aid={item.athleteId} sid={w.id} expectedRevision={fb.revision} after={after} />
               {item.snoozedUntil ? <Text size="sm" muted>Reporté : il reviendra dans la file à la date choisie.</Text>
                 : <SnoozeReview wid={wid} rid={rid} choices={snoozeChoices(todayIn(tz), tz)} after={snoozeAfter} />}
-            </Stack>
+            </Cluster>
           )}
           <Cluster gap={2}>
             {next ? <LinkButton id="next-review" href={`${base}/review/${next.id}${keep(from ? `from=${from}` : '')}`} iconRight="arrowRight">Retour suivant · {next.athleteName.split(' ')[0]}</LinkButton> : null}

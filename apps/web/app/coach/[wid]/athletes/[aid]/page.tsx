@@ -304,7 +304,7 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
             {/* D-269 : publier la semaine affichée ou tout le programme, là où le coach regarde. */}
             <PublishDrafts wid={wid} athleteId={aid} first={first} joined={active} programCapped={pending.length > PUBLISH_BATCH_MAX} program={pending.slice(0, PUBLISH_BATCH_MAX)}
               week={workouts.filter((w) => w.status !== 'published').map((w) => ({ id: w.id, revision: w.workingRevision, title: w.title, localDate: w.localDate, changed: w.status === 'changed', canceled: w.canceled }))} />
-            <WeekGrid wid={wid} aid={aid} first={first} joined={active} days={days} workouts={workouts} today={goalToday} tourDay="" flagged={flags} races={races} />
+            <WeekGrid wid={wid} aid={aid} first={first} joined={active} days={days} workouts={workouts} today={goalToday} tourDay="" flagged={flags} races={races} sport={a.sport} />
             {/* Décision 2026-12-30-programme-vue-ensemble : de la semaine à tout le programme. */}
             <Cluster><LinkButton href={`${base}/athletes/${aid}/ensemble`} size="sm" icon="chart">Voir tout son programme</LinkButton></Cluster>
           </Stack>

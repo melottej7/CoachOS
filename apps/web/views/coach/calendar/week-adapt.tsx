@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { formatClock, formatShortDate, PROPOSAL_INFO, WEEKDAY_SHORT, type ProposalKind, type WeekProposal } from '@coachos/domain';
 import { useIntent } from '@/components/use-intent';
-import { Banner, Button, Cluster, Disclosure, Stack, Text } from '@/design';
+import { Banner, Button, Cluster, Stack, Text } from '@/design';
 import s from './calendar.module.css';
 
 // CE-P-05 (D-056), refonte Chrono (D-146) : propositions de la plus prudente à la plus exigeante, volume avant → après,
@@ -34,7 +34,6 @@ export function WeekAdapt({ wid, aid, monday, first, proposals, seen }: {
   }
 
   return (
-    <Disclosure summary="Adapter la semaine · propositions de la plus prudente à la plus exigeante">
       <Stack gap={4}>
         {done ? <Banner tone="success">{done}</Banner> : null}
         {!changed ? <Text muted>Aucune séance à adapter : celles de cette semaine sont faites, passées ou annulées.</Text> : (
@@ -70,6 +69,5 @@ export function WeekAdapt({ wid, aid, monday, first, proposals, seen }: {
           </fieldset>
         )}
       </Stack>
-    </Disclosure>
   );
 }

@@ -1,5 +1,6 @@
 'use client';
 
+import { useKeptText } from '@/components/use-kept-text';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
@@ -59,7 +60,7 @@ export function FeedbackForm({ wid, aid, sid, publishedRevision, plannedMinutes,
   const [state, setState] = useState<ResultState | ''>(existing?.state ?? (fromStrava && strava?.connected ? 'completed' : ''));
   const [minutes, setMinutes] = useState(existing?.durationSeconds ? String(Math.round(existing.durationSeconds / 60)) : '');
   const [rpe, setRpe] = useState(existing?.rpe === null || existing?.rpe === undefined ? '' : String(existing.rpe));
-  const [comment, setComment] = useState(existing?.comment ?? '');
+  const [comment, setComment, forgetComment] = useKeptText(existing ? null : `commentaire:${wid}:${sid}`, existing?.comment ?? '');
   const [feeling, setFeeling] = useState<number | null>(existing?.overallFeeling ?? null);
   const [readiness, setReadiness] = useState<Readiness | null>(existing?.readiness ?? null);
   // D-090, D-263 : mesure d’un test, selon le test (« Test 5 km », 6 minutes, 20 minutes à vélo, 400 m puis 200 m).
@@ -169,6 +170,7 @@ export function FeedbackForm({ wid, aid, sid, publishedRevision, plannedMinutes,
     if (sent) {
       // D-096 (M4) : ce qui a été noté pendant « Suivre » est maintenant chez le coach.
       forgetFollow(sid);
+      forgetComment();
       router.push(`/athlete/${wid}/workouts/${sid}?notice=sent`);
       router.refresh();
     }

@@ -35,7 +35,7 @@ export function GoalAnalysisCard({ wid, aid, first, initial }: { wid: string; ai
             {a && a.status === 'ready' ? <Badge tone={TONES[a.realisme]}>{GOAL_REALISM_LABELS[a.realisme]}</Badge> : null}
           </Cluster>
         </Cluster>
-        {!view ? <Text size="sm" muted>L’IA lit le profil, les repères et l’objectif de {first}, sans son nom : réalisme, durée conseillée, axes de travail et une demande prête pour « Avec l’IA ». Rien n’est créé.</Text> : null}
+        {!view ? <Text size="sm" muted>Réalisme, durée conseillée et axes de travail. {first} reste anonyme, rien n’est créé.</Text> : null}
         {view?.stale ? <Banner tone="warning">L’objectif de {first} a changé depuis cette analyse : relance-la.</Banner> : null}
         {a ? (
           <Stack gap={3}>

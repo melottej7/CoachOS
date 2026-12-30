@@ -9,7 +9,7 @@ const LETTERS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
  * croix, point d’interrogation, cercle vide) et le compte est écrit à côté : jamais la couleur seule.
  * Le même code sur la page Élèves, dans le dossier de l’élève et dans la semaine que voit l’élève (décision 2026-12-08-pastilles-semaine-eleve).
  */
-export function WeekDotsLine({ week, today }: { week: WeekDots; today: LocalDate }) {
+export function WeekDotsLine({ week, today, dotsOnly }: { week: WeekDots; today: LocalDate; /** Dans une liste serrée : les pastilles seules, le compte reste lu par les lecteurs d’écran. */ dotsOnly?: boolean }) {
   return (
     <span className={s.line} data-testid="week-dots">
       <span className={s.dots} role="img" aria-label={weekDotsSentence(week)}>
@@ -20,7 +20,7 @@ export function WeekDotsLine({ week, today }: { week: WeekDots; today: LocalDate
           </span>
         ))}
       </span>
-      <span className={s.text}>{week.text}</span>
+      {dotsOnly ? null : <span className={s.text}>{week.text}</span>}
     </span>
   );
 }
