@@ -12,6 +12,7 @@ const ERRORS: Record<string, string> = {
   credentials: 'Adresse e-mail ou mot de passe incorrect.',
   rate: 'Trop de tentatives rapprochées. Patiente une minute avant de réessayer.',
   link: 'Ce lien n’est plus valable (déjà utilisé ou expiré). Recommence la demande.',
+  browser: 'Ce lien s’est ouvert dans un autre navigateur que celui de ta demande. Connecte-toi ici avec ton adresse et ton mot de passe.',
 };
 /** D-162 : la limite atteinte donne le temps d’attente réel ; sans lui (limite de Supabase), la phrase générale. */
 const errorText = (sp: { error?: string; wait?: string }) =>

@@ -1,4 +1,5 @@
 import { createServerClient } from '@supabase/ssr';
+import { createClient } from '@supabase/supabase-js';
 import { cookies } from 'next/headers';
 
 export function supabaseConfigured(): boolean {
@@ -22,6 +23,16 @@ export async function supabaseServer() {
         }
       },
     },
+  });
+}
+
+/**
+ * Client sans cookie ni session, pour la seule demande « Mot de passe oublié ». Sans PKCE, le lien de l’e-mail ne dépend
+ * plus d’un secret gardé par le navigateur qui a fait la demande : il s’ouvre depuis n’importe quel appareil.
+ */
+export function supabaseRecoveryRequest() {
+  return createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+    auth: { flowType: 'implicit', persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
   });
 }
 
