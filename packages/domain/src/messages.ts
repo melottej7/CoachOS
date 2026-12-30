@@ -3,12 +3,14 @@ import type { ResultState } from './feedback';
 
 // Messagerie coach élève (CE-H-07, CE-E-02, D-033). Tout envoi reste explicite : jamais de message automatique.
 
+const messageBody = z
+  .string({ message: 'Message : texte attendu' })
+  .transform((v) => v.trim())
+  .pipe(z.string().min(1, { message: 'Écris un message avant d’envoyer' }).max(2000, { message: 'Message : 2000 caractères au plus' }));
+
 export const sendMessageSchema = z
   .object({
-    body: z
-      .string({ message: 'Message : texte attendu' })
-      .transform((v) => v.trim())
-      .pipe(z.string().min(1, { message: 'Écris un message avant d’envoyer' }).max(2000, { message: 'Message : 2000 caractères au plus' })),
+    body: messageBody,
     /** Séance dont parle le message (D-036). */
     workoutId: z.uuid().nullish().transform((v) => v ?? null),
     /** D-249 : message auquel on répond (même fil). */
@@ -24,6 +26,9 @@ export const receiptSchema = z.object({ messageId: z.uuid() }).strict();
 /** D-249 : réactions proposées sous un message, comme dans une messagerie instantanée. Une par personne et par message. */
 export const MESSAGE_REACTIONS = ['❤️', '👍', '😂', '😮', '😢', '🔥'] as const;
 export type MessageReaction = (typeof MESSAGE_REACTIONS)[number];
+
+/** Modifier un message texte déjà envoyé : mêmes limites qu’à l’envoi. */
+export const editMessageSchema = z.object({ body: messageBody }).strict();
 
 /** Réagir (emoji) ou retirer sa réaction (null). */
 export const reactionSchema = z

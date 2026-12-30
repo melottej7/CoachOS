@@ -1,8 +1,8 @@
 import {
-  detectAudioType, formatVoiceDuration, parseWith, reactionSchema, receiptSchema, replyParamSchema, sendMessageSchema, VOICE_MAX_BYTES, VOICE_MAX_SECONDS,
+  detectAudioType, editMessageSchema, formatVoiceDuration, parseWith, reactionSchema, receiptSchema, replyParamSchema, sendMessageSchema, VOICE_MAX_BYTES, VOICE_MAX_SECONDS,
 } from '@coachos/domain';
 import { commandAs, type Tx } from '../db/client';
-import { invalid, notVisible } from '../errors';
+import { AppError, invalid, notVisible } from '../errors';
 import { notify, notifyTeam, readDirectNotifications, readTeamNotifications } from './notifications';
 import { audit, idempotent, type StoredResponse } from './idempotency';
 
@@ -294,6 +294,53 @@ function parseReplyParam(v: string | null | undefined, path = 'replyToId'): stri
   const p = replyParamSchema.safeParse(v || null);
   if (!p.success) throw invalid([{ path, rule: path === 'replyToId' ? 'Message introuvable' : 'Retour introuvable' }]);
   return p.data;
+}
+
+// ---------- Modifier un message envoyé (décision 2026-12-30-modifier-un-message) ----------
+
+/**
+ * Seul l’auteur corrige son message, et seulement un texte : ni vocal, ni annonce de rendez-vous. Pas de nouvelle
+ * notification ; le fil dit « Modifié » aux deux personnes. L’ancien texte n’est pas gardé.
+ */
+async function editBody(tx: Tx, table: 'messages' | 'team_messages', where: { wid: string; thread: string; mid: string }, body: string): Promise<{ id: string; body: string; editedAt: string | null }> {
+  const [thread, plain] = table === 'messages' ? ['conversation_id', 'voice_id is null and appointment_id is null'] : ['team_id', 'voice_id is null'];
+  const m = (await tx.query<{ mine: boolean; plain: boolean; same: boolean; edited_at: Date | null }>(
+    `select (sender_id = auth.uid()) is true as mine, (${plain}) as plain, body = $4 as same, edited_at from public.${table} where workspace_id = $1 and ${thread} = $2 and id = $3 for update`,
+    [where.wid, where.thread, where.mid, body],
+  )).rows[0];
+  if (!m) throw notVisible();
+  if (!m.mine || !m.plain) throw new AppError('ACTION_FORBIDDEN_OR_FEATURE_DISABLED', m.mine ? 'Seul un message écrit se modifie.' : 'Seule la personne qui a écrit ce message peut le modifier.');
+  if (m.same) return { id: where.mid, body, editedAt: m.edited_at ? new Date(m.edited_at).toISOString() : null };
+  const r = await tx.query<{ edited_at: Date }>(`update public.${table} set body = $3, edited_at = now() where workspace_id = $1 and id = $2 returning edited_at`, [where.wid, where.mid, body]);
+  return { id: where.mid, body, editedAt: new Date(r.rows[0]!.edited_at).toISOString() };
+}
+
+/** editMessage · CA : corriger un de ses messages du fil privé. */
+export async function editMessage(meta: Meta & { conversationId: string; messageId: string }, body: unknown): Promise<StoredResponse> {
+  const v = parse<{ body: string }>(editMessageSchema, body);
+  const wid = meta.workspaceId;
+  return commandAs(meta.actorId, async (tx) => {
+    await conversationAthlete(tx, wid, meta.conversationId);
+    return idempotent(tx, { workspaceId: wid, actorId: meta.actorId, action: 'message.edit', key: meta.idempotencyKey, body: { mid: meta.messageId, ...v } }, async () => {
+      const item = await editBody(tx, 'messages', { wid, thread: meta.conversationId, mid: meta.messageId }, v.body);
+      await audit(tx, wid, meta.actorId, 'message.edit', item.id, meta.requestId);
+      return { status: 200, body: item };
+    });
+  });
+}
+
+/** editTeamMessage · CA : corriger un de ses messages au groupe. */
+export async function editTeamMessage(meta: Meta & { teamId: string; messageId: string }, body: unknown): Promise<StoredResponse> {
+  const v = parse<{ body: string }>(editMessageSchema, body);
+  const wid = meta.workspaceId;
+  return commandAs(meta.actorId, async (tx) => {
+    await teamAccess(tx, wid, meta.teamId);
+    return idempotent(tx, { workspaceId: wid, actorId: meta.actorId, action: 'team.message_edit', key: meta.idempotencyKey, body: { mid: meta.messageId, ...v } }, async () => {
+      const item = await editBody(tx, 'team_messages', { wid, thread: meta.teamId, mid: meta.messageId }, v.body);
+      await audit(tx, wid, meta.actorId, 'team.message_edit', item.id, meta.requestId);
+      return { status: 200, body: item };
+    });
+  });
 }
 
 // ---------- Réactions (D-249) ----------

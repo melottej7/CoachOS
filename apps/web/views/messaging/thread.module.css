@@ -132,6 +132,9 @@
 .context > span { flex: 1 1 auto; min-inline-size: 0; }
 /* Réponse ouverte sous un retour : au téléphone, la barre d’écriture s’efface pour ne laisser qu’un champ. */
 @media (max-width: 559px) { .composerAside { display: none; } }
+.composerAway { display: none; }
+/* « Modifié » : dans la bulle, sous le texte, dans la couleur du texte adoucie. */
+.edited { display: block; margin-top: 2px; font-size: var(--ds-text-xs); opacity: 0.75; text-align: end; }
 .bar { display: flex; align-items: flex-end; gap: var(--ds-2); }
 .aiAsk { display: flex; align-items: center; flex-wrap: wrap; gap: var(--ds-2); }
 .aiDraft { display: flex; flex-direction: column; gap: var(--ds-1); padding: var(--ds-2) var(--ds-2) var(--ds-2) var(--ds-3); border-radius: var(--ds-radius); background: var(--ds-coach-soft); font-size: var(--ds-text-sm); }

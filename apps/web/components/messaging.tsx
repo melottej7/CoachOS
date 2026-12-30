@@ -29,6 +29,8 @@ export interface UiMessage {
   replyTo?: UiReplyRef | null;
   /** D-249 : réactions regroupées par emoji. */
   reactions?: { emoji: string; count: number; mine: boolean }[];
+  /** Texte corrigé par son auteur après l’envoi. */
+  edited?: boolean;
   /** D-249 : dernier message envoyé, lu (« Vu ») ou non (« Envoyé ») par l’autre personne. Absent ailleurs. */
   seen?: boolean | null;
 }
