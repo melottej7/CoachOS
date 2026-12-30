@@ -1,0 +1,66 @@
+/* Le programme d’un élève en trois crans (décision 2026-12-30-programme-vue-ensemble). */
+.easy { background: var(--ds-z2); }
+.specific { background: var(--ds-z3); }
+.intense { background: var(--ds-z6); }
+.strength { background: var(--ds-ink-2); }
+.unknown { background: var(--ds-rule-strong); }
+
+.chart { margin: 0; display: flex; flex-direction: column; gap: var(--ds-3); }
+.scroll { overflow-x: auto; }
+.plot { display: grid; align-items: end; gap: 4px; height: 190px; }
+.col { height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; min-width: 0; border-radius: var(--ds-radius-sm); text-decoration: none; color: var(--ds-ink-2); }
+.col:hover { background: var(--ds-surface-2); }
+.col:focus-visible { outline: 2px solid var(--ds-focus); outline-offset: -2px; }
+.track { flex: 1 1 0; min-height: 0; width: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 2px; }
+.bar { flex: none; width: 100%; max-width: 32px; display: flex; flex-direction: column-reverse; gap: 2px; border-radius: 4px 4px 0 0; overflow: hidden; }
+.bar > span { min-height: 2px; flex-basis: 0; }
+.past .bar { opacity: .45; }
+.flag { flex: none; color: var(--ds-signal-text); line-height: 0; }
+.tick { flex: none; height: 16px; font-size: 11px; line-height: 16px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tickOff { visibility: hidden; }
+.now .tick { visibility: visible; font-weight: 700; color: var(--ds-coach-text); }
+.legend { display: flex; flex-wrap: wrap; gap: var(--ds-2) var(--ds-4); font-size: var(--ds-text-sm); color: var(--ds-ink-2); }
+.legend > span { display: inline-flex; align-items: center; gap: 6px; }
+.swatch { width: 12px; height: 12px; border-radius: 3px; }
+
+.weeks, .sessions { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.weeks { gap: var(--ds-2); }
+.week { border: 1px solid var(--ds-card-rule); border-radius: var(--ds-radius-lg); background: var(--ds-surface); box-shadow: var(--ds-elev-1); scroll-margin-top: 80px; }
+.weekNow { border-color: var(--ds-coach); }
+.empty { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-1) var(--ds-3); min-height: 48px; padding: var(--ds-2) var(--ds-4); background: transparent; box-shadow: none; border-style: dashed; }
+.weekHead, .sessionHead { cursor: pointer; list-style: none; }
+.weekHead::-webkit-details-marker, .sessionHead::-webkit-details-marker { display: none; }
+.weekHead:focus-visible, .sessionHead:focus-visible { outline: 2px solid var(--ds-focus); outline-offset: -2px; border-radius: var(--ds-radius); }
+.weekHead { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: var(--ds-3); align-items: center; padding: var(--ds-3) var(--ds-4); }
+.weekText { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.weekLine { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-1) var(--ds-2); }
+.weekName { font-weight: 600; }
+.weekFacts { display: flex; flex-direction: column; align-items: flex-end; text-align: right; font-variant-numeric: tabular-nums; }
+.mix { display: flex; gap: 2px; height: 6px; max-width: 420px; border-radius: 3px; overflow: hidden; }
+.mix > span { flex-basis: 0; min-width: 2px; }
+.meta { font-size: var(--ds-text-sm); color: var(--ds-ink-2); }
+.chevron { flex: none; color: var(--ds-ink-2); transition: transform var(--ds-fast) var(--ds-ease); }
+.week[open] > .weekHead > .chevron { transform: rotate(90deg); }
+.session[open] > .sessionHead > .chevron { transform: rotate(180deg); }
+.sessions { margin: 0 var(--ds-4); border-top: 1px solid var(--ds-rule); }
+.sessions > li + li { border-top: 1px solid var(--ds-rule); }
+.sessionHead { display: grid; grid-template-columns: 58px minmax(0, 1fr) auto 16px; gap: var(--ds-3); align-items: center; min-height: 52px; padding: var(--ds-2) 0; }
+.day { font-size: var(--ds-text-sm); font-weight: 600; color: var(--ds-ink-2); font-variant-numeric: tabular-nums; }
+.sessionText { display: flex; flex-direction: column; min-width: 0; }
+.sessionTitle { font-weight: 600; overflow-wrap: anywhere; }
+.sessionBody { display: flex; flex-direction: column; gap: var(--ds-3); padding: var(--ds-1) 0 var(--ds-4) calc(58px + var(--ds-3)); }
+.blocks { margin: 0; padding-left: 1.1em; display: flex; flex-direction: column; gap: 4px; overflow-wrap: anywhere; }
+.links { display: flex; flex-wrap: wrap; gap: var(--ds-2); }
+.fill { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--ds-text-sm); font-weight: 600; color: var(--ds-coach-text); }
+.week > .fill { margin: 0 var(--ds-4); }
+@media (max-width: 559px) {
+  .tickWide { visibility: hidden; }
+  /* Centrée sous une colonne étroite, la première date serait coupée au bord : elle en part. */
+  .col:first-child .tick { align-self: flex-start; }
+  .col:last-child:not(:first-child) .tick { align-self: flex-end; }
+  .plot { height: 150px; gap: 3px; }
+  .weekHead { gap: var(--ds-2); padding: var(--ds-3); }
+  .sessions { margin: 0 var(--ds-3); }
+  .sessionHead { grid-template-columns: 50px minmax(0, 1fr) auto 16px; gap: var(--ds-2); }
+  .sessionBody { padding-left: 0; }
+}
