@@ -24,3 +24,20 @@ export function PhoneFold({ summary, children, testId }: { summary: ReactNode; c
     </details>
   );
 }
+
+/** Réglages rangés (30 décembre 2026) : une carte de lignes « titre · valeur actuelle », chacune s’ouvre sur place. */
+export function FoldRows({ children }: { children: ReactNode }) {
+  return <div className={s.rows}>{children}</div>;
+}
+export function FoldRow({ title, value, open, children }: { title: ReactNode; /** Ce qui est réglé aujourd’hui, en deux mots. */ value?: ReactNode; /** Ouvre la ligne (une erreur à corriger dedans). */ open?: boolean; children: ReactNode }) {
+  return (
+    <details className={s.row} open={open || undefined}>
+      <summary className={s.rowSummary}>
+        <span className={s.rowTitle}>{title}</span>
+        {value ? <span className={s.rowValue}>{value}</span> : null}
+        <Icon name="chevronDown" size={18} className={s.chevron} />
+      </summary>
+      <div className={s.rowBody}>{children}</div>
+    </details>
+  );
+}

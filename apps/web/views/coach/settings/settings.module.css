@@ -17,7 +17,8 @@
 .rules > li + li { border-top: 1px solid var(--ds-rule); }
 .rule { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--ds-2) var(--ds-4); padding: var(--ds-3) var(--ds-4); }
 .rule[data-off] .ruleText { opacity: .6; }
-@media (max-width: 559px) { .rule { grid-template-columns: minmax(0, 1fr); } }
+/* Téléphone : la case à gauche, son délai à droite, sur la même ligne. */
+@media (max-width: 559px) { .rule { gap: var(--ds-2); padding: var(--ds-2) var(--ds-3); } .delay input { width: 3.6em; } }
 .ruleText { min-width: 0; }
 .delay { display: flex; align-items: center; gap: var(--ds-2); font-size: var(--ds-text-sm); color: var(--ds-ink-2); }
 .delay input { width: 5.5em; }
@@ -35,3 +36,6 @@
 .timeRefRow input { width: 6em; }
 /* Décision 2026-12-08-packs-metier : ce que le pack métier adapte. */
 .packList { margin: 0; padding-left: 1.2em; font-size: var(--ds-text-sm); color: var(--ds-ink-2); display: flex; flex-direction: column; gap: 2px; }
+/* 30 décembre 2026 · Racine des Paramètres : le menu au téléphone, les onglets et « Mon espace » sur ordinateur. */
+.menu { display: none; }
+@media (max-width: 759px) { .menu { display: block; } .wide { display: none; } }

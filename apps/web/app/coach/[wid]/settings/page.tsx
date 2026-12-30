@@ -11,7 +11,7 @@ import { aiEnabled } from '@/server/ai/settings';
 import { AiSwitch } from '@/views/coach/settings/ai-switch';
 import { readRelanceTemplates } from '@/server/commands/relance-templates';
 import { listMyPrivacyRequests } from '@/server/commands/privacy';
-import { Badge, Banner, Card, Cluster, DensityChoiceGroup, Disclosure, Eyebrow, Heading, Meter, ModeChoiceGroup, SectionTabs, Stack, Text, ThemeChoiceGroup } from '@/design';
+import { Badge, Banner, Card, Cluster, DensityChoiceGroup, Disclosure, Eyebrow, Heading, Icon, LinkList, LinkListItem, Meter, ModeChoiceGroup, SectionTabs, Stack, Text, ThemeChoiceGroup, type IconName } from '@/design';
 import { CoachDetails, CoachIdentity } from '@/views/coach-profile';
 import { SpaceForm } from '@/views/coach/settings/space-form';
 import { AutoRulesForm, RelanceTemplates } from '@/views/coach/settings/follow-ups';
@@ -25,27 +25,19 @@ import st from '@/views/coach/settings/settings.module.css';
 export const metadata = { title: 'Paramètres' };
 
 type Tab = 'espace' | 'suivis' | 'relances' | 'temps' | 'apparence' | 'ia' | 'abonnement' | 'donnees';
-const TABS: { k: Tab; label: string; owner?: boolean }[] = [
-  { k: 'espace', label: 'Mon espace' },
-  { k: 'suivis', label: 'À faire' },
-  { k: 'relances', label: 'Relances' },
-  { k: 'temps', label: 'Mon temps' },
-  { k: 'apparence', label: 'Apparence' },
-  { k: 'ia', label: 'IA', owner: true },
-  { k: 'abonnement', label: 'Abonnement', owner: true },
-  { k: 'donnees', label: 'Mes données' },
+const TABS: { k: Tab; label: string; owner?: boolean; icon: IconName; what: string }[] = [
+  { k: 'espace', label: 'Mon espace', icon: 'home', what: 'Sports, logo' },
+  { k: 'suivis', label: 'À faire', icon: 'list', what: 'Tâches automatiques' },
+  { k: 'relances', label: 'Relances', icon: 'send', what: 'Modèles de message' },
+  { k: 'temps', label: 'Mon temps', icon: 'clock', what: 'Temps gagné' },
+  { k: 'apparence', label: 'Apparence', icon: 'sun', what: 'Thème, densité' },
+  { k: 'ia', label: 'IA', owner: true, icon: 'bolt', what: 'Usage et budget' },
+  { k: 'abonnement', label: 'Abonnement', owner: true, icon: 'star', what: 'Offre, factures' },
+  { k: 'donnees', label: 'Mes données', icon: 'user', what: 'Copie, effacement' },
 ];
 
-/** Titre de l’onglet pour les lecteurs d’écran (l’onglet le montre déjà) et sa phrase d’explication. */
-function Intro({ title, children }: { title: string; children?: React.ReactNode }) {
-  return (
-    <>
-      <h2 className="ds-visually-hidden">{title}</h2>
-      {/* L’essentiel d’abord (9 déc. 2026) : au téléphone, l’onglet suffit ; la phrase reste sur ordinateur. */}
-      {children ? <Text muted className="ds-hide-narrow">{children}</Text> : null}
-    </>
-  );
-}
+/** L’essentiel d’abord (9 déc. 2026) : au téléphone, le titre suffit ; la phrase reste sur ordinateur. */
+const Intro = ({ children }: { children: React.ReactNode }) => <Text muted className="ds-hide-narrow">{children}</Text>;
 
 /**
  * X32, refonte Chrono (D-155) : Paramètres de l’espace, en onglets. Présentation (nom de l’espace compris, D-022), suivis
@@ -99,16 +91,28 @@ export default async function Settings({ params, searchParams }: { params: Promi
     <Stack gap={6}>
       {notice === 'saved' ? <Banner tone="success" title="Présentation enregistrée">Tes élèves la voient dans « Ton coach ».</Banner> : null}
       <Stack gap={1}>
-        <Eyebrow>{ws.name}</Eyebrow>
-        <Heading level={1} size={1}>Paramètres</Heading>
+        <Eyebrow>{onglet ? 'Paramètres' : ws.name}</Eyebrow>
+        <Heading level={1} size={1}>{onglet ? TABS.find((t) => t.k === tab)!.label : 'Paramètres'}</Heading>
       </Stack>
+      {/* 30 décembre 2026 : au téléphone, un menu où tout se voit, au lieu de huit onglets à faire défiler. */}
+      {onglet ? null : (
+        <div className={st.menu}>
+          <LinkList label="Tous les réglages">
+            {TABS.filter((t) => !t.owner || owner).map((t) => <LinkListItem key={t.k} href={`${base}?onglet=${t.k}`} leading={<Icon name={t.icon} size={20} />} title={t.label} meta={t.what} />)}
+            <LinkListItem href={`/coach/${wid}/notifications`} leading={<Icon name="bell" size={20} />} title="Notifications" meta="Téléphone, e-mails" />
+            <LinkListItem href={`/coach/${wid}/methode`} leading={<Icon name="library" size={20} />} title="Ma méthode" meta="Tes principes" />
+          </LinkList>
+        </div>
+      )}
+      <div className={st.wide}>
       <SectionTabs label="Paramètres" items={TABS.filter((t) => !t.owner || owner).map((t) => ({ href: t.k === 'espace' ? base : `${base}?onglet=${t.k}`, label: t.label, current: tab === t.k }))} />
 
-      <div className="ds-narrow-wide">
+      </div>
+      <div className={onglet ? 'ds-narrow-wide' : `ds-narrow-wide ${st.wide}`}>
         {tab === 'espace' ? (
           owner ? (
             <Stack gap={4}>
-              <Intro title="Mon espace">Tes sports encadrés (ils décident de ce que CoachOS te montre), puis ce que voient tes élèves et les personnes que tu invites.</Intro>
+              <SpaceForm wid={wid} mode="single" after={`${base}?notice=saved`} initial={spaceInitial(ws)} />
               {/* Décision 2026-12-08-packs-metier : ce que les sports encadrés changent, dit en clair. */}
               {/* L’essentiel d’abord : le pack en une ligne repliée ; ce qu’il change, au toucher. */}
               <section aria-labelledby="packs-title">
@@ -120,15 +124,14 @@ export default async function Settings({ params, searchParams }: { params: Promi
                         <ul className={st.packList}>{PACKS[x].adapts.map((t) => <li key={t}>{t}</li>)}</ul>
                       </Stack>
                     ))}
-                    <Text size="sm" muted>Le brief du matin et l’IA regardent d’abord ce qui compte dans ta spécialité. Change tes sports encadrés ci-dessous pour changer de pack.</Text>
+                    <Text size="sm" muted>Pour changer de pack, change tes sports encadrés dans « Spécialités ».</Text>
                   </Stack>
                 </Disclosure>
               </section>
-              <SpaceForm wid={wid} mode="single" after={`${base}?notice=saved`} initial={spaceInitial(ws)} />
             </Stack>
           ) : (
             <Stack gap={5}>
-              <Intro title="Présentation de l’espace">Seul le propriétaire de l’espace peut la modifier.</Intro>
+              <Intro>Seul le propriétaire de l’espace peut la modifier.</Intro>
               <Card pad={5}><Stack gap={6}><CoachIdentity data={ws} level={2} /><CoachDetails data={ws} empty={<Text muted>Le propriétaire n’a pas encore rédigé de présentation.</Text>} /></Stack></Card>
             </Stack>
           )
@@ -136,28 +139,26 @@ export default async function Settings({ params, searchParams }: { params: Promi
 
         {tab === 'suivis' && rules ? (
           <Stack gap={4}>
-            <Intro title="Suivis automatiques">Ce qui apparaît tout seul dans ton Accueil, et quand. Décoche ce qui ne te sert pas ; pour un seul élève, utilise plutôt « Plus tard » sur la tâche. Réglage personnel.</Intro>
+            <Intro>Ce qui apparaît tout seul dans ton Accueil, et quand.</Intro>
             <AutoRulesForm wid={wid} initial={rules} />
           </Stack>
         ) : null}
 
         {tab === 'relances' && mine ? (
           <Stack gap={4}>
-            <Intro title="Mes relances" />
             <RelanceTemplates wid={wid} mine={mine} />
           </Stack>
         ) : null}
 
         {tab === 'temps' && time ? (
           <Stack gap={4}>
-            <Intro title="Mon temps">Le temps que tu passes sur tes gestes de coach, mesuré par CoachOS, et celui que tu gagnes.</Intro>
             <TimePanel wid={wid} time={time} />
           </Stack>
         ) : null}
 
         {tab === 'apparence' ? (
           <Stack gap={5}>
-            <Intro title="Apparence">Réglage de cet appareil seulement : ton téléphone et ton ordinateur gardent chacun le leur.</Intro>
+            <Intro>Réglage de cet appareil seulement.</Intro>
             <Card pad={5}><ModeChoiceGroup initial={simple ? 'simple' : 'full'} /></Card>
             <Card pad={5}><ThemeChoiceGroup initial={theme === 'light' || theme === 'dark' ? theme : 'system'} /></Card>
             <Card pad={5}>
@@ -171,7 +172,6 @@ export default async function Settings({ params, searchParams }: { params: Promi
 
         {tab === 'ia' && ai ? (
           <Stack gap={4}>
-            <Intro title="IA ce mois-ci" />
             <Cluster gap={2}>
               <Text strong>Ce mois-ci</Text>
               {!aiOn ? <Badge tone="neutral">IA éteinte</Badge> : <Badge tone={aiSource() === 'claude' ? 'coach' : 'neutral'}>{aiSource() === 'claude' ? 'Claude actif' : 'IA simulée, aucun coût'}</Badge>}
@@ -190,7 +190,9 @@ export default async function Settings({ params, searchParams }: { params: Promi
                     {ai.top.map((t) => <Text key={t.athleteId} size="sm">{t.name} · {formatUsd(t.micros)} · {t.calls} proposition{t.calls > 1 ? 's' : ''}</Text>)}
                   </Stack>
                 ) : null}
+                <Disclosure summary="Comment marche ce budget">
                 <Text size="sm" muted>Arrivé au budget, l’IA s’arrête jusqu’au mois suivant ; tout reste faisable à la main. Le budget grandit avec ton effectif ; il se règle sur le serveur (COACHOS_AI_BUDGET_PER_ATHLETE_USD par élève, COACHOS_AI_MONTHLY_BUDGET_USD pour le minimum de l’espace). Les coûts viennent des jetons facturés par Anthropic à chaque appel.</Text>
+                </Disclosure>
               </Stack>
             </Card>
             <Card pad={5}>
@@ -198,7 +200,9 @@ export default async function Settings({ params, searchParams }: { params: Promi
                 <AiSwitch wid={wid} initial={aiOn !== false} />
                 <Stack gap={1}>
                   <Text size="sm"><strong>Modèle</strong> · {aiSource() === 'claude' ? <code>{aiModel()}</code> : 'aucun (IA simulée : réponses toutes faites, rien ne sort de CoachOS)'}</Text>
+                  <Disclosure summary="Ce qui part chez Anthropic, et ce qui n’y va jamais">
                   <Text size="sm" muted>Fournisseur : Anthropic (Claude). Seuls des faits d’entraînement partent, sans nom ni prénom ; jamais de données Strava, de santé ni de notes privées ; les derniers messages écrits d’un élève seulement quand tu demandes un brouillon de réponse. Rien n’est publié ni envoyé sans ton geste. Le modèle se règle sur le serveur (COACHOS_AI_MODEL).</Text>
+                  </Disclosure>
                 </Stack>
               </Stack>
             </Card>
@@ -207,14 +211,12 @@ export default async function Settings({ params, searchParams }: { params: Promi
 
         {tab === 'abonnement' && offer ? (
           <Stack gap={4}>
-            <Intro title="Abonnement" />
             <OfferPanel view={offer} timeZone={ctx.workspace.timeZone} wid={wid} notice={abonnement} />
           </Stack>
         ) : null}
 
         {tab === 'donnees' && requests ? (
           <Stack gap={4}>
-            <Intro title="Mes données" />
             <PrivacyPanel wid={wid} role="coach" owner={owner} requests={requests} />
           </Stack>
         ) : null}

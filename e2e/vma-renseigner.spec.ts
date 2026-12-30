@@ -93,7 +93,7 @@ test('renseigner la VMA : test, course récente avec l’IA, entraînements, à 
   // Valider ferme la tâche.
   await expect(todo.getByText('Renseigner la VMA', { exact: true })).toHaveCount(0);
   // L’origine et la justification sont gardées.
-  await coach.goto(`/coach/${WS_A}/athletes/${NOAH}?onglet=progression`);
+  await coach.goto(`/coach/${WS_A}/athletes/${NOAH}?onglet=progression#refs`);
   await expect(coach.getByText(/VMA estimée d’après une course récente le .* \(10 km en 45:00 le /)).toBeVisible();
 
   // Téléphone : sans VMA, la tâche revient sur l’Accueil ; « À la main ».
@@ -153,7 +153,7 @@ test('un marathon déclaré au bilan donne une VMA estimée : zones de l’élè
   expect(await overflow(noah)).toBe(0);
   await shot(noah, 'vma-bilan-zones-390');
 
-  await coach.goto(`/coach/${WS_A}/athletes/${NOAH}?onglet=progression`);
+  await coach.goto(`/coach/${WS_A}/athletes/${NOAH}?onglet=progression#refs`);
   await expect(coach.getByText('Pas encore de VMA (≈ 15,1 km/h d’après son bilan) : planifier un test ou la déduire de ses performances')).toBeVisible();
 
   // Remise en l’état : bilan sans repère.

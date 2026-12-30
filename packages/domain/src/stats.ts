@@ -179,24 +179,21 @@ const TREND_TITLE: Record<LoadTrendLevel, string> = { spike: 'Charge en forte ha
 const TREND_COACH: Record<LoadTrendLevel, string> = {
   spike: 'À surveiller : fatigue possible, semaine suivante à alléger.',
   up: 'Progression soutenue : garder un œil sur la récupération.',
-  steady: 'Dans sa moyenne.',
+  steady: '',
   down: 'Récupération voulue, ou élève qui décroche.',
 };
 const TREND_YOU: Record<LoadTrendLevel, string> = {
   spike: 'Tu en as fait nettement plus que d’habitude : pense à récupérer et dis à ton coach comment tu te sens.',
   up: 'Tu en fais un peu plus que d’habitude : soigne ta récupération.',
-  steady: 'Tu es dans ta moyenne.',
+  steady: '',
   down: 'Tu en as fait moins que d’habitude.',
 };
 
 /** Le même repère dit au coach et à l’élève : un titre court, puis les chiffres et quoi en penser. */
 export function loadTrendText(t: LoadTrend, you: boolean): { title: string; text: string } {
-  const n = (x: number) => x.toLocaleString('fr-BE');
-  const gap = t.pct === 0 ? 'comme' : `${t.pct > 0 ? '+' : '−'}${Math.abs(t.pct)} % par rapport à`;
-  return {
-    title: TREND_TITLE[t.level],
-    text: `${n(t.acute)} points sur 7 jours, ${gap} ${you ? 'ta' : 'sa'} moyenne des 4 dernières semaines (${n(t.weekly)} par semaine). ${(you ? TREND_YOU : TREND_COACH)[t.level]}`,
-  };
+  const mean = `${you ? 'ta' : 'sa'} moyenne`;
+  const gap = t.pct === 0 ? `dans ${mean}` : `${t.pct > 0 ? '+' : '−'}${Math.abs(t.pct)} % par rapport à ${mean}`;
+  return { title: TREND_TITLE[t.level], text: `7 derniers jours : ${gap}. ${(you ? TREND_YOU : TREND_COACH)[t.level]}`.trim() };
 }
 
 /** Définitions affichées sous les statistiques (CE-S-03). */
@@ -244,6 +241,12 @@ export function deltaText(value: number | null, unit: 'pts' | 'pct' | 'rpe'): st
   const fmt = unit === 'pts' ? `${abs} point${abs > 1 ? 's' : ''}` : unit === 'pct' ? `${abs} %` : `${String(abs).replace('.', ',')}`;
   if (value === 0 || (unit === 'pct' && abs < 3) || (unit === 'rpe' && abs < 0.3)) return 'stable';
   return `${value > 0 ? 'en hausse' : 'en baisse'} de ${fmt}`;
+}
+
+/** L’écart en petit, sous un chiffre : « +12 points », « −8 % », « stable ». Le signe est écrit, la flèche n’est qu’un appui. */
+export function deltaShort(value: number | null, unit: 'pts' | 'pct' | 'rpe'): string | null {
+  const t = deltaText(value, unit);
+  return t === null || t === 'stable' ? t : t.replace(/^en hausse de /, '+').replace(/^en baisse de /, '−');
 }
 
 /** Compte à rebours vers une échéance. */

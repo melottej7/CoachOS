@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, comparePeriods, daysUntil, deltaText, loadTrend, loadTrendText, summarize, type StatItem } from './index';
+import { addDays, comparePeriods, daysUntil, deltaShort, deltaText, loadTrend, loadTrendText, summarize, type StatItem } from './index';
 
 const item = (localDate: string, over: Partial<StatItem> = {}): StatItem => ({
   localDate, canceled: false, plannedSeconds: 3600, plannedMeters: null, state: null, doneSeconds: null, doneMeters: null, rpe: null, feeling: null, ...over,
@@ -77,6 +77,10 @@ describe('statistiques d’entraînement', () => {
     expect(deltaText(2, 'pct')).toBe('stable');
     expect(deltaText(1.5, 'rpe')).toBe('en hausse de 1,5');
     expect(deltaText(null, 'pts')).toBeNull();
+    expect(deltaShort(50, 'pts')).toBe('+50 points');
+    expect(deltaShort(-1.5, 'rpe')).toBe('−1,5');
+    expect(deltaShort(2, 'pct')).toBe('stable');
+    expect(deltaShort(null, 'pct')).toBeNull();
   });
 });
 
@@ -116,7 +120,7 @@ describe('forme et fatigue', () => {
   it('compare les 7 derniers jours à la moyenne par semaine des 28 derniers', () => {
     const t = loadTrend([...base, done(1), done(3)], today)!;
     expect(t).toMatchObject({ acute: 600, weekly: 600, ratio: 1, pct: 0, level: 'steady' });
-    expect(loadTrendText(t, false)).toEqual({ title: 'Charge stable', text: '600 points sur 7 jours, comme sa moyenne des 4 dernières semaines (600 par semaine). Dans sa moyenne.' });
+    expect(loadTrendText(t, false)).toEqual({ title: 'Charge stable', text: '7 derniers jours : dans sa moyenne.' });
   });
 
   it('signale une forte hausse, une hausse et une baisse', () => {

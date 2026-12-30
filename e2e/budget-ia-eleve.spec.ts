@@ -22,6 +22,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
     const p = await as(browser, 'Marine Roy', viewport);
     await p.goto(`/coach/${WS_A}/settings?onglet=ia`);
     await expect(p.getByText(/Budget : \d+,\d{2} \$ par élève actif × \d+ élèves?/)).toBeVisible();
+    await p.getByText('Comment marche ce budget').click();
     await expect(p.getByText(/COACHOS_AI_BUDGET_PER_ATHLETE_USD par élève/)).toBeVisible();
     await expect(p.getByRole('meter', { name: 'Part du budget IA utilisée' })).toBeVisible();
     expect(await overflow(p)).toBe(0);

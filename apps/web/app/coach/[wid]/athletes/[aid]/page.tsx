@@ -58,6 +58,7 @@ import { aiEnabled } from '@/server/ai/settings';
 import { aiJournal } from '@/server/commands/ai-journal';
 import { AiJournal } from '@/views/coach/athlete/ai-journal';
 import { MonthReport } from '@/views/coach/athlete/month-report';
+import { Shelves } from '@/components/shelves';
 
 export const metadata = { title: 'Fiche élève' };
 
@@ -381,117 +382,132 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
         </Stack>
       ) : null}
 
+      {/* 30 décembre 2026 : une colonne de neuf blocs (six écrans de téléphone) rangée en rayons, un sujet à la fois. */}
       {tab === 'progression' ? (
-        <Stack gap={6}>
-          {/* Décision 2026-12-08-bilan-du-mois : le bilan du mois rédigé par l’IA dans ta voix, envoyé par toi seulement. */}
-          {aiOn && active ? (
-            <Section id="bilan-du-mois" title="Bilan du mois">
-              <MonthReport wid={wid} aid={aid} first={first} months={reportMonths(goalToday)} />
-            </Section>
-          ) : null}
-          {/* D-282 : le volume d’abord, comme chez l’élève. */}
-          {acts ? (
-            <Section id="activite" title="Activité par sport">
-              <ActivityChart acts={acts} today={goalToday} you={false} />
-            </Section>
-          ) : null}
-          {score ? (
-            <Section id="score" title={scoreTitle(score.kind, false)} aside={<Text size="sm" muted>Visible par {first}</Text>}>
-              <EnduranceScoreCard data={score} you={false} />
-            </Section>
-          ) : null}
-          {checkins ? (
-            <Section id="point-semaine" title="Point de la semaine" aside={checkins.enabled ? <Badge tone="success">Activé</Badge> : null}>
-              <CheckinPanel wid={wid} aid={aid} first={first} enabled={checkins.enabled} list={checkins.list} />
-            </Section>
-          ) : null}
-          {stats ? (
-            <Section id="suivi" title="Suivi de l’entraînement">
-              {freshness ? (
-                <Stack gap={1} aria-label="Source et fraîcheur des mesures">
-                  {freshness.lines.map((l, i) => <Text key={i} size="sm" tone={i === 2 && freshness.stale ? 'danger' : undefined} muted={!(i === 2 && freshness.stale)}>{l}</Text>)}
-                </Stack>
+        <Shelves label={`Progression de ${first}`} tabs={[
+          { id: 'entrainement', label: 'Entraînement', panel: (
+            <div className={`${s.grid} ${s.dash}`}>
+              {/* D-282 : le volume d’abord, comme chez l’élève. */}
+              <div className={s.column}>
+                {acts ? (
+                  <Section id="activite" title="Activité par sport">
+                    <ActivityChart acts={acts} today={goalToday} you={false} />
+                  </Section>
+                ) : null}
+                {score ? (
+                  <Section id="score" title={scoreTitle(score.kind, false)} aside={<Text size="sm" muted>Visible par {first}</Text>}>
+                    <EnduranceScoreCard data={score} you={false} />
+                  </Section>
+                ) : null}
+              </div>
+              <div className={s.column}>
+                {stats ? (
+                  <Card as="section" pad={5} className={s.anchor} aria-labelledby="suivi-title" id="suivi">
+                    <Stack gap={4}>
+                      {freshness?.stale ? <Text size="sm" tone="danger">{freshness.lines.at(-1)}</Text> : null}
+                      <StatsPanel s={stats.summary} delta={stats.delta} trend={stats.trend} weeks={weeks} periodHref={periodHref} you={false} sources={freshness?.lines.slice(0, 2)} />
+                      <HistoryTable rows={stats.history} weeks={weeks} href={(sid) => `${base}/athletes/${aid}/workouts/${sid}`} />
+                    </Stack>
+                  </Card>
+                ) : <EmptyState icon="chart" title="Pas encore de suivi">Le suivi apparaîtra quand {first} aura rejoint l’espace et fait ses premières séances.</EmptyState>}
+                {loads.length ? (
+                  <Section id="charges" title="Charges en musculation">
+                    <LoadProgress series={loads} limit={12} />
+                  </Section>
+                ) : null}
+              </div>
+            </div>
+          ) },
+          { id: 'objectifs', label: 'Objectifs', panel: (
+            <div className={s.grid}>
+              <div className={s.column}>
+                <Section id="goals" title="Objectifs" aside={<Text size="sm" muted>Visibles par {first}</Text>}>
+                  {file.goals.length ? (
+                    <ul className={s.list}>
+                      {file.goals.map((g) => (
+                        <li key={g.id}>
+                          <Stack gap={1} className={s.grow}>
+                            <Cluster gap={2}>
+                              <Text strong>{g.title}</Text>
+                              <Badge tone={g.state === 'planned' ? 'info' : 'neutral'}>{GOAL_STATE_LABELS[g.state]}</Badge>
+                              {goalDecisions.some((d) => d.goalId === g.id) ? <Badge tone="success">Validé par toi</Badge> : null}
+                            </Cluster>
+                            <Text size="sm" muted>{SPORT_LABELS[g.sport]}{g.targetDate ? ` · ${formatLongDate(g.targetDate).toLowerCase()}` : ''}</Text>
+                          </Stack>
+                          {g.state === 'planned' ? (
+                            <Cluster gap={1}>
+                              {goalDecisions.some((d) => d.goalId === g.id) ? <LinkButton href={`${base}/athletes/${aid}/programme?objectif=${g.id}`} size="sm" icon="calendar">Programme</LinkButton> : null}
+                              <ActionButton method="PATCH" url={`/api/v1/workspaces/${wid}/athletes/${aid}/goals/${g.id}`} body={{ state: 'achieved' }}>Atteint</ActionButton>
+                              <ActionButton method="PATCH" url={`/api/v1/workspaces/${wid}/athletes/${aid}/goals/${g.id}`} body={{ state: 'canceled' }} confirm="Marquer cet objectif comme abandonné ?">Abandonné</ActionButton>
+                            </Cluster>
+                          ) : null}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : <Text muted>Aucun objectif enregistré.{profile?.mainGoal ? ` ${first} a écrit : « ${profile.mainGoal} »` : ''}</Text>}
+                  <GoalForm wid={wid} aid={aid} sport={a.sport} />
+                </Section>
+                {feasibility ? (
+                  <Section id="faisabilite" title={`Faisabilité · ${feasibility.title}`} aside={<Badge tone={FEASIBILITY_TONE[feasibilityStatus!]} dot>{FEASIBILITY_LABELS[feasibilityStatus!]}</Badge>}>
+                    <Disclosure summary="Voir le détail, les solutions et décider">
+                      <FeasibilityPanel wid={wid} aid={aid} first={first} goalTitle={feasibility.title} goalId={feasibility.goalId} initial={feasibility.input}
+                        decision={goalDecisions.find((d) => d.goalId === feasibility.goalId) ?? null} performances={performances} />
+                    </Disclosure>
+                  </Section>
+                ) : null}
+              </div>
+              <div className={s.column}>
+                <Section id="levels" title="Niveau par sport">
+                  {sports.length ? sports.map((x) => (
+                    <LevelConfirm key={x} wid={wid} aid={aid} sport={x} first={first} declared={a.sport === x ? a.declaredLevel : null} confirmed={a.levels.find((l) => l.sport === x)?.level ?? null} />
+                  )) : <Text muted>Le niveau s’affichera quand {first} aura rempli son profil sportif.</Text>}
+                </Section>
+                <Section id="resultats" title="Résultats de référence">
+                  <PerformancesPanel wid={wid} aid={aid} first={first} sport={a.sport} items={performances} today={goalToday} vmaKmh={refs?.vmaKmh ?? null} />
+                </Section>
+              </div>
+            </div>
+          ) },
+          ...(refs ? [{ id: 'reperes', label: 'Repères', panel: (
+            <Section id="refs" title="Repères d’entraînement">
+              {/* D-270, D-279 : les quatre façons de trouver la VMA (test, course récente, entraînements, à la main),
+                  ouvertes d’office sans VMA (le lien « Renseigner la VMA » de l’éditeur de séance arrive ici), repliées sinon. */}
+              {active && usesVma(a.sport) ? (
+                <Disclosure open={refs.vmaKmh === null}
+                  summary={refs.vmaKmh === null ? `Pas encore de VMA${bilanVma ? ` (≈ ${String(bilanVma).replace('.', ',')} km/h d’après son bilan)` : ''} : planifier un test ou la déduire de ses performances`
+                    : 'Mettre à jour la VMA : planifier un test ou la déduire de ses performances'}>
+                  <VmaPanel wid={wid} aid={aid} first={first} />
+                </Disclosure>
               ) : null}
-              <StatsPanel s={stats.summary} delta={stats.delta} trend={stats.trend} weeks={weeks} periodHref={periodHref} you={false} />
-              <HistoryTable rows={stats.history} weeks={weeks} href={(sid) => `${base}/athletes/${aid}/workouts/${sid}`} />
+              {/* Audit par l’usage : le tableau d’allures que les coachs de course connaissent, calculé depuis la VMA validée. */}
+              {paceTable(refs.vmaKmh).length ? (
+                <Disclosure summary={`Tableau d’allures de ${first} · VMA ${String(refs.vmaKmh).replace('.', ',')} km/h`}>
+                  <DataTable caption={`Temps de passage de ${first} selon le pourcentage de VMA`}
+                    head={['% VMA', 'Allure', ...PACE_TABLE_DISTANCES_M.map((m) => (m === 1000 ? '1 km' : `${m} m`))]}
+                    rows={paceTable(refs.vmaKmh).map((r) => ({ key: String(r.percent), cells: [`${r.percent} %`, `${formatSplit(r.secPerKm)} /km`, ...r.splits.map(formatSplit)] }))} />
+                </Disclosure>
+              ) : null}
+              <ReferencesForm key={`${refs.vmaKmh ?? 'sans'}-${refs.ftpW ?? ''}-${refs.cssSecPer100 ?? ''}`} wid={wid} aid={aid} first={first} vmaKmh={refs.vmaKmh} ftpW={refs.ftpW} cssSecPer100={refs.cssSecPer100}
+                estimate={profile ? bilanEstimates(profile) : null} estimateFrom={profile ? describeReference(profile) : null}
+                origins={{ vma: refs.vma, ftp: refs.ftp, css: refs.css }} />
             </Section>
-          ) : <EmptyState icon="chart" title="Pas encore de suivi">Le suivi apparaîtra quand {first} aura rejoint l’espace et fait ses premières séances.</EmptyState>}
-
-          {loads.length ? (
-            <Section id="charges" title="Charges en musculation" aside={<Text size="sm" muted>Meilleure série par exercice, d’après ses retours</Text>}>
-              <LoadProgress series={loads} limit={12} />
-            </Section>
-          ) : null}
-
-          <div className={s.grid}>
-            <Section id="levels" title="Niveau par sport">
-              {sports.length ? sports.map((x) => (
-                <LevelConfirm key={x} wid={wid} aid={aid} sport={x} first={first} declared={a.sport === x ? a.declaredLevel : null} confirmed={a.levels.find((l) => l.sport === x)?.level ?? null} />
-              )) : <Text muted>Le niveau s’affichera quand {first} aura rempli son profil sportif.</Text>}
-            </Section>
-            <Section id="goals" title="Objectifs" aside={<Text size="sm" muted>Visibles par {first}</Text>}>
-              {file.goals.length ? (
-                <ul className={s.list}>
-                  {file.goals.map((g) => (
-                    <li key={g.id}>
-                      <Stack gap={1} className={s.grow}>
-                        <Cluster gap={2}>
-                          <Text strong>{g.title}</Text>
-                          <Badge tone={g.state === 'planned' ? 'info' : 'neutral'}>{GOAL_STATE_LABELS[g.state]}</Badge>
-                          {goalDecisions.some((d) => d.goalId === g.id) ? <Badge tone="success">Validé par toi</Badge> : null}
-                        </Cluster>
-                        <Text size="sm" muted>{SPORT_LABELS[g.sport]}{g.targetDate ? ` · ${formatLongDate(g.targetDate).toLowerCase()}` : ''}</Text>
-                      </Stack>
-                      {g.state === 'planned' ? (
-                        <Cluster gap={1}>
-                          {goalDecisions.some((d) => d.goalId === g.id) ? <LinkButton href={`${base}/athletes/${aid}/programme?objectif=${g.id}`} size="sm" icon="calendar">Programme</LinkButton> : null}
-                          <ActionButton method="PATCH" url={`/api/v1/workspaces/${wid}/athletes/${aid}/goals/${g.id}`} body={{ state: 'achieved' }}>Atteint</ActionButton>
-                          <ActionButton method="PATCH" url={`/api/v1/workspaces/${wid}/athletes/${aid}/goals/${g.id}`} body={{ state: 'canceled' }} confirm="Marquer cet objectif comme abandonné ?">Abandonné</ActionButton>
-                        </Cluster>
-                      ) : null}
-                    </li>
-                  ))}
-                </ul>
-              ) : <Text muted>Aucun objectif enregistré.{profile?.mainGoal ? ` ${first} a écrit : « ${profile.mainGoal} »` : ''}</Text>}
-              <GoalForm wid={wid} aid={aid} sport={a.sport} />
-            </Section>
-          </div>
-
-          {feasibility ? (
-            <Section id="faisabilite" title={`Faisabilité · ${feasibility.title}`} aside={<Badge tone={FEASIBILITY_TONE[feasibilityStatus!]} dot>{FEASIBILITY_LABELS[feasibilityStatus!]}</Badge>}>
-              <Disclosure summary="Voir le détail, les solutions et décider">
-                <FeasibilityPanel wid={wid} aid={aid} first={first} goalTitle={feasibility.title} goalId={feasibility.goalId} initial={feasibility.input}
-                  decision={goalDecisions.find((d) => d.goalId === feasibility.goalId) ?? null} performances={performances} />
-              </Disclosure>
-            </Section>
-          ) : null}
-
-          {refs ? <Section id="refs" title="Repères d’entraînement" aside={<Badge>Validés par toi</Badge>}>
-            {/* D-270, D-279 : les quatre façons de trouver la VMA (test, course récente, entraînements, à la main),
-                ouvertes d’office sans VMA (le lien « Renseigner la VMA » de l’éditeur de séance arrive ici), repliées sinon. */}
-            {active && usesVma(a.sport) ? (
-              <Disclosure open={refs.vmaKmh === null}
-                summary={refs.vmaKmh === null ? `Pas encore de VMA${bilanVma ? ` (≈ ${String(bilanVma).replace('.', ',')} km/h d’après son bilan)` : ''} : planifier un test ou la déduire de ses performances`
-                  : 'Mettre à jour la VMA : planifier un test ou la déduire de ses performances'}>
-                <VmaPanel wid={wid} aid={aid} first={first} />
-              </Disclosure>
-            ) : null}
-            {/* Audit par l’usage : le tableau d’allures que les coachs de course connaissent, calculé depuis la VMA validée. */}
-            {paceTable(refs.vmaKmh).length ? (
-              <Disclosure summary={`Tableau d’allures de ${first} · VMA ${String(refs.vmaKmh).replace('.', ',')} km/h`}>
-                <DataTable caption={`Temps de passage de ${first} selon le pourcentage de VMA`}
-                  head={['% VMA', 'Allure', ...PACE_TABLE_DISTANCES_M.map((m) => (m === 1000 ? '1 km' : `${m} m`))]}
-                  rows={paceTable(refs.vmaKmh).map((r) => ({ key: String(r.percent), cells: [`${r.percent} %`, `${formatSplit(r.secPerKm)} /km`, ...r.splits.map(formatSplit)] }))} />
-              </Disclosure>
-            ) : null}
-            <ReferencesForm key={`${refs.vmaKmh ?? 'sans'}-${refs.ftpW ?? ''}-${refs.cssSecPer100 ?? ''}`} wid={wid} aid={aid} first={first} vmaKmh={refs.vmaKmh} ftpW={refs.ftpW} cssSecPer100={refs.cssSecPer100}
-              estimate={profile ? bilanEstimates(profile) : null} estimateFrom={profile ? describeReference(profile) : null}
-              origins={{ vma: refs.vma, ftp: refs.ftp, css: refs.css }} />
-          </Section> : null}
-          <Section id="resultats" title="Résultats de référence" aside={<Badge>Saisis par toi</Badge>}>
-            <PerformancesPanel wid={wid} aid={aid} first={first} sport={a.sport} items={performances} today={goalToday} vmaKmh={refs?.vmaKmh ?? null} />
-          </Section>
-        </Stack>
+          ) }] : []),
+          ...(checkins || (aiOn && active) ? [{ id: 'points', label: 'Bilans réguliers', panel: (
+            <div className={s.grid}>
+              {/* Décision 2026-12-08-bilan-du-mois : le bilan du mois rédigé par l’IA dans ta voix, envoyé par toi seulement. */}
+              {aiOn && active ? (
+                <Section id="bilan-du-mois" title="Bilan du mois">
+                  <MonthReport wid={wid} aid={aid} first={first} months={reportMonths(goalToday)} />
+                </Section>
+              ) : null}
+              {checkins ? (
+                <Section id="point-semaine" title="Point de la semaine" aside={checkins.enabled ? <Badge tone="success">Activé</Badge> : null}>
+                  <CheckinPanel wid={wid} aid={aid} first={first} enabled={checkins.enabled} list={checkins.list} />
+                </Section>
+              ) : null}
+            </div>
+          ) }] : []),
+        ]} />
       ) : null}
 
       {tab === 'bilan' ? (

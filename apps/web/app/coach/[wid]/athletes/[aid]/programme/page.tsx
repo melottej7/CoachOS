@@ -236,7 +236,7 @@ export default async function ProgramPage({ params, searchParams }: { params: Pr
           {adjust}
         </>
       )}
-      <Text size="sm" muted><Link href={`${fiche}?onglet=progression`}>Revenir à la faisabilité de {first}</Link></Text>
+      <Text size="sm" muted><Link href={`${fiche}?onglet=progression#faisabilite`}>Revenir à la faisabilité de {first}</Link></Text>
     </Stack>
   );
 }

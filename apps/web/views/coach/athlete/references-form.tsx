@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { formatLongDate, formatPace, parseSwimPace, REFERENCE_SOURCE_LABELS, ZONE_GUIDE, ZONE_NAMES, zonePace, zonePower, zoneSwimPace, ZONES, type BilanEstimates, type ReferenceOrigin } from '@coachos/domain';
 import { useIntent } from '@/components/use-intent';
-import { Button, Cluster, DataTable, Field, Input, Stack, Text } from '@/design';
+import { Button, Cluster, DataTable, Disclosure, Field, Input, Stack, Text } from '@/design';
 import s from './fiche.module.css';
 
 const mmss = (x: number) => `${Math.floor(x / 60)}:${String(x % 60).padStart(2, '0')}`;
@@ -73,7 +73,6 @@ export function ReferencesForm({ wid, aid, first, vmaKmh, ftpW, cssSecPer100, es
       if (r) { setSaved(true); router.refresh(); }
     }}>
       <Stack gap={4}>
-        <Text size="sm" muted>Les repères de {first} traduisent les zones en allures ou en watts, dans ses séances et dans le fichier pour sa montre. Remplis ceux de ses sports.</Text>
         {proposal ? (
           <div className={s.estimate} role="group" aria-label="Repères estimés d’après le bilan">
             <Text size="sm"><strong>Estimé d’après le bilan</strong>{estimateFrom ? ` (${estimateFrom})` : ''} : {proposal}.</Text>
@@ -82,14 +81,14 @@ export function ReferencesForm({ wid, aid, first, vmaKmh, ftpW, cssSecPer100, es
           </div>
         ) : null}
         <div className={s.refs}>
-          <Field id="vma" label="VMA · course" hint="En km/h" error={errs.vma}>
-            <span className={s.unit}><Input id="vma" inputMode="decimal" placeholder="15,5" value={vmaText} invalid={!!errs.vma} hasHint onChange={(e) => { setVma(e.target.value); touch(); }} /> km/h</span>
+          <Field id="vma" label="VMA · course" error={errs.vma}>
+            <span className={s.unit}><Input id="vma" inputMode="decimal" placeholder="15,5" value={vmaText} invalid={!!errs.vma} onChange={(e) => { setVma(e.target.value); touch(); }} /> km/h</span>
           </Field>
-          <Field id="ftp" label="FTP · vélo" hint="Watts tenus sur 1 h" error={errs.ftp}>
-            <span className={s.unit}><Input id="ftp" inputMode="numeric" placeholder="230" value={ftpText} invalid={!!errs.ftp} hasHint onChange={(e) => { setFtp(e.target.value); touch(); }} /> W</span>
+          <Field id="ftp" label="FTP · vélo" error={errs.ftp}>
+            <span className={s.unit}><Input id="ftp" inputMode="numeric" placeholder="230" value={ftpText} invalid={!!errs.ftp} onChange={(e) => { setFtp(e.target.value); touch(); }} /> W</span>
           </Field>
-          <Field id="css" label="CSS · natation" hint="Allure seuil" error={errs.css}>
-            <span className={s.unit}><Input id="css" inputMode="text" placeholder="1:45" value={cssText} invalid={!!errs.css} hasHint onChange={(e) => { setCss(e.target.value); touch(); }} /> /100 m</span>
+          <Field id="css" label="CSS · natation" error={errs.css}>
+            <span className={s.unit}><Input id="css" inputMode="text" placeholder="1:45" value={cssText} invalid={!!errs.css} onChange={(e) => { setCss(e.target.value); touch(); }} /> /100 m</span>
           </Field>
         </div>
         {originLine ? <Text size="sm" muted>{originLine}.</Text> : null}
@@ -135,10 +134,14 @@ export function ReferencesForm({ wid, aid, first, vmaKmh, ftpW, cssSecPer100, es
                     {targets.length > 1 ? targets.map((x) => (
                       <div key={x.k} className={s.zoneTarget}><span className={s.zoneSport}>{x.k}</span><span className={s.zoneValue}>{x.v}</span></div>
                     )) : null}
-                    <div className={s.zoneFeel}>{ZONE_GUIDE[z].feel} · {ZONE_GUIDE[z].use}</div>
                   </li>
                 ))}
               </ul>
+              <div className={s.zoneGuide}>
+                <Disclosure summary="Sensations et usages">
+                  <dl className={s.zoneNotes}>{ZONES.map((z) => <div key={z}><dt>{dot(z)}Z{z}</dt><dd>{ZONE_GUIDE[z].feel} · {ZONE_GUIDE[z].use}</dd></div>)}</dl>
+                </Disclosure>
+              </div>
             </>
           );
         })() : <Text size="sm" muted>Sans repère, les séances indiquent les zones et la durée, sans allure, watts ni kilomètres estimés.</Text>}

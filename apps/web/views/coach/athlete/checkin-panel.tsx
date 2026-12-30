@@ -19,7 +19,7 @@ export function CheckinPanel({ wid, aid, first, enabled, list }: { wid: string; 
   return (
     <Stack gap={3}>
       {!enabled ? (
-        <Text size="sm" muted>Chaque fin de semaine, {first} répond à quatre questions en vingt secondes : énergie, envie, programme tenable, temps disponible. Aucune question de santé. Tu es prévenu si ça baisse.</Text>
+        <Text size="sm" muted>Quatre questions en fin de semaine : énergie, envie, programme tenable, temps disponible. Rien sur la santé. Tu es prévenu si ça baisse.</Text>
       ) : null}
       {list.length ? (
         <>

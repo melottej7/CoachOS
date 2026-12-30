@@ -23,7 +23,7 @@ export default async function Exercises({ params }: { params: Promise<{ wid: str
       </Stack>
       {!ctx.modules.strength ? (
         <Banner tone="warning" title="La musculation n’est pas cochée dans tes sports encadrés"
-          action={ctx.role === 'owner' ? <LinkButton href={`/coach/${wid}/settings`} size="sm">Ouvrir les paramètres</LinkButton> : undefined}>
+          action={ctx.role === 'owner' ? <LinkButton href={`/coach/${wid}/settings?onglet=espace`} size="sm">Ouvrir les paramètres</LinkButton> : undefined}>
           L’onglet Exercices est masqué et le sport « Musculation » n’est pas proposé dans tes séances.
         </Banner>
       ) : null}

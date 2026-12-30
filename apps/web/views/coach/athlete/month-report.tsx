@@ -35,7 +35,7 @@ export function MonthReport({ wid, aid, first, months }: { wid: string; aid: str
 
   return (
     <Stack gap={3}>
-      <Text size="sm" muted>L’IA écrit le bilan dans ton style, à partir des chiffres du mois seulement (séances, régularité, effort déclaré). Tu le relis ; rien ne part sans toi.</Text>
+      <Text size="sm" muted>Rédigé dans ton style à partir de ses séances. Tu relis, puis tu envoies.</Text>
       <Cluster gap={2}>
         {months.map((m) => (
           <Button key={m.value} size="sm" variant={m.value === month ? 'primary' : 'ghost'} aria-pressed={m.value === month} onClick={() => { setMonth(m.value); setView(null); setNote(null); }}>{m.label}</Button>

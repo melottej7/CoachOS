@@ -87,7 +87,7 @@ test('bilan plus complet : triathlète, repères estimés gardés par le coach, 
   await hugo.goto(`/coach/${WS_B}/athletes/${LEA}?onglet=bilan`);
   await expect(hugo.getByText('10 km en 47 min · FTP 210 W · 400 m en 7:30 (moins de 3 mois)')).toBeVisible();
   await expect(hugo.getByText('Tranquille · m’entraîner avec plaisir, sans pression.')).toBeVisible();
-  await hugo.goto(`/coach/${WS_B}/athletes/${LEA}?onglet=progression`);
+  await hugo.goto(`/coach/${WS_B}/athletes/${LEA}?onglet=progression#refs`);
   const estimate = hugo.getByRole('group', { name: 'Repères estimés d’après le bilan' });
   await expect(estimate).toContainText('VMA 15 km/h · FTP 210 W · CSS 1:59 /100 m');
   await hugo.getByRole('button', { name: 'Garder ces repères estimés' }).click();

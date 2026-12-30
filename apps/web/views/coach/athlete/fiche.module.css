@@ -7,11 +7,14 @@
 .list > li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-2); padding: var(--ds-2) 0; border-top: 1px solid var(--ds-rule); }
 .list > li:first-child { border-top: 0; padding-top: 0; }
 .grow { flex: 1 1 220px; min-width: 0; }
-.refs { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: var(--ds-4); }
+.refs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--ds-3); }
+@media (min-width: 560px) { .refs { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: var(--ds-4); } }
 /* D-262 : repères estimés d’après le bilan, à garder d’un geste. */
 .estimate { display: flex; flex-direction: column; gap: var(--ds-2); padding: var(--ds-3) var(--ds-4); border: 1px solid var(--ds-rule); border-radius: var(--ds-radius); }
 .unit { display: flex; align-items: center; gap: var(--ds-2); }
 .unit input { width: 110px; }
+/* Téléphone : les trois repères sur une ligne, l’unité sous la valeur. */
+@media (max-width: 559px) { .refs label { font-size: var(--ds-text-sm); white-space: nowrap; } .refs .unit { flex-direction: column; align-items: flex-start; gap: 2px; font-size: var(--ds-text-sm); color: var(--ds-ink-2); } .refs .unit input { width: 100%; } }
 .zoneDot { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 50%; background: var(--z, var(--ds-rule-strong)); vertical-align: middle; }
 .z1 { --z: var(--ds-z1); } .z2 { --z: var(--ds-z2); } .z3 { --z: var(--ds-z3); } .z4 { --z: var(--ds-z4); } .z5 { --z: var(--ds-z5); } .z6 { --z: var(--ds-z6); } .z7 { --z: var(--ds-z7); }
 .criteria { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--ds-2); }
@@ -45,6 +48,13 @@
 .overview { display: grid; gap: var(--ds-5); align-items: start; }
 .column { display: flex; flex-direction: column; gap: var(--ds-5); min-width: 0; }
 @media (min-width: 1100px) { .overview { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+/* Progression · Au téléphone, une seule colonne : volume, chiffres clés, score, puis charges. */
+@media (max-width: 1099px) {
+  .dash { gap: var(--ds-5); }
+  .dash > .column { display: contents; }
+  .dash #score { order: 1; }
+  .dash #charges { order: 2; }
+}
 .plain { list-style: none; margin: 0; padding: 0; }
 .figures { display: flex; flex-wrap: wrap; gap: var(--ds-2) var(--ds-6); margin: 0; }
 .figures div { display: flex; flex-direction: column; gap: 2px; }
@@ -74,10 +84,14 @@
 .zoneTarget { display: flex; justify-content: space-between; gap: var(--ds-2); font-variant-numeric: tabular-nums; font-weight: 600; }
 .zoneSport { color: var(--ds-ink-2); font-weight: 400; }
 .zoneValue { margin-left: auto; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.zoneFeel { color: var(--ds-ink-2); font-size: var(--ds-text-sm); }
+.zoneGuide { display: none; }
+.zoneNotes { display: flex; flex-direction: column; gap: var(--ds-2); margin: 0; font-size: var(--ds-text-sm); }
+.zoneNotes div { display: grid; grid-template-columns: 48px minmax(0, 1fr); }
+.zoneNotes dt { font-weight: 600; }
+.zoneNotes dd { margin: 0; color: var(--ds-ink-2); }
 @media (max-width: 559px) {
   .zoneTable { display: none; }
-  .zoneList { display: block; }
+  .zoneList, .zoneGuide { display: block; }
 }
 /* Décision 2026-12-08-journal-ia : le journal des changements faits avec l’IA. */
 .journal { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }

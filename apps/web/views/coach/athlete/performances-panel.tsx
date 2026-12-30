@@ -50,7 +50,6 @@ export function PerformancesPanel({ wid, aid, first, sport, items, today, vmaKmh
 
   return (
     <Stack gap={4}>
-      <Text size="sm" muted>Courses, tests et séances de référence de {first}. Ils servent à juger un chrono visé (faisabilité) et à connaître son passif.</Text>
       {items.length ? (
         <ul className={s.list}>
           {items.map((p) => {
@@ -76,7 +75,7 @@ export function PerformancesPanel({ wid, aid, first, sport, items, today, vmaKmh
             );
           })}
         </ul>
-      ) : <Text muted>Aucun résultat pour l’instant.</Text>}
+      ) : <Text muted>Aucun résultat : une course ou un test de {first} aide à juger un chrono visé.</Text>}
       <Disclosure summary="Ajouter un résultat">
         <form onSubmit={submit} noValidate>
           <Stack gap={4}>
