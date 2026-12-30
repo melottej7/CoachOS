@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import webpush from 'web-push';
 import { todayIn } from '@coachos/domain';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { openDatabase, setDb, type Db } from './db/client';
@@ -6,7 +7,7 @@ import { ATHLETES, TIME_ZONE, USERS, WORKSPACE_A } from './db/fixtures';
 import { AppError } from './errors';
 import { openConversation, sendMessage } from './commands/messages';
 import { markAllNotificationsRead } from './commands/notifications';
-import { cleanVapidKey, cleanVapidSubject, countMyPushDevices, deletePushSubscription, flushPushNotifications, savePushSubscription, setPushSender, testPushSubscription, type PushTarget } from './commands/push';
+import { cleanVapidKey, cleanVapidSubject, countMyPushDevices, deletePushSubscription, flushPushNotifications, publicVapidKey, pushConfigured, savePushSubscription, setPushSender, testPushSubscription, vapidState, type PushTarget } from './commands/push';
 import { createWorkout, publishWorkouts } from './commands/workouts';
 
 // D-118 · Rappels push : abonnement par appareil, rappel à la création d’une notification, appareil disparu oublié.
@@ -33,15 +34,17 @@ async function codeOf(p: Promise<unknown>) {
 const pushState = async (userId: string, kind: string) =>
   (await db.query<{ push_state: string }>('select push_state from public.notifications where workspace_id = $1 and user_id = $2 and kind = $3 order by created_at desc limit 1', [WORKSPACE_A, userId, kind])).rows[0]?.push_state ?? null;
 
+const sender = async (target: PushTarget, payload: string) => {
+  sent.push({ endpoint: target.endpoint, payload: JSON.parse(payload) });
+  if (target.endpoint === EXPIRED) throw Object.assign(new Error('gone'), { statusCode: 410 });
+  if (target.endpoint === OLD_KEY) throw Object.assign(new Error('refused'), { statusCode: 403, body: '{"reason":"VapidPkHashMismatch"}' });
+  if (target.endpoint === REFUSED) throw Object.assign(new Error('refused'), { statusCode: 403, body: '{"reason":"BadJwtToken"}' });
+};
+
 beforeAll(async () => {
   db = await openDatabase();
   setDb(db);
-  setPushSender(async (target: PushTarget, payload: string) => {
-    sent.push({ endpoint: target.endpoint, payload: JSON.parse(payload) });
-    if (target.endpoint === EXPIRED) throw Object.assign(new Error('gone'), { statusCode: 410 });
-    if (target.endpoint === OLD_KEY) throw Object.assign(new Error('refused'), { statusCode: 403, body: '{"reason":"VapidPkHashMismatch"}' });
-    if (target.endpoint === REFUSED) throw Object.assign(new Error('refused'), { statusCode: 403, body: '{"reason":"BadJwtToken"}' });
-  });
+  setPushSender(sender);
 });
 
 describe('abonnement (savePushSubscription, deletePushSubscription)', () => {
@@ -71,6 +74,39 @@ describe('réglages du serveur mal collés', () => {
     expect(cleanVapidSubject('https://coachos.example')).toBe('https://coachos.example');
     expect(cleanVapidSubject('', 'app.example')).toBe('https://app.example');
     expect(cleanVapidSubject('n’importe quoi', 'app.example')).toBe('https://app.example');
+  });
+});
+
+describe('clés du serveur (panne du 30 décembre 2026)', () => {
+  const pair = webpush.generateVAPIDKeys(), other = webpush.generateVAPIDKeys();
+  it('dit si la paire permet d’envoyer, sans jamais rendre une clé', () => {
+    expect(vapidState(pair.publicKey, pair.privateKey)).toBe('ok');
+    expect(vapidState(` "${pair.publicKey}=" `, `${pair.privateKey}\n`)).toBe('ok'); // remise en forme
+    expect(vapidState(pair.publicKey, '')).toBe('missing');
+    expect(vapidState(pair.publicKey, pair.privateKey.slice(0, 30))).toBe('private_invalid');
+    expect(vapidState(pair.publicKey, pair.publicKey)).toBe('private_invalid'); // deux fois la même clé
+    expect(vapidState(pair.privateKey, pair.privateKey)).toBe('public_invalid');
+    expect(vapidState(pair.publicKey, `VAPID_PRIVATE_KEY=${pair.privateKey}`)).toBe('private_invalid');
+    expect(vapidState(pair.publicKey, other.privateKey)).toBe('mismatch');
+  });
+  it('clé privée illisible : rien n’est proposé au téléphone, et l’essai dit que le serveur est en cause', async () => {
+    const before = [process.env.VAPID_PUBLIC_KEY, process.env.VAPID_PRIVATE_KEY];
+    setPushSender(undefined);
+    process.env.VAPID_PUBLIC_KEY = pair.publicKey; process.env.VAPID_PRIVATE_KEY = 'trop-courte';
+    try {
+      expect(publicVapidKey()).toBeNull();
+      expect(pushConfigured()).toBe(false);
+      await savePushSubscription(meta(USERS.camille), sub('https://push.example.test/cle-serveur'));
+      const r = await testPushSubscription({ ...meta(USERS.camille), origin: ORIGIN }, { endpoint: 'https://push.example.test/cle-serveur' });
+      expect(r.body).toEqual({ ok: false, status: null, reason: 'NotConfigured' });
+      process.env.VAPID_PRIVATE_KEY = pair.privateKey;
+      expect(publicVapidKey()).toBe(pair.publicKey);
+      expect(pushConfigured()).toBe(true);
+    } finally {
+      for (const [i, k] of ['VAPID_PUBLIC_KEY', 'VAPID_PRIVATE_KEY'].entries()) { if (before[i] === undefined) delete process.env[k]; else process.env[k] = before[i]; }
+      setPushSender(sender);
+      await deletePushSubscription(meta(USERS.camille), { endpoint: 'https://push.example.test/cle-serveur' });
+    }
   });
 });
 

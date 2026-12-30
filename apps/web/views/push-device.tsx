@@ -40,7 +40,8 @@ function usePushDevice(wid: string, user: string, publicKey: string | null) {
     if (t.result === 'accepted') { setOutcome({ tone: 'neutral', repair: true, text: 'L’essai est parti, mais cet appareil ne l’a pas encore reçu. Vérifie ta connexion et le mode économie d’énergie, ou refais l’abonnement.' }); return true; }
     if (t.result === 'offline') { setOutcome({ tone: 'danger', text: 'L’essai n’a pas pu partir. Vérifie ta connexion, puis touche « Tester ».' }); return true; }
     if (t.result === 'gone') return false;
-    const what = t.status ? `a refusé l’envoi (code ${t.status}${t.reason ? `, ${t.reason}` : ''})` : 'n’a pas pu être joint par le serveur';
+    if (t.reason === 'NotConfigured') { setOutcome({ tone: 'danger', text: 'CoachOS n’arrive pas à envoyer : une clé de notification est mal réglée sur le serveur. Rien à faire sur ton appareil.' }); return true; }
+    const what = t.status ? `a refusé l’envoi (code ${t.status}${t.reason ? `, ${t.reason}` : ''})` : `n’a pas pu être joint par le serveur${t.reason ? ` (${t.reason})` : ''}`;
     setOutcome({ tone: 'danger', repair: true, text: `Le service de notifications de ton appareil ${what}. Refais l’abonnement ; si la phrase revient, envoie-la par « Une idée, un souci ? ».` });
     return true;
   }
@@ -105,7 +106,7 @@ function OutcomeText({ o, onRepair, busy }: { o: Outcome; onRepair?: () => void;
 export function PushSettings({ wid, user, publicKey, devices, role = 'athlete' }: { wid: string; user: string; publicKey: string | null; devices: number; role?: 'athlete' | 'coach' }) {
   const p = usePushDevice(wid, user, publicKey);
   const count = p.count ?? devices;
-  const note = !publicKey ? 'Les notifications sur téléphone ne sont pas encore réglées sur ce serveur.'
+  const note = !publicKey ? 'Les notifications sur téléphone ne sont pas bien réglées sur le serveur. Rien à faire sur ton appareil.'
     : p.state === 'checking' ? 'Vérification…'
     : p.state === 'unsupported' ? 'Ce navigateur ne permet pas les notifications. Essaie Chrome, Edge, Firefox ou Safari récent.'
     : p.state === 'ios-install' ? 'Sur iPhone, installe d’abord CoachOS sur l’écran d’accueil (les étapes sont dans ton Profil), puis ouvre-la depuis son icône et reviens ici.'
