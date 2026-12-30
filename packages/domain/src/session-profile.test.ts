@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sessionProfile, stepLevel } from './session-profile';
+import { cardProfile, sessionProfile, stepLevel } from './session-profile';
 import type { Block, Step } from './structure';
 
 const step = (phase: string, measure: object, intensity: object = { kind: 'none' }): Step =>
@@ -27,6 +27,15 @@ describe('forme de la séance (D-040)', () => {
   it('sans VMA, la distance est dessinée avec une durée supposée et signalée', () => {
     const bars = sessionProfile([step('work', { kind: 'distance', meters: 1000 }, { kind: 'zone', zone: 4 })], 'running');
     expect(bars[0]).toMatchObject({ seconds: 360, secondsApprox: true, level: 4, levelKnown: true });
+  });
+
+  it('bande d’une carte : barres voisines réunies, rien pour le renforcement ni sans zone connue', () => {
+    const easy = (seconds: number) => step('work', { kind: 'time', seconds }, { kind: 'zone', zone: 2 });
+    const hard = step('work', { kind: 'time', seconds: 60 }, { kind: 'zone', zone: 5 });
+    expect(cardProfile([easy(600), easy(300), hard, easy(300)], 'running')).toEqual([[2, 900], [5, 60], [2, 300]]);
+    expect(cardProfile([easy(600)], 'strength')).toEqual([]);
+    expect(cardProfile([step('work', { kind: 'open' })], 'running')).toEqual([]);
+    expect(cardProfile([], 'running')).toEqual([]);
   });
 
   it('niveau depuis l’effort, la FC, la puissance, ou supposé d’après la phase', () => {

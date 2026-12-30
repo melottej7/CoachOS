@@ -24,7 +24,7 @@ export function WeekNav({ monday, today, href, size }: {
         <Text as="span" size="sm" muted>{relativeWeekLabel(monday, today)}</Text>
       </span>
       <IconLinkButton href={href(addDays(monday, 7))} icon="chevronRight" label="Semaine suivante" />
-      {monday === thisMonday ? null : <LinkButton href={href(thisMonday)} size={size} variant="secondary" icon="calendar">Revenir à cette semaine</LinkButton>}
+      {monday === thisMonday ? null : <LinkButton href={href(thisMonday)} size={size} variant="secondary" icon="calendar" className={s.backNow}>Revenir à cette semaine</LinkButton>}
     </Cluster>
   );
 }

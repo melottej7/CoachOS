@@ -16,13 +16,13 @@ describe('« Qui a besoin de toi » : une personne, une ligne', () => {
     expect(q.people[0]!.needs.map((n) => n.tag)).toEqual(['Retour', 'Message', 'Manquées']);
     expect(q.people[0]).toMatchObject({ heavy: true, action: 'conversation', line: 'Footing' });
   });
-  it('trie : pas à 100 %, retour lourd, message, relance, rien de prévu, retour simple', () => {
+  it('trie : pas à 100 %, retour lourd, message, relance, retour simple, rien de prévu', () => {
     const q = homeQueue(
       [task('feedback_review', 'simple', { ref: 'r1' }), task('no_upcoming', 'vide'), task('message_reply', 'message'), task('feedback_review', 'dur', { ref: 'r2' }), task('readiness_talk', 'forme')],
       [review('r1'), review('r2', { resultState: 'missed' })],
       [{ athleteId: 'relance', name: 'relance', kind: 'missed', status: 'at_risk', reason: '' }], line);
-    expect(q.people.map((p) => p.id)).toEqual(['forme', 'dur', 'message', 'relance', 'vide', 'simple']);
-    expect(q.people.map((p) => p.action)).toEqual(['open', 'review', 'conversation', 'relance', 'open', 'review']);
+    expect(q.people.map((p) => p.id)).toEqual(['forme', 'dur', 'message', 'relance', 'simple', 'vide']);
+    expect(q.people.map((p) => p.action)).toEqual(['open', 'review', 'conversation', 'relance', 'review', 'open']);
   });
   it('à gravité égale : le plus de signaux, puis l’échéance la plus ancienne', () => {
     const q = homeQueue([task('message_reply', 'b'), task('message_reply', 'a', { dueOn: '2026-12-27' }), task('message_reply', 'c'), task('no_upcoming', 'c')], [], [], line);

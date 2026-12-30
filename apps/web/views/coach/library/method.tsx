@@ -254,7 +254,7 @@ export function MethodAutonomy({ wid, version, method, defaults }: { wid: string
             </Grid>
           </Stack>
         </Card>
-        <Text size="sm" muted>« Me le signaler » : une ligne dans « À décider » sur ton Accueil. « Me le préparer » : l’ajustement est calculé, tu l’appliques d’un geste ou tu l’ignores. Rien ne change ni ne se publie sans toi ; chaque ajustement appliqué s’annule pendant 7 jours depuis le dossier de l’élève.</Text>
+        <Text size="sm" muted>« Me le signaler » : une ligne en tête de ton Accueil. « Me le préparer » : l’ajustement est calculé, tu l’appliques d’un geste ou tu l’ignores. Rien ne change ni ne se publie sans toi ; chaque ajustement appliqué s’annule pendant 7 jours depuis le dossier de l’élève.</Text>
         <ErrorLine e={error} />
         <Cluster><Button type="submit" variant="primary" disabled={pending}>Enregistrer</Button></Cluster>
       </Stack>

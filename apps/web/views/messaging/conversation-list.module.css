@@ -16,4 +16,3 @@
 .filterBtn { min-block-size: 36px; padding: 0 var(--ds-3); border: 0; border-radius: calc(var(--ds-radius) - 2px); background: transparent; color: var(--ds-ink-2); font: inherit; font-size: var(--ds-text-sm); font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: var(--ds-2); }
 .filterBtn[aria-pressed="true"] { background: var(--ds-surface); color: var(--ds-ink); box-shadow: 0 1px 2px rgb(0 0 0 / 0.12); }
 .filterBtn:focus-visible { outline: 2px solid var(--ds-focus, var(--ds-signal)); outline-offset: 1px; }
-.filterCount { min-inline-size: 20px; block-size: 20px; padding: 0 6px; border-radius: 10px; background: var(--ds-signal); color: #FFFFFF; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; }

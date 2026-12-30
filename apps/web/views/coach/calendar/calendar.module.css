@@ -7,41 +7,59 @@
 .today .dayHead, .today .dayHead strong { color: var(--ds-coach-text); }
 .past .dayHead strong { color: var(--ds-ink-2); }
 .cards { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--ds-2); }
-.card { display: flex; flex-direction: column; gap: 4px; padding: var(--ds-2) var(--ds-3); border: 1px solid var(--ds-rule); border-left: 4px solid var(--ds-rule-strong); border-radius: var(--ds-radius); background: var(--ds-surface-2); color: var(--ds-ink); text-decoration: none; transition: border-color var(--ds-fast) var(--ds-ease), background-color var(--ds-fast) var(--ds-ease); }
+.card { display: flex; flex-direction: column; gap: 6px; padding: var(--ds-2) var(--ds-3) var(--ds-3); border: 1px solid var(--ds-rule); border-radius: var(--ds-radius); background: var(--ds-surface-2); color: var(--ds-ink); text-decoration: none; transition: border-color var(--ds-fast) var(--ds-ease), background-color var(--ds-fast) var(--ds-ease); }
 .card:hover { border-color: var(--ds-ink-2); }
 .card:focus-visible { outline: 2px solid var(--ds-focus); outline-offset: 2px; }
-.published { border-left-color: var(--ds-success); }
-.changed { border-left-color: var(--ds-warning); }
-.draft { border-left-style: dashed; }
+.changed { border-color: var(--ds-warning); }
+.draft { border-style: dashed; border-color: var(--ds-rule-strong); background: transparent; }
+.cardTime { display: flex; align-items: center; min-height: 24px; padding-inline-end: 32px; font-size: var(--ds-text-sm); font-weight: 600; color: var(--ds-ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .canceled .cardTitle { text-decoration: line-through; color: var(--ds-ink-2); }
-.cardTitle { font-weight: 700; font-size: var(--ds-text-base); overflow-wrap: anywhere; }
+.cardTitle { font-weight: 700; font-size: var(--ds-text-base); line-height: 1.3; overflow-wrap: break-word; hyphens: auto; }
 .cardMeta { font-size: var(--ds-text-sm); color: var(--ds-ink-2); }
-.cardDone { font-size: var(--ds-text-sm); font-weight: 600; color: var(--ds-ink); }
+.cardDone { display: flex; align-items: center; gap: 4px; font-size: var(--ds-text-sm); font-weight: 600; color: var(--ds-success); }
+.cardDone svg { flex: none; }
+.cardDone[data-state='partial'], .cardDone[data-state='postponed'] { color: var(--ds-ink); }
+.cardDone[data-state='missed'] { color: var(--ds-danger); }
+.seen { font-size: var(--ds-text-sm); color: var(--ds-ink-2); }
 .badges { display: flex; flex-wrap: wrap; gap: 4px; }
-.rest { margin: 0; font-size: var(--ds-text-sm); color: var(--ds-ink-2); }
-.add { display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; min-height: 36px; padding: 0 var(--ds-2); border-radius: var(--ds-radius-sm); color: var(--ds-ink-2); font-size: var(--ds-text-sm); font-weight: 700; text-decoration: none; }
+.add { display: grid; place-items: center; min-height: 40px; border-radius: var(--ds-radius-sm); color: var(--ds-ink-2); text-decoration: none; }
 .add:hover { color: var(--ds-ink); background: var(--ds-surface-2); }
 /* Téléphone et tablette : la date à gauche, les séances à droite ; un jour de repos tient sur une ligne. */
 @media (max-width: 1099px) {
-  .day { display: grid; grid-template-columns: 48px minmax(0, 1fr); column-gap: var(--ds-3); row-gap: var(--ds-2); align-items: center; padding: var(--ds-2) var(--ds-3); }
-  .dayHead { grid-row: span 2; flex-direction: column; align-items: center; gap: 0; align-self: start; padding-top: 2px; }
-  .cards, .rest, .add { grid-column: 2; }
-  .rest { display: none; }
-  .add { min-height: 40px; }
+  .day { display: grid; grid-template-columns: 48px minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: var(--ds-3); row-gap: 0; align-items: start; padding: var(--ds-2) var(--ds-3); }
+  .dayHead { grid-column: 1; grid-row: 1; flex-direction: column; align-items: center; gap: 0; padding-top: 2px; }
+  .cards { grid-column: 2; grid-row: 1 / span 9; }
+  /* Le « + » tient sous la date ; un jour vide reste sur une ligne. */
+  .add { grid-column: 1; grid-row: 2; }
+  .day[data-empty] { align-items: center; }
+  .day[data-empty] .add { grid-column: 2; grid-row: 1; justify-self: end; min-width: 48px; }
 }
 @media (min-width: 1100px) {
   .week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--ds-2); }
   .day { min-height: 220px; padding: var(--ds-2); }
   .dayHead { flex-direction: column; gap: 0; }
   .add { margin-top: auto; }
+  .add svg { opacity: .55; }
+  .add:hover svg, .add:focus-visible svg { opacity: 1; }
 }
 
 /* Semaine ou tout le programme (décision 2026-12-30-programme-vue-ensemble) : bascule en haut, bouton court au téléphone. */
 .viewNarrow { display: none; }
 @media (max-width: 559px) { .viewWide { display: none; } .viewNarrow.viewNarrow { display: inline-flex; padding: 0 var(--ds-2); } }
 
-/* Outils de la semaine */
-.tools { display: flex; flex-direction: column; gap: var(--ds-4); }
+/* « Outils » de la semaine : un menu au bout de la barre, le choix ouvert au-dessus de la grille. */
+.toolbar { align-items: center; }
+.menuSlot { display: flex; align-items: center; gap: var(--ds-2); margin-inline-start: auto; }
+.menuPanel { flex: 1 1 100%; }
+/* Téléphone : le nom et « Programme » sur une ligne, la semaine et « Outils » sur la suivante ; « Revenir » passe dessous. */
+@media (max-width: 559px) {
+  .toolbar .chooser { flex: 1 1 0; inline-size: auto; }
+  .toolbar .weekNav { display: contents; }
+  .toolbar .weekLabel { flex: 1 1 0; min-width: 0; }
+  .toolbar .menuSlot { margin-inline-start: 0; }
+  .toolbar .backNow, .toolbar .menuPanel { order: 1; }
+}
+.menuRule { margin: var(--ds-1) var(--ds-2); border: 0; border-top: 1px solid var(--ds-rule); }
 .panelList { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--ds-1); }
 /* D-269 : publier la semaine ou tout le programme ; la liste par semaine défile si le programme est long. */
 .publish { display: flex; flex-direction: column; gap: var(--ds-3); }
@@ -89,15 +107,14 @@
 
 /* Gestes de la semaine (D-158) : glisser, copier, coller, retirer, annuler. */
 .cardWrap { position: relative; }
-.cardWrap .card { padding-right: 44px; }
-.cardMenu { position: absolute; top: 4px; right: 4px; }
+.cardMenu { position: absolute; top: 2px; right: 2px; }
+.cardMenu summary { border-color: transparent; background: transparent; box-shadow: none; color: var(--ds-ink-2); }
+.cardMenu summary:hover { background: var(--ds-surface-3); color: var(--ds-ink); }
 .cardWrap[data-grab] { cursor: grab; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .cardWrap[data-grab] .card { -webkit-touch-callout: none; }
 /* D-221 · séance tenue : elle suit le pointeur ; le jour visé s’allume. */
 .sorting, .sorting * { cursor: grabbing; -webkit-user-select: none; user-select: none; }
 .ghost { position: fixed; z-index: 70; pointer-events: none; transform: translate(-50%, calc(-100% - 12px)); max-inline-size: min(280px, 80vw); padding: var(--ds-2) var(--ds-3); border-radius: var(--ds-radius); border-left: 4px solid var(--ds-coach); background: var(--ds-surface); color: var(--ds-ink); box-shadow: var(--ds-shadow-lg); font-weight: 700; font-size: var(--ds-text-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.narrowHint { display: none; }
-@media (max-width: 559px) { .narrowHint { display: block; } }
 .dragging { opacity: .45; }
 .dropTarget { border-color: var(--ds-coach); box-shadow: inset 0 0 0 2px var(--ds-coach); background: var(--ds-coach-soft); }
 .paste { align-self: stretch; display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 40px; padding: 0 var(--ds-2); border: 1px dashed var(--ds-coach); border-radius: var(--ds-radius); background: transparent; color: var(--ds-coach-text); font: inherit; font-size: var(--ds-text-sm); font-weight: 700; cursor: pointer; }
@@ -125,8 +142,7 @@
 .weekLabel { display: inline-flex; flex-direction: column; align-items: center; text-align: center; min-width: 9.5rem; line-height: 1.25; }
 
 /* D-274 · Sélecteur « Calendrier de » (moi, un élève, un groupe) et « Mon calendrier » du coach. */
-.chooser { display: flex; flex-direction: column; gap: 4px; min-width: 0; inline-size: min(100%, 340px); }
-.chooserLabel { font-family: var(--ds-font-display); font-weight: 600; font-size: var(--ds-text-sm); color: var(--ds-ink-2); }
+.chooser { display: flex; flex-direction: column; min-width: 0; inline-size: min(100%, 340px); }
 .myWeek { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--ds-2); }
 .myDay { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: var(--ds-3); padding: var(--ds-3); border: 1px solid var(--ds-card-rule); border-radius: var(--ds-radius-lg); background: var(--ds-surface); box-shadow: var(--ds-elev-1); }
 .myToday { border-color: var(--ds-coach); box-shadow: inset 0 3px 0 var(--ds-coach); }

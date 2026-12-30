@@ -1,5 +1,6 @@
 'use client';
 
+import { useKeptText } from '@/components/use-kept-text';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -148,7 +149,7 @@ export function FeedbackSent({ wid, aid, sid, stateLabel, rpe, gap, intent, deta
   const router = useRouter();
   const { run, pending, error } = useIntent<{ revision: number; reopened: boolean }>();
   const [open, setOpen] = useState(false);
-  const [text, setText] = useState('');
+  const [text, setText] = useKeptText(`mot:${wid}:${sid}`);
   const [added, setAdded] = useState<string | null>(null);
   const gapText = gap === null || !intent ? null : gap < 0 ? 'Plus facile que prévu.' : gap > 0 ? 'Plus dur que prévu : ton coach le verra.' : 'Ressenti conforme à l’objectif.';
   async function sendWord() {

@@ -23,7 +23,7 @@ export function toRows(entries: InboxEntry[], tz: string, href: (e: InboxEntry) 
         name: e.name,
         team: e.kind === 'team',
         initials: initials(e.name),
-        preview: p ? (p.count > 1 ? `${p.count} retours de séance à traiter` : `Retour à traiter${p.title ? ` : ${excerpt(p.title, 44)}` : ''}`)
+        preview: p ? (p.count > 1 ? `${p.count} retours à traiter` : `Retour${p.title ? ` : ${excerpt(p.title, 44)}` : ' à traiter'}`)
           : e.last ? `${e.last.mine ? 'Vous : ' : ''}${excerpt(e.last.body, 60)}` : e.kind === 'team' ? 'Écrire au groupe' : 'Démarrer la discussion',
         when: e.last ? whenShort(e.last.createdAt, tz) : null,
         unread: e.unread,

@@ -21,6 +21,7 @@ async function as(browser: Browser, who: string, width: number): Promise<Page> {
 test('importer un programme chez un élève, puis le publier', async ({ browser }) => {
   const coach = await as(browser, 'Marine Roy', 1440);
   await coach.goto(`/coach/${WS_A}/calendar?athlete=${NOAH}`);
+  await coach.getByTestId('week-tools').getByText('Outils', { exact: true }).click();
   await coach.getByRole('link', { name: 'Importer un programme' }).click();
   await expect(coach.getByRole('heading', { level: 1, name: 'Importer un programme pour Noah' })).toBeVisible();
   const start = coach.getByLabel('Sa première semaine commence');

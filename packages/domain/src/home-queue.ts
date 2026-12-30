@@ -59,7 +59,7 @@ export function homeQueue(tasks: QueueTask[], reviews: QueueReview[], relances: 
     if (QUIET.has(t.rule)) { quiet.push(t.key); continue; }
     const r = t.rule === 'feedback_review' ? byReview.get(t.ref) : undefined;
     const heavy = r ? isHeavyReview(r) : t.rule === 'readiness_talk';
-    add(t.who, { key: t.key, rule: t.rule, tag: NEED_TAGS[t.rule], dueOn: t.dueOn, weight: r ? (heavy ? 80 : r.words ? 60 : 40) : BASE[t.rule], line: r ? reviewLine(r) : needLine(t.reason) }, heavy);
+    add(t.who, { key: t.key, rule: t.rule, tag: NEED_TAGS[t.rule], dueOn: t.dueOn, weight: r ? (heavy ? 80 : r.words ? 60 : 52) : BASE[t.rule], line: r ? reviewLine(r) : needLine(t.reason) }, heavy);
   }
   for (const x of relances) {
     if (x.kind === 'bravo') continue;

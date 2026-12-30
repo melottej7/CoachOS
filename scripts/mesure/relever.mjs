@@ -13,7 +13,7 @@ const out = path.resolve('.data/mesure', phase);
 fs.mkdirSync(out, { recursive: true });
 
 const ATHLETE = [['aujourdhui', `/athlete/${WS}/today`], ['programme', `/athlete/${WS}/schedule`], ['echanges', `/athlete/${WS}/messages`], ['progression', `/athlete/${WS}/progress`]];
-const COACH = [['accueil', `/coach/${WS}/planning`], ['messages', `/coach/${WS}/messages`], ['conversation', `/coach/${WS}/messages/${CAMILLE}`], ['calendrier', `/coach/${WS}/calendar`], ['calendrier-eleve', `/coach/${WS}/calendar?athlete=${CAMILLE}`], ['eleves', `/coach/${WS}/athletes`], ['dossier', `/coach/${WS}/athletes/${CAMILLE}`]];
+const COACH = [['accueil', `/coach/${WS}/planning`], ['messages', `/coach/${WS}/messages`], ['conversation', `/coach/${WS}/messages/${CAMILLE}`], ['calendrier', `/coach/${WS}/calendar`], ['calendrier-eleve', `/coach/${WS}/calendar?athlete=${CAMILLE}`], ['eleves', `/coach/${WS}/athletes`], ['dossier', `/coach/${WS}/athletes/${CAMILLE}`], ['retour', null]];
 const SIZES = { 390: { width: 390, height: 844 }, 1440: { width: 1440, height: 900 } };
 
 const browser = await chromium.launch();
@@ -30,6 +30,8 @@ async function as(name, size) {
   await page.waitForURL((u) => !u.pathname.startsWith('/demo'));
   return page;
 }
+/** Le premier retour à traiter (son adresse change à chaque base neuve). */
+const firstReview = async (page) => { await page.goto(`${BASE}/coach/${WS}/review`); return page.locator('main a[href*="/review/"]').first().getAttribute('href'); };
 const count = async () => (await (await fetch(`${BASE}/api/mesure`)).json()).n;
 const median = (a) => [...a].sort((p, q) => p - q)[Math.floor(a.length / 2)];
 
@@ -71,7 +73,7 @@ const rows = [];
 for (const size of [390, 1440]) {
   for (const [name, list] of [['Camille Laurent', ATHLETE], ['Marine Roy', COACH]]) {
     const page = await as(name, size);
-    for (const [n, url] of list) if (!only || only.split(',').includes(n)) rows.push(await measure(page, n, url, size));
+    for (const [n, url] of list) if (!only || only.split(',').includes(n)) rows.push(await measure(page, n, url ?? await firstReview(page), size));
     await page.context().close();
   }
 }

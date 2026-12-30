@@ -51,7 +51,7 @@ await flow('Élève : valider sa séance avec son ressenti', PHONE, 'Camille Lau
 });
 await flow('Coach : répondre à un retour depuis l’Accueil', PHONE, 'Marine Roy', async (p, h, start) => {
   await p.goto(`${BASE}/coach/${WS}/planning`); start();
-  const direct = p.getByRole('link', { name: /Lire et répondre/ }).or(p.getByRole('button', { name: /^Répondre/ })).first();
+  const direct = p.getByRole('link', { name: /Lire et répondre|^Répondre : / }).or(p.getByRole('button', { name: /^Répondre/ })).first();
   await h.tap(direct);
   const field = p.locator('textarea:visible').first();
   if (!(await field.waitFor({ timeout: 2500 }).then(() => true, () => false))) await h.tap(p.getByRole('button', { name: /Répondre/ }).first());
@@ -61,12 +61,13 @@ await flow('Coach : répondre à un retour depuis l’Accueil', PHONE, 'Marine R
 });
 await flow('Coach : modifier une séance depuis le Calendrier', DESK, 'Marine Roy', async (p, h, start) => {
   await p.goto(`${BASE}/coach/${WS}/calendar?athlete=20000000-0000-4000-8000-000000000001`); start();
-  await h.tap(p.getByRole('link', { name: /Montées régulières/ }).first());
-  await p.locator('#title, input[name=title]').first().waitFor();
-  await p.locator('#title, input[name=title]').first().fill('Montées régulières 8 × 45 s');
+  await h.tap(p.locator('[data-workout] a[href*="/workouts/"]').last());
+  const title = p.locator('#title, input[name=title]').first();
+  if (!(await title.waitFor({ timeout: 2500 }).then(() => true, () => false))) await h.tap(p.getByRole('link', { name: /^Modifier/ }).or(p.getByRole('button', { name: /^Modifier/ })).first());
+  await title.waitFor();
+  await title.fill('Séance retouchée');
   await h.tap(p.getByRole('button', { name: /^Enregistrer|^Garder|^Publier/ }).first());
   await p.waitForTimeout(600);
-  return p.url().replace(BASE, '').replace(WS, '…').slice(0, 90);
 });
 await flow('Coach : retour en arrière, Élèves filtrés et descendus', DESK, 'Marine Roy', async (p, h, start) => {
   await p.goto(`${BASE}/coach/${WS}/athletes`); start();

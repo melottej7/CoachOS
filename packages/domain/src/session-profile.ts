@@ -99,6 +99,22 @@ export function sessionProfile(blocks: Block[], sport: Sport, refs?: References)
 }
 
 /**
+ * Bande de zones d’une carte de calendrier : les barres voisines de même zone réunies, [zone (0 = inconnue), secondes].
+ * Vide pour une séance sans déroulé ou de renforcement : rien à montrer plutôt qu’une bande sans sens.
+ */
+export function cardProfile(blocks: Block[], sport: Sport, refs?: References): [zone: number, seconds: number][] {
+  if (isStrength(sport)) return [];
+  const out: [number, number][] = [];
+  for (const x of sessionProfile(blocks, sport, refs)) {
+    const zone = x.levelKnown ? x.level : 0;
+    const last = out.at(-1);
+    if (last && last[0] === zone) last[1] += x.seconds;
+    else out.push([zone, x.seconds]);
+  }
+  return out.some(([z]) => z) ? out : [];
+}
+
+/**
  * D-243 · Part de l’intensité dans une séance, pour le volume d’un programme : endurance (Z1–Z2), spécifique (Z3–Z4),
  * intense (Z5–Z7) ; une séance de musculation compte en renforcement. Secondes (estimées pour une distance).
  */
