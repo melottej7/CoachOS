@@ -23,7 +23,7 @@ test('objectif guidé, analyse de l’IA et trois façons de créer le programme
   const date = new Date(Date.now() + 120 * 86_400_000).toISOString().slice(0, 10);
   const camille = await as(browser, 'Camille Laurent', { width: 390, height: 844 });
   // Profil de base par l’API, puis l’objectif dans le formulaire de l’élève.
-  await camille.goto(`/athlete/${WS_A}/setup`);
+  await camille.goto(`/athlete/${WS_A}/setup#infos`);
   const put = await camille.evaluate(async ({ wid }) => (await fetch(`/api/v1/workspaces/${wid}/athlete-profile`, {
     method: 'PUT', headers: { 'content-type': 'application/json', 'idempotency-key': crypto.randomUUID() },
     body: JSON.stringify({ sport: 'running', level: 'intermediate', experience: '1to3', weeklySessions: '2to3', availableDays: [2, 4, 7] }),

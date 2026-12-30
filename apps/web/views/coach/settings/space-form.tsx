@@ -10,7 +10,7 @@ import {
 import { mutate, newKey } from '@/components/api-client';
 import type { CoachCardData } from '@/components/coach-card';
 import { fieldError, useIntent } from '@/components/use-intent';
-import { AccentScope, Button, Card, ChipChecks, Cluster, Field, Grid, Heading, IconButton, Input, Stack, Text, Textarea } from '@/design';
+import { AccentScope, Button, Card, ChipChecks, Cluster, Field, FoldRow, FoldRows, Grid, Heading, IconButton, Input, Stack, Text, Textarea } from '@/design';
 import { CoachIdentity } from '@/views/coach-profile';
 import { ErrorSummary } from '@/views/error-summary';
 import s from './settings.module.css';
@@ -32,17 +32,27 @@ const LABELS = {
 };
 const IDS = { name: 'name', tagline: 'tagline', bio: 'bio', approach: 'approach', experienceYears: 'years', contactEmail: 'contact', websiteUrl: 'website', socialUrl: 'social', certifications: 'cert' };
 
-function Section({ id, title, intro, children }: { id: string; title: string; intro?: string; children: React.ReactNode }) {
+/** Dans l’assistant : une étape, son titre et sa phrase. Dans Paramètres : une ligne « titre · valeur » à ouvrir. */
+function Section({ id, title, intro, value, open, children }: { id: string; title: string; intro?: string; value?: string; open?: boolean; children: React.ReactNode }) {
+  if (!intro) {
+    return (
+      <FoldRow title={<Heading level={2} size={4} id={id}>{title}</Heading>} value={value} open={open}>
+        <Stack as="section" gap={4} aria-labelledby={id}>{children}</Stack>
+      </FoldRow>
+    );
+  }
   return (
     <Stack as="section" gap={4} aria-labelledby={id}>
       <Stack gap={1}>
         <Heading level={2} size={3} id={id}>{title}</Heading>
-        {intro ? <Text size="sm" muted>{intro}</Text> : null}
+        <Text size="sm" muted>{intro}</Text>
       </Stack>
       {children}
     </Stack>
   );
 }
+
+const Parts = ({ wizard, children }: { wizard: boolean; children: React.ReactNode }) => (wizard ? <>{children}</> : <FoldRows>{children}</FoldRows>);
 
 /**
  * Présentation de l’espace (D-022), refonte Chrono (D-155). Assistant en quatre étapes facultatives juste après la création,
@@ -119,7 +129,7 @@ export function SpaceForm({ wid, initial, mode, after }: { wid: string; initial:
 
   return (
     <form onSubmit={submit} noValidate>
-      <Stack gap={8}>
+      <Stack gap={wizard ? 8 : 5}>
         <div ref={top} tabIndex={-1} style={{ outline: 'none' }}>
           {wizard ? (
             <Stack gap={2}>
@@ -131,23 +141,24 @@ export function SpaceForm({ wid, initial, mode, after }: { wid: string; initial:
         <ErrorSummary error={save.error} onRetry={() => void persist()} labels={LABELS} ids={IDS} />
 
         {!wizard ? (
-          <Field id="name" label="Nom de l’espace" hint="Visible par tes élèves, en haut de leur application et sur l’invitation" error={err('name')}>
+          <Field id="name" label="Nom de l’espace" hint="Visible par tes élèves" error={err('name')}>
             <Input id="name" required maxLength={120} value={v.name} onChange={(e) => set('name', e.target.value)} invalid={!!err('name')} hasHint />
           </Field>
         ) : null}
 
+        <Parts wizard={wizard}>
         {/* Audit d’usage (T7) : hors assistant, les sports encadrés viennent juste après le nom : ils décident de ce que CoachOS montre. */}
         {show(0) ? (
-          <Section id="sec-spe" title="Spécialités" intro={wizard ? 'Quels sports encadres-tu, et pour qui ? Tes futurs élèves sauront s’ils sont au bon endroit.' : undefined}>
+          <Section id="sec-spe" title="Spécialités" value={v.sports.length ? v.sports.map((x) => SPORT_LABELS[x]).join(', ') : 'Tous les sports'} intro={wizard ? 'Quels sports encadres-tu, et pour qui ? Tes futurs élèves sauront s’ils sont au bon endroit.' : undefined}>
             <ChipChecks legend="Sports encadrés" value={v.sports} onChange={(x) => set('sports', x)} options={SPORTS.map((x) => ({ value: x, label: SPORT_LABELS[x] }))}
-              hint="Décident aussi de ce que CoachOS te montre : endurance, musculation (Exercices, séances en séries, vidéos), ou les deux. Rien de coché : tout est proposé." />
+              hint="Ils décident de ce que CoachOS te montre. Rien de coché : tout est proposé." />
             <ChipChecks legend="Publics accompagnés" value={v.audiences} onChange={(x) => set('audiences', x)} options={LEVELS.map((x) => ({ value: x, label: AUDIENCE_LABELS[x] }))} />
             <ChipChecks legend="Objectifs préparés" value={v.goals} onChange={(x) => set('goals', x)} options={COACH_GOALS.map((x) => ({ value: x, label: COACH_GOAL_LABELS[x] }))} />
           </Section>
         ) : null}
 
         {show(1) ? (
-          <Section id="sec-pres" title="Présentation" intro={wizard ? 'Présente-toi en quelques mots : tes élèves verront cette présentation dès l’invitation.' : undefined}>
+          <Section id="sec-pres" title="Présentation" value={v.tagline || (v.bio ? 'Rédigée' : 'À rédiger')} open={['tagline', 'bio', 'approach', 'experienceYears', 'certifications'].some((x) => err(x))} intro={wizard ? 'Présente-toi en quelques mots : tes élèves verront cette présentation dès l’invitation.' : undefined}>
             <Field id="tagline" label="Accroche" hint="Une phrase, par exemple « Coaching running et trail, du premier 10 km à l’ultra »" error={err('tagline')}>
               <Input id="tagline" maxLength={120} value={v.tagline} onChange={(e) => set('tagline', e.target.value)} invalid={!!err('tagline')} hasHint />
             </Field>
@@ -182,7 +193,7 @@ export function SpaceForm({ wid, initial, mode, after }: { wid: string; initial:
 
 
         {show(2) ? (
-          <Section id="sec-id" title="Identité visuelle" intro={wizard ? 'Ton logo ou ta photo, et la couleur de ton espace : tes élèves les retrouvent sur leur téléphone.' : undefined}>
+          <Section id="sec-id" title="Identité visuelle" value={`${logoVersion ? 'Logo · ' : ''}${ACCENT_LABELS[v.accent]}`} intro={wizard ? 'Ton logo ou ta photo, et la couleur de ton espace : tes élèves les retrouvent sur leur téléphone.' : undefined}>
             <Stack gap={2}>
               <Text as="span" strong id="logo-label">Logo ou photo</Text>
               <Cluster gap={2}>
@@ -197,7 +208,6 @@ export function SpaceForm({ wid, initial, mode, after }: { wid: string; initial:
             <fieldset style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}>
               <Stack gap={2}>
                 <Text as="legend" strong>Couleur de l’espace</Text>
-                <Text size="sm" muted>Palettes lisibles en clair et en sombre ; tes élèves la voient dans leur application.</Text>
                 <div className={s.swatches}>
                   {ACCENTS.map((a) => (
                     <label key={a} className={s.swatch}>
@@ -221,7 +231,7 @@ export function SpaceForm({ wid, initial, mode, after }: { wid: string; initial:
         ) : null}
 
         {show(3) ? (
-          <Section id="sec-info" title="Infos pratiques" intro={wizard ? 'Dernière étape : où te trouver et comment te contacter. Tout est facultatif.' : 'Visibles par tes élèves et par les personnes que tu invites.'}>
+          <Section id="sec-info" title="Infos pratiques" value={v.city || 'Ville, contact, langues'} open={['contactEmail', 'websiteUrl', 'socialUrl', 'city'].some((x) => err(x))} intro={wizard ? 'Dernière étape : où te trouver et comment te contacter. Tout est facultatif.' : undefined}>
             <Grid min={220} gap={4}>
               <Field id="city" label="Ville ou région"><Input id="city" maxLength={80} value={v.city} onChange={(e) => set('city', e.target.value)} /></Field>
               <Field id="contact" label="E-mail de contact affiché" error={err('contactEmail')}>
@@ -240,15 +250,19 @@ export function SpaceForm({ wid, initial, mode, after }: { wid: string; initial:
           </Section>
         ) : null}
 
-        <Card pad={4} tinted>
-          <Cluster gap={2}>
-            {wizard && step > 0 ? <Button icon="chevronLeft" onClick={() => setStep(step - 1)}>Précédent</Button> : null}
-            {wizard && step < STEPS.length - 1
-              ? <Button variant="primary" iconRight="arrowRight" onClick={() => setStep(step + 1)}>Suivant</Button>
-              : <Button type="submit" variant="primary" icon="check" loading={save.pending}>{wizard ? 'Terminer' : 'Enregistrer la présentation'}</Button>}
-            {wizard ? <Button variant="ghost" disabled={save.pending} onClick={() => void persist()}>Enregistrer et finir plus tard</Button> : null}
-          </Cluster>
-        </Card>
+        </Parts>
+
+        {wizard ? (
+          <Card pad={4} tinted>
+            <Cluster gap={2}>
+              {step > 0 ? <Button icon="chevronLeft" onClick={() => setStep(step - 1)}>Précédent</Button> : null}
+              {step < STEPS.length - 1
+                ? <Button variant="primary" iconRight="arrowRight" onClick={() => setStep(step + 1)}>Suivant</Button>
+                : <Button type="submit" variant="primary" icon="check" loading={save.pending}>Terminer</Button>}
+              <Button variant="ghost" disabled={save.pending} onClick={() => void persist()}>Enregistrer et finir plus tard</Button>
+            </Cluster>
+          </Card>
+        ) : <Cluster><Button type="submit" variant="primary" icon="check" loading={save.pending}>Enregistrer</Button></Cluster>}
       </Stack>
     </form>
   );

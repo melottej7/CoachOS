@@ -32,7 +32,7 @@ test('zones d’allure : VMA 12,2 donne les allures du fondateur, lisibles à 14
   const r = await putRefs(coach, { vmaKmh: 12.2, ftpW: null, cssSecPer100: null });
   expect(r.status(), await r.text()).toBe(200);
 
-  await coach.goto(`/coach/${WS_A}/athletes/${NOAH}?onglet=progression`);
+  await coach.goto(`/coach/${WS_A}/athletes/${NOAH}?onglet=progression#refs`);
   const table = coach.getByRole('table', { name: /Cibles par zone pour Noah/ });
   await expect(table).toBeVisible({ timeout: 60_000 });
   for (const pace of ['7:30 à 6:45 /km', '6:45 à 6:15 /km', '6:15 à 5:45 /km', '5:45 à 5:20 /km', '5:20 à 5:00 /km', '5:00 à 4:40 /km', '4:40 à 4:20 /km']) {
@@ -42,14 +42,15 @@ test('zones d’allure : VMA 12,2 donne les allures du fondateur, lisibles à 14
   await shot(coach, 'zones-allure-1440');
 
   const phone = await as(browser, 'Marine Roy', PHONE);
-  await phone.goto(`/coach/${WS_A}/athletes/${NOAH}?onglet=progression`);
+  await phone.goto(`/coach/${WS_A}/athletes/${NOAH}?onglet=progression#refs`);
   const list = phone.getByRole('list', { name: /Cibles par zone pour Noah/ });
   await expect(list).toBeVisible({ timeout: 60_000 });
   await expect(phone.getByRole('table', { name: /Cibles par zone/ })).toHaveCount(0);
   await expect(list.getByRole('listitem')).toHaveCount(7);
   const z4 = list.getByRole('listitem').nth(3);
   await expect(z4).toContainText('5:45 à 5:20 /km');
-  await expect(z4).toContainText('soutenu mais tenable, quelques mots');
+  await phone.getByText('Sensations et usages').click();
+  await expect(phone.getByText(/^soutenu mais tenable, quelques mots/).filter({ visible: true })).toBeVisible();
   // Aucun texte coupé : chaque fiche tient dans la largeur de la liste.
   const clipped = await list.evaluate((ul) => [...ul.querySelectorAll('li *')].filter((e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow !== 'visible').length);
   expect(clipped).toBe(0);

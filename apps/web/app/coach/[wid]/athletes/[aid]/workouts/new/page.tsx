@@ -19,9 +19,9 @@ import { toExerciseOption } from '@/views/coach/workout/exercise-option';
 export const metadata = { title: 'Nouvelle séance' };
 
 /** X20, refonte Chrono (D-147) : créer une prescription, enregistrée en brouillon. Lectures en parallèle. */
-export default async function NewWorkout({ params, searchParams }: { params: Promise<{ wid: string; aid: string }>; searchParams: Promise<{ date?: string; template?: string; sport?: string; titre?: string; notation?: string }> }) {
+export default async function NewWorkout({ params, searchParams }: { params: Promise<{ wid: string; aid: string }>; searchParams: Promise<{ date?: string; template?: string; sport?: string; titre?: string; notation?: string; from?: string }> }) {
   const { wid, aid } = await params;
-  const { date, template, sport: sportParam, titre, notation } = await searchParams;
+  const { date, template, sport: sportParam, titre, notation, from } = await searchParams;
   const actor = await requireActor();
   const athlete = (await listAssignedAthletes(actor.userId, wid)).find((a) => a.id === aid);
   if (!athlete) notFound();
@@ -65,11 +65,11 @@ export default async function NewWorkout({ params, searchParams }: { params: Pro
       <Stack gap={1}>
         <Eyebrow tone="coach"><AthleteLink wid={wid} id={aid}>{athlete.displayName}</AthleteLink></Eyebrow>
         <Heading level={1} size={1}>Nouvelle séance</Heading>
-        {w ? <Text muted>À partir de « {w.title} » ({cos ? 'séance CoachOS' : 'bibliothèque'}). Ajuste-la pour {first} : la séance {cos ? 'CoachOS' : 'de la bibliothèque'} ne change pas.</Text> : null}
-        {fromAi ? <Text muted>Brouillon préparé par l’IA : relis-le et corrige-le ; rien n’est enregistré ni publié tant que tu ne le fais pas.</Text> : null}
+        {w ? <Text muted>À partir de « {w.title} » ({cos ? 'séance CoachOS' : 'bibliothèque'}).</Text> : null}
+        {fromAi ? <Text muted>Brouillon préparé par l’IA, à relire avant de publier.</Text> : null}
       </Stack>
       {/* D-201 : choisir une séance type recharge la page ; la clé repart d’un formulaire neuf, prérempli. */}
-      <WorkoutForm flagged={flagged} key={fromId ?? 'vide'} startedFrom={fromId ? 'template' : fromAi ? 'ai' : 'hand'} templates={library.map(templateOption)} levels={levels} ai={await aiEnabled(actor.userId, wid)} modules={modules} exercises={exercises.map(toExerciseOption)} gear={gear} lastDone={lastDoneByExercise(loadProgress(history))}
+      <WorkoutForm toWeek={from === 'semaine'} flagged={flagged} key={fromId ?? 'vide'} startedFrom={fromId ? 'template' : fromAi ? 'ai' : 'hand'} templates={library.map(templateOption)} levels={levels} ai={await aiEnabled(actor.userId, wid)} modules={modules} exercises={exercises.map(toExerciseOption)} gear={gear} lastDone={lastDoneByExercise(loadProgress(history))}
         savedBlocks={savedBlocks} refs={est.refs} estimate={est.estimate} wid={wid} aid={aid} athleteName={athlete.displayName} timeZone={athlete.timeZone} cancelHref={back}
         initial={w
           ? { title: w.title, localDate, sport: w.sport, minutes: w.durationSeconds ? String(Math.round(w.durationSeconds / 60)) : '', instructions: w.instructions ?? '', intervals: w.intervals }

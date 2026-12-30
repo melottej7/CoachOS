@@ -37,14 +37,11 @@ export default async function Zones({ params }: { params: Promise<{ wid: string 
   const why = lvl.confirmed ? 'd’après ton niveau, confirmé par ton coach' : lvl.level ? 'd’après le niveau de ton bilan' : 'en attendant ton bilan';
 
   return (
-    <Stack gap={8}>
+    <Stack gap={5}>
       <Cluster><LinkButton href={`/athlete/${wid}/progress`} variant="ghost" size="sm" icon="chevronLeft">Progression</LinkButton></Cluster>
-      <Stack gap={2}>
-        <Eyebrow tone="coach">Progression</Eyebrow>
+      <Stack gap={1}>
         <Heading level={1} size={1}>Mes zones</Heading>
-        <Text size="md" muted>
-          {groups.length} zones, {why}. Tes séances parlent en zones de Z1 à Z7 ; voici ce qu’elles veulent dire pour toi.
-        </Text>
+        <Text size="sm" muted>{groups.length} zones, {why}.</Text>
       </Stack>
 
       {shown.map((ref) => {
@@ -80,26 +77,30 @@ export default async function Zones({ params }: { params: Promise<{ wid: string 
                         <span className={s.chips}>{g.zones.map((z) => <ZoneChip key={z} zone={z} />)}</span>
                         <span className={s.text}>
                           <strong>{g.name}</strong>
-                          <Text as="span" size="sm" muted>{g.feel} · {g.use}</Text>
-                          <Text as="span" size="sm" muted>Au ressenti : {groupWords(g)}</Text>
+                          <Text as="span" size="sm" muted>{g.feel}</Text>
                         </span>
                         <span className={s.target}>{groupTarget(g, ref, v)}</span>
                       </li>
                     ))}
                   </ul>
+                  <Disclosure summary="À quoi sert chaque zone">
+                    <ul className={s.uses}>
+                      {groups.map((g) => <li key={g.code}><strong>{g.name}</strong><Text as="span" size="sm" muted>{g.use} · au ressenti : {groupWords(g)}</Text></li>)}
+                    </ul>
+                  </Disclosure>
                   <Disclosure summary={`Refaire le test : ${guide.title.replace(/^T/, 't')}`}>
                     <Stack gap={2}>
                       {steps}
-                      <Text size="sm" muted>Note ton résultat dans le retour de la séance de test : ton coach le valide et tes zones suivent.</Text>
+                      <Text size="sm" muted>Note ton résultat dans ton retour : ton coach le valide et tes zones suivent.</Text>
                     </Stack>
                   </Disclosure>
                 </>
               ) : (
                 <Stack gap={3}>
-                  <Text size="md">Un test donne ce repère : tes séances affichent alors tes allures{ref === 'ftp' ? ' et tes puissances' : ''} zone par zone.</Text>
+                  <Text size="md">Un test, et tes séances affichent tes {ref === 'ftp' ? 'puissances' : 'allures'}.</Text>
                   <Heading level={3} size={4}>{guide.title}</Heading>
                   {steps}
-                  <Text size="sm" muted>Ton coach place ce test dans ton programme ; note ton résultat dans le retour de la séance et il le valide.</Text>
+                  <Text size="sm" muted>Ton coach place ce test dans ton programme. Note ton résultat dans ton retour.</Text>
                   <div><LinkButton href={`/athlete/${wid}/messages/coach`} icon="chat" size="sm">En parler à mon coach</LinkButton></div>
                 </Stack>
               )}

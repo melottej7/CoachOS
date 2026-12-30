@@ -81,7 +81,7 @@ test('mes zones : sans repère le test, puis un test de 20 minutes validé d’u
 
   // Coach, au téléphone : le repère et son origine dans le dossier.
   const phone = await as(browser, 'Hugo Petit', PHONE);
-  await phone.goto(`/coach/${WS_B}/athletes/${LEA}?onglet=progression`);
+  await phone.goto(`/coach/${WS_B}/athletes/${LEA}?onglet=progression#refs`);
   await expect(phone.getByLabel('FTP · vélo')).toHaveValue('228');
   await expect(phone.getByText(/^FTP mesurée par un test le /)).toBeVisible();
   expect(await overflow(phone)).toBe(0);

@@ -67,7 +67,7 @@ export const TOURS: Record<TourId, TourStep[]> = {
     { path: 'any', targets: ['nav-review'], action: 'click', text: 'Touche « Messages ». Je te suis.' },
     { path: 'any', targets: ['messages-filter'], text: 'Une conversation par élève, retours de séance compris. « À traiter » ne garde que ce qui attend ta réponse.' },
     { path: 'any', targets: ['nav-library'], action: 'click', text: 'Touche « Bibliothèque ». Je te suis.' },
-    { path: `${C}/library`, targets: ['library-coachos'], text: 'Tes séances types en haut, et ici les séances CoachOS prêtes à l’emploi : utilise-les telles quelles ou copie-les pour les adapter.', mood: 'wink', href: (w) => `/coach/${w}/library` },
+    { path: `${C}/library`, targets: ['library-coachos'], text: 'Les séances CoachOS prêtes à l’emploi : utilise-les telles quelles, ou copie-les dans tes séances types.', mood: 'wink', href: (w) => `/coach/${w}/library` },
     // Au téléphone, « Paramètres » n’est pas dans la barre du bas : l’étape saute, le menu du compte en parle.
     { path: 'any', targets: ['nav-settings'], optional: true, text: 'Paramètres : ta présentation, tes spécialités, ton logo et ta couleur.' },
     // D-143 : plus de bouton permanent ; la visite se relance depuis le menu du compte.

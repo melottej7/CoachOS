@@ -1,5 +1,5 @@
 import { expect, test } from './contextes';
-import type { Browser, Page } from '@playwright/test';
+import type { Browser, Page } from './contextes';
 
 /**
  * Décision 2026-12-08-effectif-actions-en-lot · Élèves : cocher plusieurs élèves, leur écrire le même message (aperçu,

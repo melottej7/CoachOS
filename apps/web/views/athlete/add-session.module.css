@@ -10,9 +10,11 @@
 @media (min-width: 560px) { .quick { display: flex; flex-wrap: wrap; } .quickBtn { padding: 0 var(--ds-4); border-radius: var(--ds-radius-full); } }
 /* « + » rond du Programme, au téléphone seulement (comme le calendrier du coach, décision 2026-12-08-plus-calendrier). */
 .fab { display: none; }
+.wideOnly { display: block; }
 .fabSpace { display: none; }
 @media (max-width: 767px) {
   .fab { position: fixed; right: var(--ds-4); bottom: calc(var(--ds-bottom-bar, 0px) + var(--ds-4)); z-index: 35; display: grid; place-items: center; inline-size: 56px; block-size: 56px; border-radius: 50%; background: var(--ds-primary); color: var(--ds-on-primary); box-shadow: var(--ds-shadow-lg); }
   .fab:focus-visible { outline: 3px solid var(--ds-focus, var(--ds-coach)); outline-offset: 3px; }
   .fabSpace { display: block; block-size: 72px; }
+  .wideOnly { display: none; }
 }

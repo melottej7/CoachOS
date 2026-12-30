@@ -1,0 +1,10 @@
+/* 30 décembre 2026 : les rayons, un à la fois ; une ligne qui glisse au téléphone. */
+.tabs { display: flex; gap: var(--ds-1); overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--ds-1)); padding: 2px var(--ds-1); }
+.tabs::-webkit-scrollbar { display: none; }
+.tab { position: relative; flex: none; display: inline-flex; align-items: center; gap: var(--ds-2); min-block-size: 44px; padding-inline: var(--ds-3); border-radius: var(--ds-radius-full); color: var(--ds-ink-2); font-size: var(--ds-text-sm); font-weight: 600; text-decoration: none; }
+.tab:hover { background: var(--ds-surface-2); color: var(--ds-ink); }
+.tab[aria-current] { background: var(--ds-ink); color: var(--ds-bg); }
+.tab:focus-visible { outline: 2px solid var(--ds-focus, var(--ds-coach)); outline-offset: 1px; }
+.count { font-weight: 500; font-variant-numeric: tabular-nums; opacity: .75; }
+/* Audit UX du 13 décembre : une ancre ne glisse plus sous l’en-tête collé. */
+.shelf { scroll-margin-top: 88px; }

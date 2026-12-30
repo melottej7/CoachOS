@@ -8,7 +8,7 @@ import {
 } from '@coachos/domain';
 import { mutate, newKey } from '@/components/api-client';
 import { fieldError, useIntent } from '@/components/use-intent';
-import { Badge, Button, Card, Checkbox, Cluster, Field, Input, Stack, Text, Textarea } from '@/design';
+import { Button, Checkbox, Cluster, Disclosure, Field, FoldRow, FoldRows, Input, Stack, Text, Textarea } from '@/design';
 import s from './settings.module.css';
 
 /**
@@ -47,10 +47,10 @@ export function AutoRulesForm({ wid, initial }: { wid: string; initial: Record<A
                     <Input id={`delay-${rule}`} type="number" inputMode="numeric" min={d.min} max={d.max} value={st.delayDays ?? d.default} disabled={!st.enabled}
                       invalid={!!err} aria-label={`${info.title} : nombre de ${d.label}`}
                       onChange={(e) => set(rule, { delayDays: e.target.value === '' ? d.min : Math.max(d.min, Math.min(d.max, Math.round(Number(e.target.value)))) })} />
-                    <span aria-hidden="true">{d.label}</span>
+                    <span aria-hidden="true"><span className="ds-hide-narrow">{d.label}</span><span className="ds-only-narrow">jours</span></span>
                     {err ? <Text as="span" size="sm" tone="danger">{err}</Text> : null}
                   </span>
-                ) : <Text as="span" size="sm" muted>Dès que l’information manque</Text>}
+                ) : <Text as="span" size="sm" muted className="ds-hide-narrow">Dès que l’information manque</Text>}
               </li>
             );
           })}
@@ -80,11 +80,11 @@ const WHEN: Record<RelanceKind, string> = {
 export function RelanceTemplates({ wid, mine }: { wid: string; mine: Partial<Record<RelanceKind, string>> }) {
   return (
     <Stack gap={4}>
-      <Text size="sm" muted>
-        Ces textes servent de brouillon aux relances de ton Accueil ; tu les retouches encore avant chaque envoi. Trous disponibles :{' '}
-        {RELANCE_PLACEHOLDERS.map((p, i) => <span key={p}>{i ? ', ' : ''}<code className={s.code}>{`{${p}}`}</code> ({RELANCE_PLACEHOLDER_HINTS[p]})</span>)}.
-      </Text>
-      {RELANCE_KINDS.map((k) => <TemplateRow key={k} wid={wid} kind={k} saved={mine[k] ?? null} />)}
+      <Text size="sm" muted>Tes brouillons de relance. Tu les retouches encore avant chaque envoi.</Text>
+      <FoldRows>{RELANCE_KINDS.map((k) => <TemplateRow key={k} wid={wid} kind={k} saved={mine[k] ?? null} />)}</FoldRows>
+      <Disclosure summary="Mots remplacés tout seuls">
+        <Text size="sm" muted>{RELANCE_PLACEHOLDERS.map((p, i) => <span key={p}>{i ? ', ' : ''}<code className={s.code}>{`{${p}}`}</code> ({RELANCE_PLACEHOLDER_HINTS[p]})</span>)}.</Text>
+      </Disclosure>
     </Stack>
   );
 }
@@ -104,15 +104,9 @@ function TemplateRow({ wid, kind, saved }: { wid: string; kind: RelanceKind; sav
     setState({ ok: true, text: body === null ? 'Modèle de CoachOS rétabli.' : 'Enregistré.' });
   }
   return (
-    <Card pad={4}>
+    <FoldRow title={RELANCE_LABELS[kind]} value={current ? 'Ton modèle' : 'Modèle de CoachOS'}>
       <Stack gap={3}>
-        <Cluster between gap={2}>
-          <Stack gap={1}>
-            <Text strong>{RELANCE_LABELS[kind]}</Text>
-            <Text size="sm" muted>{WHEN[kind]}</Text>
-          </Stack>
-          <Badge tone={current ? 'coach' : 'neutral'}>{current ? 'Ton modèle' : 'Modèle de CoachOS'}</Badge>
-        </Cluster>
+        <Text size="sm" muted>{WHEN[kind]}</Text>
         <Field id={`rt-${kind}`} label={<span className="ds-visually-hidden">Modèle « {RELANCE_LABELS[kind]} »</span>} error={unknown.length ? `Trou inconnu : ${unknown.map((u) => `{${u}}`).join(', ')}. Il restera tel quel dans le message.` : null}>
           <Textarea id={`rt-${kind}`} rows={3} maxLength={1000} value={text} invalid={unknown.length > 0} onChange={(e) => { setText(e.target.value); setState('idle'); }} />
         </Field>
@@ -123,6 +117,6 @@ function TemplateRow({ wid, kind, saved }: { wid: string; kind: RelanceKind; sav
           {typeof state === 'object' ? <Text as="span" size="sm" tone={state.ok ? 'success' : 'danger'} role={state.ok ? 'status' : 'alert'}>{state.text}</Text> : null}
         </Cluster>
       </Stack>
-    </Card>
+    </FoldRow>
   );
 }

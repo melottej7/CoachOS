@@ -58,7 +58,7 @@ export function GroupSessionForm({ wid, teamId, teamName, members, date, initial
         {templates?.length || coachosOn ? (
           <Cluster gap={3} align="center">
             <Button icon="library" onClick={() => setFromLibrary(true)}>Partir d’une séance type</Button>
-            <Text as="span" size="sm" muted>{templates?.length ? `${templates.length} à toi` : 'Aucune à toi pour l’instant'}{coachosOn ? ` · ${coachosCount} séances CoachOS` : ''} · ou écris-la ci-dessous</Text>
+            <Text as="span" size="sm" muted>{(templates?.length ?? 0) + (coachosOn ? coachosCount : 0)} prêtes</Text>
           </Cluster>
         ) : null}
         {fromLibrary ? (

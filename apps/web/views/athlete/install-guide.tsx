@@ -155,8 +155,8 @@ export function InstallGuide({ variant, audience = 'athlete' }: { variant: 'toda
   const [copied, setCopied] = useState(false);
   const [url, setUrl] = useState('');
   const [bar, setBar] = useState<SafariBar>('compact');
-  // Sur Aujourd’hui, une ligne ; un toucher ouvre les étapes (30 déc. 2026 : la séance passe avant l’installation).
-  const [collapsed, setCollapsed] = useState(variant === 'today');
+  // Une ligne ; un toucher ouvre les étapes (30 déc. 2026 : la séance passe avant l’installation).
+  const [collapsed, setCollapsed] = useState(true);
 
   useEffect(() => {
     const e = currentInstallEnv();
@@ -182,12 +182,12 @@ export function InstallGuide({ variant, audience = 'athlete' }: { variant: 'toda
 
   const id = `install-${variant}`;
   if (env === 'installed' || justInstalled) {
-    if (variant === 'today' && !justInstalled) return null;
+    if (!justInstalled) return null; // déjà dans l’application : rien à dire
     return (
       <section className={s.card} aria-labelledby={id} data-tour={variant === 'today' ? 'install' : undefined}>
         <Stack gap={1}>
           <Heading level={2} size={4} id={id}>CoachOS est installée</Heading>
-          <Text muted>{justInstalled ? 'L’icône CoachOS est sur ton écran d’accueil : à partir de maintenant, ouvre-la de là.' : 'Tu l’utilises depuis son icône sur l’écran d’accueil. Rien d’autre à faire.'}</Text>
+          <Text muted>L’icône CoachOS est sur ton écran d’accueil : à partir de maintenant, ouvre-la de là.</Text>
         </Stack>
       </section>
     );
@@ -213,7 +213,7 @@ export function InstallGuide({ variant, audience = 'athlete' }: { variant: 'toda
 
   if (collapsed) {
     return (
-      <section className={s.fold} aria-labelledby={id} data-tour="install">
+      <section className={s.fold} aria-labelledby={id} data-tour={variant === 'today' ? 'install' : undefined}>
         <h2 id={id}>Installe CoachOS sur ton téléphone</h2>
         <span className={s.foldMeta}>1 min</span>
         <Icon name="chevronDown" size={18} />

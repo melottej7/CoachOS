@@ -16,15 +16,19 @@ const dataDir = path.join(root, '.data', 'e2e-pglite');
 export default defineConfig({
   testDir: './e2e',
   timeout: 120_000,
-  expect: { timeout: 15_000 },
+  // Mac très chargé par plusieurs conversations : E2E_EXPECT=45000 évite les faux échecs ; GitHub garde 15 s.
+  expect: { timeout: Number(process.env.E2E_EXPECT) || 15_000 },
   fullyParallel: false,
   workers: 1,
   retries: process.env.CI ? 1 : 0,
-  reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
+  // « github » : le nom du parcours en échec s’affiche sur la page du contrôle, sans ouvrir le journal.
+  reporter: process.env.CI ? [['list'], ['github'], ['html', { open: 'never' }]] : 'list',
   use: {
     baseURL: `http://localhost:${PORT}`,
     locale: 'fr-BE',
     timezoneId: 'Europe/Brussels',
+    // Un geste impossible (élément absent ou caché) échoue en une minute, au lieu d’occuper tout le temps du parcours.
+    actionTimeout: 60_000,
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },

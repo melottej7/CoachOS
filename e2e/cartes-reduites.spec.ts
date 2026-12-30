@@ -42,9 +42,9 @@ test('un exercice écrit se réduit à une ligne, et se rouvre d’un toucher', 
   await expect(one.getByLabel('Exercice')).toHaveValue('Squat goblet');
   await coach.getByRole('button', { name: 'Tout réduire' }).click();
   await expect(coach.getByRole('button', { name: /^Déplier le bloc/ })).toHaveCount(2);
-  await expect(coach.getByText('2 blocs · 2 réduits')).toBeVisible();
-  // Une carte réduite se copie encore : la copie s’ouvre, prête à modifier.
-  await two.getByRole('button', { name: 'Dupliquer le bloc 2' }).click();
+  // Une carte réduite se copie encore, dans « ⋯ » : la copie s’ouvre, prête à modifier.
+  await two.getByLabel('Plus d’actions pour le bloc 2').click();
+  await two.getByRole('button', { name: 'Dupliquer', exact: true }).click();
   await expect(coach.getByRole('group', { name: 'Bloc 3' }).getByLabel('Exercice')).toHaveValue('Pompes');
   await coach.getByRole('button', { name: 'Tout réduire' }).click();
   await coach.getByRole('button', { name: 'Tout déplier' }).click();

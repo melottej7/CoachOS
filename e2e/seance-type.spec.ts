@@ -71,6 +71,8 @@ test('séance type : remplir la séance d’un toucher, sans quitter la semaine 
   await expect(coach.locator('#title')).toHaveValue(hills);
   await expect(coach.locator('#sport')).toHaveValue('trail');
   await expect(coach.getByText(`À partir de « ${hills} » (bibliothèque).`)).toBeVisible();
+  // La séance s’ouvre en lignes réduites : la répétition se déplie d’un toucher.
+  await coach.getByRole('button', { name: 'Déplier le bloc 2' }).click();
   await expect(coach.getByRole('group', { name: 'Répétition 2', exact: true })).toBeVisible();
   await expect(coach.getByRole('group', { name: 'Bloc 3', exact: true })).toBeVisible();
   await expect(coach.locator('#instructions')).toHaveValue('Relance en haut de chaque côte.');

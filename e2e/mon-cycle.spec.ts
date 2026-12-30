@@ -29,7 +29,7 @@ test('l’élève suit son cycle sur son téléphone ; le coach ne voit que « P
   camille.on('request', (r) => { if (r.method() !== 'GET') sent.push(r); });
 
   await camille.goto(`/athlete/${WS_A}/schedule`);
-  await expect(camille.getByRole('heading', { name: 'Jours sans grosse séance' })).toBeVisible();
+  await expect(camille.getByText('Jours sans grosse séance', { exact: true })).toBeVisible();
   await camille.getByRole('link', { name: 'Mon cycle' }).click();
   await camille.waitForURL(/\/cycle$/);
   await expect(camille.getByText('Ton carnet reste sur ce téléphone')).toBeVisible();
@@ -96,12 +96,12 @@ test('l’élève suit son cycle sur son téléphone ; le coach ne voit que « P
   const off = camille.waitForResponse((r) => r.url().endsWith('/day-flags') && r.status() === 200);
   await camille.getByRole('checkbox', { name: /^Signaler mes jours difficiles à mon coach/ }).dispatchEvent('click');
   await off;
-  await expect(camille.getByText('Aucun jour signalé à ton coach pour l’instant.')).toBeVisible();
+  await expect(camille.getByText('Aucun jour signalé.')).toBeVisible();
   await marine.reload();
   await expect(marine.locator('[data-flagged]')).toHaveCount(0);
 
   // Un jour ajouté à la main (déplacement) : même repère chez le coach.
-  await camille.goto(`/athlete/${WS_A}/schedule`);
+  await camille.goto(`/athlete/${WS_A}/schedule#jours`);
   await camille.getByLabel('Ajouter un jour').fill(plus(5));
   await camille.getByRole('button', { name: 'Ajouter', exact: true }).click();
   await expect(camille.getByRole('list', { name: 'Jours signalés à ton coach' }).getByRole('listitem')).toHaveCount(1);

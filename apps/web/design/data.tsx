@@ -32,8 +32,8 @@ export function Meter({ value, tone = 'coach' }: { value: number; tone?: 'coach'
 export interface KpiItem { label: string; value: ReactNode; sub?: ReactNode; meter?: number; delta?: { dir: 'up' | 'down' | 'flat'; text: string } }
 
 /**
- * Grille d’indicateurs (progression) : la valeur en grand, ce qu’elle mesure, et l’écart avec la période d’avant,
- * dont le sens est écrit en toutes lettres (la flèche n’est qu’un appui visuel).
+ * Grille d’indicateurs (progression) : la valeur en grand, à côté l’écart avec la période d’avant (signe écrit, la flèche
+ * n’est qu’un appui visuel), dessous ce qu’elle mesure. Nombre impair : la dernière case prend la place libre.
  */
 export function KpiGrid({ items }: { items: KpiItem[] }) {
   return (
@@ -41,14 +41,16 @@ export function KpiGrid({ items }: { items: KpiItem[] }) {
       {items.map((k) => (
         <div key={k.label} className={s.kpi}>
           <dt className={s.statLabel}>{k.label}</dt>
-          <dd className={s.kpiValue}>{k.value}</dd>
+          <dd className={s.kpiRow}>
+            <span className={s.kpiValue}>{k.value}</span>
+            {k.delta ? (
+              <span className={cx(s.kpiDelta, k.delta.dir === 'up' && s.deltaUp, k.delta.dir === 'down' && s.deltaDown)}>
+                <span aria-hidden="true">{k.delta.dir === 'up' ? '↑' : k.delta.dir === 'down' ? '↓' : '→'} </span>{k.delta.text}
+              </span>
+            ) : null}
+          </dd>
           {k.meter !== undefined ? <dd><Meter value={k.meter} /></dd> : null}
           {k.sub ? <dd className={s.statSub}>{k.sub}</dd> : null}
-          {k.delta ? (
-            <dd className={cx(s.kpiDelta, k.delta.dir === 'up' && s.deltaUp, k.delta.dir === 'down' && s.deltaDown)}>
-              <span aria-hidden="true">{k.delta.dir === 'up' ? '↑' : k.delta.dir === 'down' ? '↓' : '→'} </span>{k.delta.text}
-            </dd>
-          ) : null}
         </div>
       ))}
     </dl>

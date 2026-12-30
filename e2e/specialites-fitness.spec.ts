@@ -23,6 +23,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
   test(`remise en forme, Hyrox et CrossFit à ${viewport.width} px`, async ({ browser }) => {
     const p = await as(browser, 'Marine Roy', viewport);
     await p.goto(`/coach/${WS_A}/settings?onglet=espace`);
+    await p.getByRole('heading', { name: 'Spécialités' }).click(); // la ligne s’ouvre d’un toucher
     const chips = p.getByRole('group', { name: 'Sports encadrés' });
     for (const name of ['Remise en forme', 'Hyrox', 'CrossFit']) await expect(chips.getByText(name, { exact: true })).toBeVisible();
 

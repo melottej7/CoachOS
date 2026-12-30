@@ -92,7 +92,7 @@ test('vignettes d’exercices, « Changer » d’un geste, machines repliées, s
   // Séances types : un sommaire mène aux semaines types et aux blocs.
   await coach.goto(`/coach/${WS_A}/library`);
   const nav = coach.getByRole('navigation', { name: 'Sur cette page' });
-  await expect(nav.getByRole('link', { name: /^Séances types · \d+$/ })).toBeVisible();
+  await expect(nav.getByRole('link', { name: /^Mes séances · \d+$/ })).toBeVisible();
   await nav.getByRole('link', { name: /^Mes blocs · \d+$/ }).click();
   await expect(coach).toHaveURL(/#blocs$/);
 

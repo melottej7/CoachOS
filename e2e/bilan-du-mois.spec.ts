@@ -22,7 +22,7 @@ async function as(browser: Browser, who: string, viewport: { width: number; heig
 for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
   test(`bilan du mois à ${viewport.width} px : rédigé par l’IA, relu, mis dans la conversation sans partir`, async ({ browser }) => {
     const p = await as(browser, 'Marine Roy', viewport);
-    await p.goto(`/coach/${WS_A}/athletes/${NOAH}?onglet=progression`);
+    await p.goto(`/coach/${WS_A}/athletes/${NOAH}?onglet=progression#bilan-du-mois`);
     const card = p.getByRole('region', { name: 'Bilan du mois' });
     await expect(card).toBeVisible();
     // Le mois le plus fourni des deux proposés : le premier qui donne un brouillon.

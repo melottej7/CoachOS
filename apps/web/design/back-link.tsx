@@ -20,7 +20,9 @@ export function useSpaceBack({ roots, home, except = [] }: { roots: BackRoot[]; 
   const owner = roots.find((r) => [r.href, ...(r.also ?? [])].some((p) => pathname.startsWith(`${p}/`)));
   const fallback = pathname === home ? null
     : from && /^\/(coach|athlete)\//.test(from) && !from.startsWith('//') ? from
-      : owner?.href ?? home;
+      // Une rubrique des Paramètres revient au menu des Paramètres, même ouverte directement (30 décembre 2026).
+      : pathname.endsWith('/settings') && params.has('onglet') ? pathname
+        : owner?.href ?? home;
   const back = useBack(fallback);
   return { ...back, hidden: except.some((x) => pathname.endsWith(x)) };
 }

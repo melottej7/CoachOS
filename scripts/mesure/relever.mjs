@@ -12,8 +12,8 @@ const CAMILLE = '20000000-0000-4000-8000-000000000001';
 const out = path.resolve('.data/mesure', phase);
 fs.mkdirSync(out, { recursive: true });
 
-const ATHLETE = [['aujourdhui', `/athlete/${WS}/today`], ['programme', `/athlete/${WS}/schedule`], ['echanges', `/athlete/${WS}/messages`], ['progression', `/athlete/${WS}/progress`]];
-const COACH = [['accueil', `/coach/${WS}/planning`], ['messages', `/coach/${WS}/messages`], ['conversation', `/coach/${WS}/messages/${CAMILLE}`], ['calendrier', `/coach/${WS}/calendar`], ['calendrier-eleve', `/coach/${WS}/calendar?athlete=${CAMILLE}`], ['eleves', `/coach/${WS}/athletes`], ['dossier', `/coach/${WS}/athletes/${CAMILLE}`], ['retour', null]];
+const ATHLETE = [['aujourdhui', `/athlete/${WS}/today`], ['programme', `/athlete/${WS}/schedule`], ['echanges', `/athlete/${WS}/messages`], ['progression', `/athlete/${WS}/progress`], ['profil', `/athlete/${WS}/setup`], ['zones', `/athlete/${WS}/zones`]];
+const COACH = [['accueil', `/coach/${WS}/planning`], ['messages', `/coach/${WS}/messages`], ['conversation', `/coach/${WS}/messages/${CAMILLE}`], ['calendrier', `/coach/${WS}/calendar`], ['calendrier-eleve', `/coach/${WS}/calendar?athlete=${CAMILLE}`], ['eleves', `/coach/${WS}/athletes`], ['dossier', `/coach/${WS}/athletes/${CAMILLE}`], ['retour', null], ['editeur-nouveau', `/coach/${WS}/athletes/${CAMILLE}/workouts/new`], ['editeur-modif', 'edit'], ['bibliotheque', `/coach/${WS}/library`], ['bibliotheque-coachos', `/coach/${WS}/library#coachos`], ['stats-eleve', `/coach/${WS}/athletes/${CAMILLE}?onglet=progression`], ['parametres', `/coach/${WS}/settings`], ['a-preparer', `/coach/${WS}/to-plan`]];
 const SIZES = { 390: { width: 390, height: 844 }, 1440: { width: 1440, height: 900 } };
 
 const browser = await chromium.launch();
@@ -32,6 +32,13 @@ async function as(name, size) {
 }
 /** Le premier retour à traiter (son adresse change à chaque base neuve). */
 const firstReview = async (page) => { await page.goto(`${BASE}/coach/${WS}/review`); return page.locator('main a[href*="/review/"]').first().getAttribute('href'); };
+/** Toujours la même séance de Camille, avec ses trois blocs, ouverte dans l’éditeur : sinon la mesure ne compare rien. */
+const EDITED = 'VMA 10 × 400 m';
+const someEdit = async (page) => {
+  await page.goto(`${BASE}/coach/${WS}/calendar?athlete=${CAMILLE}`);
+  const href = await page.locator('[data-workout]').filter({ hasText: EDITED }).locator('a[href*="/workouts/"]').first().getAttribute('href');
+  return `${href.split('?')[0]}/edit`;
+};
 const count = async () => (await (await fetch(`${BASE}/api/mesure`)).json()).n;
 const median = (a) => [...a].sort((p, q) => p - q)[Math.floor(a.length / 2)];
 
@@ -73,7 +80,7 @@ const rows = [];
 for (const size of [390, 1440]) {
   for (const [name, list] of [['Camille Laurent', ATHLETE], ['Marine Roy', COACH]]) {
     const page = await as(name, size);
-    for (const [n, url] of list) if (!only || only.split(',').includes(n)) rows.push(await measure(page, n, url ?? await firstReview(page), size));
+    for (const [n, url] of list) if (!only || only.split(',').includes(n)) rows.push(await measure(page, n, url === 'edit' ? await someEdit(page) : url ?? await firstReview(page), size));
     await page.context().close();
   }
 }

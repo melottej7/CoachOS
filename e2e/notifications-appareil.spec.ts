@@ -1,5 +1,5 @@
 import { expect, test } from './contextes';
-import type { BrowserContext, Page } from '@playwright/test';
+import type { BrowserContext, Page } from './contextes';
 
 /**
  * Notifications de cet appareil (30 décembre 2026) : invitation en un geste sur Aujourd’hui, essai reçu pour de vrai par
