@@ -1,0 +1,11 @@
+/* Décision 2026-12-30-bilan-approfondi · Bilan approfondi dans le dossier de l’élève. */
+.points { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--ds-2); }
+.points li { display: flex; align-items: flex-start; gap: var(--ds-3); padding: var(--ds-3) var(--ds-4); border-radius: var(--ds-radius-md); background: var(--ds-surface-2); }
+.points svg { flex: none; margin-top: 2px; color: var(--ds-ink-2); }
+.points [data-tone='watch'] svg { color: var(--ds-warning); }
+.points [data-tone='good'] svg { color: var(--ds-success); }
+.quote { overflow-wrap: anywhere; white-space: pre-line; }
+.lines { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--ds-1); }
+.races { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.races li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ds-2) var(--ds-4); padding-block: var(--ds-3); border-top: 1px solid var(--ds-rule); }
+.races li:first-child { border-top: 0; padding-top: 0; }

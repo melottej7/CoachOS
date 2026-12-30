@@ -15,6 +15,7 @@ import { addFeedbackComment, markFeedbackReviewed, saveFeedback, updateReview } 
 import { acceptInvitation, createAthlete, createWorkspace, importRoster, issueInvitation, revokeInvitation } from './commands/invitations';
 import { createWorkout, publishWorkouts, updateWorkout } from './commands/workouts';
 import { confirmBilan, saveAthleteProfile, saveBilanByCoach, saveBilanDraft } from './commands/athlete-profile';
+import { saveBackgroundByCoach, saveMyBackground } from './commands/athlete-background';
 import { saveAthleteReferences } from './commands/athlete-references';
 import { confirmLevel, createGoal, createNote, createTeam, deleteNote, setTeamMember, updateGoal, updateTeam } from './commands/portfolio';
 import { createAppointment, createTask, saveAutoRuleSettings, snoozeAutoTask, updateAppointment, updateTask } from './commands/tasks';
@@ -22,7 +23,7 @@ import { addStarterLibrary, applyWeekTemplate, copyCoachosSession, importLibrary
 import { createGroupSession, publishGroupSession, updateGroupBase } from './commands/group-sessions';
 import { openConversation, reactMessage, reactTeamMessage, saveReceipt, saveTeamReceipt, sendMessage, sendTeamMessage, sendTeamVoice, sendVoice } from './commands/messages';
 import { deleteWorkspaceLogo, previewInvitation, saveWorkspaceProfile, setWorkspaceLogo } from './commands/workspace-profile';
-import { addDays, todayIn, weekStart } from '@coachos/domain';
+import { addDays, BACKGROUND_FIELDS, todayIn, weekStart } from '@coachos/domain';
 import { coachWorkout, openReviews } from './repo/coach';
 import { decideGoal } from './commands/goal-decisions';
 import { buildRegeneration, createProgram, regenContext, regenerateProgram, seenOf } from './commands/programs';
@@ -218,6 +219,17 @@ describe('réponses conformes au contrat OpenAPI', () => {
       expectedRevision: rev + 1, data: { sport: 'cycling', practiceStatus: 'resumed', breakLength: '3to6m', resumedSince: 'lt1m', level: 'intermediate', experience: '3to5', weeklySessions: '2to3', longestRecent: 'gt120' },
     });
     check('/workspaces/{wid}/athletes/{aid}/athlete-profile', 'put', iv.status, iv.body);
+    // Bilan approfondi (décision 2026-12-30-bilan-approfondi) : une réponse de chaque sorte, élève puis entretien.
+    expect(Object.keys(spec.components.schemas.backgroundAnswers.properties)).toEqual(BACKGROUND_FIELDS);
+    const more = await saveMyBackground({ ...m, idempotencyKey: randomUUID() }, { done: true, answers: {
+      raced: true, races: [{ event: 'cyclo', year: 2024, seconds: 21_600, km: 142.5, climbM: 1800, name: 'La Chouffe' }], peakHours: '6to10', peakWhen: '1to3y', peakLength: 'gt3m', pastSports: ['team', 'other'], pastYears: 'gt10', pastNote: 'Football',
+      coaching: 'club', coachingNote: 'Bon groupe', breakReasons: ['time'], goalWhy: 'Avec mon père', goalVision: 'Les Alpes', ambition: 'finish', goalKm: 100, goalClimbM: 1500, goalDone: 'once', goalBestSeconds: 20_000, confidence: 4,
+      otherRaces: [{ name: 'Gravel d’avril', date: '2027-04-11', event: null, priority: 'prep' }], ageBand: '40to49', weeklyKm: 120, sessionsWanted: 4, hills: 'near', fixedSessions: 'Club le mardi', drives: ['group'], obstacles: ['weather'], coachStyle: 'direct', expectations: 'Un cadre',
+    } });
+    check('/workspaces/{wid}/athlete-background', 'patch', more.status, more.body);
+    expect(Object.keys((more.body as { item: { answers: object } }).item.answers).sort()).toEqual([...BACKGROUND_FIELDS].sort());
+    const talk = await saveBackgroundByCoach({ ...c, idempotencyKey: randomUUID() }, { answers: { confidence: 3 } });
+    check('/workspaces/{wid}/athletes/{aid}/athlete-background', 'patch', talk.status, talk.body);
   });
 
   it('repères d’entraînement fixés par le coach', async () => {

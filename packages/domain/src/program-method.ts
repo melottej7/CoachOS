@@ -3,6 +3,7 @@ import {
   type BreakLength, type Commitment, type Experience, type GoalDistance, type IntervalsTaste, type Level, type LongestRecent, type PracticeStatus,
   type RecentHours, type ResumedSince, type WeekendMinutes, type WeeklyHours, type WeeklySessions,
 } from './athlete-profile';
+import { isFiftyPlus, type AgeBand } from './bilan-background';
 import type { CheckedProgram } from './ai-program';
 import { addDays, formatShortDate, type LocalDate } from './dates';
 import { currentEndurance, eventMinutes, longNeeded } from './feasibility';
@@ -45,6 +46,8 @@ export const RAMPS: Record<RampKind, Ramp> = {
 };
 export interface RampInput {
   level: Level | null; practiceStatus: PracticeStatus | null; experience: Experience | null; breakLength: BreakLength | null;
+  /** Décision 2026-12-30-bilan-approfondi : tranche d’âge, si l’élève l’a donnée. */
+  ageBand?: AgeBand | null;
 }
 const LONG_BREAK: ReadonlySet<BreakLength> = new Set(['6to12m', '1to3y', 'gt3y']);
 const SOLID: ReadonlySet<Experience> = new Set(['3to5', 'gt5']);
@@ -55,6 +58,12 @@ const SOLID: ReadonlySet<Experience> = new Set(['3to5', 'gt5']);
  */
 export function rampOf(p: RampInput): Ramp {
   const solid = Boolean(p.experience && (SOLID.has(p.experience) || (p.experience === '1to3' && (p.level === 'advanced' || p.level === 'competitive'))));
+  // 50 ans et plus : +10 % par semaine (méthodologie de Foulée, annexe H) ; un ancien pratiquant garde une reprise un peu plus vive.
+  if (isFiftyPlus(p.ageBand)) {
+    return solid
+      ? { kind: 'passif', pct: 10, minMin: 10, fastPct: 15, fastMinMin: 20, label: 'Passif solide, 50 ans et plus : jusqu’à +15 % (ou +20 min) par semaine sous 80 % du volume visé, puis +10 %' }
+      : { ...RAMPS.prudent, label: 'Profil prudent (50 ans et plus) : +10 % par semaine au plus' };
+  }
   if (solid) return RAMPS.passif;
   if (p.practiceStatus === 'beginner' || p.experience === 'lt1' || p.level === 'beginner') return RAMPS.prudent;
   if (p.practiceStatus === 'stopped' && p.breakLength && LONG_BREAK.has(p.breakLength)) return RAMPS.prudent;
@@ -94,6 +103,8 @@ export interface MethodInput {
   referenceKnown: boolean;
   /** D-262 : temps des 4 dernières semaines, investissement, temps du week-end, goût pour le fractionné (bilan). */
   recentHours?: RecentHours | null; commitment?: Commitment | null; weekendMinutes?: WeekendMinutes | null; intervalsTaste?: IntervalsTaste | null;
+  /** Décision 2026-12-30-bilan-approfondi : tranche d’âge et séances souhaitées, si l’élève les a données. */
+  ageBand?: AgeBand | null; sessionsWanted?: number | null;
 }
 
 /** Une semaine du squelette, en français : c’est aussi ce que lit l’IA. */
@@ -165,6 +176,7 @@ export function methodSkeleton(i: MethodInput): MethodSkeleton | null {
   const evBand = bandOf(i.sport, km, i.level);
   const notes: string[] = [];
   const ramp = rampOf(i);
+  const fifty = isFiftyPlus(i.ageBand);
   const prudentReprise = ramp.kind === 'prudent' && (i.practiceStatus === 'stopped' || i.practiceStatus === 'resumed' || i.practiceStatus === 'beginner');
 
   // Objectif daté dans la fenêtre : affûtage avant, récupération après.
@@ -174,7 +186,9 @@ export function methodSkeleton(i: MethodInput): MethodSkeleton | null {
   const H = race !== null ? race + 1 : W;
 
   // Séances : une de plus qu’aujourd’hui au départ (3 au plus pour qui reprend de zéro), +1 toutes les 2 semaines.
-  const wanted = clamp(i.availableDays.length || (i.weeklySessions ? Math.max(3, SESSIONS_NOW[i.weeklySessions]) : 3), 2, 6);
+  // Le nombre de séances souhaité par l’élève passe avant ses jours disponibles, sans les dépasser.
+  const dayCount = i.availableDays.length;
+  const wanted = clamp(i.sessionsWanted ? Math.min(i.sessionsWanted, dayCount || 6) : dayCount || (i.weeklySessions ? Math.max(3, SESSIONS_NOW[i.weeklySessions]) : 3), 2, 6);
   const now = i.weeklySessions ? SESSIONS_NOW[i.weeklySessions] : 2;
   const fromZero = i.practiceStatus === 'beginner' || i.practiceStatus === 'stopped';
   const startSessions = Math.min(wanted, fromZero ? 3 : Math.max(2, now + 1));
@@ -217,6 +231,8 @@ export function methodSkeleton(i: MethodInput): MethodSkeleton | null {
   if (factor !== 1) notes.push(i.commitment === 'relaxed' ? 'Investissement tranquille : volume visé réduit, une séance de qualité par semaine au plus.' : 'Investissement à fond : volume visé un peu plus haut, dans la hausse permise.');
   const easyQuality = i.intervalsTaste === 'dislike' && !i.goal?.targetSeconds;
   if (easyQuality) notes.push('N’aime pas le fractionné : une séance de qualité par semaine au plus, plutôt en continu (seuil, tempo, côtes).');
+  if (i.sessionsWanted) notes.push(`Séances : ${wanted} par semaine au plus, d’après ce que l’élève souhaite${dayCount ? ' et ses jours disponibles' : ''}.`);
+  if (fifty && W > 5) notes.push('50 ans et plus : une semaine allégée sur trois.');
   const qMax = i.commitment === 'relaxed' || easyQuality ? 1 : 2;
 
   // Phases : tremplin (3 semaines + décharge, D-107), développement en cycles 3 + 1 (2 + 1 prudent en reprise),
@@ -227,7 +243,7 @@ export function methodSkeleton(i: MethodInput): MethodSkeleton | null {
   const buildEnd = H - T; // première semaine d’affûtage
   const tremplin = Math.min(3, buildEnd);
   const deload = buildEnd > 4 ? 3 : -1;
-  const cycle = prudentReprise ? 2 : 3;
+  const cycle = prudentReprise || fifty ? 2 : 3;
   const phases: MethodPhase[] = [];
   let k = 0;
   for (let w = 0; w < W; w++) {

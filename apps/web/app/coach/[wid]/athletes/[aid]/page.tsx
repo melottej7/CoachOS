@@ -7,11 +7,12 @@ import { athleteFileTab,
   APPOINTMENT_KIND_LABELS, APPOINTMENT_STATUS_LABELS, DAY_LABELS, EXPERIENCE_LABELS, formatLongDate, formatShortDate, formatWeekday, GOAL_STATE_LABELS,
   addDays, addMonths, defaultReportMonth, formatMonth, monthStart, type LocalDate, isLocalDate, PUBLISH_BATCH_MAX, weekDates, LEVEL_LABELS, RESULT_STATE_LABELS, SPORT_LABELS, todayIn, weekDots, weekStart, urgencyLabel, utcToLocal, WEEKLY_HOURS_LABELS, WEEKLY_SESSIONS_LABELS,
   EQUIPMENT_LABELS, PREFERRED_TIME_LABELS, WEEKDAY_MINUTES_LABELS, STRENGTH_FOCUS_LABELS, TRAINING_PLACE_LABELS,
-  measureFreshness, assessGoal, bilanEstimates, describeReference, COMMITMENT_HINTS, COMMITMENT_LABELS, INTERVALS_TASTE_LABELS, RECENT_HOURS_LABELS, WEEKEND_MINUTES_LABELS, BILAN_FIELD_LABELS, BILAN_STATUS_LABELS, chronoFromTitle, BREAK_LENGTH_LABELS, DEFAULT_GOAL_KM, distanceFromTitle, FEASIBILITY_LABELS, bilanCompletion, deriveBilan, LONGEST_RECENT_LABELS, PRACTICE_STATUS_LABELS, RESUMED_SINCE_LABELS,
+  interviewPoints, longestPastRace, measureFreshness, assessGoal, bilanEstimates, describeReference, COMMITMENT_HINTS, COMMITMENT_LABELS, INTERVALS_TASTE_LABELS, RECENT_HOURS_LABELS, WEEKEND_MINUTES_LABELS, BILAN_FIELD_LABELS, BILAN_STATUS_LABELS, chronoFromTitle, BREAK_LENGTH_LABELS, DEFAULT_GOAL_KM, distanceFromTitle, FEASIBILITY_LABELS, bilanCompletion, deriveBilan, LONGEST_RECENT_LABELS, PRACTICE_STATUS_LABELS, RESUMED_SINCE_LABELS,
   type ResultState, type Sport, loadProgress, describeGoal, GOAL_KIND_LABELS, usesVma,
   formatSplit, PACE_TABLE_DISTANCES_M, paceTable, INVITE_LABEL,
 } from '@coachos/domain';
-import { readAthleteProfile, readBilanDraft, readBilanVersions } from '@/server/commands/athlete-profile';
+import { readAthleteBackground } from '@/server/commands/athlete-background';
+import { profileAnswers, readAthleteProfile, readBilanDraft, readBilanVersions } from '@/server/commands/athlete-profile';
 import { goalsAwaitingProgram } from '@/server/commands/programs';
 import { readAthleteReferenceDetails } from '@/server/commands/athlete-references';
 import { latestInvitation } from '@/server/commands/invitations';
@@ -27,6 +28,7 @@ import { athleteDraftsFrom, coachWeek, weekRaces } from '@/server/repo/coach';
 import { WeekGrid } from '@/views/coach/calendar/week-grid';
 import { WeekDotsLine } from '@/views/week-dots';
 import { athleteCheckins } from '@/server/commands/checkins';
+import { BackgroundBadge, BackgroundPanel, InterviewPoints } from '@/views/coach/athlete/background-panel';
 import { CheckinPanel } from '@/views/coach/athlete/checkin-panel';
 import { AddRace } from '@/views/coach/calendar/add-race';
 import { PublishDrafts } from '@/views/coach/calendar/publish-drafts';
@@ -64,6 +66,7 @@ const NOTICES: Record<string, { title: string; text?: string }> = {
   invited: { title: 'Invitation envoyée', text: 'Le lien précédent, s’il existait, ne fonctionne plus.' },
   revoked: { title: 'Invitation annulée', text: 'Le lien ne permet plus de rejoindre l’espace.' },
   bilan: { title: 'Bilan de l’entretien enregistré et confirmé' },
+  parcours: { title: 'Réponses de l’entretien enregistrées' },
 };
 const TABS = [
   { k: 'apercu', label: 'Vue d’ensemble' },
@@ -152,6 +155,9 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
   const workouts = week.filter((w) => !(w.canceled && (w.publishedRevision === null || w.status === 'published'))); // supprimée : hors du calendrier (décision 2026-12-13-supprimer-seance)
   // D-280 : la VMA que donne le chrono du bilan (marathon ramené au semi), rappelée tant qu’aucune n’est fixée.
   const bilanVma = profile ? bilanEstimates(profile).vmaKmh : null;
+  // Décision 2026-12-30-bilan-approfondi : « Pour aller plus loin », lu pour l’onglet Bilan et pour la faisabilité (courses déjà faites).
+  const background = profile ? await readAthleteBackground(actor.userId, wid, aid, profile) : null;
+  const toDig = profile && background && tab === 'bilan' ? interviewPoints(profileAnswers(profile), background.answers, goalToday) : [];
   const shownDraft = profile ? null : bilanDraft;
   const bilanVersions = profile ? await readBilanVersions(actor.userId, wid, aid) : [];
   // Si la semaine dernière est trop mince, la semaine en cours (séances déjà passées) prend le relais.
@@ -178,13 +184,13 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
   const achievedKm = Math.max(
     ...file.goals.filter((g) => g.state === 'achieved' && goalCandidate && g.sport === goalCandidate.sport).map((g) => distanceFromTitle(g.title) ?? 0),
     ...performances.filter((x) => goalCandidate && x.sport === goalCandidate.sport && x.kind === 'race').map((x) => x.distanceM / 1000),
-    0,
+    (goalCandidate && longestPastRace(background?.answers ?? null, goalCandidate.sport)) ?? 0,
   ) || null;
   const feasibility = profile && goalCandidate ? {
     title: goalCandidate.title,
     goalId: 'id' in goalCandidate ? (goalCandidate.id as string) : null,
     input: {
-      sport: goalCandidate.sport, distanceKm: distanceFromTitle(goalCandidate.title) ?? DEFAULT_GOAL_KM[goalCandidate.sport], eventDate: goalCandidate.targetDate!,
+      sport: goalCandidate.sport, distanceKm: distanceFromTitle(goalCandidate.title) ?? (goalCandidate.targetDate === profile.nextEventDate ? background?.answers.goalKm : null) ?? DEFAULT_GOAL_KM[goalCandidate.sport], eventDate: goalCandidate.targetDate!,
       targetSeconds: chronoFromTitle(goalCandidate.title), level: profile.level, practiceStatus: profile.practiceStatus, longestRecent: profile.longestRecent,
       weeklySessions: profile.weeklySessions, weeklyHours: profile.weeklyHours, today: goalToday,
       history: {
@@ -484,6 +490,9 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
       ) : null}
 
       {tab === 'bilan' ? (
+        <Stack gap={6}>
+        {/* Décision 2026-12-30-bilan-approfondi : ce qu’il y a à creuser avant d’appeler, puis les réponses. */}
+        {toDig.length ? <Section id="a-creuser" title={`À creuser avec ${first}`}><InterviewPoints points={toDig} /></Section> : null}
         <Section id="bilan" title="Bilan" aside={(
           <Cluster gap={2}>
             <Badge tone={profile?.status === 'confirmed' ? 'success' : profile ? 'warning' : 'neutral'}>{BILAN_STATUS_LABELS[profile ? profile.status : shownDraft ? 'draft' : 'none']}</Badge>
@@ -543,12 +552,25 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
                   </Stack>
                 </Disclosure>
               ) : null}
-              <Text size="sm" muted>« Entretien » : réponse recueillie par toi ; les autres sont déclarées par {first}. Ce bilan ne contient aucune donnée de santé.</Text>
+              <Text size="sm" muted>« Entretien » : réponse notée par toi.</Text>
             </Stack>
           ) : shownDraft ? (
             <Text>{first} a commencé son bilan : {bilanDraftDone!.answered} réponse{bilanDraftDone!.answered > 1 ? 's' : ''} obligatoire{bilanDraftDone!.answered > 1 ? 's' : ''} sur {bilanDraftDone!.total}, dernière réponse le {fmt(shownDraft.updatedAt, tz)}. Tu peux le terminer avec {first} pendant un appel.</Text>
           ) : <Text muted>{first} n’a pas encore commencé son bilan. Tu peux le remplir avec {first} pendant l’appel de bienvenue.</Text>}
         </Section>
+        {profile ? (
+          <Section id="parcours" title="Pour aller plus loin" aside={(
+            <Cluster gap={2}>
+              <BackgroundBadge bilan={profileAnswers(profile)} background={background} />
+              <LinkButton href={`${base}/athletes/${aid}/bilan/parcours`} size="sm" icon="edit">Poser ces questions</LinkButton>
+            </Cluster>
+          )}>
+            {background && Object.keys(background.answers).length ? (
+              <BackgroundPanel wid={wid} aid={aid} bilan={profileAnswers(profile)} background={background} today={goalToday} planned={file.goals.map((g) => g.targetDate)} />
+            ) : <Text muted>Courses passées, objectif, habitudes : {first} n’a pas encore répondu.</Text>}
+          </Section>
+        ) : null}
+        </Stack>
       ) : null}
 
       {tab === 'notes' ? (
