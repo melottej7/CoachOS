@@ -1,5 +1,6 @@
 'use client';
 
+import { useKeptText } from '@/components/use-kept-text';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -22,10 +23,12 @@ const MISSED_DELAY = 5;
 const REASON_OPTIONS = QUICK_REASONS.map((d) => ({ value: d, label: DIFFICULTY_LABELS[d] }));
 const CHANGE_OPTIONS = QUICK_CHANGES.map((c) => ({ value: c, label: CHANGE_LABELS[c] }));
 
-export function QuickFeedback({ wid, aid, sid, revision, intent, detailHref, when, intervals }: {
+export function QuickFeedback({ wid, aid, sid, revision, intent, detailHref, when, intervals, main }: {
   wid: string; aid: string; sid: string; revision: number; intent: Intent | null; detailHref: string; when: string;
   /** D-208 : la séance, pour emporter les séries et les kilos notés pendant « Suivre » (sinon : faites comme prévu). */
   intervals?: Block[];
+  /** « Faite » est le geste principal de l’écran (sauf si la séance se suit pas à pas). */
+  main?: boolean;
 }) {
   const router = useRouter();
   const [state, setState] = useState<ResultState | null>(null);
@@ -94,7 +97,7 @@ export function QuickFeedback({ wid, aid, sid, revision, intent, detailHref, whe
       ) : state === null ? (
         // Retour de Jérôme (10 déc. 2026) : trois petites pastilles sur une ligne, le détail en lien court au bout.
         <div role="group" aria-label={`Ta séance ${when} ?`} className={q.row}>
-          <Button size="sm" icon="check" disabled={pending} onClick={() => setState('completed')}>Faite</Button>
+          <Button size="sm" icon="check" variant={main ? 'coach' : 'secondary'} disabled={pending} onClick={() => setState('completed')}>Faite</Button>
           <Button size="sm" disabled={pending} onClick={() => setState('partial')}>En partie</Button>
           <Button size="sm" disabled={pending} onClick={() => setMissedIn(MISSED_DELAY)}>Pas faite</Button>
           <Link href={detailHref} className={q.more} aria-label="Raconter en détail : durée, distance, ce qui a changé, un mot pour ton coach">Détailler</Link>
@@ -146,7 +149,7 @@ export function FeedbackSent({ wid, aid, sid, stateLabel, rpe, gap, intent, deta
   const router = useRouter();
   const { run, pending, error } = useIntent<{ revision: number; reopened: boolean }>();
   const [open, setOpen] = useState(false);
-  const [text, setText] = useState('');
+  const [text, setText] = useKeptText(`mot:${wid}:${sid}`);
   const [added, setAdded] = useState<string | null>(null);
   const gapText = gap === null || !intent ? null : gap < 0 ? 'Plus facile que prévu.' : gap > 0 ? 'Plus dur que prévu : ton coach le verra.' : 'Ressenti conforme à l’objectif.';
   async function sendWord() {

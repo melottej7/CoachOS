@@ -22,7 +22,6 @@ export function ConversationList({ rows, people, searchable, todoFilter }: {
   if (!rows.length) return <p className={s.empty}>Aucune discussion pour l’instant.</p>;
   const norm = (x: string) => x.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
   const waiting = (r: ConversationRow) => r.unread + (r.pending ?? 0) > 0 || Boolean(r.awaiting);
-  const todoCount = rows.filter(waiting).length;
   const filtering = Boolean(todoFilter) && todo;
   // La conversation ouverte reste dans la liste même une fois lue : on ne perd pas sa place.
   const scoped = filtering ? rows.filter((r) => waiting(r) || r.active) : rows;
@@ -62,7 +61,7 @@ export function ConversationList({ rows, people, searchable, todoFilter }: {
       {todoFilter ? (
         <div className={s.filter} role="group" aria-label="Filtrer les discussions" data-tour="messages-filter">
           <button type="button" className={s.filterBtn} aria-pressed={!todo} onClick={() => pick(false)}>Tout</button>
-          <button type="button" className={s.filterBtn} aria-pressed={todo} onClick={() => pick(true)}>À traiter{todoCount ? <span className={s.filterCount}>{todoCount}</span> : null}</button>
+          <button type="button" className={s.filterBtn} aria-pressed={todo} onClick={() => pick(true)}>À traiter</button>
         </div>
       ) : null}
       <label className="ds-visually-hidden" htmlFor="conversation-search">Rechercher une discussion</label>

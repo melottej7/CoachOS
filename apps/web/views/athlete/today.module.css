@@ -1,7 +1,8 @@
 /* Décision 2026-12-08-audit-interface · La séance du jour tient dans une seule carte ; son geste principal est collé
    en bas de l’écran du téléphone, au-dessus des onglets, à portée de pouce. Sur ordinateur, il reprend sa place dans la page. */
 .card { display: flex; flex-direction: column; gap: var(--ds-4); }
-.card dl { border: 0; border-radius: 0; background: none; }
+.card dl { border: 0; border-radius: 0; background: none; box-shadow: none; }
+.card dl > div { padding-block: 0; }
 .card dl > div:first-child { padding-inline-start: 0; }
 /* Relief « Doux » (2026-12-13) · Au téléphone, la séance du jour redevient une carte blanche posée sur le fond gris.
    Elle remplace la séance sans cadre de l’Épure (décision 2026-12-09-epure-eleve). */
@@ -48,4 +49,10 @@
 .yesterdayTitle { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Audit UX du 13 décembre : la phrase du coach et « Voir ma séance » dans l’aperçu de la séance du jour. */
 .coachLine { color: var(--ds-ink-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.next { display: flex; align-items: center; justify-content: space-between; gap: var(--ds-3); min-height: var(--ds-control); padding-top: var(--ds-3); border-top: 1px solid var(--ds-rule); color: inherit; text-decoration: none; }
+.next:hover strong { text-decoration: underline; }
+.nextText { display: flex; flex-direction: column; min-width: 0; }
+.nextText strong { font-size: var(--ds-text-md); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.did { margin-top: calc(-1 * var(--ds-4)); }
+.all { font-size: var(--ds-text-sm); color: var(--ds-ink-2); white-space: nowrap; }
 .peekMore { display: inline-flex; align-items: center; gap: 2px; align-self: flex-start; font-size: var(--ds-text-sm); font-weight: 600; color: var(--ds-coach-text); }

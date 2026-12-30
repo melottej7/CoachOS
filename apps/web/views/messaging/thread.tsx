@@ -1,11 +1,12 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, useTransition, type ReactNode } from 'react';
 import { formatVoiceDuration, MESSAGE_REACTIONS, VOICE_MAX_SECONDS, type ResultState } from '@coachos/domain';
 import { mutate, newKey } from '@/components/api-client';
 import { useIntent } from '@/components/use-intent';
 import type { UiAppointment, UiMessage } from '@/components/messaging';
+import { useKeptText } from '@/components/use-kept-text';
 import { noteGestureMethod } from '@/components/gesture-clock';
 import { AnchorButton, Avatar, Badge, Button, Icon, IconButton, LinkButton, Text } from '@/design';
 import { cx } from '@/design/cx';
@@ -516,7 +517,9 @@ function Composer({ wid, target, about, reply, onCancelReply, onSent, ai, sendin
 }) {
   const router = useRouter();
   const { run, pending, error, setError } = useIntent<{ item: { id: string } }>();
-  const [text, setText] = useState('');
+  // Un message commencé attend au retour dans la conversation. L’adresse distingue l’espace, l’élève et le rôle.
+  const path = usePathname();
+  const [text, setText, forgetText] = useKeptText(`message:${path}`);
   const [context, setContext] = useState(about);
   const [opening, setOpening] = useState(false);
   const [recording, setRecording] = useState(false);
@@ -535,7 +538,7 @@ function Composer({ wid, target, about, reply, onCancelReply, onSent, ai, sendin
     if (r.data.status !== 'ready') { setAiState({ busy: false, note: r.data.note || 'Rien à proposer pour ce message.' }); return; }
     dismiss();
     setDraft({ id: r.data.suggestionId, text: r.data.reply, adjustment: r.data.adjustment, caution: r.data.caution, source: r.data.source });
-    setText(r.data.reply);
+    setText(r.data.reply, false);
     setAiState({ busy: false, note: null });
     area.current?.focus();
   }
@@ -568,8 +571,8 @@ function Composer({ wid, target, about, reply, onCancelReply, onSent, ai, sendin
     // Décision 2026-12-09-gestes-instantanes : la bulle part tout de suite et le champ se vide ; en cas d’échec, le texte revient.
     const body = text;
     const outKey = sending?.start(body.trim()) ?? null;
-    if (outKey) setText('');
-    const failed = () => { if (outKey) { sending?.fail(outKey); setText((t) => t || body); } };
+    if (outKey) setText('', false);
+    const failed = () => { if (outKey) { sending?.fail(outKey); if (!area.current?.value) setText(body); } };
     setOpening(true);
     const cid = await ensureConversation(wid, target);
     setOpening(false);
@@ -588,7 +591,8 @@ function Composer({ wid, target, about, reply, onCancelReply, onSent, ai, sendin
         noteGestureMethod('ai'); // D-264 : réponse écrite avec l’IA (« Mon temps »)
         setDraft(null);
       }
-      setText((t) => (outKey ? t : '')); setContext(null); onSent(); router.refresh(); area.current?.focus();
+      if (outKey) { if (!area.current?.value) forgetText(); } else setText('');
+      setContext(null); onSent(); router.refresh(); area.current?.focus();
     } else failed();
   }
 

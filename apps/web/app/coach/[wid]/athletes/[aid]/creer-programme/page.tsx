@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { coachosProgramsFor, describeGoal, GOAL_KIND_LABELS, hasGoal } from '@coachos/domain';
 import { requireActor } from '@/server/auth/session';
@@ -6,14 +7,16 @@ import { readAthleteProfile } from '@/server/commands/athlete-profile';
 import { readGoalAnalysis } from '@/server/commands/ai-goal';
 import { coachContext, isUuid } from '@/server/repo/context';
 import { athleteFile } from '@/server/repo/portfolio';
-import { Card, Cluster, Eyebrow, Grid, Heading, Icon, LinkButton, Stack, Text, type IconName } from '@/design';
+import { Card, Cluster, Heading, Icon, LinkButton, Stack, Text, type IconName } from '@/design';
 import { GoalAnalysisCard } from '@/views/coach/program/goal-analysis';
+import s from '@/views/coach/program/create-choices.module.css';
 
 export const metadata = { title: 'Créer son programme' };
 
 /**
- * D-247 · « Créer son programme » : l’objectif de l’élève, l’analyse de l’IA à la demande, puis trois façons de créer
- * le programme, chacune en une phrase : à la main, depuis la bibliothèque, avec l’IA. Toujours en brouillons.
+ * D-247 · « Créer son programme » : l’objectif de l’élève en une ligne, puis les façons de créer le programme, toutes de
+ * même taille : importer (30 décembre 2026 : le fondateur ne trouvait pas l’import, écrit en petit sous la bibliothèque),
+ * bibliothèque, IA, à la main. L’analyse de l’IA à la demande vient ensuite. Toujours en brouillons.
  */
 export default async function CreateProgram({ params }: { params: Promise<{ wid: string; aid: string }> }) {
   const { wid, aid } = await params;
@@ -32,22 +35,19 @@ export default async function CreateProgram({ params }: { params: Promise<{ wid:
   // Décision 2026-12-08-programmes-coachos : les programmes CoachOS des sports de l’espace, juste au-dessus des semaines types.
   const programs = coachosProgramsFor(ctx.modules).length > 0;
 
-  const choices: { key: string; icon: IconName; title: string; text: string; when: string; href: string; cta: string; extra?: { href: string; label: string } }[] = [
-    { key: 'main', icon: 'calendar', title: 'À la main', text: `Tu places et écris chaque séance dans le calendrier de ${first}.`, when: 'Pour tout décider, séance par séance.',
-      href: `${base}/calendar?athlete=${aid}`, cta: 'Ouvrir son calendrier' },
-    { key: 'bibliotheque', icon: 'library', title: 'Depuis ta bibliothèque', text: `Tu choisis une semaine ou un programme type déjà prêt${programs ? ' (le tien ou un programme CoachOS)' : ''} et tu le donnes à ${first} à partir d’un lundi.`, when: 'Quand tu as déjà un plan qui convient.',
-      href: `${base}/library?pour=${aid}#${programs ? 'programmes-coachos' : 'semaines'}`, cta: 'Choisir dans ma bibliothèque', extra: { href: `${base}/library/import?mode=programme&eleve=${aid}`, label: 'ou importer un fichier (Excel, Word, photo)' } },
-    ...(aiOn ? [{ key: 'ia', icon: 'bolt' as IconName, title: 'Avec l’IA', text: `L’IA rédige un brouillon à partir de l’objectif${analysis && !analysis.stale ? ' et de l’analyse' : ''} ; tu relis, tu demandes des modifications, puis tu enregistres.`,
-      when: 'Pour gagner du temps sur un programme complet.', href: `${base}/athletes/${aid}/programme-ia?depuis=objectif`, cta: 'Préparer avec l’IA' }] : []),
+  const choices: { key: string; icon: IconName; title: string; note: string; href: string }[] = [
+    { key: 'import', icon: 'upload', title: 'Importer un programme', note: 'Texte collé, Word, Excel, PDF ou photo', href: `${base}/library/import?mode=programme&eleve=${aid}` },
+    { key: 'bibliotheque', icon: 'library', title: 'Choisir dans ma bibliothèque', note: programs ? 'Les miens ou un programme CoachOS' : 'Une semaine ou un programme type', href: `${base}/library?pour=${aid}#${programs ? 'programmes-coachos' : 'semaines'}` },
+    ...(aiOn ? [{ key: 'ia', icon: 'bolt' as IconName, title: 'Préparer avec l’IA', note: analysis && !analysis.stale ? 'Un brouillon, d’après l’analyse' : 'Un brouillon à relire', href: `${base}/athletes/${aid}/programme-ia?depuis=objectif` }] : []),
+    { key: 'main', icon: 'calendar', title: 'Écrire à la main', note: 'Séance par séance, dans son calendrier', href: `${base}/calendar?athlete=${aid}` },
   ];
 
   return (
     <Stack gap={6} className="ds-narrow-wide">
       <Cluster><LinkButton href={`${base}/athletes/${aid}`} variant="ghost" size="sm" icon="chevronLeft">{a.name}</LinkButton></Cluster>
       <Stack gap={1}>
-        <Eyebrow tone="coach">Élève · {a.name}</Eyebrow>
         <Heading level={1} size={1}>Créer son programme</Heading>
-        <Text muted>Pars de l’objectif de {first}, puis choisis comment créer le programme. Dans les trois cas, les séances arrivent en brouillons : {first} ne voit rien avant que tu publies.</Text>
+        <Text muted>Tout arrive en brouillon : {first} ne voit rien avant que tu publies.</Text>
       </Stack>
 
       <Card pad={5}>
@@ -57,7 +57,6 @@ export default async function CreateProgram({ params }: { params: Promise<{ wid:
             <>
               {profile.goalKind ? <Text>{GOAL_KIND_LABELS[profile.goalKind]} : {line ?? 'à préciser'}</Text> : line ? <Text>{line}</Text> : null}
               {profile.mainGoal ? <Text size="sm" prose>{profile.goalKind ? `Précisions : ${profile.mainGoal}` : profile.mainGoal}</Text> : null}
-              <Text size="sm" muted>Donné par {profile.sources.goalKind === 'interview' || profile.sources.mainGoal === 'interview' ? 'toi en entretien' : first} dans son bilan.</Text>
             </>
           ) : (
             <Text size="sm" muted>{first} n’a pas encore donné d’objectif. Il peut le faire dans son profil, ou toi pendant un entretien.</Text>
@@ -66,24 +65,21 @@ export default async function CreateProgram({ params }: { params: Promise<{ wid:
         </Stack>
       </Card>
 
-      {aiOn && goalSet ? <GoalAnalysisCard wid={wid} aid={aid} first={first} initial={analysis} /> : null}
-
-      <Stack as="section" gap={3} aria-labelledby="facons">
-        <Heading level={2} size={3} id="facons">{choices.length === 3 ? 'Trois façons' : 'Deux façons'} de créer le programme</Heading>
-        <Grid min={240} gap={4}>
+      <section aria-label="Façons de créer le programme">
+        <ul className={s.choices}>
           {choices.map((c) => (
-            <Card key={c.key} pad={5}>
-              <Stack gap={3}>
-                <Cluster gap={2}><Icon name={c.icon} size={20} /><Text strong>{c.title}</Text></Cluster>
-                <Text size="sm">{c.text}</Text>
-                <Text size="sm" muted>{c.when}</Text>
-                <Cluster><LinkButton href={c.href} variant={c.key === 'ia' && analysis && !analysis.stale ? 'primary' : 'secondary'} icon={c.icon}>{c.cta}</LinkButton></Cluster>
-                {c.extra ? <LinkButton href={c.extra.href} size="sm" variant="ghost" icon="upload">{c.extra.label}</LinkButton> : null}
-              </Stack>
-            </Card>
+            <li key={c.key}>
+              <Link href={c.href} className={s.choice}>
+                <span className={s.icon}><Icon name={c.icon} size={22} /></span>
+                <span className={s.text}><span className={s.title}>{c.title}</span><span className={s.note}>{c.note}</span></span>
+                <span className={s.go}><Icon name="chevronRight" size={18} /></span>
+              </Link>
+            </li>
           ))}
-        </Grid>
-      </Stack>
+        </ul>
+      </section>
+
+      {aiOn && goalSet ? <GoalAnalysisCard wid={wid} aid={aid} first={first} initial={analysis} /> : null}
     </Stack>
   );
 }

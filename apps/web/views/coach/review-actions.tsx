@@ -1,12 +1,13 @@
 'use client';
 
+import { useKeptText } from '@/components/use-kept-text';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { formatRef, quickRepliesFor, ZONE_REF_LABELS, type References, type ResultState, type TestProposal } from '@coachos/domain';
 import { mutate, newKey } from '@/components/api-client';
 import { useIntent } from '@/components/use-intent';
-import { Badge, Button, Cluster, Kbd, Stack, Text, Textarea } from '@/design';
+import { Badge, Button, Cluster, Kbd, MenuItem, Popover, Stack, Text, Textarea } from '@/design';
 import { ErrorSummary } from '@/views/error-summary';
 import { useAction } from '@/views/coach/use-action';
 import s from '@/views/coach/review/review.module.css';
@@ -25,7 +26,7 @@ export function MarkReviewed({ wid, aid, sid, expectedRevision, after }: { wid: 
     <Stack gap={3}>
       <ErrorSummary error={error} onRetry={() => void review()} />
       {stale ? <Cluster><Button variant="ghost" onClick={() => router.refresh()}>Afficher la nouvelle version du retour</Button></Cluster> : null}
-      <Cluster><Button id="mark-reviewed" icon="check" loading={pending} onClick={() => void review()}>Marquer comme traité</Button></Cluster>
+      <Cluster><Button id="mark-reviewed" title="Sans envoyer de message" icon="check" loading={pending} onClick={() => void review()}>Marquer comme traité</Button></Cluster>
     </Stack>
   );
 }
@@ -36,15 +37,14 @@ export function SnoozeReview({ wid, rid, choices, after }: { wid: string; rid: s
   const { run, pending, error } = useIntent<unknown>();
   return (
     <Stack gap={2}>
-      <Cluster gap={2}>
-        <Text size="sm" muted>Pas maintenant ? Reporter à</Text>
-        {choices.map((c) => (
-          <Button key={c.label} size="sm" variant="ghost" disabled={pending}
-            onClick={async () => { if (await run('PATCH', `/api/v1/workspaces/${wid}/reviews/${rid}`, { state: 'snoozed', snoozeUntil: c.at })) router.push(after); }}>
+      <Popover label="Reporter ce retour" text="Reporter" icon="clock">
+        {(close) => choices.map((c) => (
+          <MenuItem key={c.label} disabled={pending}
+            onClick={async () => { close(); if (await run('PATCH', `/api/v1/workspaces/${wid}/reviews/${rid}`, { state: 'snoozed', snoozeUntil: c.at })) router.push(after); }}>
             {c.label}
-          </Button>
+          </MenuItem>
         ))}
-      </Cluster>
+      </Popover>
       {error ? <Text size="sm" tone="danger" role="alert">{error.kind === 'error' ? (error.fields[0]?.rule ?? error.message) : 'Connexion perdue. Réessaie.'}</Text> : null}
     </Stack>
   );
@@ -77,7 +77,7 @@ export function QuickReply({ wid, athleteId, first, workoutId, review, ai = fals
 }) {
   const router = useRouter();
   const [sent, setSent] = useState<string | null>(null);
-  const [text, setText] = useState('');
+  const [text, setText] = useKeptText(`retour:${wid}:${athleteId}:${workoutId ?? ''}`);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // IA-6 : la proposition reste un brouillon dans le champ ; son issue (envoyée telle quelle, corrigée, écartée) est notée.
@@ -105,7 +105,7 @@ export function QuickReply({ wid, athleteId, first, workoutId, review, ai = fals
     if (r.data.status !== 'ready') { setAiState({ busy: false, note: r.data.note || 'Rien à proposer pour ce retour.' }); return; }
     if (draft) settle('dismissed');
     setDraft({ id: r.data.suggestionId, text: r.data.reply, adjustment: r.data.adjustment, caution: r.data.caution, source: r.data.source });
-    setText(r.data.reply);
+    setText(r.data.reply, false);
     setAiState({ busy: false, note: null });
   }
   async function send(body: string) {
@@ -134,9 +134,6 @@ export function QuickReply({ wid, athleteId, first, workoutId, review, ai = fals
   const quick = quickRepliesFor(resultState, reasonGiven);
   return (
     <Stack gap={3}>
-      <Text size="sm" muted className="ds-hide-narrow">{review
-        ? <>Répondre à {first} : le message part quand tu cliques « Envoyer et traiter », et le retour est marqué traité.</>
-        : <>Répondre à {first} en un geste : le message part seulement quand tu cliques.</>}</Text>
       <form aria-label={draft ? 'Réponse proposée' : undefined} onSubmit={(e) => { e.preventDefault(); void send(text); }}>
         <Stack gap={2}>
           {draft ? (

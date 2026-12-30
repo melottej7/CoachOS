@@ -19,7 +19,7 @@ async function as(browser: Browser, who: string, viewport: { width: number; heig
 }
 
 for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
-  test(`accueil du coach à ${viewport.width} px : ajouter un élève, « À faire » court, IA à la demande`, async ({ browser }) => {
+  test(`accueil du coach à ${viewport.width} px : ajouter un élève, une ligne par élève, IA à la demande`, async ({ browser }) => {
     const p = await as(browser, 'Marine Roy', viewport);
     await p.goto(`/coach/${WS_A}/planning`);
 
@@ -40,12 +40,17 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
     await expect(p.getByLabel('Demander à CoachOS')).toHaveCount(0);
     await expect(p.getByRole('button', { name: 'Demander à CoachOS' })).toBeVisible();
 
-    // « À faire » : des lignes courtes ; D-254 : toucher ouvre la tâche, « Plus tard » à droite, sans dépliage.
-    // Décision 2026-12-08-accueil-file-unique : l’effectif de la semaine en une ligne (sans souci, à regarder).
-    await expect(p.getByTestId('effectif-semaine')).toContainText(/Cette semaine : \d+ élèves? sans souci/);
-    // Décision 2026-12-08-accueil-file-unique : la file s’appelle « À décider » et commence par les relances.
-    const todo = p.locator('section[aria-labelledby="todo-title"]');
-    const first = todo.getByRole('listitem').filter({ has: p.getByLabel(/^Plus tard : /) }).first();
+    // L’effectif de la semaine en une ligne (à jour, à regarder).
+    await expect(p.getByTestId('effectif-semaine')).toContainText(/Séances de la semaine : \d+ élèves? à jour/);
+    // 30 décembre 2026 : « Qui a besoin de toi », une ligne par élève, jamais deux fois le même ; le détail au toucher.
+    const todo = p.getByRole('region', { name: /^Qui a besoin de toi/ });
+    const names = await todo.locator('li strong').allTextContents();
+    expect(names.length).toBeGreaterThan(0);
+    expect(new Set(names).size).toBe(names.length);
+    expect(await todo.getByLabel(/^Plus tard : /).filter({ visible: true }).count()).toBe(0);
+    await expect(todo.getByRole('link', { name: /^Répondre : / }).first()).toBeVisible();
+    await todo.getByRole('button', { expanded: false }).filter({ has: p.locator('strong') }).first().click();
+    const first = todo.getByRole('listitem').filter({ has: p.getByLabel(/^Plus tard : /), visible: true }).last();
     await expect(first.getByRole('link').first()).toBeVisible();
     await expect(first.getByLabel(/^Plus tard : /)).toBeVisible();
     const height = (await first.boundingBox())!.height;

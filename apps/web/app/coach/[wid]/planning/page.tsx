@@ -1,8 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import {
-  addDays, BUCKET_LABELS, BUCKETS, bucketOf, dayLoad, formatEstimate, formatLongDate, formatShortDate, formatWeekday, isLocalDate,
-  PRIORITY_LABELS, TASK_KIND_LABELS, TASK_KINDS, TASK_RECURRENCE_LABELS, todayIn, weekNeedsLook, weekStart, workDate, type Priority, type TaskKind,
+  bucketOf, dayLoad, homeQueue, formatEstimate, formatLongDate, isLocalDate, TASK_KIND_LABELS, TASK_KINDS, todayIn, weekNeedsLook, weekStart, workDate,
 } from '@coachos/domain';
 import { requireActor } from '@/server/auth/session';
 import { coachContext } from '@/server/repo/context';
@@ -15,15 +14,16 @@ import { pageOrigin } from '@/server/page-origin';
 import { countMyPushDevices } from '@/server/commands/push';
 import { isSimpleMode } from '@/server/simple-mode';
 import { FirstSteps } from '@/views/coach/home/first-steps';
-import { FirstDecision } from '@/views/coach/home/first-decision';
-import { Button, Card, Cluster, Disclosure, EmptyState, Eyebrow, Heading, Icon, LinkButton, PhoneFold, Select, Stack, Text } from '@/design';
+import { Button, Cluster, EmptyState, Eyebrow, Heading, LinkButton, PhoneFold, Select, Stack, Text } from '@/design';
 import { Agenda } from '@/views/coach/home/agenda';
 import { BriefTiles, type BriefTile } from '@/views/coach/home/brief-tiles';
 import { HomeActions } from '@/views/coach/home/home-actions';
 import { MorningBrief } from '@/views/coach/home/morning-brief';
 import { Adjustments } from '@/views/coach/home/adjustments';
 import { pendingAdjustments } from '@/server/commands/adjustments';
-import { Relances } from '@/views/coach/home/relances';
+import type { RelanceItem } from '@/views/coach/home/relances';
+import { HomeQueue, type QueueEntry } from '@/views/coach/home/home-queue';
+import { reviewLine } from '@/views/coach/home/review-line';
 import { TaskItem } from '@/views/coach/home/task-item';
 import { taskView } from '@/views/coach/home/task-view';
 import s from '@/views/coach/home/home.module.css';
@@ -35,8 +35,8 @@ type Search = { week?: string; athlete?: string; team?: string; kind?: string; p
 
 
 /**
- * Accueil du coach (CE-H-01, CE-H-05), refonte Chrono (D-144) : le brief du jour en tuiles (D-271), puis qui a besoin de moi
- * (relances, à faire avec leur raison et leur échéance) et ma semaine. Toutes les fonctions du Planning sont gardées.
+ * Accueil du coach (CE-H-01, CE-H-05) : une question, « qui a besoin de moi ? », une ligne par élève (30 décembre 2026).
+ * À côté : ajouter, le brief de l’IA et ma semaine. Toutes les fonctions du Planning sont gardées, au toucher.
  */
 export default async function CoachHome({ params, searchParams }: { params: Promise<{ wid: string }>; searchParams: Promise<Search> }) {
   const { wid } = await params;
@@ -75,42 +75,38 @@ export default async function CoachHome({ params, searchParams }: { params: Prom
   const invites = tasks.filter(isInvite);
   const listed = invites.length >= 3 ? tasks.filter((t) => !isInvite(t)) : tasks;
 
-  // Le brief (D-144, D-169) : ce qui m’attend aujourd’hui, par urgence et avec son lien — retours, messages, tâches,
-  // rendez-vous, relances —, puis les élèves sans séance et ceux qui n’ont pas encore rejoint.
-  const overdue = data.tasks.filter((t) => bucketOf(t.dueOn, today) === 'overdue').length;
-  const dueToday = data.tasks.filter((t) => bucketOf(workDate(t, today), today) === 'today').length;
+  // Ce qui attend le coach, une ligne par élève (30 décembre 2026) ; ses propres tâches ont leur liste.
+  const mine = tasks.filter((t) => t.source === 'manual');
+  const mineDue = mine.filter((t) => { const d = workDate(t, today); return d !== null && d <= today; }).length;
+  const mineLate = mine.filter((t) => bucketOf(t.dueOn, today) === 'overdue').length;
   const appts = (data.week.find((d) => d.date === today)?.appointments ?? []).filter((a) => a.status !== 'done');
-  const toRelance = rl.filter((x) => x.relance && x.relance !== 'bravo' && !x.waitingSince).length;
   const toPlan = data.roster.filter((a) => a.state === 'active' && !a.upcoming7).length;
   const load = dayLoad(data.tasks, today);
   const apptMin = appts.reduce((m, a) => m + a.durationMin, 0);
   // Audit UX du 13 décembre : seuls les liens créés comptent comme invitations en attente ; une fiche seule n’attend rien.
   const invited = data.roster.filter((a) => a.state === 'invited' && a.invite !== null && a.invite !== 'none').length;
-  // D-271 : le brief en tuiles (un chiffre, deux mots, un lien), de la plus urgente à la moins urgente.
+  // D-271 : le reste de la journée en chiffres, un toucher chacun, du plus urgent au moins urgent.
   const plural = (k: number, one: string, many: string) => (k > 1 ? many : one);
   const tiles: BriefTile[] = [];
   // D-272 : retours de séance et messages non lus dans la même boîte, donc dans la même tuile.
   const inboxCount = pendingReviews + unread;
   // Audit UX : un seul retour à traiter, sans autre message, s’ouvre directement.
-  if (inboxCount) tiles.push({ key: 'messages', count: inboxCount, label: plural(inboxCount, 'Message', 'Messages'), sub: 'à traiter', href: inboxCount === 1 && pendingReviews === 1 ? `${base}/review/${reviews[0]!.id}` : `${base}/messages`, tone: 'urgent',
+  if (inboxCount) tiles.push({ key: 'messages', count: inboxCount, label: plural(inboxCount, 'message', 'messages'), href: inboxCount === 1 && pendingReviews === 1 ? `${base}/review/${reviews[0]!.id}` : `${base}/messages`, tone: 'urgent',
     full: `${inboxCount} ${plural(inboxCount, 'message', 'messages')} à traiter : ${[pendingReviews ? `${pendingReviews} ${plural(pendingReviews, 'retour', 'retours')} de séance` : '', unread ? `${unread} ${plural(unread, 'message non lu', 'messages non lus')}` : ''].filter(Boolean).join(', ')}` });
-  const due = dueToday + overdue;
-  if (due) tiles.push({ key: 'tasks', count: due, label: plural(due, 'Tâche', 'Tâches'), sub: !overdue ? 'aujourd’hui' : overdue === due ? 'en retard' : `dont ${overdue} en retard`, href: '#a-faire',
-    tone: overdue ? 'urgent' : undefined, full: `${due} ${plural(due, 'tâche', 'tâches')} ${!overdue ? 'aujourd’hui' : overdue === due ? 'en retard' : `aujourd’hui, dont ${overdue} en retard`}` });
-  if (appts.length) tiles.push({ key: 'appointments', count: appts.length, label: 'Rendez-vous', sub: appts.map((a) => a.localTime).join(', '), href: '#semaine',
+  if (mineDue) tiles.push({ key: 'tasks', count: mineDue, label: plural(mineDue, 'tâche', 'tâches'), href: '#mes-taches', tone: mineLate ? 'urgent' : undefined,
+    full: `${mineDue} ${plural(mineDue, 'tâche', 'tâches')} à toi aujourd’hui${mineLate ? `, dont ${mineLate} en retard` : ''}` });
+  if (appts.length) tiles.push({ key: 'appointments', count: appts.length, label: 'rendez-vous', href: '#semaine',
     full: `${appts.length} rendez-vous aujourd’hui (${appts.map((a) => a.localTime).join(', ')})` });
-  if (toRelance) tiles.push({ key: 'relances', count: toRelance, label: plural(toRelance, 'Relance', 'Relances'), sub: 'à envoyer', href: '#relances',
-    full: `${toRelance} ${plural(toRelance, 'relance', 'relances')} à envoyer` });
-  if (toPlan) tiles.push({ key: 'to-plan', count: toPlan, label: 'Sans séance', sub: 'sur 7 jours', href: `${base}/to-plan`,
+  if (toPlan) tiles.push({ key: 'to-plan', count: toPlan, label: 'sans séance', href: `${base}/to-plan`,
     full: `${toPlan} ${plural(toPlan, 'élève', 'élèves')} sans séance publiée sur 7 jours` });
-  if (invited) tiles.push({ key: 'invited', count: invited, label: plural(invited, 'Invitation', 'Invitations'), sub: 'en attente', href: `${base}/athletes?status=invited`,
+  if (invited) tiles.push({ key: 'invited', count: invited, label: plural(invited, 'invitation', 'invitations'), href: `${base}/athletes?status=invited`,
     full: `${invited} ${plural(invited, 'invitation', 'invitations')} en attente : ${plural(invited, 'élève qui n’a', 'élèves qui n’ont')} pas encore rejoint ton espace` });
   // Audit UX : une fiche seule n’attend rien ; elle se signale sans urgence, « à inviter » quand le coach le voudra.
   const alone = data.roster.filter((a) => a.state === 'invited' && a.invite === 'none').length;
-  if (alone) tiles.push({ key: 'to-invite', count: alone, label: 'À inviter', sub: plural(alone, 'fiche seule', 'fiches seules'), href: `${base}/athletes?status=invited`, tone: 'quiet',
+  if (alone) tiles.push({ key: 'to-invite', count: alone, label: 'à inviter', href: `${base}/athletes?status=invited`, tone: 'quiet',
     full: `${alone} ${plural(alone, 'élève', 'élèves')} à inviter : ${plural(alone, 'fiche préparée', 'fiches préparées')} sans lien d’invitation` });
   // D-217 : élèves arrivés d’eux-mêmes par le lien d’invitation cette semaine ; un seul : son dossier, plusieurs : la liste.
-  if (joins.length) tiles.push({ key: 'joins', count: joins.length, label: plural(joins.length, 'Nouveau', 'Nouveaux'), sub: joins.map((j) => j.name).join(', '), tone: 'quiet',
+  if (joins.length) tiles.push({ key: 'joins', count: joins.length, label: plural(joins.length, 'nouveau', 'nouveaux'), tone: 'quiet',
     href: joins.length === 1 ? `${base}/athletes/${joins[0]!.athleteId}` : `${base}/athletes`,
     full: `${joins.length} ${plural(joins.length, 'nouveau', 'nouveaux')} cette semaine par ton lien d’invitation : ${joins.map((j) => j.name).join(', ')}` });
   const workMin = simple ? 0 : load.minutes + apptMin;
@@ -121,6 +117,21 @@ export default async function CoachHome({ params, searchParams }: { params: Prom
   const active = data.roster.filter((a) => a.state === 'active');
   const toLook = active.filter((a) => weekNeedsLook(a.week)).length;
   const fine = active.length - toLook;
+  const weekOf = new Map(active.map((a) => [a.id, a.week]));
+  const taskViews = new Map(tasks.map((t) => [t.key, taskView(t, today, { athleteHref: t.athlete ? `${base}/athletes/${t.athlete.id}?from=${encodeURIComponent(keep({}))}` : null })]));
+  const relance = (x: (typeof rl)[number]): RelanceItem => ({ athleteId: x.athleteId, name: x.name, first: x.first, status: x.status, reason: x.reason, relance: x.relance, draft: x.draft, waitingSince: x.waitingSince, workoutId: x.workout?.id ?? null });
+  const keepRelance = (x: (typeof rl)[number]) => !filtered || tasks.some((t) => t.athlete?.id === x.athleteId);
+  const toContact = rl.filter((x) => x.relance && x.relance !== 'bravo' && !x.waitingSince && keepRelance(x));
+  const queue = homeQueue(
+    listed.filter((t) => t.source === 'auto').map((t) => ({ key: t.key, rule: t.rule, ref: t.ref, dueOn: t.dueOn, reason: t.reason, who: t.athlete ? { id: t.athlete.id, name: t.athlete.name, group: false } : t.team ? { id: t.team.id, name: t.team.name, group: true } : null })),
+    reviews.map((r) => ({ id: r.id, title: r.title, resultState: r.resultState, rpe: r.rpe, words: r.excerpt })),
+    toContact.map((x) => ({ athleteId: x.athleteId, name: x.name, kind: x.relance!, status: x.status, reason: x.reason })),
+    (r) => [r.title, reviewLine({ resultState: r.resultState, rpe: r.rpe, excerpt: r.words })].filter(Boolean).join(' · '),
+  );
+  const people: QueueEntry[] = queue.people.map((p) => {
+    const x = toContact.find((r) => r.athleteId === p.id);
+    return { ...p, week: weekOf.get(p.id) ?? null, relance: x ? relance(x) : null, tasks: p.needs.flatMap((n) => taskViews.get(n.key) ?? []) };
+  });
   const athletes = data.roster.map((a) => ({ id: a.id, name: a.name, timeZone: a.timeZone }));
   const first = actor.displayName.split(' ')[0] ?? actor.displayName;
 
@@ -131,21 +142,16 @@ export default async function CoachHome({ params, searchParams }: { params: Prom
           <Stack gap={2}>
             <Eyebrow tone="coach">{formatLongDate(today)}{workMin ? ` · environ ${formatEstimate(workMin)} de travail` : ''}</Eyebrow>
             <Heading level={1} size={1}>Bonjour {first}</Heading>
+            {active.length ? (
+              <p className={s.squad} data-testid="effectif-semaine">
+                Séances de la semaine : <strong>{fine} {plural(fine, 'élève', 'élèves')} à jour</strong>
+                {toLook ? <> · <Link href={`${base}/athletes?status=regarder`}>{toLook} à regarder</Link></> : null}
+              </p>
+            ) : null}
           </Stack>
-          {data.roster.length ? <FirstDecision base={base} reviews={reviews} tasks={tasks} /> : null}
           {!data.roster.length ? <Text className={s.brief}>Ajoute tes élèves : chaque jour, cet écran te dira ensuite qui a besoin de toi.</Text>
-            : tiles.length ? <BriefTiles items={tiles} />
-              : <p className={s.calm}><Icon name="check" size={18} /> Rien d’urgent aujourd’hui.</p>}
-          {active.length ? (
-            <p className={s.squad} data-testid="effectif-semaine">
-              <span>Cette semaine : <strong>{fine} {plural(fine, 'élève', 'élèves')} sans souci</strong></span>
-              {toLook ? <> · <Link href={`${base}/athletes?status=regarder`}>{toLook} à regarder</Link></> : null}
-            </p>
-          ) : null}
-          {ai && active.length ? <PhoneFold summary="Préparer mon brief"><MorningBrief wid={wid} today={today} /></PhoneFold> : null}
+            : tiles.length ? <BriefTiles items={tiles} /> : null}
         </Stack>
-        <HomeActions wid={wid} athletes={athletes} teams={data.teams} today={today} timeZone={tz} work={!simple}
-          join={owner ? { link: joinLink, coachFirstName: first, pushDevices } : null} ask={Boolean(data.roster.length && ai)} />
       </Stack>
 
       {showSteps ? (data.roster.length ? <PhoneFold summary="Premiers pas"><FirstSteps base={base} state={stepsState} /></PhoneFold> : <FirstSteps base={base} state={stepsState} />) : !data.roster.length ? (
@@ -155,18 +161,11 @@ export default async function CoachHome({ params, searchParams }: { params: Prom
       <div className={s.columns}>
         <Stack gap={6}>
           {data.roster.length || data.tasks.length ? (
-          <Card as="section" pad={5} id="a-faire" className={s.anchor} aria-labelledby="todo-title" data-tour="planning-todo">
-            <Stack gap={5}>
-              <Cluster between gap={2}>
-                <Heading level={2} size={4} id="todo-title">Tous les suivis</Heading>
-                <Text size="sm" muted>{tasks.length} {plural(tasks.length, 'tâche', 'tâches')} · <Link href={`${base}/settings?onglet=suivis`}>Régler les suivis</Link></Text>
-              </Cluster>
-              {/* Décision 2026-12-08-accueil-file-unique : relances, retours, messages, élèves sans séance et tâches dans une seule file. */}
-              {data.roster.length ? (
-                <Relances embedded wid={wid} items={rl.map((x) => ({ athleteId: x.athleteId, name: x.name, first: x.first, status: x.status, reason: x.reason, relance: x.relance, draft: x.draft, waitingSince: x.waitingSince, workoutId: x.workout?.id ?? null }))} />
-              ) : null}
-              <Adjustments wid={wid} items={adjust} />
-              {simple && !filtered ? null : <Disclosure summary={filtered ? 'Filtres actifs' : 'Filtrer par élève, groupe, type ou priorité'} open={filtered}>
+            <HomeQueue wid={wid} people={people} quiet={queue.quiet.flatMap((k) => taskViews.get(k) ?? [])} invites={listed !== tasks ? invites.length : 0}
+              bravo={rl.filter((x) => x.relance === 'bravo' && !x.waitingSince && keepRelance(x)).map(relance)}
+              waiting={rl.filter((x) => x.relance && x.relance !== 'bravo' && x.waitingSince && keepRelance(x)).map((x) => ({ id: x.athleteId, first: x.first }))}
+              today={today} timeZone={tz} filtered={filtered} simple={simple && !filtered} before={<Adjustments wid={wid} items={adjust} />}
+              filters={
               <form method="get" action={`${base}/planning`}>
                 {sp.week ? <input type="hidden" name="week" value={sp.week} /> : null}
                 <div className={s.filters}>
@@ -190,43 +189,25 @@ export default async function CoachHome({ params, searchParams }: { params: Prom
                   </Cluster>
                 </div>
               </form>
-              </Disclosure>}
-
-              {listed !== tasks ? (
-                <Stack as="section" gap={2} aria-labelledby="bucket-invites">
-                  <Eyebrow as="h3" id="bucket-invites">Invitations · {invites.length}</Eyebrow>
-                  <Cluster between gap={3}>
-                    <Text size="sm">{invites.length} élèves n’ont pas encore rejoint ton espace : envoie-leur leur lien, ou renvoie-le s’il a expiré.</Text>
-                    <LinkButton href={`${base}/athletes?status=invited`} size="sm" icon="send">Élèves à inviter</LinkButton>
-                  </Cluster>
-                </Stack>
-              ) : null}
-              {listed.length ? BUCKETS.map((b) => {
-                // D-065 : une tâche planifiée avant son échéance se range au jour de son créneau.
-                const inBucket = listed.filter((t) => bucketOf(workDate(t, today), today) === b);
-                if (!inBucket.length) return null;
-                return (
-                  <Stack as="section" key={b} gap={2} aria-labelledby={`bucket-${b}`}>
-                    <Eyebrow as="h3" id={`bucket-${b}`} tone={b === 'overdue' ? 'signal' : undefined}>{BUCKET_LABELS[b]} · {inBucket.length}</Eyebrow>
-                    <ul className={s.tasks}>
-                      {inBucket.map((t) => <TaskItem key={t.key} wid={wid} task={taskView(t, today, { athleteHref: t.athlete ? `${base}/athletes/${t.athlete.id}?from=${encodeURIComponent(keep({}))}` : null })} today={today} timeZone={tz} />)}
-                    </ul>
-                  </Stack>
-                );
-              }) : listed !== tasks ? null : (
-                <EmptyState icon="check" title={filtered ? 'Aucune tâche pour ces filtres' : 'Rien à faire pour l’instant'}>
-                  {filtered ? 'Change ou efface les filtres.' : 'Tes élèves sont à jour.'}
-                </EmptyState>
-              )}
+              } />
+          ) : null}
+          {mine.length ? (
+            <Stack as="section" gap={3} id="mes-taches" className={s.anchor} aria-labelledby="mine-title">
+              <Heading level={2} size={4} id="mine-title">Mes tâches</Heading>
+              <ul className={s.tasks}>{mine.map((t) => <TaskItem key={t.key} wid={wid} task={taskViews.get(t.key)!} today={today} timeZone={tz} />)}</ul>
             </Stack>
-          </Card>
           ) : null}
         </Stack>
 
+        <Stack gap={6}>
+          <HomeActions wid={wid} athletes={athletes} teams={data.teams} today={today} timeZone={tz} work={!simple}
+            join={owner ? { link: joinLink, coachFirstName: first, pushDevices } : null} ask={Boolean(data.roster.length && ai)} />
+          {ai && active.length ? <MorningBrief wid={wid} today={today} /> : null}
         <Agenda base={base} week={data.week} monday={monday} today={today} timeZone={tz} href={(w) => keep({ week: w })} />
+        </Stack>
       </div>
       {simple ? (
-        <Text size="sm" muted>Mode simple : tâches manuelles, rendez-vous, filtres, méthode et notifications sont masqués. <Link href={`${base}/settings?onglet=apparence`}>Tout afficher</Link></Text>
+        <Text size="sm" muted>Mode simple : l’essentiel seulement. <Link href={`${base}/settings?onglet=apparence`}>Tout afficher</Link></Text>
       ) : null}
     </Stack>
   );
