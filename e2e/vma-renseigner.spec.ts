@@ -52,10 +52,10 @@ test('renseigner la VMA : test, course récente avec l’IA, entraînements, à 
   const hugo = await as(browser, 'Hugo Petit', DESKTOP);
   expect((await hugo.request.get(`/api/v1/workspaces/${WS_A}/athletes/${NOAH}/vma-help`)).status()).toBe(404);
 
-  // Ordinateur : dossier de Noah, « À faire pour Noah » › « Renseigner ».
+  // Ordinateur : dossier de Noah, « À faire » › « Renseigner » (son nom n’y est pas répété).
   await coach.goto(`/coach/${WS_A}/athletes/${NOAH}`);
   const todo = coach.locator('#todo');
-  await expect(todo.getByText(TASK)).toBeVisible();
+  await expect(todo.getByText('Renseigner la VMA', { exact: true })).toBeVisible();
   await todo.getByRole('button', { name: 'Renseigner la VMA de Noah Dubois' }).click();
   const panel = coach.getByRole('region', { name: 'Renseigner la VMA de Noah' });
   await expect(panel.getByText('Comment trouver la VMA de Noah ?')).toBeVisible();
@@ -91,7 +91,7 @@ test('renseigner la VMA : test, course récente avec l’IA, entraînements, à 
   await panel.getByRole('button', { name: 'Mettre la VMA à 15,7 km/h' }).first().click();
   await expect(coach.getByText(/VMA de Noah : 15,7 km\/h, estimée d’après une course récente/)).toBeVisible();
   // Valider ferme la tâche.
-  await expect(todo.getByText(TASK)).toHaveCount(0);
+  await expect(todo.getByText('Renseigner la VMA', { exact: true })).toHaveCount(0);
   // L’origine et la justification sont gardées.
   await coach.goto(`/coach/${WS_A}/athletes/${NOAH}?onglet=progression`);
   await expect(coach.getByText(/VMA estimée d’après une course récente le .* \(10 km en 45:00 le /)).toBeVisible();
