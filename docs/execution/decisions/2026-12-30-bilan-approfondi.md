@@ -6,11 +6,11 @@
 - **Effets.** Méthode de l’IA : distance d’un trail, séances souhaitées, et à partir de 50 ans +10 % par semaine et une semaine allégée sur trois (méthodologie Foulée, annexe H). Faisabilité : la plus longue course déjà faite. L’IA lit les choix et les chiffres, jamais les phrases ni les noms.
 - **Limites.** Aucune donnée de santé (D-084) ; tranche d’âge et non date de naissance. Objectif changé de type ou de distance : ses réponses sont redemandées. Politique de confidentialité v10.
 - **Technique.** Table `athlete_backgrounds` (migration `20261230100000`, additive), deux routes PATCH qui ne changent que les réponses envoyées.
-- **Vérifié.** Tests, typecheck, construction, droits (élève, coach affecté, coach non affecté), parcours `bilan-approfondi` et `bilan-complet`, deux rôles vus à 390 et 1440 px. Non vérifié : la migration en ligne et un vrai élève.
+- **Vérifié.** Tests, typecheck, construction, droits (élève, coach affecté, coach non affecté), parcours `bilan-approfondi` et `bilan-complet`, deux rôles vus à 390 et 1440 px. Migration appliquée en ligne par le fondateur le 30 décembre (« Target: project CoachOS · production », « Finished supabase db push. », deux migrations). Non vérifié : un vrai élève.
 - **Réexamen.** Retirer les questions que les élèves passent le plus.
 
 ## Pour ETAT.md après la fusion
 
 - Fait et en ligne : **Bilan approfondi « Pour aller plus loin »** : parcours, objectif et quotidien, facultatif, élève ou entretien ; « À creuser » en tête de l’onglet Bilan ; courses en vue au calendrier d’un geste (décision 2026-12-30-bilan-approfondi).
 - En cours et à suivre : regarder quelles questions sont passées après les premiers vrais bilans.
-- Pour le fondateur : E, remplir « Pour aller plus loin » avec un vrai élève pendant un appel et dire ce qui manque. B16 est fait aussi si la commande de migration a listé les deux migrations.
+- Pour le fondateur : E, remplir « Pour aller plus loin » avec un vrai élève pendant un appel et dire ce qui manque. B16 est fait : `20261212100000_google_calendar` appliquée en ligne le 30 décembre avec celle du bilan.
