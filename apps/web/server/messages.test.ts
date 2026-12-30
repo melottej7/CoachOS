@@ -5,7 +5,7 @@ import { getDb, openDatabase, setDb } from './db/client';
 import { ATHLETES, TIME_ZONE, USERS, WORKSPACE_A } from './db/fixtures';
 import { SEED_WORKOUTS } from './db/seed';
 import { AppError } from './errors';
-import { openConversation, reactMessage, reactTeamMessage, saveReceipt, saveTeamReceipt, sendMessage, sendTeamMessage, sendTeamVoice, sendVoice } from './commands/messages';
+import { editMessage, editTeamMessage, openConversation, reactMessage, reactTeamMessage, saveReceipt, saveTeamReceipt, sendMessage, sendTeamMessage, sendTeamVoice, sendVoice } from './commands/messages';
 import { toUi } from './repo/message-format';
 import { createTeam, setTeamMember } from './commands/portfolio';
 import { createAppointment, updateAppointment } from './commands/tasks';
@@ -267,5 +267,46 @@ describe('répondre à un message, réagir, « Vu » (D-249)', () => {
     expect(await codeOf(sendTeamMessage({ ...meta(USERS.camille), teamId: tid }, { body: 'x', replyToFeedbackId: randomUUID() }))).toBe('INVALID_FIELDS');
     const other = body(await createTeam(meta(USERS.marine), { name: 'Autre groupe' })).id!;
     expect(await codeOf(sendTeamMessage({ ...meta(USERS.marine), teamId: other }, { body: 'x', replyToId: a.id }))).toBe('INVALID_FIELDS');
+  });
+
+  it('modifier un message envoyé : l’auteur seul, un texte seulement, « Modifié » pour les deux, sans nouvelle alerte', async () => {
+    const cid = body(await openConversation({ ...meta(USERS.camille), athleteId: ATHLETES.camille })).id!;
+    const q = body(await sendMessage({ ...meta(USERS.marine), conversationId: cid }, { body: 'Rendez-vous à 18h' })).item;
+    const alerts = async () => (await (await getDb()).query<{ n: number; c: number }>(`select count(*)::int as n, coalesce(sum(item_count), 0)::int as c from public.notifications where workspace_id = $1 and user_id = $2 and kind = 'message'`, [WORKSPACE_A, USERS.camille])).rows[0];
+    const before = await alerts();
+    const edit = (user: string, mid: string, text: string, conversationId = cid) => editMessage({ ...meta(user), conversationId, messageId: mid }, { body: text });
+    const r = (await edit(USERS.marine, q.id, '  Rendez-vous à 19h  ')).body as { body: string; editedAt: string | null };
+    expect(r).toMatchObject({ body: 'Rendez-vous à 19h' });
+    expect(r.editedAt).not.toBeNull();
+    expect(await alerts()).toEqual(before);
+    for (const user of [USERS.camille, USERS.marine]) {
+      const t = (await directThread(user, WORKSPACE_A, ATHLETES.camille))!;
+      expect(t.messages.find((m) => m.id === q.id)).toMatchObject({ body: 'Rendez-vous à 19h', edited: true });
+      expect(toUi(t.messages, TIME_ZONE).find((m) => m.id === q.id)?.edited).toBe(true);
+    }
+    // Même texte : rien ne change, pas de « Modifié » pour rien.
+    const same = body(await sendMessage({ ...meta(USERS.marine), conversationId: cid }, { body: 'À samedi' })).item;
+    expect((await edit(USERS.marine, same.id, 'À samedi')).body).toMatchObject({ editedAt: null });
+    // Jamais le message d’un autre, ni depuis un autre fil, ni un vocal, ni un texte vide.
+    expect(await codeOf(edit(USERS.camille, q.id, 'x'))).toBe('ACTION_FORBIDDEN_OR_FEATURE_DISABLED');
+    expect(await codeOf(edit(USERS.noah, q.id, 'x'))).toBe('RESOURCE_NOT_VISIBLE');
+    expect(await codeOf(edit(USERS.hugo, q.id, 'x'))).toBe('RESOURCE_NOT_VISIBLE');
+    const other = body(await openConversation({ ...meta(USERS.noah), athleteId: ATHLETES.noah })).id!;
+    expect(await codeOf(edit(USERS.marine, q.id, 'x', other))).toBe('RESOURCE_NOT_VISIBLE');
+    const v = body(await sendVoice({ ...meta(USERS.marine), conversationId: cid, seconds: 4 }, webm())).item;
+    expect(await codeOf(edit(USERS.marine, v.id, 'x'))).toBe('ACTION_FORBIDDEN_OR_FEATURE_DISABLED');
+    expect(await codeOf(edit(USERS.marine, q.id, '   '))).toBe('INVALID_FIELDS');
+    expect((await directThread(USERS.camille, WORKSPACE_A, ATHLETES.camille))!.messages.find((m) => m.id === q.id)?.body).toBe('Rendez-vous à 19h');
+  });
+
+  it('modifier un message au groupe : l’auteur membre seul ; un autre membre ou un non-membre, non', async () => {
+    const tid = body(await createTeam(meta(USERS.marine), { name: 'Groupe des corrections' })).id!;
+    await setTeamMember({ ...meta(USERS.marine), teamId: tid, athleteId: ATHLETES.camille }, true);
+    const a = body(await sendTeamMessage({ ...meta(USERS.camille), teamId: tid }, { body: 'Je viens samdi' })).item;
+    const edit = (user: string) => editTeamMessage({ ...meta(user), teamId: tid, messageId: a.id }, { body: 'Je viens samedi' });
+    expect(await codeOf(edit(USERS.marine))).toBe('ACTION_FORBIDDEN_OR_FEATURE_DISABLED');
+    expect(await codeOf(edit(USERS.noah))).toBe('RESOURCE_NOT_VISIBLE');
+    expect(await codeOf(edit(USERS.camille))).toBe('OK');
+    expect((await teamThread(USERS.marine, WORKSPACE_A, tid))!.messages.find((m) => m.id === a.id)).toMatchObject({ body: 'Je viens samedi', edited: true });
   });
 });
