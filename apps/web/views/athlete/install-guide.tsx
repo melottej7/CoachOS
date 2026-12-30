@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect, useState, type ReactNode } from 'react';
-import { currentInstallEnv, type InstallEnv } from '@/components/install-env';
-import { Button, Cluster, Eyebrow, Heading, Icon, Stack, Text } from '@/design';
+import { chromeLink, currentInstallEnv, type InstallEnv } from '@/components/install-env';
+import { Button, Cluster, Eyebrow, Heading, Icon, LinkButton, Stack, Text } from '@/design';
 import s from './install-guide.module.css';
 
 type Guide = Exclude<InstallEnv, 'installed'>;
@@ -28,7 +28,6 @@ const ICONS = {
   add: <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="3" width="14" height="14" rx="3" /><path d="M10 6.5v7M6.5 10h7" /></svg>,
   dotsH: <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="4.5" cy="10" r="1.6" /><circle cx="10" cy="10" r="1.6" /><circle cx="15.5" cy="10" r="1.6" /></svg>,
   dotsV: <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="4.5" r="1.6" /><circle cx="10" cy="10" r="1.6" /><circle cx="10" cy="15.5" r="1.6" /></svg>,
-  menu: <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" /></svg>,
   // D-222 : bouton rond « ··· » de Safari 26 (barre compacte, à droite de l’adresse).
   more: <svg viewBox="0 0 20 20" aria-hidden="true"><circle className="ring" cx="10" cy="10" r="8.2" /><circle cx="6.4" cy="10" r="1.3" /><circle cx="10" cy="10" r="1.3" /><circle cx="13.6" cy="10" r="1.3" /></svg>,
 };
@@ -110,10 +109,10 @@ const GUIDES: Record<Guide, { label: string; steps: ReactNode[] }> = {
   'android-samsung': {
     label: 'Samsung, avec Samsung Internet',
     steps: [
-      <>Touche <Key icon="menu" label="Menu" /> en bas à droite.</>,
-      <>Touche <B>Ajouter la page à</B>, puis <B>Écran d’accueil</B>.</>,
-      <>Confirme avec <B>Ajouter</B>.</>,
-      <>Ouvre CoachOS depuis sa nouvelle icône sur ton écran d’accueil. Si on te le demande, connecte-toi une fois.</>,
+      <>Sur Samsung, l’installation passe par Chrome : touche <B>Ouvrir dans Chrome</B> (ou copie l’adresse ci-dessous et colle-la dans Chrome), puis connecte-toi.</>,
+      <>Dans Chrome, touche <Key icon="dotsV" label="Menu" /> en haut à droite, puis <B>Installer l’application</B> ou <B>Ajouter à l’écran d’accueil</B>.</>,
+      <>Confirme avec <B>Installer</B> (ou <B>Ajouter</B>), puis ouvre CoachOS depuis sa nouvelle icône.</>,
+      <>Tu as vu « Appli non sécurisée bloquée » ? Touche <B>OK</B> : ce message vient de l’installation par Samsung Internet. Rien n’est abîmé, ton compte et tes séances sont intacts.</>,
     ],
   },
   desktop: {
@@ -169,7 +168,11 @@ export function InstallGuide({ variant, audience = 'athlete' }: { variant: 'toda
     setHidden(variant === 'today' && (e === 'installed' || store.get(DONE) === '1' || Date.now() - later < LATER_MS));
     setCanPrompt(Boolean(deferred));
     const onPrompt = () => setCanPrompt(true);
-    const onInstalled = () => { setJustInstalled(true); store.set(DONE, '1'); };
+    const onInstalled = () => {
+      if (e === 'android-samsung') return; // Play Protect bloque souvent cette installation : ne jamais annoncer « installée »
+      setJustInstalled(true);
+      store.set(DONE, '1');
+    };
     window.addEventListener('beforeinstallprompt', onPrompt);
     window.addEventListener('appinstalled', onInstalled);
     return () => { window.removeEventListener('beforeinstallprompt', onPrompt); window.removeEventListener('appinstalled', onInstalled); };
@@ -205,8 +208,8 @@ export function InstallGuide({ variant, audience = 'athlete' }: { variant: 'toda
   const close = (key: string, value: string) => { store.set(key, value); setHidden(true); };
   const g = audience === 'coach' && guide === 'desktop' ? { ...GUIDES.desktop, steps: COACH_DESKTOP }
     : guide === 'ios-safari' && bar === 'compact' ? { ...GUIDES['ios-safari'], steps: IOS_SAFARI_COMPACT } : GUIDES[guide];
-  const oneTap = canPrompt && (guide === 'android' || guide === 'android-samsung' || guide === 'desktop');
-  const showUrl = guide === 'desktop' || guide === 'in-app' || guide === 'ios-other';
+  const oneTap = canPrompt && env !== 'android-samsung' && (guide === 'android' || guide === 'desktop');
+  const showUrl = guide === 'desktop' || guide === 'in-app' || guide === 'ios-other' || guide === 'android-samsung';
 
   if (collapsed) {
     return (
@@ -253,6 +256,10 @@ export function InstallGuide({ variant, audience = 'athlete' }: { variant: 'toda
             <Button variant="coach" size="lg" icon="download" onClick={() => void promptInstall()}>Installer CoachOS</Button>
             <Text size="sm" muted>Puis touche <B>Installer</B> dans la fenêtre qui s’ouvre. Si rien ne s’ouvre, suis les étapes ci-dessous.</Text>
           </Stack>
+        ) : null}
+
+        {guide === 'android-samsung' && env === 'android-samsung' && url ? (
+          <Cluster><LinkButton href={chromeLink(url)} variant="coach" size="lg" iconRight="chevronRight">Ouvrir dans Chrome</LinkButton></Cluster>
         ) : null}
 
         <ol className={s.steps} aria-label={`Étapes · ${g.label}`}>

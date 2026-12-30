@@ -24,6 +24,15 @@ export function installEnv(ua: string, standalone: boolean, touchPoints = 0): In
   return 'desktop';
 }
 
+/**
+ * Android : ouvre l’adresse dans Chrome (ou sa fiche du Play Store s’il manque). L’icône créée par Samsung Internet est
+ * bloquée par Google Play Protect sur les Android récents (décision 2026-12-30-installation-samsung).
+ */
+export function chromeLink(url: string): string {
+  const u = new URL(url);
+  return `intent://${u.host}${u.pathname}${u.search}#Intent;scheme=${u.protocol.slice(0, -1)};package=com.android.chrome;end`;
+}
+
 /** Lecture dans le navigateur (jamais côté serveur). */
 export function currentInstallEnv(): InstallEnv {
   const standalone = window.matchMedia?.('(display-mode: standalone)').matches
