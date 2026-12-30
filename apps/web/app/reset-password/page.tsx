@@ -26,7 +26,7 @@ export default async function ResetPassword({ searchParams }: { searchParams: Pr
       <Stack gap={6}>
         <Stack gap={1}>
           <Heading level={1} size={1}>Nouveau mot de passe</Heading>
-          <Text muted>Choisis le mot de passe que tu utiliseras désormais pour te connecter.</Text>
+          <Text muted>Choisis le mot de passe que tu utiliseras désormais pour te connecter{actor.email ? <> avec <strong>{actor.email}</strong></> : null}.</Text>
         </Stack>
         {errorText(sp) ? <Banner tone="danger">{errorText(sp)}</Banner> : null}
         <Card pad={5}>
