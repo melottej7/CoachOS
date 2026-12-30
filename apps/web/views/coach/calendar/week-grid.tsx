@@ -227,7 +227,7 @@ export function WeekGrid({ wid, aid, first, days, workouts, today, tourDay, flag
                 <button type="button" className={s.paste} disabled={busy} onClick={() => void copyTo(clip, d)}
                   aria-label={`Coller « ${clip.title} » le ${day(d)}`}><Icon name="copy" size={16} />Coller ici</button>
               ) : null}
-              <Link className={s.add} href={`${base}/new?date=${d}`} title="Ajouter une séance" aria-label={`Ajouter une séance le ${day(d)}`} data-tour={d === tourDay ? 'day-add' : undefined}>
+              <Link className={s.add} href={`${base}/new?date=${d}&from=semaine`} title="Ajouter une séance" aria-label={`Ajouter une séance le ${day(d)}`} data-tour={d === tourDay ? 'day-add' : undefined}>
                 <Icon name="plus" size={18} />
               </Link>
             </li>

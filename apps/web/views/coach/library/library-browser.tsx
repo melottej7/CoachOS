@@ -7,8 +7,9 @@ import {
   type LibraryCategory, type LibraryWorkout, type Sport, type TemplateLevel, isStrength
 } from '@coachos/domain';
 import { mutate, newKey } from '@/components/api-client';
-import { Badge, Button, ChipChoice, EmptyState, Input, LinkButton, MenuItem, Popover, Stack, Text } from '@/design';
+import { Badge, Button, ChipChoice, EmptyState, Icon, Input, LinkButton, MenuItem, Popover, Stack, Text } from '@/design';
 import { FavoriteButton } from '@/views/coach/favorite-button';
+import { CardVisual } from './card-visual';
 import { TemplatePreview, UseForm } from './template-preview';
 import { cx } from '@/design/cx';
 import s from './library.module.css';
@@ -61,9 +62,8 @@ export function LibraryBrowser({ wid, items, athletes, preselect, teams = [] }: 
   const go = (id: string) => router.push(`/coach/${wid}/athletes/${who}/workouts/new?date=${date}&template=${id}`);
   const badges = (i: LibraryCard) => (
     <>
-      <Badge tone="coach">{LIBRARY_CATEGORY_LABELS[i.category]}</Badge>
+      <span>{SPORT_LABELS[i.workout.sport]} · {LIBRARY_CATEGORY_LABELS[i.category]}</span>
       {i.level ? <Badge>{TEMPLATE_LEVEL_LABELS[i.level]}</Badge> : null}
-      <span>{SPORT_LABELS[i.workout.sport]}</span>
     </>
   );
 
@@ -76,12 +76,8 @@ export function LibraryBrowser({ wid, items, athletes, preselect, teams = [] }: 
 
   if (!items.length) {
     return (
-      <EmptyState icon="library" title="Tu n’as pas encore de séance type">
-        <span className="ds-hide-narrow">
-          Ajoute les séances de départ (fractionné, tempo, côtes, sortie longue, vélo, natation…), copie une séance CoachOS ci-dessous, crée ta
-          première séance ou importe ta base existante. En créant la séance d’un élève, coche « Ajouter aussi à mes séances types » : elle t’attendra ici.
-        </span>
-        <span className="ds-only-narrow">Ajoute les séances de départ ou copie une séance CoachOS ci-dessous.</span>
+      <EmptyState icon="library" title="Tu n’as pas encore de séance type" action={<StarterButton wid={wid} />}>
+        Ajoute les séances de départ, ou copie une séance CoachOS.
       </EmptyState>
     );
   }
@@ -92,22 +88,21 @@ export function LibraryBrowser({ wid, items, athletes, preselect, teams = [] }: 
       <Input id="lib-q" type="search" placeholder="Rechercher une séance" value={q} onChange={(e) => setQ(e.target.value)} />
       {/* D-204 : sports et catégories visibles d’emblée (ils étaient repliés derrière « Filtrer »). */}
       {sports.length > 1 ? (
-        <ChipChoice legend="Sport" name="lib-sport" clearable={false} value={sport || 'all'} onChange={(v) => setSport(!v || v === 'all' ? '' : v)}
+        <ChipChoice legend="Sport" line name="lib-sport" clearable={false} value={sport || 'all'} onChange={(v) => setSport(!v || v === 'all' ? '' : v)}
           options={[{ value: 'all' as const, label: 'Tous' }, ...sports.map((x) => ({ value: x, label: SPORT_LABELS[x] }))]} />
       ) : null}
       {cats.length > 1 ? (
-        <ChipChoice legend="Catégorie" name="lib-cat" clearable={false} value={cat ?? 'all'} onChange={(v) => setCat(!v || v === 'all' ? null : v)}
+        <ChipChoice legend="Catégorie" line name="lib-cat" clearable={false} value={cat ?? 'all'} onChange={(v) => setCat(!v || v === 'all' ? null : v)}
           options={[{ value: 'all' as const, label: 'Toutes' }, ...cats.map((c) => ({ value: c, label: LIBRARY_CATEGORY_LABELS[c] }))]} />
       ) : null}
       {leveled ? (
-        <ChipChoice legend="Niveau" name="lib-level" clearable={false} value={level ?? 'all'} onChange={(v) => setLevel(!v || v === 'all' ? null : v)}
+        <ChipChoice legend="Niveau" line name="lib-level" clearable={false} value={level ?? 'all'} onChange={(v) => setLevel(!v || v === 'all' ? null : v)}
           options={[{ value: 'all' as const, label: 'Tous niveaux' }, ...TEMPLATE_LEVELS.map((l) => ({ value: l, label: TEMPLATE_LEVEL_LABELS[l] })), { value: 'none' as const, label: 'Sans niveau' }]} />
       ) : null}
       <Text size="sm" muted role="status">{shown.length === items.length ? `${items.length} séance${items.length > 1 ? 's' : ''}` : `${shown.length} sur ${items.length}`}</Text>
       {shown.length ? (
         <ul className={s.grid}>
           {shown.map((i) => {
-            const t = structureTotals(i.workout.intervals, { sport: i.workout.sport });
             return (
               <li key={i.id} className={cx(s.card, opened?.id === i.id && s.cardOn)}>
                 <div className={s.cardTop}>
@@ -117,19 +112,15 @@ export function LibraryBrowser({ wid, items, athletes, preselect, teams = [] }: 
                   <FavoriteButton className={s.cardStar} url={`/api/v1/workspaces/${wid}/templates/${i.id}/favorite`} on={Boolean(i.favorite)} name={i.workout.title} />
                 </div>
                 <h3 className={s.title}>
-                  <button type="button" className={s.open} onClick={() => setOpen({ id: i.id, rename: false })} aria-haspopup="dialog">{i.workout.title}</button>
+                  <button type="button" className={s.open} onClick={() => setOpen({ id: i.id, rename: false })} aria-haspopup="dialog">{i.workout.title}<Icon name="chevronRight" size={16} /></button>
                 </h3>
-                <span className={s.total}>{i.workout.intervals.length ? describeTotals(t) : i.workout.durationSeconds ? `${Math.round(i.workout.durationSeconds / 60)} min` : 'Durée libre'}</span>
-                {i.workout.intervals.length ? (
-                  <ol className={s.blocks}>{i.workout.intervals.slice(0, 4).map((b, k) => <li key={k}>{describeBlock(b, i.workout.sport)}</li>)}{i.workout.intervals.length > 4 ? <li>…</li> : null}</ol>
-                ) : i.workout.instructions ? <p className={s.blocksText}>{i.workout.instructions.slice(0, 140)}{i.workout.instructions.length > 140 ? '…' : ''}</p> : null}
-                <span className={s.peek} aria-hidden="true">{isStrength(i.workout.sport) && i.workout.intervals.length > 1 ? `Voir les ${i.workout.intervals.length} exercices ›` : 'Voir la séance ›'}</span>
+                <CardVisual workout={i.workout} />
                 {use === i.id ? (
                   <UseForm label={`Utiliser « ${i.workout.title} »`} idPrefix={`use-${i.id}`} athletes={athletes} who={who} setWho={setWho} date={date} setDate={setDate}
                     onSubmit={() => go(i.id)} onCancel={() => setUse(null)} />
                 ) : (
                   <div className={s.cardActions}>
-                    <Button size="sm" variant="primary" onClick={() => setUse(i.id)} disabled={!athletes.length}>Utiliser pour un élève</Button>
+                    <Button size="sm" variant="primary" onClick={() => setUse(i.id)} disabled={!athletes.length} aria-label="Utiliser pour un élève">Utiliser</Button>
                     <LinkButton size="sm" href={`/coach/${wid}/library/${i.id}`} icon="edit">Modifier</LinkButton>
                     <Popover label={`Plus d’actions pour « ${i.workout.title} »`} icon="more" iconOnly>
                       {(close) => (
@@ -172,7 +163,7 @@ export function LibraryBrowser({ wid, items, athletes, preselect, teams = [] }: 
 }
 
 /** Ajouter les séances de départ. */
-export function StarterButton({ wid }: { wid: string }) {
+function StarterButton({ wid }: { wid: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   return (

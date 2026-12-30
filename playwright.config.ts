@@ -25,6 +25,8 @@ export default defineConfig({
     baseURL: `http://localhost:${PORT}`,
     locale: 'fr-BE',
     timezoneId: 'Europe/Brussels',
+    // Un geste impossible (élément absent ou caché) échoue en une minute, au lieu d’occuper tout le temps du parcours.
+    actionTimeout: 60_000,
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },

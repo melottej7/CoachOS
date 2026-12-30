@@ -55,8 +55,8 @@ export function LibraryForm({ wid, initial, savedBlocks, exercises, modules, ai 
               {LIBRARY_CATEGORIES.map((c) => <option key={c} value={c}>{LIBRARY_CATEGORY_LABELS[c]}</option>)}
             </Select>
           </Field>
-          <Field id="lib-level" label="Niveau" hint="Pour la retrouver quand tu crées la séance d’un élève de ce niveau">
-            <Select id="lib-level" value={level} onChange={(e) => setLevel(e.target.value as TemplateLevel | '')} aria-describedby="lib-level-hint">
+          <Field id="lib-level" label="Niveau">
+            <Select id="lib-level" value={level} onChange={(e) => setLevel(e.target.value as TemplateLevel | '')}>
               <option value="">Tous niveaux</option>
               {TEMPLATE_LEVELS.map((l) => <option key={l} value={l}>{TEMPLATE_LEVEL_LABELS[l]}</option>)}
             </Select>
@@ -64,8 +64,8 @@ export function LibraryForm({ wid, initial, savedBlocks, exercises, modules, ai 
         </Grid>
         <WorkoutBuilder wid={wid} strengthOn={modules?.strength ?? true} sport={sport} value={blocks} onChange={setBlocks}
           library={savedBlocks ? { wid, blocks: savedBlocks } : undefined} exercises={exercises} words={writesInWords(level)} dictation={ai ? { athleteId: null } : undefined} />
-        <Field id="lib-instructions" label="Consignes" hint="Facultatif · reprises dans chaque séance créée à partir de celle-ci">
-          <Textarea id="lib-instructions" maxLength={5000} value={instructions} onChange={(e) => setInstructions(e.target.value)} hasHint />
+        <Field id="lib-instructions" label="Consignes">
+          <Textarea id="lib-instructions" maxLength={5000} value={instructions} onChange={(e) => setInstructions(e.target.value)} rows={2} placeholder="Facultatif" />
         </Field>
         <Cluster gap={2}>
           <Button type="submit" variant="primary" icon="check" loading={pending}>{initial ? 'Enregistrer les modifications' : 'Ajouter à la bibliothèque'}</Button>

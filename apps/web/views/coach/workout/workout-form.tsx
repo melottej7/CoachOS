@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import {
   athleteFileHref, coachosCountFor, DAY_FLAG_LABEL, LIBRARY_CATEGORIES, LIBRARY_CATEGORY_LABELS, SPORT_LABELS, TEMPLATE_LEVEL_LABELS, TEMPLATE_LEVELS, type Block, type LibraryCategory, type References, type Sport,
-  sportsFor, type Modules, type LastDone, SPORT_TITLE_EXAMPLES, writesInWords, type TemplateLevel, type TemplateOption, isStrength, structureTotals
+  sportsFor, type Modules, type LastDone, SPORT_TITLE_EXAMPLES, writesInWords, type TemplateLevel, type TemplateOption, isStrength, structureTotals, weekStart
 } from '@coachos/domain';
 import { fromEditor, toEditor, WorkoutBuilder, type AthleteGearInfo, type EBlock, type ExerciseOption, type SavedBlock } from './builder';
 import { mutate, newKey } from '@/components/api-client';
@@ -13,6 +13,7 @@ import { AnchorButton, Banner, Button, Checkbox, Cluster, Disclosure, Field, Gri
 import f from './workout-form.module.css';
 import { ErrorSummary } from '@/views/error-summary';
 import { TemplatePicker } from './template-picker';
+import { useKeptDraft } from '@/components/use-kept-draft';
 import { useGestureClock } from '@/components/gesture-clock';
 
 export interface WorkoutFormValues {
@@ -37,6 +38,8 @@ interface Props {
   cancelHref: string;
   /** Page où revenir après l’enregistrement (ex. séance de groupe, D-042). */
   returnTo?: string;
+  /** Ouverte depuis la semaine de l’élève : on y revient après l’enregistrement, à la semaine de la séance. */
+  toWeek?: boolean;
   /** Repères de l’athlète (VMA) : allures des zones et kilomètres estimés. */
   refs?: References;
   /** D-266 : repères pour estimer durée et distance (VMA déduite). */
@@ -61,17 +64,26 @@ interface Props {
   startedFrom?: 'hand' | 'template' | 'ai';
 }
 
+interface Kept { values: WorkoutFormValues; blocks: EBlock[] }
+const isKept = (v: unknown): v is Kept => {
+  const k = v as Partial<Kept> | null;
+  return Boolean(k && typeof k === 'object' && Array.isArray(k.blocks) && k.values && typeof k.values.title === 'string' && typeof k.values.localDate === 'string' && typeof k.values.sport === 'string');
+};
+
 /** D-214 : catégorie proposée pour une séance enregistrée comme séance type. */
 const categoryFor = (sport: Sport): LibraryCategory => (isStrength(sport) ? 'strength' : 'endurance');
 
-export function WorkoutForm({ wid, aid, athleteName, timeZone, initial, edit, cancelHref, refs, estimate, returnTo, savedBlocks, exercises, modules, gear, lastDone, ai, templates, flagged = [], levels, startedFrom = 'hand' }: Props) {
+export function WorkoutForm({ wid, aid, athleteName, timeZone, initial, edit, cancelHref, refs, estimate, returnTo: returnHref, toWeek, savedBlocks, exercises, modules, gear, lastDone, ai, templates, flagged = [], levels, startedFrom = 'hand' }: Props) {
   const router = useRouter();
   // D-264 : temps actif pour écrire une nouvelle séance (« Mon temps »), sans élève ni contenu.
   const clock = useGestureClock(wid, 'session', startedFrom, !edit);
   const [values, setValues] = useState(initial);
   const [blocks, setBlocks] = useState<EBlock[]>(() => toEditor(initial.intervals ?? [], 'i'));
   const { run, pending, error } = useIntent<{ id: string; workingRevision: number }>();
+  // 30 décembre 2026 : un retour en arrière ne perd plus la saisie ; elle est proposée à la réouverture.
+  const kept = useKeptDraft<Kept>(`${wid}:${aid}:${edit ? `${edit.sid}:${edit.expectedRevision}` : `${initial.localDate}:${initial.title}`}`, { values, blocks }, isKept);
   const [fromLibrary, setFromLibrary] = useState(false);
+  const returnTo = toWeek ? `/coach/${wid}/calendar?athlete=${aid}&week=${weekStart(values.localDate)}` : returnHref;
   const set = (k: keyof WorkoutFormValues) => (e: { target: { value: string } }) => setValues((v) => ({ ...v, [k]: e.target.value }));
   const athleteLevel = levels ? levels.bySport[values.sport] ?? levels.fallback : null;
   // D-214, bibliothèque tranche 2 : les séances CoachOS des modules allumés (musculation, endurance).
@@ -123,8 +135,11 @@ export function WorkoutForm({ wid, aid, athleteName, timeZone, initial, edit, ca
       const t = await mutate('POST', `${base}/${result.id}/template`, { category: templateCategory, level: templateLevel || null }, newKey());
       notice = t.ok ? 'saved-template' : 'saved-no-template';
     }
-    router.push(returnTo ?? `/coach/${wid}/athletes/${aid}/workouts/${result.id}?notice=${notice}`);
-    if (returnTo) router.refresh();
+    kept.done();
+    // Une publication ou un ajout qui a échoué se termine sur la page de la séance, qui les propose encore.
+    const failed = notice === 'saved-not-published' || notice === 'saved-no-template';
+    if (returnTo && !failed) { router.push(`${returnTo}${returnTo.includes('?') ? '&' : '?'}notice=${notice}`); router.refresh(); }
+    else router.push(`/coach/${wid}/athletes/${aid}/workouts/${result.id}?notice=${notice}`);
   }
 
   const err = (path: string) => fieldError(error, path);
@@ -139,11 +154,17 @@ export function WorkoutForm({ wid, aid, athleteName, timeZone, initial, edit, ca
   const conflict = error?.kind === 'error' && error.code === 'CONFLICT_OR_QUOTA';
 
   return (
-    <form onSubmit={submit} noValidate aria-describedby="form-context">
+    <form onSubmit={submit} noValidate>
       <Stack gap={5}>
-        <Text id="form-context" size="sm" muted>
-          Pour {athleteName} · fuseau {timeZone.replace(/_/g, ' ')}. {edit?.published ? 'La version publiée reste visible jusqu’à la republication.' : 'Le brouillon reste invisible pour l’élève jusqu’à la publication.'}
-        </Text>
+        {kept.found ? (
+          <Banner tone="info" title="Reprendre ta saisie ?" action={(
+            <Cluster gap={2}>
+              <Button size="sm" variant="primary" onClick={() => { setValues(kept.found!.values); setBlocks(kept.found!.blocks); kept.clear(); }}>Reprendre</Button>
+              <Button size="sm" variant="ghost" onClick={kept.clear}>Effacer</Button>
+            </Cluster>
+          )}>« {kept.found.values.title.trim() || 'Sans titre'} »{kept.found.blocks.length ? ` · ${kept.found.blocks.length} bloc${kept.found.blocks.length > 1 ? 's' : ''}` : ''}, pas encore enregistrée.</Banner>
+        ) : null}
+        {edit?.published ? <Text size="sm" muted>{first} lit l’ancienne version jusqu’à « Republier ».</Text> : null}
         <ErrorSummary error={error} onRetry={() => void submit()} />
         {conflict ? (
           <Banner tone="warning" title="La séance a changé entre-temps">Ta saisie est conservée ici. <a href={cancelHref}>Voir la version actuelle</a> puis reprends ta modification.</Banner>
@@ -151,20 +172,18 @@ export function WorkoutForm({ wid, aid, athleteName, timeZone, initial, edit, ca
         {!edit && (templates?.length || coachosOn) ? (
           <Cluster gap={3} align="center">
             <Button icon="library" onClick={() => setFromLibrary(true)}>Partir d’une séance type</Button>
-            <Text as="span" size="sm" muted>
-              {templates?.length ? `${templates.length} à toi` : 'Aucune à toi pour l’instant'}{coachosOn ? ` · ${coachosCount} séances CoachOS` : ''}{athleteLevel ? ` · niveau ${TEMPLATE_LEVEL_LABELS[athleteLevel].toLowerCase()}` : ''} · ou écris-la ci-dessous
-            </Text>
+            <Text as="span" size="sm" muted>{(templates?.length ?? 0) + (coachosOn ? coachosCount : 0)} prêtes</Text>
           </Cluster>
         ) : null}
         {fromLibrary ? (
           <TemplatePicker wid={wid} options={templates ?? []} coachos={coachosOn ? coachosMods : null} level={athleteLevel} sport={values.sport} hasContent={blocks.length > 0} onClose={() => setFromLibrary(false)}
-            hrefFor={(id) => `/coach/${wid}/athletes/${aid}/workouts/new?date=${values.localDate}&template=${id}`} />
+            hrefFor={(id) => `/coach/${wid}/athletes/${aid}/workouts/new?date=${values.localDate}&template=${id}${toWeek ? '&from=semaine' : ''}`} />
         ) : null}
+        <div className={f.top}>
         <Field id="title" label="Titre" error={err('data.title')}>
-          <Input id="title" name="title" required maxLength={120} autoFocus value={values.title} onChange={set('title')} placeholder={SPORT_TITLE_EXAMPLES[values.sport as Sport] ?? 'Footing facile'}
+          <Input id="title" name="title" required maxLength={120} autoFocus={!edit} value={values.title} onChange={set('title')} placeholder={SPORT_TITLE_EXAMPLES[values.sport as Sport] ?? 'Footing facile'}
             invalid={!!err('data.title')} />
         </Field>
-        <Grid min={200} gap={4}>
           <Field id="localDate" label="Date" error={err('data.localDate')}
             hint={flagged.includes(values.localDate) ? <strong data-flagged-day>{athleteName.split(' ')[0]} a signalé ce jour : {DAY_FLAG_LABEL.toLowerCase()}.</strong> : undefined}>
             <Input id="localDate" type="date" required value={values.localDate} onChange={set('localDate')} invalid={!!err('data.localDate')} hasHint={flagged.includes(values.localDate)} />
@@ -176,22 +195,22 @@ export function WorkoutForm({ wid, aid, athleteName, timeZone, initial, edit, ca
               ))}
             </Select>
           </Field>
-        </Grid>
+        </div>
         <WorkoutBuilder wid={wid} strengthOn={modules?.strength ?? true} sport={values.sport} value={blocks} onChange={setBlocks} refs={refs} estimate={estimate} athleteFirst={athleteName.split(' ')[0] ?? athleteName} vmaHref={athleteFileHref(wid, aid, 'refs-title')}
           library={savedBlocks ? { wid, blocks: savedBlocks } : undefined} exercises={exercises} gear={gear} lastDone={lastDone} words={writesInWords(athleteLevel)} dictation={ai ? { athleteId: aid } : undefined} />
         {blocks.length ? null : (
-          <Field id="duration" label="Durée en minutes" hint="Facultatif" error={err('data.durationSeconds')}>
-            <Input id="duration" type="number" inputMode="numeric" min={1} max={1440} value={values.minutes} onChange={set('minutes')} invalid={!!err('data.durationSeconds')} hasHint />
+          <Field id="duration" label="Durée en minutes" error={err('data.durationSeconds')}>
+            <Input id="duration" type="number" inputMode="numeric" min={1} max={1440} value={values.minutes} onChange={set('minutes')} invalid={!!err('data.durationSeconds')} />
           </Field>
         )}
-        <Field id="instructions" label="Consignes générales" hint="Facultatif · ce que l’élève lira en plus des blocs">
-          <Textarea id="instructions" maxLength={5000} value={values.instructions} onChange={set('instructions')} hasHint />
+        <Field id="instructions" label="Consignes générales">
+          <Textarea id="instructions" rows={2} maxLength={5000} value={values.instructions} onChange={set('instructions')} placeholder="Facultatif" />
         </Field>
         {/* Audit UX du 13 décembre : ce qui sert moins se range sous « Autres options ». */}
         <Disclosure summary="Autres options" open={asTemplate}>
         <Stack gap={3}>
           <Checkbox id="as-template" checked={asTemplate} onChange={setAsTemplate} label="Ajouter aussi à mes séances types"
-            hint="Pour la réutiliser avec un autre élève, ou en partir pour en créer une autre. La séance de l’élève reste à part." />
+            />
           {asTemplate ? (
             <Grid min={180} gap={3}>
               <Field id="as-template-level" label="Niveau">
@@ -220,7 +239,7 @@ export function WorkoutForm({ wid, aid, athleteName, timeZone, initial, edit, ca
               {/* Au téléphone, le crayon seul : « Publier pour Camille · 45 min » garde sa ligne. */}
               <span className="ds-hide-narrow">Enregistrer le brouillon</span>
             </Button>
-            <span className="ds-hide-narrow"><AnchorButton href={cancelHref} variant="ghost">Annuler</AnchorButton></span>
+            <span className="ds-hide-narrow"><AnchorButton href={cancelHref} variant="ghost" onClick={kept.done}>Annuler</AnchorButton></span>
           </Cluster>
         </div>
       </Stack>

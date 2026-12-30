@@ -73,7 +73,7 @@ export default async function Calendar({ params, searchParams }: { params: Promi
   const weekHref = (m: string) => `${base}/calendar?athlete=${athlete.id}&week=${m}`;
   const thisWeek = today >= days[0]! && today <= days[6]!;
   const tourDay = thisWeek ? today : days[0]!;
-  const newHref = (d: string) => `${base}/athletes/${athlete.id}/workouts/new?date=${d}`;
+  const newHref = (d: string) => `${base}/athletes/${athlete.id}/workouts/new?date=${d}&from=semaine`;
   const first = athlete.displayName.split(' ')[0] ?? athlete.displayName;
   const drafts = workouts.filter((w) => w.status !== 'published');
 
@@ -118,6 +118,9 @@ export default async function Calendar({ params, searchParams }: { params: Promi
           {upcomingFlags.map((d) => `${formatWeekday(d)} ${formatShortDate(d)}`).join(', ')}.
         </Banner>
       ) : null}
+      {/* Séance écrite depuis la semaine : on y revient, avec la suite à portée de main. */}
+      {sp.notice === 'published' ? <Banner tone="success" title={athlete.state === 'active' ? `Séance publiée pour ${first}` : 'Séance publiée'}>{athlete.state === 'active' ? null : `${first} la verra en rejoignant ton espace.`}</Banner> : null}
+      {sp.notice === 'saved' || sp.notice === 'saved-template' ? <Banner tone="success" title="Brouillon enregistré">{sp.notice === 'saved-template' ? 'Aussi dans tes séances types.' : null}</Banner> : null}
       {sp.notice === 'program' ? <Banner tone="success" title="Programme créé en brouillons">Relis, ajuste, puis publie.</Banner> : null}
       {sp.notice === 'regenerated' ? <Banner tone="success" title="Semaines régénérées en brouillons">Les séances déjà publiées et modifiées attendent ta republication (« Publier la semaine »).</Banner> : null}
 

@@ -16,17 +16,12 @@ export function DrillCatalog({ sports = DRILL_SPORTS }: { sports?: readonly Dril
   const shown = searchDrills(q, sport).filter((x) => sports.includes(x.sport));
   return (
     <Stack gap={4}>
-      <Stack gap={1}>
-        <Heading level={2} size={3} id="educatifs-title">Éducatifs · {all.length}</Heading>
-        <Text size="sm" muted>
-          Gammes de course, éducatifs de nage, technique vélo et trail, transitions. Écris le nom d’un éducatif dans la note d’une étape,
-          par exemple « 6×(25m « rattrapé » + R20") » : ton élève trouve sa fiche sous la séance.
-        </Text>
-      </Stack>
+      <Heading level={2} size={3} id="educatifs-title" className="ds-visually-hidden">Éducatifs · {all.length}</Heading>
+      <Text size="sm" muted>Écris le nom d’un éducatif dans la note d’une étape : ton élève trouve sa fiche sous la séance.</Text>
       <label className="ds-visually-hidden" htmlFor="edu-q">Chercher un éducatif</label>
       <Input id="edu-q" type="search" placeholder="Rechercher : rattrapé, montées de genoux, T2…" value={q} onChange={(e) => setQ(e.target.value)} />
       {sports.length > 1 ? (
-        <ChipChoice legend="Sport" name="edu-sport" clearable={false} value={sport ?? 'all'} onChange={(v) => setSport(!v || v === 'all' ? null : v)}
+        <ChipChoice line legend="Sport" name="edu-sport" clearable={false} value={sport ?? 'all'} onChange={(v) => setSport(!v || v === 'all' ? null : v)}
           options={[{ value: 'all' as const, label: 'Tous' }, ...sports.map((x) => ({ value: x, label: `${SPORT_LABELS[x]} · ${all.filter((y) => y.sport === x).length}` }))]} />
       ) : null}
       <Text size="sm" muted role="status">{shown.length === all.length ? `${all.length} éducatifs` : `${shown.length} sur ${all.length}`}</Text>

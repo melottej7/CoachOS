@@ -96,7 +96,7 @@ test('choisir l’élève au bout de l’import, ou plus tard depuis la biblioth
 
   // Depuis la bibliothèque, sur grand écran.
   const desk = await as(browser, 'Marine Roy', 1440);
-  await desk.goto(`/coach/${WS_A}/library`);
+  await desk.goto(`/coach/${WS_A}/library#semaines`);
   const row = desk.locator('#semaines li').filter({ has: desk.getByRole('heading', { name: 'Programme à donner' }) });
   await expect(row).toHaveCount(1); // rangé une seule fois
   await row.getByRole('button', { name: 'Donner à un élève' }).click();
@@ -105,7 +105,7 @@ test('choisir l’élève au bout de l’import, ou plus tard depuis la biblioth
   await row.getByLabel('Sa première semaine commence').selectOption({ index: 22 });
   expect(await overflow(desk)).toBe(0);
   if (process.env.SHOTS) await row.screenshot({ path: `${process.env.SHOTS}/donner-1440.png` });
-  await coach.goto(`/coach/${WS_A}/library`);
+  await coach.goto(`/coach/${WS_A}/library#semaines`);
   const small = coach.locator('#semaines li').filter({ has: coach.getByRole('heading', { name: 'Programme à donner' }) });
   await small.getByRole('button', { name: 'Donner à un élève' }).click();
   await small.getByLabel('Quel élève ?').selectOption(NOAH);

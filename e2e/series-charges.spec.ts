@@ -49,6 +49,7 @@ test('charge et répétitions série par série : le coach les règle, l’élè
   await sets.getByLabel('Charge de la série 3 en kg').fill('14');
   await sets.getByLabel('Répétitions de la série 2').fill('10');
   await sets.getByLabel('Répétitions de la série 3').fill('8');
+  await coach.getByText('Ce que lira l’élève').click();
   await expect(coach.getByRole('listitem').filter({ hasText: PYRAMIDE }).first()).toBeVisible();
   expect(await overflow(coach)).toBe(0);
   await card.screenshot({ path: process.env.SHOTS ? `${process.env.SHOTS}/charges-carte-390.png` : undefined });

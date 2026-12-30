@@ -11,7 +11,7 @@ import {
 } from '@coachos/domain';
 import { canDrop, find, lift, moveBlock, shift, type DropTarget } from '@/components/block-tree';
 import { mutate, newKey } from '@/components/api-client';
-import { Button, Checkbox, Cluster, Field, Icon, IconButton, Input, MenuItem, Popover, Select, SessionStrip, Stack, Text } from '@/design';
+import { Button, Checkbox, Cluster, Disclosure, Field, Icon, IconButton, Input, MenuItem, Popover, Select, SessionStrip, Stack, Text, ZoneChip } from '@/design';
 import { cx } from '@/design/cx';
 import { QuickNotation } from './quick-notation';
 import { AiDictation } from './ai-dictation';
@@ -946,7 +946,10 @@ function BlockList({ blocks, sport, depth, prefix, parent, refs, dnd, onChange }
         );
         const folded = depth === 0 && fold.folded.has(b._k);
         // Résumé de la carte réduite : « Squat goblet » puis « 3 séries · 10 répétitions · repos 1 min 30 s ».
-        const row = folded ? sessionView(fromEditor([b]), sport, refs).rows[0] : undefined;
+        const foldedView = folded ? sessionView(fromEditor([b]), sport, refs) : null;
+        const row = foldedView?.rows[0];
+        const duplicate = () => onChange([...blocks.slice(0, k + 1), clone(b), ...blocks.slice(k + 1)]);
+        const remove = () => onChange(blocks.filter((_, i) => i !== k));
         const foldButton = depth === 0 ? (
           <button type="button" className={cx(s.fold, !folded && s.foldOpen)} aria-expanded={!folded}
             aria-label={folded ? `Déplier le bloc ${index}` : `Réduire le bloc ${index}`} onClick={() => fold.toggle(b._k)}>
@@ -957,8 +960,7 @@ function BlockList({ blocks, sport, depth, prefix, parent, refs, dnd, onChange }
           <>
             {foldButton}
             <Tools k={b._k} index={index} inside={parent !== null} dnd={dnd}
-              onDuplicate={() => onChange([...blocks.slice(0, k + 1), clone(b), ...blocks.slice(k + 1)])}
-              onRemove={() => onChange(blocks.filter((_, i) => i !== k))} />
+              onDuplicate={duplicate} onRemove={remove} />
           </>
         );
         const shape = depth === 0 ? seriesOf(b, isStrength(sport)) : null;
@@ -966,16 +968,23 @@ function BlockList({ blocks, sport, depth, prefix, parent, refs, dnd, onChange }
           <li key={b._k} data-bk={b._k} data-kind={b.type} className={dnd.dragging === b._k ? s.dragging : undefined}>
             {folded ? (
               // D-186 : une ligne, le résumé que lira l’élève ; toucher le résumé déplie la carte.
-              <div className={cx(s.step, s.folded)} role="group" aria-label={`Bloc ${index}`}>
-                <div className={s.head}>
-                  {head}
-                  <span className={s.spacer} />
-                  {tools}
-                </div>
+              <div className={cx(s.step, s.folded)} data-zone={row?.zone || undefined} role="group" aria-label={`Bloc ${index}`}>
+                {head}
                 <button type="button" className={s.foldSummary} onClick={() => fold.toggle(b._k)}>
                   {row?.title ? <span className={s.foldTitle}>{row.title}</span> : null}
                   <span className={s.foldDetail}>{row?.detail ?? (row?.title ? null : label)}</span>
+                  {b.type === 'repeat' && foldedView ? <span className={s.foldStrip} aria-hidden="true"><SessionStrip view={foldedView} height={6} /></span> : null}
                 </button>
+                {row?.zone ? <ZoneChip zone={row.zone as Zone} size="sm" /> : null}
+                {foldButton}
+                <Popover iconOnly icon="more" label={`Plus d’actions pour le bloc ${index}`}>
+                  {(close) => (
+                    <>
+                      <MenuItem icon="copy" onClick={() => { duplicate(); close(); }}>Dupliquer</MenuItem>
+                      <MenuItem icon="trash" tone="danger" onClick={remove}>Supprimer</MenuItem>
+                    </>
+                  )}
+                </Popover>
               </div>
             ) : shape ? (
               <SeriesCard block={b} shape={shape} sport={sport} index={index} refs={refs} head={head} tools={tools} onChange={(x) => update(k, x)} />
@@ -1097,7 +1106,8 @@ export function WorkoutBuilder({ wid, sport, value, onChange, refs, estimate, at
   const root = useRef<HTMLElement>(null);
   const [drag, setDrag] = useState<{ key: string; label: string; x: number; y: number; active: boolean } | null>(null);
   // D-186 : cartes réduites ; en ajouter une replie celles déjà écrites, pour se concentrer sur la nouvelle.
-  const [folded, setFolded] = useState<ReadonlySet<string>>(() => new Set());
+  // 30 décembre 2026 : une séance déjà écrite s’ouvre en lignes, comme on la lit ; un toucher déplie le bloc à changer.
+  const [folded, setFolded] = useState<ReadonlySet<string>>(() => new Set(value.length > 1 ? value.map((b) => b._k) : []));
   const toggleFold = (k: string) => setFolded((f) => { const n = new Set(f); if (n.has(k)) n.delete(k); else n.add(k); return n; });
   const add = (...more: EBlock[]) => { setFolded(new Set(value.map((b) => b._k))); onChange([...value, ...more]); };
   // Audit d’usage (T4) : une séance écrite d’un coup arrive repliée ; les exercices que CoachOS connaît mais que le coach n’a pas encore se rangent en un geste.
@@ -1255,26 +1265,17 @@ export function WorkoutBuilder({ wid, sport, value, onChange, refs, estimate, at
     <GearCtx.Provider value={gear ?? null}>
     <LastCtx.Provider value={lastDone ?? {}}>
     <section className={cx(s.builder, drag?.active && s.sorting)} aria-labelledby="builder-title" data-tour="builder" ref={root}>
-      <Stack gap={1}>
+      <div className={s.topRow}>
         <h2 id="builder-title" className={s.title}>Déroulé de la séance</h2>
-        <Text size="sm" muted>{strength
-          ? '« Exercice » : ses séries, ce qu’on fait à chaque série (répétitions ou durée), la charge et la récupération. « Circuit » enchaîne plusieurs exercices en tours ; « Cardio » programme une machine en paliers. Glisse un bloc par sa poignée pour le déplacer.'
-          : 'Construis la séance bloc par bloc : durée ou distance, zone, répétitions et séries. Glisse un bloc par sa poignée pour le déplacer.'}
-          {wid ? <> <a href={`/coach/${wid}/aide/ecrire-seance`}>Aide</a></> : null}</Text>
-      </Stack>
-      {value.length > 1 ? (
-        <Cluster between align="center">
-          <Text size="sm" muted>{value.length} blocs{folded.size ? ` · ${value.filter((b) => folded.has(b._k)).length} réduit${value.filter((b) => folded.has(b._k)).length > 1 ? 's' : ''}` : ''}</Text>
-          <Button size="sm" variant="ghost" icon="chevronDown" className={allFolded ? undefined : s.foldAllOpen}
-            onClick={() => setFolded(allFolded ? new Set() : new Set(value.map((b) => b._k)))}>{allFolded ? 'Tout déplier' : 'Tout réduire'}</Button>
-        </Cluster>
-      ) : null}
+        <p className={s.total} aria-live="polite">{view ? <><span className="ds-visually-hidden">Total : </span>{describeTotals(totals)}</> : null}</p>
+      </div>
+      {view ? <SessionStrip view={view} height={14} /> : null}
       {value.length ? (
         <FoldCtx.Provider value={{ folded, toggle: toggleFold }}>
           <BlockList blocks={value} sport={sport} depth={0} prefix="" parent={null} refs={refs} dnd={dnd} onChange={onChange} />
         </FoldCtx.Provider>
       ) : (
-        <p className={s.empty}>{strength ? 'Aucun exercice pour l’instant. « Exercice » ouvre ta bibliothèque et les machines.' : 'Aucun bloc pour l’instant. Ajoute une étape, une répétition ou un bloc tout prêt.'}</p>
+        <p className={s.empty}>{strength ? 'Ajoute un premier exercice' : 'Ajoute un premier bloc'}</p>
       )}
       <Cluster gap={2} data-tour="builder-add">
         {strength ? (
@@ -1307,13 +1308,20 @@ export function WorkoutBuilder({ wid, sport, value, onChange, refs, estimate, at
         {presets.length || library ? (
           <Button icon="list" data-tour="presets" title="Tes blocs gardés et les modèles CoachOS : échauffement, série type…" onClick={() => setReady(true)}>Bloc tout prêt</Button>
         ) : null}
+        {value.length > 1 ? (
+          <Button size="sm" variant="ghost" icon="chevronDown" className={cx(s.foldAll, !allFolded && s.foldAllOpen)}
+            onClick={() => setFolded(allFolded ? new Set() : new Set(value.map((b) => b._k)))}>{allFolded ? 'Tout déplier' : 'Tout réduire'}</Button>
+        ) : null}
       </Cluster>
-      {library ? <KeepBlocks wid={library.wid} sport={sport} blocks={blocks} onSaved={(b) => setMine((m) => [...m, b].sort((x, y) => x.title.localeCompare(y.title, 'fr')))} /> : null}
+      <div className={s.ways}>
       {dictation && wid ? (
         <AiDictation wid={wid} sport={sport} athleteId={dictation.athleteId} hasBlocks={blocks.length > 0}
           onApply={applyWritten} />
       ) : null}
       <QuickNotation sport={sport} blocks={blocks} refs={refs} words={words} onApply={applyWritten} />
+      {library ? <KeepBlocks wid={library.wid} sport={sport} blocks={blocks} onSaved={(b) => setMine((m) => [...m, b].sort((x, y) => x.title.localeCompare(y.title, 'fr')))} /> : null}
+      {wid ? <a className={s.help} href={`/coach/${wid}/aide/ecrire-seance`}>Aide</a> : null}
+      </div>
       {shelve.length && wid ? (
         <p className={s.hint} role="status">
           <span>
@@ -1326,20 +1334,19 @@ export function WorkoutBuilder({ wid, sport, value, onChange, refs, estimate, at
         </p>
       ) : null}
       {view ? (
-        <Stack gap={3} className={s.summary} aria-live="polite">
-          <Text size="md"><strong>Total :</strong> {describeTotals(totals)}</Text>
-          <SessionStrip view={view} height={20} />
+        <Stack gap={2} className={s.summary}>
           {runSport && !refs?.vmaKmh ? (
-            <Text size="sm" muted>Sans VMA, les kilomètres ne sont estimés que pour les blocs avec une allure.
+            <Text size="sm" muted>Kilomètres incomplets sans VMA.
               {vmaHref ? <> <a href={vmaHref}>Renseigner la VMA{athleteFirst ? ` de ${athleteFirst}` : ''}</a></> : null}</Text>
           ) : null}
           {(usesFtp(sport) && !refs?.ftpW) || (usesCss(sport) && !refs?.cssSecPer100) ? (
-            <Text size="sm" muted>{usesFtp(sport) ? 'Sans FTP, les zones ne sont pas traduites en watts.' : 'Sans CSS, les zones ne sont pas traduites en allures de nage.'}
+            <Text size="sm" muted>{usesFtp(sport) ? 'Pas de watts sans FTP.' : 'Pas d’allures de nage sans CSS.'}
               {vmaHref ? <> <a href={vmaHref}>Renseigner {usesFtp(sport) ? 'la FTP' : 'la CSS'}{athleteFirst ? ` de ${athleteFirst}` : ''}</a></> : null}</Text>
           ) : null}
-          {totals.unknownTime ? <Text size="sm" muted>Une partie du temps dépend de l’élève (bloc libre ou distance sans allure).</Text> : null}
-          <Text size="sm" strong>Ce que lira l’élève :</Text>
-          <ol className={s.preview}>{blocks.map((b, k) => <li key={k}>{describeBlock(b, sport)}</li>)}</ol>
+          {totals.unknownTime ? <Text size="sm" muted>Une partie du temps dépend de l’élève.</Text> : null}
+          <Disclosure summary="Ce que lira l’élève">
+            <ol className={s.preview}>{blocks.map((b, k) => <li key={k}>{describeBlock(b, sport)}</li>)}</ol>
+          </Disclosure>
         </Stack>
       ) : null}
       <p className="ds-visually-hidden" aria-live="assertive">{announce}</p>

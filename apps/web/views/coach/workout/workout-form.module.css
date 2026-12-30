@@ -1,2 +1,5 @@
 /* Audit UX du 13 décembre : la barre de publication reste visible en bas, au-dessus de la navigation du téléphone. */
 .bar { position: sticky; inset-block-end: var(--ds-bottom-bar, 0px); z-index: 5; padding-block: var(--ds-3); background: var(--ds-bg); border-top: 1px solid var(--ds-rule); }
+/* Titre, date et sport sur une ligne ; au téléphone, le titre puis date et sport côte à côte. */
+.top { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); gap: var(--ds-4); align-items: start; }
+@media (max-width: 759px) { .top { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ds-3); } .top > :first-child { grid-column: 1 / -1; } }

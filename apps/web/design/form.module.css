@@ -32,6 +32,12 @@ textarea.control { padding: var(--ds-3); min-height: 96px; resize: vertical; lin
 .chipSet { border: 0; padding: 0; margin: 0; min-width: 0; display: flex; flex-direction: column; gap: var(--ds-2); }
 .chipSet > .legend { margin-bottom: var(--ds-1); }
 .chips { display: flex; flex-wrap: wrap; gap: var(--ds-2); align-items: center; }
+.chipLine .chipFace { min-height: 40px; padding: 0 var(--ds-3); font-size: var(--ds-text-sm); }
+@media (max-width: 759px) {
+  .chipLine { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: calc(-1 * var(--ds-1)); padding: 2px var(--ds-1); }
+  .chipLine::-webkit-scrollbar { display: none; }
+  .chipLine > * { flex: none; }
+}
 .chip { position: relative; }
 .chip input { position: absolute; z-index: 1; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
 .chipFace { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 var(--ds-4); border-radius: var(--ds-radius-full); border: 1px solid var(--ds-rule-strong); background: var(--ds-surface); font-weight: 600; transition: border-color var(--ds-fast) var(--ds-ease), background-color var(--ds-fast) var(--ds-ease); }

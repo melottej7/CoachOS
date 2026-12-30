@@ -61,9 +61,14 @@ test('programmes CoachOS : lus au téléphone, donnés et publiés à l’ordina
 
   // La copie est rangée une seule fois dans les semaines types.
   await coach.goto(`/coach/${WS_A}/library`);
+  await coach.getByRole('navigation', { name: 'Sur cette page' }).getByRole('link', { name: /^Programmes CoachOS · \d+/ }).click();
   await region.getByRole('group', { name: 'Sport' }).getByRole('radio', { name: /^CrossFit · \d+/ }).check();
   await expect(coach.locator('#semaines li').filter({ has: coach.getByRole('heading', { name: 'Débuter le CrossFit en 6 semaines', exact: true }) })).toHaveCount(1);
   await expect(region.getByRole('listitem').filter({ has: coach.getByRole('heading', { name: 'Débuter le CrossFit en 6 semaines', exact: true }) }).getByRole('link', { name: 'Dans mes semaines types' })).toBeVisible();
+  // Le lien ouvre le rayon des semaines types, sans quitter la page.
+  await region.getByRole('link', { name: 'Dans mes semaines types' }).first().click();
+  await expect(coach.locator('#semaines')).toBeVisible();
+  await expect(coach).toHaveURL(/#semaines$/);
 
   // Noah lit sa première séance : sa semaine, son but, les consignes du programme.
   const noah = await as(browser, 'Noah Dubois', { width: 390, height: 844 });

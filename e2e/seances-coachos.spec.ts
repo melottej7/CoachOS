@@ -38,8 +38,8 @@ test('séances types par niveau : séances CoachOS copiées ou utilisées, séan
   await expect(cos.getByRole('status')).toHaveText(/^5 sur \d+$/);
   await expect(cos.getByText('Tout le corps à chaque séance')).toBeVisible();
   const card = cos.getByRole('listitem').filter({ has: coach.getByRole('heading', { name: 'Full body machines A' }) });
-  await expect(card).toContainText('CoachOS');
-  await expect(card).toContainText('3 × (Presse à cuisses · 12 répétitions');
+  // La carte montre les premiers exercices ; séries et répétitions sont dans l’aperçu.
+  await expect(card).toContainText('Presse à cuisses');
   await shot(coach, 'seances-coachos-1440');
   expect(await overflow(coach)).toBe(0);
 
@@ -56,6 +56,7 @@ test('séances types par niveau : séances CoachOS copiées ou utilisées, séan
   const myCard = coach.getByRole('listitem').filter({ has: coach.getByRole('heading', { name: mine }) });
   await expect(myCard).toContainText('Débutant');
   await expect(myCard).toContainText('Copie CoachOS');
+  await coach.getByRole('navigation', { name: 'Sur cette page' }).getByRole('link', { name: /^Séances CoachOS · \d+/ }).click();
   await expect(coach.getByRole('region', { name: /Séances CoachOS/ }).getByRole('heading', { name: 'Full body machines A' })).toBeVisible();
 
   // Pour Camille : partir d’une séance CoachOS, filtrée par niveau et méthode.
