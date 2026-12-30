@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { requireActor } from '@/server/auth/session';
 import { athleteFileTab,
   APPOINTMENT_KIND_LABELS, APPOINTMENT_STATUS_LABELS, DAY_LABELS, EXPERIENCE_LABELS, formatLongDate, formatShortDate, formatWeekday, GOAL_STATE_LABELS,
-  addDays, addMonths, defaultReportMonth, formatMonth, monthStart, type LocalDate, isLocalDate, PUBLISH_BATCH_MAX, weekDates, LEVEL_LABELS, RESULT_STATE_LABELS, SPORT_LABELS, todayIn, weekDots, weekStart, urgencyLabel, utcToLocal, WEEKLY_HOURS_LABELS, WEEKLY_SESSIONS_LABELS,
+  addDays, addMonths, defaultReportMonth, formatMonth, monthStart, type LocalDate, isLocalDate, PUBLISH_BATCH_MAX, weekDates, LEVEL_LABELS, RESULT_STATE_LABELS, SPORT_LABELS, todayIn, weekDots, weekStart, attentionOf, daysUntil, type Attention, utcToLocal, WEEKLY_HOURS_LABELS, WEEKLY_SESSIONS_LABELS,
   EQUIPMENT_LABELS, PREFERRED_TIME_LABELS, WEEKDAY_MINUTES_LABELS, STRENGTH_FOCUS_LABELS, TRAINING_PLACE_LABELS,
   interviewPoints, longestPastRace, measureFreshness, assessGoal, bilanEstimates, describeReference, COMMITMENT_HINTS, COMMITMENT_LABELS, INTERVALS_TASTE_LABELS, RECENT_HOURS_LABELS, WEEKEND_MINUTES_LABELS, BILAN_FIELD_LABELS, BILAN_STATUS_LABELS, chronoFromTitle, BREAK_LENGTH_LABELS, DEFAULT_GOAL_KM, distanceFromTitle, FEASIBILITY_LABELS, bilanCompletion, deriveBilan, LONGEST_RECENT_LABELS, PRACTICE_STATUS_LABELS, RESUMED_SINCE_LABELS,
   type ResultState, type Sport, loadProgress, describeGoal, GOAL_KIND_LABELS, usesVma,
@@ -19,6 +19,7 @@ import { latestInvitation } from '@/server/commands/invitations';
 import { pendingErasure } from '@/server/commands/privacy';
 import { coachContext } from '@/server/repo/context';
 import { athleteFile } from '@/server/repo/portfolio';
+import { relances } from '@/server/repo/relances';
 import { athleteActivities, athleteScore, athleteStats, strengthHistory } from '@/server/repo/stats';
 import { athleteMeasureFacts, athleteWeekReview } from '@/server/repo/week-review';
 import { readPerformances } from '@/server/commands/performances';
@@ -34,14 +35,14 @@ import { AddRace } from '@/views/coach/calendar/add-race';
 import { PublishDrafts } from '@/views/coach/calendar/publish-drafts';
 import { WeekNav } from '@/views/coach/calendar/week-nav';
 import {
-  Avatar, Badge, Banner, Card, Cluster, DataTable, Disclosure, EmptyState, Eyebrow, Facts, Heading, LinkButton, PhoneFold, SectionTabs, Stack, Text, type Tone,
+  Badge, Banner, Card, Cluster, DataTable, Disclosure, EmptyState, Facts, Heading, Icon, LinkButton, SectionTabs, Stack, Text, type Tone,
 } from '@/design';
 import { ActionButton } from '@/views/coach/action-button';
-import { HomeActions } from '@/views/coach/home/home-actions';
+import { RelanceRow } from '@/views/coach/home/relances';
 import { TaskItem } from '@/views/coach/home/task-item';
 import { taskView } from '@/views/coach/home/task-view';
 import { ResendInvitation, RevokeInvitation } from '@/views/coach/roster/invitation';
-import { ArchiveAthlete, AthleteMenu } from '@/views/coach/athlete/archive-athlete';
+import { DossierHead } from '@/views/coach/athlete/dossier-actions';
 import { AppointmentReport, EraseAthlete, GoalForm, LevelConfirm, NoteForm, TeamMembership, WeekReviewCard } from '@/views/coach/athlete/fiche-panels';
 import { FeasibilityPanel, FEASIBILITY_TONE } from '@/views/coach/athlete/feasibility-panel';
 import { HistoryTable } from '@/views/coach/athlete/history-table';
@@ -76,7 +77,7 @@ const TABS = [
   { k: 'donnees', label: 'Données' },
 ] as const;
 type Tab = (typeof TABS)[number]['k'];
-const URGENCY_TONE: Record<string, Tone> = { Urgent: 'danger', 'À suivre': 'warning', 'À jour': 'neutral' };
+const ATTENTION_TONE: Record<Attention, Tone> = { Urgent: 'danger', 'À suivre': 'neutral', 'À jour': 'neutral' };
 
 /** Le mois proposé d’abord (le précédent en début de mois), puis l’autre. */
 const reportMonths = (today: LocalDate) => {
@@ -91,7 +92,7 @@ const safeFrom = (from: string | undefined, wid: string) => (from && from.starts
 
 function Section({ id, title, aside, children }: { id: string; title: ReactNode; aside?: ReactNode; children: ReactNode }) {
   return (
-    <Card as="section" pad={5} aria-labelledby={`${id}-title`} id={id}>
+    <Card as="section" pad={5} className={s.anchor} aria-labelledby={`${id}-title`} id={id}>
       <Stack gap={4}>
         <Cluster between gap={2}><Heading level={2} size={4} id={`${id}-title`}>{title}</Heading>{aside}</Cluster>
         {children}
@@ -104,9 +105,9 @@ function Section({ id, title, aside, children }: { id: string; title: ReactNode;
  * CE-G-06, refonte Chrono (D-151) : fiche élève centrale, en onglets (docs/18_REFONTE.md §2.2) — vue d’ensemble, progression,
  * bilan, notes, données. Toutes les fonctions de l’ancienne fiche sont gardées ; les lectures indépendantes partent ensemble.
  */
-export default async function AthletePage({ params, searchParams }: { params: Promise<{ wid: string; aid: string }>; searchParams: Promise<{ notice?: string; from?: string; periode?: string; onglet?: string; semaine?: string; effacer?: string }> }) {
+export default async function AthletePage({ params, searchParams }: { params: Promise<{ wid: string; aid: string }>; searchParams: Promise<{ notice?: string; from?: string; periode?: string; onglet?: string; semaine?: string; effacer?: string; relancer?: string }> }) {
   const { wid, aid } = await params;
-  const { notice, from, periode, onglet, semaine, effacer } = await searchParams;
+  const { notice, from, periode, onglet, semaine, effacer, relancer } = await searchParams;
   const actor = await requireActor();
   const ctx = await coachContext(actor.userId, wid);
   if (!ctx) notFound();
@@ -127,39 +128,47 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
   const monday = weekStart(semaine && isLocalDate(semaine) ? semaine : goalToday);
   const days = weekDates(monday);
   const overview = tab === 'apercu';
-  const [inv, erasure, profile, bilanDraft, lastReview, measures, history, performances, goalDecisions, refs, awaiting, stats, week, flags, races, pending] = await Promise.all([
-    a.state === 'invited' ? latestInvitation(actor.userId, wid, aid) : Promise.resolve(null),
-    // D-115 : demande d’effacement en cours, visible du propriétaire seulement.
-    owner ? pendingErasure(actor.userId, wid, aid) : Promise.resolve(null),
-    active ? readAthleteProfile(actor.userId, wid, aid) : Promise.resolve(null),
-    active ? readBilanDraft(actor.userId, wid, aid) : Promise.resolve(null),
-    active ? athleteWeekReview(actor.userId, wid, aid, pastMonday, goalToday) : Promise.resolve(null),
-    // D-075 : d’où viennent les chiffres de la fiche, et depuis quand.
-    active ? athleteMeasureFacts(actor.userId, wid, aid, goalToday, a.timeZone) : Promise.resolve(null),
-    strengthHistory(actor.userId, wid, aid),
-    readPerformances(actor.userId, wid, aid),
-    active ? readGoalDecisions(actor.userId, wid, aid) : Promise.resolve([]),
-    readAthleteReferenceDetails(actor.userId, wid, aid),
+  // Décision 2026-12-30-dossier-et-eleves : chaque onglet ne lit que ce qu’il montre.
+  const progress = tab === 'progression', interview = tab === 'bilan';
+  const [awaiting, drop, inv, erasure, profile, bilanDraft, bilanVersions, lastReview, measures, history, performances, goalDecisions, refs, stats, checkins, acts, score, week, flags, races, pending, journal] = await Promise.all([
     goalsAwaitingProgram(actor.userId, wid, aid),
+    // D-103 : décroche-t-il, et a-t-il déjà été relancé ? Le même calcul que sur l’Accueil et la page Élèves.
+    active ? relances(actor.userId, wid, aid).then((x) => x[0] ?? null) : null,
+    overview && a.state === 'invited' ? latestInvitation(actor.userId, wid, aid) : null,
+    // D-115 : demande d’effacement en cours, visible du propriétaire seulement.
+    tab === 'donnees' ? pendingErasure(actor.userId, wid, aid) : null,
+    active && (progress || interview) ? readAthleteProfile(actor.userId, wid, aid) : null,
+    active && interview ? readBilanDraft(actor.userId, wid, aid) : null,
+    active && interview ? readBilanVersions(actor.userId, wid, aid) : [],
+    active && overview ? athleteWeekReview(actor.userId, wid, aid, pastMonday, goalToday) : null,
+    // D-075 : d’où viennent les chiffres de la fiche, et depuis quand.
+    active && progress ? athleteMeasureFacts(actor.userId, wid, aid, goalToday, a.timeZone) : null,
+    progress ? strengthHistory(actor.userId, wid, aid) : [],
+    progress ? readPerformances(actor.userId, wid, aid) : [],
+    active && progress ? readGoalDecisions(actor.userId, wid, aid) : [],
+    progress ? readAthleteReferenceDetails(actor.userId, wid, aid) : null,
     // Suivi de l’entraînement (D-037) : semaines du fuseau de l’élève.
-    active ? athleteStats(actor.userId, wid, aid, addDays(weekStart(goalToday), -7 * (weeks - 1)), addDays(weekStart(goalToday), 6), goalToday) : Promise.resolve(null),
-    overview ? coachWeek(actor.userId, wid, aid, days[0]!, days[6]!) : Promise.resolve([]),
-    overview ? dayFlags(actor.userId, wid, aid, days[0]!, days[6]!) : Promise.resolve([]),
-    overview ? weekRaces(actor.userId, wid, aid, days[0]!, days[6]!) : Promise.resolve([]),
+    active && progress ? athleteStats(actor.userId, wid, aid, addDays(weekStart(goalToday), -7 * (weeks - 1)), addDays(weekStart(goalToday), 6), goalToday) : null,
+    // Point de la semaine (décision 2026-12-08-point-de-la-semaine), activité par sport (D-220), score d’endurance (D-238).
+    active && progress ? athleteCheckins(actor.userId, wid, aid) : null,
+    active && progress ? athleteActivities(actor.userId, wid, aid, goalToday) : null,
+    active && progress ? athleteScore(actor.userId, wid, aid, goalToday) : null,
+    overview ? coachWeek(actor.userId, wid, aid, days[0]!, days[6]!) : [],
+    overview ? dayFlags(actor.userId, wid, aid, days[0]!, days[6]!) : [],
+    overview ? weekRaces(actor.userId, wid, aid, days[0]!, days[6]!) : [],
     // D-269 : tout ce qui attend d’être publié à partir de cette semaine (« tout le programme »).
-    overview ? athleteDraftsFrom(actor.userId, wid, aid, weekStart(goalToday), PUBLISH_BATCH_MAX + 1) : Promise.resolve([]),
+    overview ? athleteDraftsFrom(actor.userId, wid, aid, weekStart(goalToday), PUBLISH_BATCH_MAX + 1) : [],
+    // Décision 2026-12-08-journal-ia : les changements faits avec l’IA, annulables 7 jours, en tête de l’aperçu.
+    overview ? aiJournal(actor.userId, wid, aid) : [],
   ]);
-  // Décision 2026-12-08-journal-ia : les changements faits avec l’IA, annulables 7 jours, en tête de l’aperçu.
-  const journal = overview ? await aiJournal(actor.userId, wid, aid) : [];
   // Comme au calendrier : une séance annulée jamais publiée n’a rien à montrer (D-063).
   const workouts = week.filter((w) => !(w.canceled && (w.publishedRevision === null || w.status === 'published'))); // supprimée : hors du calendrier (décision 2026-12-13-supprimer-seance)
   // D-280 : la VMA que donne le chrono du bilan (marathon ramené au semi), rappelée tant qu’aucune n’est fixée.
   const bilanVma = profile ? bilanEstimates(profile).vmaKmh : null;
   // Décision 2026-12-30-bilan-approfondi : « Pour aller plus loin », lu pour l’onglet Bilan et pour la faisabilité (courses déjà faites).
   const background = profile ? await readAthleteBackground(actor.userId, wid, aid, profile) : null;
-  const toDig = profile && background && tab === 'bilan' ? interviewPoints(profileAnswers(profile), background.answers, goalToday) : [];
+  const toDig = profile && background && interview ? interviewPoints(profileAnswers(profile), background.answers, goalToday) : [];
   const shownDraft = profile ? null : bilanDraft;
-  const bilanVersions = profile ? await readBilanVersions(actor.userId, wid, aid) : [];
   // Si la semaine dernière est trop mince, la semaine en cours (séances déjà passées) prend le relais.
   const thisReview = lastReview?.status === 'insufficient' ? await athleteWeekReview(actor.userId, wid, aid, weekStart(goalToday), goalToday) : null;
   const current = thisReview?.status === 'ok';
@@ -170,15 +179,9 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
   const goalCandidate = file.goals.filter((g) => g.state === 'planned' && g.targetDate && g.targetDate > goalToday).sort((x, y) => (x.targetDate! < y.targetDate! ? -1 : 1))[0]
     ?? (profile?.nextEventDate && profile.nextEventDate > goalToday ? { title: profile.nextEventName ?? 'Prochaine course', sport: profile.sport, targetDate: profile.nextEventDate } : null);
   // Passif (D-058) : ce que l’élève a vraiment fait ces 6 dernières semaines, sa régularité réelle et ses objectifs atteints.
-  const past = profile && goalCandidate ? await athleteStats(actor.userId, wid, aid, addDays(goalToday, -41), goalToday, goalToday) : null;
+  const past = progress && profile && goalCandidate ? await athleteStats(actor.userId, wid, aid, addDays(goalToday, -41), goalToday, goalToday) : null;
   // D-096 (M4) : progression des charges, exercice par exercice.
   const loads = loadProgress(history);
-  // D-220 : graphique par sport, lu seulement quand l’onglet Progression est ouvert.
-  // Point de la semaine (décision 2026-12-08-point-de-la-semaine), lu seulement dans l’onglet Progression.
-  const checkins = tab === 'progression' && active ? await athleteCheckins(actor.userId, wid, aid) : null;
-  const acts = tab === 'progression' && active ? await athleteActivities(actor.userId, wid, aid, goalToday) : null;
-  // D-238 : score d’endurance, même condition.
-  const score = tab === 'progression' && active ? await athleteScore(actor.userId, wid, aid, goalToday) : null;
   const done = (past?.history ?? []).filter((r) => !r.canceled && (r.state === 'completed' || r.state === 'partial'));
   const last4 = (past?.history ?? []).filter((r) => !r.canceled && r.localDate > addDays(goalToday, -28));
   const achievedKm = Math.max(
@@ -186,7 +189,7 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
     ...performances.filter((x) => goalCandidate && x.sport === goalCandidate.sport && x.kind === 'race').map((x) => x.distanceM / 1000),
     (goalCandidate && longestPastRace(background?.answers ?? null, goalCandidate.sport)) ?? 0,
   ) || null;
-  const feasibility = profile && goalCandidate ? {
+  const feasibility = progress && profile && goalCandidate ? {
     title: goalCandidate.title,
     goalId: 'id' in goalCandidate ? (goalCandidate.id as string) : null,
     input: {
@@ -206,7 +209,8 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
   const first = a.name.split(' ')[0] ?? a.name;
   const base = `/coach/${wid}`;
   const back = safeFrom(from, wid);
-  const u = urgencyLabel(a.urgency);
+  const attention = attentionOf(a.todo, drop, a.heavyReviews, today);
+  const toRelaunch = drop?.relance && drop.relance !== 'bravo' && !drop.waitingSince ? drop : null;
   const sports = [...new Set([...(a.sport ? [a.sport] : []), ...a.levels.map((l) => l.sport)])] as Sport[];
   const keep = (extra: Record<string, string>) => {
     const q = new URLSearchParams(Object.entries({ onglet: tab, from: from ?? '', periode: periode ?? '', ...extra }).filter(([, v]) => v) as [string, string][]);
@@ -220,6 +224,8 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
     if (!link?.startsWith(`${base}/athletes/${aid}`)) return link ?? null;
     const section = link.includes('#') ? link.split('#')[1]! : '';
     const target = section ? athleteFileTab(section) : 'apercu';
+    // Pas encore de rendez-vous : l’appel se planifie dans la ligne même (« Planifier »).
+    if (section === 'rdv' && overview && !file.appointments.length) return null;
     if (target === tab) return section ? `#${section}` : null;
     return `${keep({ onglet: target === 'apercu' ? '' : target })}${section ? `#${section}` : ''}`;
   };
@@ -230,7 +236,8 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
 
   return (
     <Stack gap={6}>
-      <Cluster><LinkButton href={back} variant="ghost" size="sm" icon="chevronLeft">{back.includes('/planning') ? 'Accueil' : 'Élèves'}</LinkButton></Cluster>
+      {/* Au téléphone, la flèche de l’en-tête fait déjà ce retour. */}
+      <Cluster className="ds-hide-narrow"><LinkButton href={back} variant="ghost" size="sm" icon="chevronLeft">{back.includes('/planning') ? 'Accueil' : 'Élèves'}</LinkButton></Cluster>
       {n ? <Banner tone="success" title={n.title}>{n.text}</Banner> : null}
       {awaiting.map((g) => (
         <Banner key={g.id} tone="coach" title="Prochaine étape"
@@ -239,33 +246,23 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
         </Banner>
       ))}
 
-      <Stack gap={4}>
-        <Cluster gap={4} nowrap>
-          <Avatar name={a.name} size={64} />
-          <Stack gap={1} className={s.headName}>
-            <Eyebrow tone="coach" className="ds-hide-narrow">Élève · {a.timeZone.replace(/_/g, ' ')}</Eyebrow>
-            <Heading level={1} size={1}>{a.name}</Heading>
-            <Cluster gap={2}>
-              {active ? <span className="ds-hide-narrow"><Badge tone="success" dot>A rejoint l’espace</Badge></span> : <Badge>{INVITE_LABEL[a.invite ?? 'none']}</Badge>}
-              <Badge tone={URGENCY_TONE[u] ?? 'neutral'}>{u}</Badge>
-            </Cluster>
-          </Stack>
-          {/* Décision 2026-12-30-supprimer-un-eleve : au téléphone, « ⋯ » en haut à droite, toujours visible. */}
-          {owner ? <div className={s.menuNarrow}><AthleteMenu wid={wid} aid={aid} first={first} eraseHref={eraseHref} /></div> : null}
+      <DossierHead wid={wid} athlete={self} first={first} today={today} owner={owner} eraseHref={eraseHref}>
+        <Cluster gap={2}>
+          {active ? null : <Badge>{INVITE_LABEL[a.invite ?? 'none']}</Badge>}
+          {attention.level === 'À jour' ? null : <Badge tone={ATTENTION_TONE[attention.level]} dot>{attention.level}</Badge>}
+          <Text as="span" size="sm" muted>{[
+            a.sport ?? a.sessionSport ? SPORT_LABELS[(a.sport ?? a.sessionSport)!] : null,
+            a.levels.find((l) => l.sport === a.sport) ? LEVEL_LABELS[a.levels.find((l) => l.sport === a.sport)!.level].label : a.declaredLevel ? `${LEVEL_LABELS[a.declaredLevel].label} (déclaré)` : null,
+            a.timeZone === tz ? null : `heure de ${a.timeZone.split('/').at(-1)!.replace(/_/g, ' ')}`,
+          ].filter(Boolean).join(' · ')}</Text>
+          {a.nextGoal || a.regularity.pct !== null ? (
+            <div className={s.keyFacts}>
+              {a.nextGoal ? <span><Icon name="flag" size={14} /><span className={s.goalTitle}>{a.nextGoal.title}</span>{a.nextGoal.targetDate ? <strong title={formatLongDate(a.nextGoal.targetDate)}>J-{daysUntil(goalToday, a.nextGoal.targetDate)}</strong> : null}</span> : null}
+              {a.regularity.pct !== null ? <span title={`${a.regularity.done} séances faites sur ${a.regularity.due} en 4 semaines`}><Icon name="chart" size={14} />Régularité <strong>{a.regularity.pct} %</strong></span> : null}
+            </div>
+          ) : null}
         </Cluster>
-        {/* décision 2026-12-07-telephone-dossier-eleve : sur téléphone, trois boutons courts sur une ligne (le nom complet reste lu par les lecteurs d’écran). */}
-        <Cluster gap={2} className={s.headActions}>
-          {/* D-247 : un seul point d’entrée pour créer le programme (à la main, bibliothèque ou IA), à partir de l’objectif. */}
-          <LinkButton href={`${base}/athletes/${aid}/creer-programme`} variant="primary" icon="plus"><span className="ds-hide-narrow">Créer son programme</span><span className="ds-only-narrow" aria-hidden="true">Programme</span></LinkButton>
-          <LinkButton href={`${base}/calendar?athlete=${aid}`} icon="calendar"><span className="ds-hide-narrow">Préparer ses séances</span><span className="ds-only-narrow" aria-hidden="true">Séances</span></LinkButton>
-          <LinkButton href={`${base}/messages/${aid}`} icon="chat"><span className="ds-hide-narrow">Écrire à {first}</span><span className="ds-only-narrow" aria-hidden="true">Écrire</span></LinkButton>
-        </Cluster>
-        {/* L’essentiel d’abord (9 déc. 2026) : tâche et appel repliés en une ligne au téléphone, ouverts sur ordinateur. */}
-        <PhoneFold summary="Tâche, appel">
-          <HomeActions wid={wid} athletes={[self]} teams={[]} today={today} timeZone={a.timeZone} athleteId={a.id} labels={{ task: 'Tâche', appointment: 'Planifier un appel' }}
-            extra={owner ? <div className={s.menuWide}><AthleteMenu wid={wid} aid={aid} first={first} eraseHref={eraseHref} /></div> : null} />
-        </PhoneFold>
-      </Stack>
+      </DossierHead>
 
       {/* Onglets soulignés : ils défilent sur téléphone au lieu d’élargir la page. */}
       <SectionTabFromHash current={tab} />
@@ -309,70 +306,78 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
             <Cluster><LinkButton href={`${base}/athletes/${aid}/ensemble`} size="sm" icon="chart">Voir tout son programme</LinkButton></Cluster>
           </Stack>
 
-          {/* D-230 : sans assez de séances publiées, la semaine dernière n’a rien à dire ; elle ne prend pas le haut du dossier. */}
-          {review && review.status !== 'insufficient' ? (
-            <Section id="semaine" title={current ? 'Cette semaine (en cours)' : 'Semaine dernière'}
-              aside={<Text size="sm" muted>{current ? `Depuis le ${formatShortDate(lastMonday)}, jusqu’à hier` : `Du ${formatShortDate(lastMonday)} au ${formatShortDate(addDays(lastMonday, 6))}`} · d’après ses retours</Text>}>
-              <WeekReviewCard review={review} wid={wid} aid={aid} first={first} title="Prévu, déclaré et manquant :" />
-            </Section>
-          ) : null}
+          <div className={s.overview}>
+            <div className={s.column}>
+              <Section id="todo" title="À faire">
+                {toRelaunch ? <ul className={s.plain}><RelanceRow wid={wid} solo startOpen={relancer === '1'}
+                  item={{ athleteId: aid, name: a.name, first, status: toRelaunch.status, reason: toRelaunch.reason, relance: toRelaunch.relance, draft: toRelaunch.draft, waitingSince: toRelaunch.waitingSince, workoutId: toRelaunch.workout?.id ?? null }} /></ul> : null}
+                {a.todo.length ? (
+                  <Stack as="ul" gap={2}>
+                    {a.todo.map((t) => (
+                      <TaskItem key={t.key} wid={wid} today={today} timeZone={a.timeZone} solo
+                        task={taskView({ ...t, athlete: t.athlete ?? self }, today, { athleteHref: null, link: here(t.link) })} />
+                    ))}
+                  </Stack>
+                ) : toRelaunch ? null : <Text muted>Rien à faire pour {first}.</Text>}
+              </Section>
 
-          <Section id="todo" title={`À faire pour ${first}`}>
-            {a.todo.length ? (
-              <Stack as="ul" gap={2}>
-                {a.todo.map((t) => (
-                  <TaskItem key={t.key} wid={wid} today={today} timeZone={a.timeZone}
-                    task={taskView({ ...t, athlete: t.athlete ?? self }, today, { athleteHref: null, link: here(t.link) })} />
-                ))}
-              </Stack>
-            ) : <Text muted>Rien à faire pour {first} pour l’instant.</Text>}
-            {file.closedTasks ? <Text size="sm" muted>{file.closedTasks} tâche{file.closedTasks > 1 ? 's' : ''} terminée{file.closedTasks > 1 ? 's' : ''} ou annulée{file.closedTasks > 1 ? 's' : ''}.</Text> : null}
-          </Section>
+              {file.appointments.length ? (
+                <Section id="rdv" title="Rendez-vous">
+                  <ul className={s.list}>
+                    {file.appointments.map((p) => {
+                      const local = utcToLocal(new Date(p.startsAt), p.timeZone);
+                      return (
+                        <li key={p.id}>
+                          <Stack gap={1} className={s.grow}>
+                            <Cluster gap={2}><Text strong>{formatWeekday(local.date)} {formatShortDate(local.date)} à {local.time}</Text><Badge tone={p.status === 'planned' ? 'info' : 'neutral'}>{APPOINTMENT_STATUS_LABELS[p.status]}</Badge></Cluster>
+                            <Text size="sm">{p.title} · {APPOINTMENT_KIND_LABELS[p.kind]}, {p.durationMin} min{p.timeZone === tz ? null : <Text as="span" size="sm" muted> ({p.timeZone.replace(/_/g, ' ')})</Text>}</Text>
+                            {p.videoUrl && p.status === 'planned' ? <a href={p.videoUrl} target="_blank" rel="noopener noreferrer">Lien de visio</a> : null}
+                            {p.prepNotes ? <Text size="sm" muted>Préparation : {p.prepNotes}</Text> : null}
+                            {p.report ? <Text size="sm" prose>Compte rendu : {p.report}</Text> : null}
+                          </Stack>
+                          {p.status !== 'canceled' ? (
+                            <Cluster gap={2}>
+                              <AppointmentReport wid={wid} id={p.id} revision={p.revision} report={p.report} />
+                              {p.status === 'planned' ? <ActionButton method="PATCH" url={`/api/v1/workspaces/${wid}/appointments/${p.id}`} body={{ expectedRevision: p.revision, status: 'canceled', notify: true }} confirm={`Annuler ce rendez-vous ? ${first} sera prévenu·e dans la conversation.`}>Annuler</ActionButton> : null}
+                            </Cluster>
+                          ) : null}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </Section>
+              ) : null}
+            </div>
 
-          <Section id="fb" title="Derniers retours">
-            {file.recentFeedback.length ? (
-              <ul className={s.list}>
-                {file.recentFeedback.map((f) => (
-                  <li key={f.workoutId}>
-                    <Link className={s.grow} href={`${base}/athletes/${aid}/workouts/${f.workoutId}`}>{formatShortDate(f.localDate)} · {f.title} · {RESULT_STATE_LABELS[f.state as ResultState]}</Link>
-                    {f.reviewed ? <Badge>Traité</Badge> : <Badge tone="signal" dot>À traiter</Badge>}
-                  </li>
-                ))}
-              </ul>
-            ) : <Text muted>Aucun retour pour l’instant.</Text>}
-          </Section>
+            <div className={s.column}>
+              {/* D-230 : sans assez de séances publiées, la semaine dernière n’a rien à dire. */}
+              {review && review.status !== 'insufficient' ? (
+                <Section id="semaine" title={current ? 'Cette semaine, jusqu’à hier' : 'Semaine dernière'}
+                  aside={<Text size="sm" muted>{current ? `depuis le ${formatShortDate(lastMonday)}` : `${formatShortDate(lastMonday)} – ${formatShortDate(addDays(lastMonday, 6))}`}</Text>}>
+                  <WeekReviewCard review={review} wid={wid} aid={aid} first={first} />
+                </Section>
+              ) : null}
 
-          <Section id="rdv" title="Rendez-vous">
-            {file.appointments.length ? (
-              <ul className={s.list}>
-                {file.appointments.map((p) => {
-                  const local = utcToLocal(new Date(p.startsAt), p.timeZone);
-                  return (
-                    <li key={p.id}>
-                      <Stack gap={1} className={s.grow}>
-                        <Cluster gap={2}><Text strong>{formatWeekday(local.date)} {formatShortDate(local.date)} à {local.time}</Text><Badge tone={p.status === 'planned' ? 'info' : 'neutral'}>{APPOINTMENT_STATUS_LABELS[p.status]}</Badge></Cluster>
-                        <Text size="sm">{p.title} · {APPOINTMENT_KIND_LABELS[p.kind]}, {p.durationMin} min <Text as="span" size="sm" muted>({p.timeZone.replace(/_/g, ' ')})</Text></Text>
-                        {p.videoUrl && p.status === 'planned' ? <a href={p.videoUrl} target="_blank" rel="noopener noreferrer">Lien de visio</a> : null}
-                        {p.prepNotes ? <Text size="sm" muted>Préparation : {p.prepNotes}</Text> : null}
-                        {p.report ? <Text size="sm" prose>Compte rendu : {p.report}</Text> : null}
-                      </Stack>
-                      {p.status !== 'canceled' ? (
-                        <Cluster gap={2}>
-                          <AppointmentReport wid={wid} id={p.id} revision={p.revision} report={p.report} />
-                          {p.status === 'planned' ? <ActionButton method="PATCH" url={`/api/v1/workspaces/${wid}/appointments/${p.id}`} body={{ expectedRevision: p.revision, status: 'canceled', notify: true }} confirm={`Annuler ce rendez-vous ? ${first} sera prévenu·e dans la conversation.`}>Annuler</ActionButton> : null}
-                        </Cluster>
-                      ) : null}
-                    </li>
-                  );
-                })}
-              </ul>
-            ) : <Text muted>Aucun rendez-vous. « Planifier un appel », plus haut, pour faire le point avec {first}.</Text>}
-          </Section>
+              {file.recentFeedback.length ? (
+                <Section id="fb" title="Derniers retours">
+                  <ul className={s.feedback}>
+                    {file.recentFeedback.map((f) => (
+                      <li key={f.workoutId}>
+                        <Link href={`${base}/athletes/${aid}/workouts/${f.workoutId}`}>
+                          <span className={s.fbDate}>{formatShortDate(f.localDate)}</span>
+                          <span className={s.fbTitle}>{f.title}</span>
+                          <span className={s.fbState}>{RESULT_STATE_LABELS[f.state as ResultState]}{f.rpe !== null ? ` · ${f.rpe}/10` : ''}</span>
+                          {f.reviewed ? null : <Badge tone="signal" dot>À traiter</Badge>}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </Section>
+              ) : null}
 
-          <Section id="groups" title="Groupes"><TeamMembership wid={wid} aid={aid} teams={a.teams} all={file.allTeams} /></Section>
-
-          {/* Bilan produit : retirer l’élève en un geste, réversible (l’effacement définitif reste dans Données). */}
-          {owner ? <ArchiveAthlete wid={wid} aid={aid} first={first} /> : null}
+              {file.allTeams.length ? <Section id="groups" title="Groupes"><TeamMembership wid={wid} aid={aid} teams={a.teams} all={file.allTeams} /></Section> : null}
+            </div>
+          </div>
         </Stack>
       ) : null}
 
@@ -461,7 +466,7 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
             </Section>
           ) : null}
 
-          <Section id="refs" title="Repères d’entraînement" aside={<Badge>Validés par toi</Badge>}>
+          {refs ? <Section id="refs" title="Repères d’entraînement" aside={<Badge>Validés par toi</Badge>}>
             {/* D-270, D-279 : les quatre façons de trouver la VMA (test, course récente, entraînements, à la main),
                 ouvertes d’office sans VMA (le lien « Renseigner la VMA » de l’éditeur de séance arrive ici), repliées sinon. */}
             {active && usesVma(a.sport) ? (
@@ -482,9 +487,9 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
             <ReferencesForm key={`${refs.vmaKmh ?? 'sans'}-${refs.ftpW ?? ''}-${refs.cssSecPer100 ?? ''}`} wid={wid} aid={aid} first={first} vmaKmh={refs.vmaKmh} ftpW={refs.ftpW} cssSecPer100={refs.cssSecPer100}
               estimate={profile ? bilanEstimates(profile) : null} estimateFrom={profile ? describeReference(profile) : null}
               origins={{ vma: refs.vma, ftp: refs.ftp, css: refs.css }} />
-          </Section>
+          </Section> : null}
           <Section id="resultats" title="Résultats de référence" aside={<Badge>Saisis par toi</Badge>}>
-            <PerformancesPanel wid={wid} aid={aid} first={first} sport={a.sport} items={performances} today={goalToday} vmaKmh={refs.vmaKmh} />
+            <PerformancesPanel wid={wid} aid={aid} first={first} sport={a.sport} items={performances} today={goalToday} vmaKmh={refs?.vmaKmh ?? null} />
           </Section>
         </Stack>
       ) : null}

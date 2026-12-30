@@ -108,7 +108,7 @@ test('tout le programme d’un élève, du plus loin au plus près, puis la fich
 
   // « ⋯ » au téléphone : retirer, puis annuler.
   await phone.goto(dossier);
-  await phone.getByLabel('Retirer ou supprimer Zoé').filter({ visible: true }).click();
+  await phone.getByLabel('Plus d’options pour Zoé').click();
   await phone.getByRole('button', { name: 'Retirer de ma liste', exact: true }).click();
   await expect(phone.getByText('Zoé Ensemble retiré·e de ta liste')).toBeVisible();
   await phone.getByRole('button', { name: 'Annuler' }).click();
@@ -116,7 +116,7 @@ test('tout le programme d’un élève, du plus loin au plus près, puis la fich
 
   // « ⋯ » à l’ordinateur : supprimer demande d’écrire le prénom.
   await p.goto(dossier);
-  await p.getByLabel('Retirer ou supprimer Zoé').filter({ visible: true }).click();
+  await p.getByLabel('Plus d’options pour Zoé').click();
   await shot(p, 'supprimer-menu-1440');
   await p.getByRole('button', { name: 'Supprimer définitivement…' }).click();
   await expect(p.getByText('Effacement définitif')).toBeVisible();

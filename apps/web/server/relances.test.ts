@@ -31,6 +31,10 @@ describe('relances', () => {
     }
     expect(await relances(USERS.hugo, WORKSPACE_A)).toEqual([]);
     expect(await relances(USERS.camille, WORKSPACE_A)).toEqual([]);
+    // Dossier d’un élève : la même ligne, la sienne seulement ; les droits ne changent pas.
+    expect(await relances(USERS.marine, WORKSPACE_A, ATHLETES.camille)).toEqual(rows.filter((r) => r.athleteId === ATHLETES.camille));
+    expect(await relances(USERS.hugo, WORKSPACE_A, ATHLETES.camille)).toEqual([]);
+    expect(await relances(USERS.camille, WORKSPACE_A, ATHLETES.camille)).toEqual([]);
   });
 
   it('séance passée sans retour : à surveiller, brouillon qui la nomme ; après le message du coach, en attente de réponse', async () => {

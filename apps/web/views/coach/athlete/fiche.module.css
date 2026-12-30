@@ -19,15 +19,52 @@
 .criteria svg { flex: none; margin-top: 3px; }
 .ok svg { color: var(--ds-success); } .watch svg { color: var(--ds-info); } .risk svg { color: var(--ds-warning); } .block svg { color: var(--ds-danger); }
 .params { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: var(--ds-4); }
-/* Décision 2026-12-30-supprimer-un-eleve · « ⋯ » : en haut à droite au téléphone, au bout des boutons sur ordinateur. */
-.headName { flex: 1 1 auto; min-width: 0; }
 .oneLine { white-space: nowrap; }
-.menuNarrow { display: none; }
-@media (max-width: 559px) { .menuNarrow { display: block; flex: none; align-self: flex-start; } .menuWide { display: none; } }
-/* décision 2026-12-07-telephone-dossier-eleve · Téléphone : les trois actions de l’en-tête tiennent sur une ligne. */
+.anchor { scroll-margin-top: 76px; }
+/* Décision 2026-12-30-dossier-et-eleves · En-tête : qui et où il en est à gauche, les gestes à droite ; au téléphone, « ⋯ »
+   reste en haut et les trois boutons prennent une ligne. */
+.head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: 'avatar text actions menu'; align-items: center; gap: var(--ds-3) var(--ds-4); }
+.head > :first-child { grid-area: avatar; }
+.headText { grid-area: text; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.headMenu { grid-area: menu; margin-inline-start: calc(var(--ds-2) - var(--ds-4)); }
+.headActions { grid-area: actions; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--ds-2); }
+@media (max-width: 1099px) { .head { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: 'avatar text menu' 'actions actions actions'; } .headActions { justify-content: flex-start; } .headMenu { align-self: start; margin: 0; } }
 @media (max-width: 559px) {
-  .headActions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .head { gap: var(--ds-3); }
+  .headActions { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr); }
   .headActions > * { padding: 0 var(--ds-2); gap: 6px; min-width: 0; }
+  .headActions > :first-child { padding: 0 var(--ds-3); }
+  .headActions svg { flex: none; }
+}
+.keyFacts { display: inline-flex; flex-wrap: wrap; gap: 4px var(--ds-4); max-width: 100%; font-size: var(--ds-text-sm); color: var(--ds-ink-2); }
+.keyFacts > span { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; }
+.keyFacts svg { flex: none; }
+.keyFacts strong { color: var(--ds-ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.goalTitle { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Vue d’ensemble : ce qu’il y a à faire à gauche, ce qui s’est passé à droite ; l’un sous l’autre au téléphone. */
+.overview { display: grid; gap: var(--ds-5); align-items: start; }
+.column { display: flex; flex-direction: column; gap: var(--ds-5); min-width: 0; }
+@media (min-width: 1100px) { .overview { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.plain { list-style: none; margin: 0; padding: 0; }
+.figures { display: flex; flex-wrap: wrap; gap: var(--ds-2) var(--ds-6); margin: 0; }
+.figures div { display: flex; flex-direction: column; gap: 2px; }
+.figures dt { font-size: var(--ds-text-sm); color: var(--ds-ink-2); }
+.figures dd { margin: 0; font-family: var(--ds-font-display); font-size: 26px; font-weight: 600; line-height: 1.1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.figures small { font-size: 0.55em; font-weight: 500; letter-spacing: 0; color: var(--ds-ink-2); }
+.ask { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ds-2) var(--ds-3); padding: var(--ds-3); border-radius: var(--ds-radius); background: var(--ds-surface-2); }
+.ask p { flex: 1 1 220px; margin: 0; }
+.feedback { list-style: none; margin: 0; padding: 0; }
+.feedback li + li { border-top: 1px solid var(--ds-rule); }
+.feedback a { display: flex; align-items: center; gap: var(--ds-2) var(--ds-3); min-height: 44px; color: inherit; text-decoration: none; }
+.feedback a:hover .fbTitle { text-decoration: underline; text-underline-offset: 3px; }
+.fbDate { flex: none; width: 52px; font-size: var(--ds-text-sm); color: var(--ds-ink-2); font-variant-numeric: tabular-nums; }
+.fbTitle { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.fbState { flex: none; font-size: var(--ds-text-sm); color: var(--ds-ink-2); font-variant-numeric: tabular-nums; }
+/* Au téléphone : le résultat passe sous le titre, qui reste lisible en entier. */
+@media (max-width: 559px) {
+  .feedback a { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; row-gap: 0; padding-block: 6px; }
+  .fbState { grid-column: 2; grid-row: 2; }
+  .feedback a > :nth-child(4) { grid-column: 3; grid-row: 1 / span 2; }
 }
 /* Cibles par zone : tableau sur ordinateur, une fiche par zone sur téléphone (texte jamais coupé). */
 .zoneList { display: none; margin: 0; padding: 0; list-style: none; border: 1px solid var(--ds-rule); border-radius: var(--ds-radius); background: var(--ds-surface); }

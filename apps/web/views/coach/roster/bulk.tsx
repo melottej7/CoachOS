@@ -13,18 +13,20 @@ import s from './roster.module.css';
  * Chaque élève reçoit le message dans sa propre conversation : la même voie que l’écriture à un seul élève.
  */
 interface Person { id: string; name: string; first: string; active: boolean }
-interface Ctx { selected: Set<string>; toggle: (id: string, on: boolean) => void; setAll: (ids: string[], on: boolean) => void; clear: () => void }
+interface Ctx { picking: boolean; setPicking: (on: boolean) => void; selected: Set<string>; toggle: (id: string, on: boolean) => void; setAll: (ids: string[], on: boolean) => void; clear: () => void }
 const BulkCtx = createContext<Ctx | null>(null);
 
 export function BulkProvider({ children }: { children: ReactNode }) {
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
+  const [picking, setPicking] = useState(false);
   const value = useMemo<Ctx>(() => ({
+    picking, setPicking: (on) => { setPicking(on); if (!on) setSelected(new Set()); },
     selected,
     toggle: (id, on) => setSelected((prev) => { const n = new Set(prev); if (on) n.add(id); else n.delete(id); return n; }),
     setAll: (ids, on) => setSelected((prev) => { const n = new Set(prev); for (const id of ids) { if (on) n.add(id); else n.delete(id); } return n; }),
     clear: () => setSelected(new Set()),
-  }), [selected]);
-  return <BulkCtx.Provider value={value}>{children}</BulkCtx.Provider>;
+  }), [selected, picking]);
+  return <BulkCtx.Provider value={value}><div data-picking={picking || undefined}>{children}</div></BulkCtx.Provider>;
 }
 
 const useBulk = () => {
@@ -32,6 +34,12 @@ const useBulk = () => {
   if (!c) throw new Error('BulkProvider manquant');
   return c;
 };
+
+/** Au téléphone, les cases n’apparaissent qu’à la demande (« ⋯ » › « Cocher des élèves »). */
+export function usePicking() {
+  const { picking, setPicking } = useBulk();
+  return { picking, setPicking };
+}
 
 export function SelectBox({ id, name }: { id: string; name: string }) {
   const { selected, toggle } = useBulk();

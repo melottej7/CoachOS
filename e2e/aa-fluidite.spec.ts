@@ -67,14 +67,16 @@ test('coach : retirer un élève en un toucher, « Annuler », puis le rétablir
   await p.waitForURL(/\/athletes\/[0-9a-f-]{36}/);
   const dossier = new URL(p.url()).pathname;
 
-  await p.getByRole('button', { name: 'Retirer Adri de ma liste' }).click();
+  await p.getByLabel('Plus d’options pour Adri').click();
+  await p.getByRole('button', { name: 'Retirer de ma liste', exact: true }).click();
   await expect(p.getByText('Adri Essai retiré·e de ta liste')).toBeVisible();
   await expect(p.getByRole('link', { name: /Adri Essai/ })).toHaveCount(0);
   await p.getByRole('button', { name: 'Annuler' }).click();
   await p.waitForURL((u) => u.pathname === dossier);
   await expect(p.getByRole('heading', { level: 1, name: 'Adri Essai' })).toBeVisible();
 
-  await p.getByRole('button', { name: 'Retirer Adri de ma liste' }).click();
+  await p.getByLabel('Plus d’options pour Adri').click();
+  await p.getByRole('button', { name: 'Retirer de ma liste', exact: true }).click();
   await expect(p.getByText('Adri Essai retiré·e de ta liste')).toBeVisible();
   await p.goto(`/coach/${WS_A}/athletes`);
   await p.getByText('Élèves retirés (1)').click();
@@ -86,7 +88,7 @@ test('coach : retirer un élève en un toucher, « Annuler », puis le rétablir
 test('coach : sans bilan, le sport de l’élève vient de ses séances', async ({ browser }) => {
   const p = await as(browser, /Marine Roy/);
   await p.goto(`/coach/${WS_A}/athletes`);
-  await expect(p.getByText(/Course à pied \(d’après ses séances\)/).first()).toBeVisible();
+  await expect(p.getByTitle('D’après ses séances').filter({ hasText: 'Course à pied' }).first()).toBeVisible();
 });
 
 // D-212, déplacé ici par D-278 : le sport habituel se lit sur les 10 dernières séances de l’élève, donc sur la base

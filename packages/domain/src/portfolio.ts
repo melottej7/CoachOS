@@ -337,15 +337,10 @@ export function rankTasks<T extends Rankable>(tasks: T[], today: LocalDate): T[]
   );
 }
 
-/** Urgence d’un élève : priorité + 1 par suivi ouvert, +2 par élément en retard. */
+/** Poids d’un élève, pour le ranger dans sa liste (le mot « Urgent » vient de attentionOf) : priorité + 1 par suivi ouvert, +2 par élément en retard. */
 export function urgencyScore(items: { priority: number; dueOn: string | null }[], today: LocalDate): number {
   return items.reduce((n, i) => n + i.priority + 1 + (i.dueOn && i.dueOn < today ? 2 : 0), 0);
 }
-/** « Urgent » demande du retard ou une accumulation (6 points : par ex. un retour à examiner en retard et un autre suivi). */
-export function urgencyLabel(score: number): 'Urgent' | 'À suivre' | 'À jour' {
-  return score >= 6 ? 'Urgent' : score > 0 ? 'À suivre' : 'À jour';
-}
-
 /** Lien de visioconférence prêt à l’emploi (Jitsi Meet, sans compte) : nom de salle aléatoire, aucune donnée personnelle. */
 export function newVideoLink(random: () => number = Math.random): string {
   const alphabet = 'abcdefghjkmnpqrstuvwxyz23456789';
