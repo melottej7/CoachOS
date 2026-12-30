@@ -53,11 +53,14 @@
 .menuPanel { flex: 1 1 100%; }
 /* Téléphone : le nom et « Programme » sur une ligne, la semaine et « Outils » sur la suivante ; « Revenir » passe dessous. */
 @media (max-width: 559px) {
-  .toolbar .chooser { flex: 1 1 0; inline-size: auto; }
+  .toolbar.toolbar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; }
+  .toolbar .chooser { grid-column: 1 / 4; inline-size: auto; min-inline-size: 0; }
+  .toolbar .viewNarrow { inline-size: 100%; }
   .toolbar .weekNav { display: contents; }
-  .toolbar .weekLabel { flex: 1 1 0; min-width: 0; }
+  .toolbar .weekLabel { min-width: 0; }
   .toolbar .menuSlot { margin-inline-start: 0; }
-  .toolbar .backNow, .toolbar .menuPanel { order: 1; }
+  .toolbar .backNow, .toolbar .menuPanel { order: 1; grid-column: 1 / -1; }
+  .toolbar .backNow { justify-self: start; }
 }
 .menuRule { margin: var(--ds-1) var(--ds-2); border: 0; border-top: 1px solid var(--ds-rule); }
 .panelList { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--ds-1); }
