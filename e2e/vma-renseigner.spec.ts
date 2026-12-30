@@ -100,6 +100,7 @@ test('renseigner la VMA : test, course récente avec l’IA, entraînements, à 
   expect((await json(coach, 'put', `/api/v1/workspaces/${WS_A}/athletes/${NOAH}/references`, { vmaKmh: null })).status()).toBe(200);
   const phone = await as(browser, 'Marine Roy', PHONE);
   await phone.goto(`/coach/${WS_A}/planning`);
+  await phone.getByText(/^Sans urgence/).click(); // jamais pressé : replié sous la liste
   await expect(phone.getByText(TASK)).toBeVisible();
   await phone.getByRole('button', { name: 'Renseigner la VMA de Noah Dubois' }).click();
   const small = phone.getByRole('region', { name: 'Renseigner la VMA de Noah' });

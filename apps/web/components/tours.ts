@@ -51,7 +51,7 @@ export const TOURS: Record<TourId, TourStep[]> = {
   ],
   coach: [
     { path: `${C}/planning`, text: 'Bonjour ! Je suis ton guide CoachOS. Deux minutes pour te montrer comment préparer tes séances et suivre tes élèves.', mood: 'cheer', href: (w) => `/coach/${w}/planning` },
-    { path: `${C}/planning`, targets: ['planning-todo'], text: 'Ton Accueil commence par ce qui t’attend : en retard, aujourd’hui, cette semaine. Touche une ligne pour agir.', href: (w) => `/coach/${w}/planning` },
+    { path: `${C}/planning`, targets: ['planning-todo'], text: 'Qui a besoin de toi : une ligne par élève, le plus pressé en haut. Le bouton répond ; touche la ligne pour le détail.', href: (w) => `/coach/${w}/planning` },
     { path: `${C}/planning`, targets: ['planning-agenda'], optional: true, text: 'Ta semaine : rendez-vous, échéances et séances publiées.' },
     { path: `${C}/planning`, targets: ['nav-calendar'], action: 'click', text: 'Touche « Calendrier » pour préparer la semaine d’un élève. Je te suis.', href: (w) => `/coach/${w}/planning` },
     { path: `${C}/calendar`, targets: ['week-copy'], optional: true, text: 'Une semaine te plaît ? Copie-la sur la suivante, puis publie tout d’un coup.' },

@@ -17,6 +17,15 @@ async function as(browser: Browser, who: string, viewport: { width: number; heig
   return p;
 }
 
+/** Ouvre la ligne de Noah dans « Qui a besoin de toi » (derrière « Voir les autres » s’il y a du monde). */
+async function noahLine(p: Page) {
+  const list = p.getByRole('region', { name: /^Qui a besoin de toi/ });
+  const more = list.getByRole('button', { name: /^Voir (les \d+ autres|le suivant)/ });
+  if (await more.isVisible()) await more.click();
+  const line = list.getByRole('button', { expanded: false }).filter({ hasText: 'Noah Dubois' }).first();
+  if (await line.isVisible()) await line.click();
+}
+
 test('appel de bienvenue fait hors de l’app : « Fait » range la tâche', async ({ browser }) => {
   // Noah envoie son questionnaire : l’appel de bienvenue apparaît chez son coach.
   const noah = await as(browser, 'Noah Dubois', { width: 390, height: 844 });
@@ -28,6 +37,8 @@ test('appel de bienvenue fait hors de l’app : « Fait » range la tâche', asy
 
   const coach = await as(browser, 'Marine Roy', { width: 390, height: 844 });
   await coach.goto(`/coach/${WS_A}/planning`);
+  // Une ligne par élève : toucher celle de Noah montre ce qui l’attend.
+  await noahLine(coach);
   const done = coach.getByRole('button', { name: 'Fait : Planifier l’appel de bienvenue · Noah Dubois' });
   await expect(done).toBeVisible();
   await expect(coach.getByRole('button', { name: 'Planifier l’appel : Planifier l’appel de bienvenue · Noah Dubois' })).toBeVisible();
@@ -40,5 +51,6 @@ test('appel de bienvenue fait hors de l’app : « Fait » range la tâche', asy
   await expect(coach.getByText('Planifier l’appel de bienvenue · Noah Dubois')).toHaveCount(0);
   // Rechargée, la page ne la montre plus : rangée pour de bon.
   await coach.reload();
+  await noahLine(coach);
   await expect(coach.getByText('Planifier l’appel de bienvenue · Noah Dubois')).toHaveCount(0);
 });
