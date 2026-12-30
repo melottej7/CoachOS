@@ -12,6 +12,7 @@ const UA = {
   iphone: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1',
   // Safari 26 fige « iPhone OS 18_6 » mais garde « Version/26 » (D-222).
   iphone26: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Mobile/15E148 Safari/604.1',
+  samsung: 'Mozilla/5.0 (Linux; Android 14; SM-S921B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/26.0 Chrome/122.0.0.0 Mobile Safari/537.36',
   android: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
 };
 
@@ -115,4 +116,25 @@ test('Android : étapes de Chrome ; ordinateur : l’adresse à ouvrir sur le t�
   await expect(how.getByRole('listitem')).toHaveCount(3);
   await expect(how).toContainText('Installe CoachOS sur ton téléphone');
   expect(await overflow(invite)).toBe(0);
+});
+
+test('Samsung Internet : l’installation passe par Chrome, jamais par le navigateur Samsung', async ({ browser }) => {
+  const p = await camille(browser, PHONE, UA.samsung);
+  await p.goto(`/athlete/${WS_A}/today`);
+  await p.getByRole('button', { name: 'Voir les étapes' }).click();
+  await expect(p.getByLabel('Étapes pour')).toHaveValue('android-samsung');
+  // Même si Samsung Internet propose l’installation ou l’annonce réussie, le guide n’en tient pas compte.
+  await p.evaluate(() => { window.dispatchEvent(new Event('beforeinstallprompt')); window.dispatchEvent(new Event('appinstalled')); });
+  await expect(guide(p).getByRole('button', { name: 'Installer CoachOS' })).toHaveCount(0);
+  await expect(guide(p).getByRole('link', { name: 'Ouvrir dans Chrome' })).toHaveAttribute('href', /^intent:\/\/.*\/login#Intent;.*package=com\.android\.chrome;end$/);
+  // Le toucher est laissé au téléphone : la navigation interne de l’app ne l’intercepte pas.
+  const intercepted = await guide(p).getByRole('link', { name: 'Ouvrir dans Chrome' }).evaluate((a) => new Promise<boolean>((resolve) => {
+    window.addEventListener('click', (e) => { resolve(e.defaultPrevented); e.preventDefault(); }, { once: true });
+    (a as HTMLElement).click();
+  }));
+  expect(intercepted).toBe(false);
+  await expect(guide(p)).toContainText('Appli non sécurisée bloquée');
+  expect(await overflow(p)).toBe(0);
+  if (process.env.PHOTO) await guide(p).screenshot({ path: process.env.PHOTO });
+  await p.context().close();
 });

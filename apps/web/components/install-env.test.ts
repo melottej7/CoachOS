@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { installEnv } from './install-env';
+import { chromeLink, installEnv } from './install-env';
 
 // D-171 : le bon guide d’installation pour chaque appareil.
 const UA = {
@@ -32,6 +32,9 @@ describe('installEnv (D-171)', () => {
     expect(installEnv(UA.androidSamsung, false)).toBe('android-samsung');
     expect(installEnv(UA.macChrome, false)).toBe('desktop');
     expect(installEnv(UA.windows, false)).toBe('desktop');
+  });
+  it('Samsung Internet : le lien ouvre la même page dans Chrome', () => {
+    expect(chromeLink('https://coachos.test/login')).toBe('intent://coachos.test/login#Intent;scheme=https;package=com.android.chrome;end');
   });
   it('déjà installée : rien à montrer, quel que soit l’appareil', () => {
     expect(installEnv(UA.iphoneSafari, true)).toBe('installed');
