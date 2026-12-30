@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server';
 import { forgotSchema } from '@coachos/domain';
 import { logAuth, redirectTo, sameOrigin } from '@/server/auth/forms';
 import { clientIp, overLimit, waitMinutes } from '@/server/rate-limit';
-import { supabaseConfigured, supabaseServer } from '@/server/supabase/server';
+import { supabaseConfigured, supabaseRecoveryRequest } from '@/server/supabase/server';
 import { RECOVERY_EMAIL_COOKIE } from '@/server/auth/recovery';
 
 /** Mot de passe oublié (C02-06) : même réponse pour une adresse connue ou inconnue. */
@@ -19,7 +19,7 @@ export async function POST(req: NextRequest) {
   const emailWait = await overLimit('forgot.email', parsed.data.email);
   if (emailWait) return limited(req, emailWait);
   const origin = new URL(req.headers.get('origin')!).origin;
-  const { error } = await (await supabaseServer()).auth.resetPasswordForEmail(parsed.data.email, {
+  const { error } = await supabaseRecoveryRequest().auth.resetPasswordForEmail(parsed.data.email, {
     redirectTo: `${origin}/auth/callback?next=${encodeURIComponent('/reset-password')}`,
   });
   if (error) {
