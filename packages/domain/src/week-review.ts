@@ -21,6 +21,8 @@ export interface WeekReview {
   counts: { planned: number; completed: number; partial: number; missed: number; postponed: number; noFeedback: number };
   plannedMin: number; doneMin: number; avgRpe: number | null;
   facts: string[];
+  /** Ce qui sort de l’ordinaire, en quelques mots chacun (étiquettes du dossier) ; vide quand tout s’est bien passé. */
+  notes: string[];
   /** Une seule question utile à poser à l’élève (null si données insuffisantes). */
   question: string | null;
 }
@@ -48,8 +50,9 @@ export function weekReview(all: ReviewSession[], monday: LocalDate, today: Local
   const notFull = lastReady === 'not_quite' || lastReady === 'no';
   const readyFact = notFull ? `A répondu ne pas être ${lastReady === 'no' ? '' : 'tout à fait '}à 100 % en ce moment.` : null;
   const readyQuestion = 'Tu m’as dit ne pas être à 100 % en ce moment : on en parle pour adapter la suite ?';
+  const readyNote = notFull ? ['Pas à 100 %'] : [];
   if (s.length < 2) {
-    return { ...base, status: 'insufficient', facts: [`Données insuffisantes : ${s.length ? 'une seule séance' : 'aucune séance'} publiée sur la semaine.`, ...(readyFact ? [readyFact] : [])], question: notFull ? readyQuestion : null };
+    return { ...base, status: 'insufficient', facts: [`Données insuffisantes : ${s.length ? 'une seule séance' : 'aucune séance'} publiée sur la semaine.`, ...(readyFact ? [readyFact] : [])], notes: readyNote, question: notFull ? readyQuestion : null };
   }
 
   const done = counts.completed + counts.partial;
@@ -73,6 +76,14 @@ export function weekReview(all: ReviewSession[], monday: LocalDate, today: Local
   ].filter(Boolean);
   if (feel.length) facts.push(`${feel.join(' ; ').replace(/^./, (c) => c.toUpperCase())}.`);
 
+  const notes = [
+    ...readyNote,
+    counts.partial ? `${counts.partial} en partie` : null, counts.missed ? plural(counts.missed, 'non faite', 'non faites') : null,
+    counts.postponed ? plural(counts.postponed, 'reportée') : null, counts.noFeedback ? `${counts.noFeedback} sans retour` : null,
+    hard ? `${hard} à 8/10 ou plus` : null, low ? `Ressenti bas${low > 1 ? ` × ${low}` : ''}` : null,
+    topDiff ? `${DIFFICULTY_LABELS[topDiff[0]]}${topDiff[1] > 1 ? ` × ${topDiff[1]}` : ''}` : null,
+  ].filter((x): x is string => x !== null);
+
   // Une seule question, la plus utile : ce qui manque d’abord, puis ce qui a coûté, sinon la suite.
   const missed = by('missed')[0];
   const question = notFull ? readyQuestion : missed ? `Qu’est-ce qui t’a empêché de faire « ${missed.title} » ? On adapte la semaine prochaine si besoin.`
@@ -83,5 +94,5 @@ export function weekReview(all: ReviewSession[], monday: LocalDate, today: Local
             : 'Comment s’est passée ta semaine ?';
   // « Pas à 100 % » remplace le dernier fait si la place manque.
   const kept = readyFact ? [...facts.slice(0, 2), readyFact] : facts.slice(0, 3);
-  return { ...base, status: 'ok', facts: kept, question };
+  return { ...base, status: 'ok', facts: kept, notes, question };
 }

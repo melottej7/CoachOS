@@ -16,7 +16,7 @@ export interface RelanceItem {
 const STATUS_TONE: Record<AdherenceStatus, Tone> = { silent: 'danger', at_risk: 'warning', watch: 'info', on_track: 'success', no_plan: 'neutral' };
 
 /** D-103 · Une relance : pourquoi, et le message déjà rédigé que le coach relit, ajuste et envoie lui-même. */
-export function RelanceRow({ wid, item, startOpen = false }: { wid: string; item: RelanceItem; /** Ouverte d’office quand le coach vient de toucher « Relancer ». */ startOpen?: boolean }) {
+export function RelanceRow({ wid, item, startOpen = false, solo = false }: { wid: string; item: RelanceItem; /** Ouverte d’office quand le coach vient de toucher « Relancer ». */ startOpen?: boolean; /** Dans le dossier de l’élève : sans son nom. */ solo?: boolean }) {
   const router = useRouter();
   const [open, setOpen] = useState(startOpen);
   const [text, setText] = useState(item.draft ?? '');
@@ -39,7 +39,7 @@ export function RelanceRow({ wid, item, startOpen = false }: { wid: string; item
   return (
     <li className={s.relance}>
       <Cluster gap={2}>
-        <Link className={s.relanceName} href={`/coach/${wid}/athletes/${item.athleteId}`}>{item.name}</Link>
+        {solo ? null : <Link className={s.relanceName} href={`/coach/${wid}/athletes/${item.athleteId}`}>{item.name}</Link>}
         <Badge tone={STATUS_TONE[item.status]} dot>{ADHERENCE_LABELS[item.status]}</Badge>
       </Cluster>
       <Text size="sm" muted>{item.reason}</Text>

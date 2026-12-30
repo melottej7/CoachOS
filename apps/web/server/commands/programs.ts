@@ -1,5 +1,5 @@
 import {
-  addDays, createProgramSchema, generateProgram, mergeTweaks, methodTweaksFor, ruleLabel, parseWith, planRegeneration, programLevels, chosenCounts, regenItemKey, programInstructions, programPhaseTitle, regenerateProgramSchema,
+  longestPastRace, addDays, createProgramSchema, generateProgram, mergeTweaks, methodTweaksFor, ruleLabel, parseWith, planRegeneration, programLevels, chosenCounts, regenItemKey, programInstructions, programPhaseTitle, regenerateProgramSchema,
   regenWeekCount, todayIn, weekStart, WEEKDAY_MINUTES_CAP,
   type Block, type CreateProgramInput, type FeasibilityInput, type LibrarySession, type PlannedSession, type Program, type ProgramSession,
   type ProgramTweaks, type ProgramWeek, type RegenerateProgramInput, type Regeneration, type WorkoutInput,
@@ -9,6 +9,7 @@ import { conflict, invalid, notVisible } from '../errors';
 import { audit, idempotent, type StoredResponse } from './idempotency';
 import { requireAssigned } from './portfolio';
 import { insertRevision } from './workouts';
+import { readAthleteBackground } from './athlete-background';
 import { readAthleteProfile } from './athlete-profile';
 import { readAthleteReferences } from './athlete-references';
 import { readPerformances } from './performances';
@@ -60,6 +61,7 @@ export async function programContext(userId: string, wid: string, aid: string, g
     readAthleteProfile(userId, wid, aid), readAthleteReferences(userId, wid, aid), readPerformances(userId, wid, aid), readGoalDecisions(userId, wid, aid),
     listLibrary(userId, wid), readCoachMethod(userId, wid),
   ]);
+  const more = await readAthleteBackground(userId, wid, aid, profile);
   const who = { level: profile?.level ?? null, sport: base.g.sport_code };
   const myRules = method.method.rules.filter((r) => (!r.scope.level || r.scope.level === who.level) && (!r.scope.sport || r.scope.sport === who.sport));
   const library: LibrarySession[] = lib
@@ -84,7 +86,7 @@ export async function programContext(userId: string, wid: string, aid: string, g
     history: {
       experience: profile.experience, breakLength: profile.breakLength, resumedSince: profile.resumedSince,
       recentLongestDoneMin: done.reduce((m, r) => Math.max(m, doneMin(r)), 0) || null,
-      regularity: null, achievedKm: Math.max(0, ...perfs.filter((p) => p.sport === base.g.sport_code && p.kind === 'race').map((p) => p.distanceM / 1000)) || null,
+      regularity: null, achievedKm: Math.max(0, ...perfs.filter((p) => p.sport === base.g.sport_code && p.kind === 'race').map((p) => p.distanceM / 1000), longestPastRace(more?.answers ?? null, base.g.sport_code) ?? 0) || null,
       performances: perfs,
     },
   } : null;

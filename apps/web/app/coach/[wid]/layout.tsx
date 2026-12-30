@@ -10,6 +10,8 @@ import { workspaceAlert } from '@/server/commands/workspace-offer';
 import { BillingAlert } from '@/views/billing-alert';
 import { logoUrl } from '@/components/coach-card';
 import { TourHost } from '@/components/tour-host';
+import { publicVapidKey } from '@/server/commands/push';
+import { PushKeeper } from '@/views/push-device';
 import { founderUnread } from '@/server/commands/product-feedback';
 import { isFounder } from '@/server/founder';
 import { AccountMenu, AppHeader, Avatar, BottomNav, BrandName, CoachRail, CoachShell, RailBrand, type MenuEntry, type NavItem, ThemeSwitch } from '@/design';
@@ -89,6 +91,7 @@ export default async function CoachLayout({ children, params }: { children: Reac
       {billing ? <BillingAlert s={billing} role={ctx.role === 'owner' ? 'owner' : 'coach'} wid={wid} timeZone={ctx.workspace.timeZone} /> : null}
       {children}
       <TourHost space="coach" wid={wid} />
+      <PushKeeper wid={wid} user={actor.userId} publicKey={publicVapidKey()} home="planning" />
       <CommandPalette wid={wid} owner={ctx.role === 'owner'} strength={ctx.modules.strength} />
     </CoachShell>
   );

@@ -1,5 +1,5 @@
 import {
-  addDays, athleteFileHref, AUTO_RULE_INFO, autoRuleReason, bilanCompletion, checkinTrend, type Checkin, deriveBilan, excerpt, resolveRuleSettings, type BilanAnswers, rankTasks, todayIn, urgencyScore, usesVma, utcToLocal, weekDots, weekStart,
+  addDays, athleteFileHref, AUTO_RULE_INFO, autoRuleReason, bilanCompletion, checkinTrend, type Checkin, deriveBilan, excerpt, isHeavyReview, resolveRuleSettings, type BilanAnswers, rankTasks, todayIn, urgencyScore, usesVma, utcToLocal, weekDots, weekStart,
   type AppointmentKind, type AppointmentStatus, type AutoRule, type AutoRuleSetting, type TaskRecurrence, type GoalState, type InviteState, type Level, type LocalDate, type Readiness, type ResultState, type Sport, type TaskKind, type TaskStatus, type WeekDots,
 } from '@coachos/domain';
 import { commandAs, readAs, type Tx } from '../db/client';
@@ -56,6 +56,8 @@ export interface RosterEntry {
   levels: { sport: Sport; level: Level }[];
   vmaKmh: number | null;
   openReviews: number;
+  /** Parmi eux, ceux à lire d’abord : séance pas faite, en partie, ou effort de 8/10 et plus (la règle de l’Accueil). */
+  heavyReviews: number;
   /** Régularité des 4 dernières semaines (séances publiées passées, D-043) : faites / prévues, effort moyen déclaré. */
   regularity: { due: number; done: number; pct: number | null; avgRpe: number | null };
   /** Sa semaine en cours en sept pastilles (séances publiées, non annulées) : faite, en partie, non faite, sans nouvelle, à venir. */
@@ -144,13 +146,14 @@ async function manualTasks(tx: Tx, wid: string, open: boolean): Promise<(HomeTas
 /**
  * Portefeuille complet : élèves affectés, groupes, niveaux, couverture des 7 prochains jours,
  * suivis automatiques (dédoublonnés par règle et objet, clos quand l’objet est résolu) et tâches.
+ * `only` : un seul élève (son dossier) ; les séances, messages et retours des autres ne sont pas lus.
  */
-async function loadRoster(tx: Tx, wid: string, today: LocalDate, tz: string, invites: Map<string, InviteRow>): Promise<{ roster: RosterEntry[]; tasks: (HomeTask & { athleteId: string | null; teamId: string | null })[] }> {
+async function loadRoster(tx: Tx, wid: string, today: LocalDate, tz: string, invites: Map<string, InviteRow>, only: string | null = null): Promise<{ roster: RosterEntry[]; tasks: (HomeTask & { athleteId: string | null; teamId: string | null })[] }> {
   const base = `/coach/${wid}`;
   const end = addDays(today, 6);
   const athletes = (await tx.query<AthleteRow>(
-    `select id, display_name, time_zone, state, created_at from public.athletes where workspace_id = $1 and state <> 'archived' order by display_name, id`,
-    [wid],
+    `select id, display_name, time_zone, state, created_at from public.athletes where workspace_id = $1 and state <> 'archived' and ($2::uuid is null or id = $2::uuid) order by display_name, id`,
+    [wid, only],
   )).rows;
   const ids = athletes.map((a) => a.id);
   const q = async <T>(sql: string, extra: unknown[] = []) => (await tx.query<T>(sql, [wid, ids, ...extra])).rows;
@@ -167,8 +170,8 @@ async function loadRoster(tx: Tx, wid: string, today: LocalDate, tz: string, inv
        where w.workspace_id = $1 and w.athlete_id = any($2::uuid[]) and not r.canceled
        group by r.athlete_id, r.sport_code order by r.athlete_id, n desc, r.sport_code`);
   const refs = await q<{ athlete_id: string; vma_kmh: string | null }>(`select athlete_id, vma_kmh from public.athlete_references where workspace_id = $1 and athlete_id = any($2::uuid[])`);
-  const reviews = await q<{ id: string; athlete_id: string; created_at: Date; title: string | null }>(
-      `select ri.id, ri.athlete_id, ri.created_at, rev.title
+  const reviews = await q<{ id: string; athlete_id: string; created_at: Date; title: string | null; state: ResultState; rpe: number | null }>(
+      `select ri.id, ri.athlete_id, ri.created_at, rev.title, res.state, f.rpe
        from public.review_items ri
        join public.feedbacks f on f.workspace_id = ri.workspace_id and f.athlete_id = ri.athlete_id and f.id = ri.source_ref
        join public.workout_results res on res.workspace_id = f.workspace_id and res.athlete_id = f.athlete_id and res.id = f.result_id
@@ -314,6 +317,7 @@ async function loadRoster(tx: Tx, wid: string, today: LocalDate, tz: string, inv
       teams: (teamsBy.get(a.id) ?? []).map((t) => ({ id: t.id, name: t.name })),
       sport: profile?.sport_code ?? null, sessionSport: sessionSports.find((x) => x.athlete_id === a.id)?.sport_code ?? null, declaredLevel: profile?.level ?? null, levels: confirmed, vmaKmh,
       openReviews: (reviewsBy.get(a.id) ?? []).length,
+      heavyReviews: (reviewsBy.get(a.id) ?? []).filter((x) => isHeavyReview({ resultState: x.state, rpe: x.rpe })).length,
       regularity: (() => {
         const x = regBy.get(a.id);
         return x ? { due: x.due, done: x.done, pct: x.due ? Math.round((x.done / x.due) * 100) : null, avgRpe: x.rpe === null ? null : Number(x.rpe) } : { due: 0, done: 0, pct: null, avgRpe: null };
@@ -436,9 +440,7 @@ export interface AthleteFileView {
   goals: GoalItem[];
   notes: NoteItem[];
   appointments: AppointmentItem[];
-  upcoming: { id: string; title: string; localDate: string; published: boolean; sport: Sport }[];
-  recentFeedback: { workoutId: string; title: string; localDate: string; state: string; reviewed: boolean }[];
-  closedTasks: number;
+  recentFeedback: { workoutId: string; title: string; localDate: string; state: string; rpe: number | null; reviewed: boolean }[];
 }
 
 /** Fiche élève centrale (CE-G-06) : tout ce qui concerne un élève, sous RLS. */
@@ -446,7 +448,7 @@ export async function athleteFile(userId: string, wid: string, aid: string, tz: 
   const today = todayIn(tz);
   const invites = await inviteStates(userId, wid);
   return readAs(userId, async (tx) => {
-    const { roster } = await loadRoster(tx, wid, today, tz, invites);
+    const { roster } = await loadRoster(tx, wid, today, tz, invites, aid);
     const entry = roster.find((a) => a.id === aid) ?? null;
     const allTeams = (await tx.query<TeamRef>('select id, name from public.teams where workspace_id = $1 and archived_at is null order by sort_order, name', [wid])).rows;
     const goals = (await tx.query<{ id: string; title: string; sport_code: Sport; target_date: string | null; state: GoalState }>(
@@ -463,28 +465,16 @@ export async function athleteFile(userId: string, wid: string, aid: string, tz: 
        order by (starts_at >= now()) desc, case when starts_at >= now() then starts_at end asc, starts_at desc limit 20`,
       [wid, aid],
     )).rows.map(toAppt);
-    const upcoming = (await tx.query<{ id: string; title: string; local_date: string; published: boolean; sport_code: Sport }>(
-      `select w.id, r.title, to_char(r.local_date, 'YYYY-MM-DD') as local_date, (w.published_revision = w.working_revision) as published, r.sport_code
-       from public.workouts w join public.workout_revisions r
-         on r.workspace_id = w.workspace_id and r.athlete_id = w.athlete_id and r.workout_id = w.id and r.number = w.working_revision
-       where w.workspace_id = $1 and w.athlete_id = $2 and not r.canceled and r.local_date between $3::date and $4::date
-       order by r.local_date, r.sort_order limit 20`,
-      [wid, aid, today, addDays(today, 13)],
-    )).rows.map((x) => ({ id: x.id, title: x.title, localDate: x.local_date, published: Boolean(x.published), sport: x.sport_code }));
-    const recentFeedback = (await tx.query<{ workout_id: string; title: string; local_date: string; state: string; reviewed: boolean }>(
-      `select res.workout_id, rev.title, to_char(rev.local_date, 'YYYY-MM-DD') as local_date, res.state, (f.reviewed_at is not null) as reviewed
+    const recentFeedback = (await tx.query<{ workout_id: string; title: string; local_date: string; state: string; rpe: number | null; reviewed: boolean }>(
+      `select res.workout_id, rev.title, to_char(rev.local_date, 'YYYY-MM-DD') as local_date, res.state, f.rpe, (f.reviewed_at is not null) as reviewed
        from public.workout_results res
        join public.feedbacks f on f.workspace_id = res.workspace_id and f.athlete_id = res.athlete_id and f.result_id = res.id
        join public.workout_revisions rev on rev.workspace_id = res.workspace_id and rev.athlete_id = res.athlete_id
             and rev.workout_id = res.workout_id and rev.number = res.workout_revision
        where res.workspace_id = $1 and res.athlete_id = $2 order by rev.local_date desc limit 5`,
       [wid, aid],
-    )).rows.map((x) => ({ workoutId: x.workout_id, title: x.title, localDate: x.local_date, state: x.state, reviewed: Boolean(x.reviewed) }));
-    const closed = await tx.query<{ n: number }>(
-      `select count(*)::int as n from public.coach_tasks where workspace_id = $1 and athlete_id = $2 and status in ('done','canceled')`,
-      [wid, aid],
-    );
-    return { entry, allTeams, goals, notes, appointments, upcoming, recentFeedback, closedTasks: closed.rows[0]?.n ?? 0 };
+    )).rows.map((x) => ({ workoutId: x.workout_id, title: x.title, localDate: x.local_date, state: x.state, rpe: x.rpe, reviewed: Boolean(x.reviewed) }));
+    return { entry, allTeams, goals, notes, appointments, recentFeedback };
   });
 }
 

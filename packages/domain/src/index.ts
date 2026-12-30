@@ -31,6 +31,7 @@ export * from './strava';
 export * from './laps';
 export * from './bilan';
 export * from './bilan-references';
+export * from './bilan-background';
 export * from './week-proposals';
 export * from './feasibility';
 export * from './performances';

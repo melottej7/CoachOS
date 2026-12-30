@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
-import { LEVEL_LABELS, LEVELS, SPORT_LABELS, SPORTS, type Level, type Sport, type WeekReview } from '@coachos/domain';
+import { formatEstimate, LEVEL_LABELS, LEVELS, SPORT_LABELS, SPORTS, type Level, type Sport, type WeekReview } from '@coachos/domain';
 import { useIntent } from '@/components/use-intent';
 import { Badge, Banner, Button, Card, Cluster, Field, Grid, IconButton, Input, Select, Stack, Text, Textarea } from '@/design';
 import { ErrorSummary } from '@/views/error-summary';
@@ -128,19 +128,28 @@ export function AppointmentReport({ wid, id, revision, report }: { wid: string; 
   );
 }
 
-/** D-073 : résumé de la semaine, sans IA. « Poser la question » la met dans la conversation : rien n’est envoyé seul. */
-export function WeekReviewCard({ review, wid, aid, first, title }: { review: WeekReview; wid: string; aid: string; first: string; title: string }) {
+/**
+ * D-073 : la semaine en trois chiffres, sans IA ; ce qui sort de l’ordinaire en étiquettes. « Poser la question » la met
+ * dans la conversation, à relire : rien n’est envoyé seul.
+ */
+export function WeekReviewCard({ review, wid, aid, first }: { review: WeekReview; wid: string; aid: string; first: string }) {
+  const done = review.counts.completed + review.counts.partial;
   return (
-    <Stack gap={3}>
-      <Text size="sm" muted>{title}</Text>
-      <Stack as="ul" gap={1}>{review.facts.map((f, i) => <li key={i}><Text>{f}</Text></li>)}</Stack>
+    <Stack gap={4}>
+      <dl className={s.figures}>
+        <div><dt>Séances</dt><dd>{done}<small>/{review.counts.planned}</small></dd></div>
+        <div><dt>Temps</dt><dd>{formatEstimate(review.doneMin)}{review.plannedMin ? <small> sur {formatEstimate(review.plannedMin)}</small> : null}</dd></div>
+        {review.avgRpe !== null ? <div><dt>Effort moyen</dt><dd>{String(review.avgRpe).replace('.', ',')}<small>/10</small></dd></div> : null}
+      </dl>
+      {review.notes.length ? <Cluster gap={2}>{review.notes.map((n) => <Badge key={n} tone="warning">{n}</Badge>)}</Cluster> : null}
       {review.question ? (
-        <Banner tone="coach" title="Question à poser" action={(
-          <Button size="sm" icon="chat" onClick={() => {
+        <div className={s.ask}>
+          <p>{review.question}</p>
+          <Button size="sm" icon="chat" aria-label={`Poser la question à ${first}`} onClick={() => {
             try { sessionStorage.setItem(`coachos:draft:${aid}`, review.question ?? ''); } catch { /* commodité seulement */ }
             window.location.href = `/coach/${wid}/messages/${aid}`;
-          }}>Poser la question à {first}</Button>
-        )}>{review.question}</Banner>
+          }}>Poser la question</Button>
+        </div>
       ) : null}
     </Stack>
   );

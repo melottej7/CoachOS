@@ -116,7 +116,7 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
     keywords: 'dossier fiche eleve bilan progression notes taches a faire niveau objectifs vma reperes',
     steps: [
       'Élèves › touche la carte de l’élève.',
-      'Vue d’ensemble : sa semaine, « À faire pour… », ses prochaines séances et ses derniers retours.',
+      'Vue d’ensemble : sa semaine, ce qu’il y a « À faire », la semaine dernière en chiffres et ses derniers retours.',
       'Progression : score d’endurance, suivi de l’entraînement, charges, niveaux, objectifs et repères (VMA…).',
       'Bilan : ce qu’il a déclaré à son arrivée ; confirme-le une fois relu.',
     ],

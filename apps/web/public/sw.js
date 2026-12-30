@@ -17,6 +17,9 @@ self.addEventListener('activate', (event) => {
   })());
 });
 
+async function forgetPush() {
+  try { const sub = await self.registration.pushManager.getSubscription(); if (sub) await sub.unsubscribe(); } catch { /* rien d’abonné ici */ }
+}
 const clearAll = () => Promise.all([caches.delete(PAGES), caches.delete(ASSETS)]);
 
 const isAthletePage = (url) => /^\/athlete\/[^/]+\/(today|schedule|workouts|progress|coach|setup)(\/|$)/.test(url.pathname);
@@ -75,6 +78,8 @@ self.addEventListener('fetch', (event) => {
   // Déconnexion et changement d’identité : rien ne reste sur l’appareil.
   if ((req.method === 'POST' && url.pathname === '/auth/signout') || (req.mode === 'navigate' && (url.pathname === '/login' || url.pathname === '/demo'))) {
     event.waitUntil(clearAll());
+    // Déconnexion demandée : cet appareil ne montre plus les notifications de la personne. Son prochain passage les remet.
+    if (req.method === 'POST') event.waitUntil(forgetPush());
     return;
   }
   if (req.method !== 'GET' || url.pathname.startsWith('/api/')) return;
@@ -123,10 +128,17 @@ self.addEventListener('push', (event) => {
     body: typeof data.body === 'string' ? data.body : '',
     icon: '/icons/192.png',
     badge: '/icons/192.png',
-    tag: typeof data.tag === 'string' ? data.tag : undefined,
+    tag: typeof data.tag === 'string' && data.tag ? data.tag : undefined,
+    // Une alerte du même type remplace la précédente : sans « renotify », le téléphone la remplace sans sonner ni s’allumer.
+    renotify: Boolean(typeof data.tag === 'string' && data.tag),
     data: { url: typeof data.url === 'string' ? data.url : '/' },
   };
-  event.waitUntil(self.registration.showNotification(title, options));
+  event.waitUntil((async () => {
+    let shown = true;
+    try { await self.registration.showNotification(title, options); } catch { shown = false; }
+    // La page ouverte sait ainsi que l’appareil l’a reçue, et s’il a pu l’afficher (bouton « Tester »). Jamais le contenu.
+    for (const c of await self.clients.matchAll({ type: 'window', includeUncontrolled: true })) c.postMessage({ type: 'coachos-push', tag: options.tag || null, shown });
+  })());
 });
 
 self.addEventListener('notificationclick', (event) => {

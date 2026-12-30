@@ -6,7 +6,7 @@ import { ATHLETES, TIME_ZONE, USERS, WORKSPACE_A } from './db/fixtures';
 import { AppError } from './errors';
 import { openConversation, sendMessage } from './commands/messages';
 import { markAllNotificationsRead } from './commands/notifications';
-import { countMyPushDevices, deletePushSubscription, flushPushNotifications, savePushSubscription, setPushSender, testPushSubscription, type PushTarget } from './commands/push';
+import { cleanVapidKey, cleanVapidSubject, countMyPushDevices, deletePushSubscription, flushPushNotifications, savePushSubscription, setPushSender, testPushSubscription, type PushTarget } from './commands/push';
 import { createWorkout, publishWorkouts } from './commands/workouts';
 
 // D-118 · Rappels push : abonnement par appareil, rappel à la création d’une notification, appareil disparu oublié.
@@ -17,6 +17,7 @@ const ORIGIN = 'https://coachos.test';
 const OK = 'https://push.example.test/ok';
 const EXPIRED = 'https://push.example.test/expired';
 const REFUSED = 'https://push.example.test/refused';
+const OLD_KEY = 'https://push.example.test/ancienne-cle';
 const meta = (actorId: string, extra: { athleteId?: string } = {}) => ({ actorId, workspaceId: WORKSPACE_A, athleteId: ATHLETES.camille, idempotencyKey: randomUUID(), requestId: randomUUID(), ...extra });
 const sub = (endpoint: string) => ({ endpoint, keys: { p256dh: 'p256dh-test', auth: 'auth-test' } });
 
@@ -38,6 +39,7 @@ beforeAll(async () => {
   setPushSender(async (target: PushTarget, payload: string) => {
     sent.push({ endpoint: target.endpoint, payload: JSON.parse(payload) });
     if (target.endpoint === EXPIRED) throw Object.assign(new Error('gone'), { statusCode: 410 });
+    if (target.endpoint === OLD_KEY) throw Object.assign(new Error('refused'), { statusCode: 403, body: '{"reason":"VapidPkHashMismatch"}' });
     if (target.endpoint === REFUSED) throw Object.assign(new Error('refused'), { statusCode: 403, body: '{"reason":"BadJwtToken"}' });
   });
 });
@@ -61,6 +63,30 @@ describe('abonnement (savePushSubscription, deletePushSubscription)', () => {
   });
 });
 
+describe('réglages du serveur mal collés', () => {
+  it('remet en forme les clés et l’adresse de contact, exigées sans défaut par Apple', () => {
+    expect(cleanVapidKey(' "BA+c/d==" \n')).toBe('BA-c_d');
+    expect(cleanVapidKey(undefined)).toBe('');
+    for (const v of ['mailto:coach@exemple.be', 'mailto: <coach@exemple.be>', '"coach@exemple.be"', 'MAILTO:coach@exemple.be ']) expect(cleanVapidSubject(v)).toBe('mailto:coach@exemple.be');
+    expect(cleanVapidSubject('https://coachos.example')).toBe('https://coachos.example');
+    expect(cleanVapidSubject('', 'app.example')).toBe('https://app.example');
+    expect(cleanVapidSubject('n’importe quoi', 'app.example')).toBe('https://app.example');
+  });
+});
+
+describe('un appareil, une personne', () => {
+  it('le téléphone prévient la dernière personne qui l’a demandé, plus la précédente', async () => {
+    const phone = 'https://push.example.test/telephone-prete';
+    await savePushSubscription(meta(USERS.marine), sub(phone));
+    const before = await countMyPushDevices(USERS.marine, WORKSPACE_A);
+    await savePushSubscription(meta(USERS.camille), sub(phone));
+    expect(await countMyPushDevices(USERS.marine, WORKSPACE_A)).toBe(before - 1);
+    // Marine ne peut pas éteindre l’appareil de Camille, seulement le reprendre en l’activant elle-même.
+    expect((await deletePushSubscription(meta(USERS.marine), { endpoint: phone })).body).toEqual({ removed: false });
+    expect((await deletePushSubscription(meta(USERS.camille), { endpoint: phone })).body).toEqual({ removed: true });
+  });
+});
+
 describe('essai (testPushSubscription)', () => {
   const t = (actorId: string, endpoint: string) => testPushSubscription({ ...meta(actorId), origin: ORIGIN }, { endpoint });
   it('envoie à cet appareil seulement et rapporte la réponse du service du téléphone', async () => {
@@ -73,6 +99,10 @@ describe('essai (testPushSubscription)', () => {
     await savePushSubscription(meta(USERS.marine), sub(REFUSED));
     expect((await t(USERS.marine, REFUSED)).body).toEqual({ ok: false, status: 403, reason: 'BadJwtToken' });
     await deletePushSubscription(meta(USERS.marine), { endpoint: REFUSED });
+    // Abonnement fait avec une ancienne clé du serveur : oublié, et l’appareil apprend qu’il doit le refaire.
+    await savePushSubscription(meta(USERS.marine), sub(OLD_KEY));
+    expect((await t(USERS.marine, OLD_KEY)).body).toEqual({ ok: false, status: 410, reason: 'VapidPkHashMismatch' });
+    expect((await deletePushSubscription(meta(USERS.marine), { endpoint: OLD_KEY })).body).toEqual({ removed: false });
     await deletePushSubscription(meta(USERS.marine), { endpoint: 'https://push.example.test/essai' });
   });
 

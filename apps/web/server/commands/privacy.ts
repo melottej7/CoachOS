@@ -173,7 +173,7 @@ async function tableRows(tx: Tx, table: string, where: string, params: unknown[]
 }
 
 const ATHLETE_TABLES = [
-  'athlete_profiles', 'athlete_profile_versions', 'athlete_profile_drafts', 'athlete_sport_levels', 'athlete_references', 'athlete_performances',
+  'athlete_profiles', 'athlete_profile_versions', 'athlete_profile_drafts', 'athlete_backgrounds', 'athlete_sport_levels', 'athlete_references', 'athlete_performances',
   'goals', 'goal_decisions', 'workouts', 'workout_revisions', 'workout_results', 'feedbacks', 'workout_activities', 'review_items',
   'plans', 'plan_blocks', 'publications', 'publication_items', 'conversations', 'messages', 'read_receipts', 'appointments', 'team_athletes', 'imports',
   'athlete_checkins', // point de la semaine : quatre réponses fermées (décision 2026-12-08-point-de-la-semaine)
@@ -262,7 +262,7 @@ export async function pendingErasure(userId: string, wid: string, aid: string): 
 /** Ordre de suppression du dossier d’un élève : les tables qui en référencent d’autres passent en premier. */
 const ATHLETE_ERASE_ORDER = [
   'publication_items', 'publications', 'import_rows', 'imports', 'review_items', 'feedbacks', 'workout_results', 'workout_activities',
-  'dna_candidates', 'ai_suggestions', 'goal_decisions', 'goals', 'athlete_profile_versions', 'athlete_profile_drafts', 'athlete_profiles',
+  'dna_candidates', 'ai_suggestions', 'goal_decisions', 'goals', 'athlete_profile_versions', 'athlete_profile_drafts', 'athlete_backgrounds', 'athlete_profiles',
   'athlete_references', 'athlete_performances', 'athlete_sport_levels', 'coach_notes', 'coach_tasks', 'appointments',
   'read_receipts', 'messages', 'conversations', 'plan_blocks', 'plans', 'workout_revisions', 'workouts', 'team_athletes', 'invitations', 'coach_assignments',
 ] as const;

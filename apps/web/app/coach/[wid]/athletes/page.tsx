@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ADHERENCE_LABELS, INVITE_LABEL, addDays, daysUntil, formatShortDate, formatWeekday, LEVEL_LABELS, LEVELS, READINESS_COACH, readinessAlert, SPORT_LABELS, SPORTS, urgencyLabel, weekNeedsLook, type Level } from '@coachos/domain';
+import { attentionOf, INVITE_LABEL, addDays, daysUntil, formatShortDate, formatWeekday, LEVEL_LABELS, LEVELS, SPORT_LABELS, SPORTS, weekNeedsLook, type Attention, type Level } from '@coachos/domain';
 import { requireActor } from '@/server/auth/session';
 import { coachContext } from '@/server/repo/context';
 import { portfolio, type RosterEntry } from '@/server/repo/portfolio';
@@ -12,13 +12,14 @@ import { pageOrigin } from '@/server/page-origin';
 import { countMyPushDevices } from '@/server/commands/push';
 import { JoinLinkCard } from '@/views/coach/roster/join-link';
 import {
-  Avatar, Badge, Banner, Button, Cluster, Disclosure, EmptyState, Eyebrow, Heading, Icon, Input, LinkButton, Meter, SegmentedLinks, Select, Stack, Text, type Tone,
+  Avatar, Badge, Banner, Cluster, Disclosure, EmptyState, Eyebrow, Heading, IconLinkButton, LinkButton, Meter, SegmentedLinks, Stack, Text, type Tone,
 } from '@/design';
 import { cx } from '@/design/cx';
 import { ActionButton } from '@/views/coach/action-button';
 import { CreateTeamForm, TeamTools } from '@/views/coach/roster/team-tools';
 import { WeekDotsLine } from '@/views/week-dots';
 import { BulkBar, BulkProvider, SelectAll, SelectBox } from '@/views/coach/roster/bulk';
+import { RosterFilters } from '@/views/coach/roster/roster-filters';
 import { RosterMenus } from '@/views/coach/roster/roster-menus';
 import s from '@/views/coach/roster/roster.module.css';
 
@@ -32,8 +33,10 @@ const BY = [
   { k: 'none', label: 'Liste' },
 ] as const;
 
-const URGENCY_TONE: Record<string, Tone> = { Urgent: 'danger', 'À suivre': 'warning', 'À jour': 'neutral' };
-const ADHERENCE_TONE: Record<string, Tone> = { silent: 'danger', at_risk: 'warning', watch: 'info' };
+const LEVEL_TONE: Record<Attention, Tone> = { Urgent: 'danger', 'À suivre': 'neutral', 'À jour': 'neutral' };
+/** Ce que veut dire chaque groupe, écrit à côté de son titre. */
+const LEVEL_HINT: Partial<Record<Attention, string>> = { Urgent: 'en retard, séance manquée ou très dure, silence' };
+const TAGS = 2;
 
 const levelOf = (a: RosterEntry): { level: Level | null; confirmed: boolean } => {
   const c = a.sport ? a.levels.find((l) => l.sport === a.sport) : a.levels[0];
@@ -41,20 +44,10 @@ const levelOf = (a: RosterEntry): { level: Level | null; confirmed: boolean } =>
   return { level: a.declaredLevel, confirmed: false };
 };
 
-/** Régularité des 4 dernières semaines (D-043) : jauge et chiffres, jamais la couleur seule. */
-function Regularity({ r }: { r: { due: number; done: number; pct: number | null; avgRpe: number | null } }) {
-  if (r.pct === null) return <Text size="sm" muted>Régularité : pas encore de séance passée sur 4 semaines</Text>;
-  return (
-    <div className={cx(s.reg, r.pct < 50 && s.regLow)}>
-      <Meter value={r.pct} tone={r.pct < 50 ? 'signal' : 'coach'} />
-      <span>Régularité {r.pct} % · {r.done} faite{r.done > 1 ? 's' : ''} sur {r.due} en 4 semaines{r.avgRpe !== null ? ` · effort moyen ${String(r.avgRpe).replace('.', ',')}/10` : ''}</span>
-    </div>
-  );
-}
-
 /**
  * Lot G, refonte Chrono (D-150) : groupes et élèves, regroupés par urgence, groupe ou niveau, avec recherche et filtres
- * (CE-G-03, CE-G-04) ; régularité, objectif, relance et suivis de chaque élève.
+ * (CE-G-03, CE-G-04). Décision 2026-12-30-dossier-et-eleves : une ligne par élève, en colonnes sur ordinateur (semaine,
+ * régularité, objectif, prochaine séance) ; le détail est dans son dossier, un toucher plus loin.
  */
 export default async function Roster({ params, searchParams }: { params: Promise<{ wid: string }>; searchParams: Promise<Search> }) {
   const { wid } = await params;
@@ -83,6 +76,9 @@ export default async function Roster({ params, searchParams }: { params: Promise
   const here = href({});
 
   const q = (sp.q ?? '').trim().toLocaleLowerCase('fr');
+  // Décision 2026-12-30-dossier-et-eleves : « Urgent » se mérite, avec les mêmes mots que sur l’Accueil.
+  const attention = new Map(roster.map((a) => [a.id, attentionOf(a.todo, adherence.get(a.id) ?? null, a.heavyReviews, today)]));
+  const levelNow = (a: RosterEntry) => attention.get(a.id)!.level;
   const list = roster.filter((a) =>
     (!q || a.name.toLocaleLowerCase('fr').includes(q)) &&
     (!sp.sport || (a.sport ?? a.sessionSport) === sp.sport) &&
@@ -92,10 +88,9 @@ export default async function Roster({ params, searchParams }: { params: Promise
       ? Boolean(a.nextGoal?.targetDate && a.nextGoal.targetDate <= addDays(today, 56)) : Boolean(a.nextGoal))) &&
     (!sp.status || (sp.status === 'invited' ? a.state === 'invited' : sp.status === 'active' ? a.state === 'active'
       : sp.status === 'irregular' ? a.regularity.pct !== null && a.regularity.due >= 2 && a.regularity.pct < 50
-      : sp.status === 'regarder' ? a.state === 'active' && weekNeedsLook(a.week) : a.urgency > 0)),
+      : sp.status === 'regarder' ? a.state === 'active' && weekNeedsLook(a.week) : levelNow(a) !== 'À jour')),
   );
   const filtered = Boolean(sp.sport || sp.level || sp.status || sp.goal);
-  const dense = sp.vue === 'compact';
   const searched = Boolean(q);
   const activeTeams = teams.filter((t) => !t.archived);
 
@@ -113,12 +108,13 @@ export default async function Roster({ params, searchParams }: { params: Promise
     ];
   } else if (by === 'urgency') {
     const sorted = [...list].sort((a, b) => b.urgency - a.urgency || a.name.localeCompare(b.name, 'fr'));
-    groups = (['Urgent', 'À suivre', 'À jour'] as const).map((u) => ({ key: u, title: u, items: sorted.filter((a) => urgencyLabel(a.urgency) === u) }));
+    groups = (['Urgent', 'À suivre', 'À jour'] as const).map((u) => ({ key: u, title: u, hint: LEVEL_HINT[u], items: sorted.filter((a) => levelNow(a) === u) }));
   } else {
     groups = [{ key: 'all', title: 'Tous les élèves', items: list }];
   }
 
   return (
+    <BulkProvider>
     <Stack gap={8}>
       {justRetired ? (
         <Banner tone="success" title={`${justRetired.name} retiré·e de ta liste`} action={<RestoreAthlete wid={wid} aid={justRetired.id} label="Annuler" />}>
@@ -131,95 +127,79 @@ export default async function Roster({ params, searchParams }: { params: Promise
           <Heading level={1} size={1}>Élèves</Heading>
           <Text muted>{roster.length} élève{roster.length > 1 ? 's' : ''} · {activeTeams.length} groupe{activeTeams.length > 1 ? 's' : ''}</Text>
         </Stack>
-        <RosterMenus base={base} owner={owner} dense={dense} compactHref={href({ vue: 'compact' })} detailedHref={href({ vue: '' })} />
+        <RosterMenus base={base} owner={owner} many={list.length > 1} />
       </div>
 
       {/* L’essentiel d’abord : le lien tient sur une ligne, ses options dans « ⋯ » ; la liste vient tout de suite. */}
       {owner ? <JoinLinkCard wid={wid} link={joinLink} coachFirstName={actor.displayName.split(' ')[0] ?? actor.displayName} pushDevices={pushDevices} compact /> : null}
 
-      <BulkProvider>
       <Stack as="section" gap={4} aria-labelledby="list-title">
-        <Cluster between gap={3}>
-          <Heading level={2} size={4} id="list-title" className={sp.team ? undefined : 'ds-hide-narrow'}>{sp.team ? `Groupe « ${teams.find((t) => t.id === sp.team)?.name ?? ''} »` : 'Tous les élèves'}</Heading>
+        <Heading level={2} size={4} id="list-title" className={sp.team ? undefined : 'ds-visually-hidden'}>{sp.team ? `Groupe « ${teams.find((t) => t.id === sp.team)?.name ?? ''} »` : 'Tous les élèves'}</Heading>
+        <div className={s.toolbar}>
           <div data-tour="roster-group"><SegmentedLinks label="Regrouper par" items={BY.map((b) => ({ href: href({ by: b.k }), label: b.label, current: by === b.k }))} /></div>
-        </Cluster>
-        {/* Audit d’usage (T1) : jusqu’à six élèves, la liste se lit d’un coup d’œil ; recherche et filtres n’arrivent qu’après. */}
-        {roster.length > 6 || filtered || searched ? <form method="get" action={`${base}/athletes`}>
-          <input type="hidden" name="by" value={by} />
-          {dense ? <input type="hidden" name="vue" value="compact" /> : null}
-          {sp.team ? <input type="hidden" name="team" value={sp.team} /> : null}
-          <Stack gap={3}>
-            {/* Recherche lancée par la touche Entrée (ou « Rechercher » du clavier du téléphone) : pas de bouton à part. */}
-            <label className="ds-visually-hidden" htmlFor="q">Rechercher un élève</label>
-            <Input id="q" name="q" type="search" enterKeyHint="search" placeholder="Rechercher un élève" defaultValue={sp.q ?? ''} />
-            <Disclosure summary={filtered ? 'Filtres actifs' : 'Filtres'} open={filtered}>
-              <div className={s.filters}>
-                <Select name="sport" aria-label="Sport" defaultValue={sp.sport ?? ''}><option value="">Tous les sports</option>{SPORTS.map((x) => <option key={x} value={x}>{SPORT_LABELS[x]}</option>)}</Select>
-                <Select name="level" aria-label="Niveau" defaultValue={sp.level ?? ''}><option value="">Tous les niveaux</option>{LEVELS.map((l) => <option key={l} value={l}>{LEVEL_LABELS[l].label}</option>)}</Select>
-                <Select name="status" aria-label="Statut" defaultValue={sp.status ?? ''}>
-                  <option value="">Tous les statuts</option><option value="attention">Demande une action</option><option value="active">Actif</option><option value="invited">Pas encore connecté·e</option><option value="irregular">Régularité sous 50 %</option><option value="regarder">Semaine à regarder</option>
-                </Select>
-                <Select name="goal" aria-label="Objectif" defaultValue={sp.goal ?? ''}>
-                  <option value="">Tous les objectifs</option><option value="with">Avec un objectif</option><option value="soon">Objectif dans les 8 semaines</option><option value="none">Sans objectif</option>
-                </Select>
-                <Cluster gap={2}>
-                  <Button type="submit" size="sm">Filtrer</Button>
-                  {filtered || searched ? <LinkButton href={href({ q: '', sport: '', level: '', status: '', goal: '' })} size="sm" variant="ghost">Effacer</LinkButton> : null}
-                </Cluster>
-              </div>
-            </Disclosure>
-          </Stack>
-        </form> : null}
+          {/* Audit d’usage (T1) : jusqu’à six élèves, la liste se lit d’un coup d’œil ; recherche et filtres n’arrivent qu’après. */}
+          {roster.length > 6 || filtered || searched ? <form method="get" action={`${base}/athletes`}>
+            <input type="hidden" name="by" value={by} />
+            {sp.team ? <input type="hidden" name="team" value={sp.team} /> : null}
+            <RosterFilters q={sp.q} sport={sp.sport} level={sp.level} status={sp.status} goal={sp.goal} />
+            {filtered || searched ? <Cluster gap={2} className={s.found}><Text as="span" size="sm" muted>{list.length} élève{list.length > 1 ? 's' : ''} sur {roster.length}</Text><LinkButton href={href({ q: '', sport: '', level: '', status: '', goal: '' })} size="sm" variant="ghost" icon="close">Effacer</LinkButton></Cluster> : null}
+          </form> : null}
+        </div>
 
-        {/* Au téléphone, chaque élève se coche dans sa ligne ; « Tout sélectionner » et l’affichage restent sur ordinateur (« ⋯ » sinon). */}
-        {list.length > 1 ? (
-          <div className="ds-hide-narrow">
-            <Cluster between gap={2}>
-              <SelectAll ids={list.map((a) => a.id)} />
-              <SegmentedLinks label="Affichage" items={[{ href: href({ vue: '' }), label: 'Détaillé', current: !dense }, { href: href({ vue: 'compact' }), label: 'Compact', current: dense }]} />
-            </Cluster>
+        {list.length ? (
+          <div className={s.columns}>
+            <span>{list.length > 1 ? <SelectAll ids={list.map((a) => a.id)} /> : null}</span>
+            <span aria-hidden="true">Semaine</span><span aria-hidden="true">Régularité</span><span aria-hidden="true">Objectif</span><span aria-hidden="true">Prochaine</span><span />
           </div>
         ) : null}
         {list.length ? groups.filter((g) => g.items.length).map((g) => (
           <Stack as="section" key={g.key} gap={2} aria-label={groups.length > 1 ? g.title : undefined}>
-            {groups.length > 1 ? <Eyebrow as="h3" tone={g.key === 'Urgent' ? 'signal' : undefined}>{g.title} · {g.items.length}{g.hint ? ` · ${g.hint}` : ''}</Eyebrow> : null}
-            <ul className={cx(s.list, dense && s.dense)} data-tour="roster-list">
+            {groups.length > 1 ? <Eyebrow as="h3" tone={g.key === 'Urgent' ? 'signal' : undefined}>{g.title} · {g.items.length}{g.hint ? <span className="ds-hide-narrow"> · {g.hint}</span> : null}</Eyebrow> : null}
+            <ul className={s.list} data-tour="roster-list">
               {g.items.map((a) => {
                 const lv = levelOf(a);
-                const u = urgencyLabel(a.urgency);
+                const at = attention.get(a.id)!;
                 const r = adherence.get(a.id);
-                const flagged = r && ['silent', 'at_risk', 'watch'].includes(r.status);
+                const flagged = r && ['silent', 'at_risk', 'watch'].includes(r.status) ? r : null;
+                const sport = a.sport ?? a.sessionSport;
                 return (
-                  <li key={`${g.key}-${a.id}`} className={s.row}>
+                  <li key={`${g.key}-${a.id}`} className={cx(s.row, flagged && s.flagged)}>
                     <SelectBox id={a.id} name={a.name} />
-                    <Avatar name={a.name} size={dense ? 32 : 40} />
-                    <div className={s.rowText}>
-                      <Cluster gap={2}>
+                    <Avatar name={a.name} size={40} />
+                    <div className={s.who}>
+                      <span className={s.nameLine}>
                         <Link className={s.rowName} href={`${base}/athletes/${a.id}?from=${encodeURIComponent(here)}`}>{a.name}</Link>
-                        {a.state === 'invited' ? <Badge>{INVITE_LABEL[a.invite ?? 'none']}</Badge> : null}
-                        {joinedByLink.has(a.id) ? <Badge tone="info">Arrivé·e par ton lien</Badge> : null}
-                        <Badge tone={URGENCY_TONE[u] ?? 'neutral'} dot={u !== 'À jour'}>{u}</Badge>
-                        {flagged ? <Badge tone={ADHERENCE_TONE[r!.status] ?? 'neutral'}>{ADHERENCE_LABELS[r!.status]}</Badge>
-                          : readinessAlert(a.readiness?.value) ? <Badge tone="warning">{READINESS_COACH[a.readiness!.value]}</Badge> : null}
-                      </Cluster>
-                      <span className={s.meta}>
-                        {a.sport ? SPORT_LABELS[a.sport] : a.sessionSport ? <>{SPORT_LABELS[a.sessionSport]}<span className="ds-hide-narrow"> (d’après ses séances)</span></> : 'Sport non renseigné'}
-                        {lv.level ? ` · ${LEVEL_LABELS[lv.level].label}${lv.confirmed ? '' : ' (déclaré, à confirmer)'}` : ''}
-                        {a.teams.length ? ` · ${a.teams.map((t) => t.name).join(', ')}` : ''}
-                        {' · '}{a.nextWorkout ? `prochaine séance ${formatWeekday(a.nextWorkout).toLowerCase()} ${formatShortDate(a.nextWorkout)}` : 'aucune séance publiée à venir'}
+                        <span className={s.tags}>
+                          {a.state === 'invited' ? <Badge>{INVITE_LABEL[a.invite ?? 'none']}</Badge> : null}
+                          {joinedByLink.has(a.id) ? <Badge tone="info">Arrivé·e par ton lien</Badge> : null}
+                          {by !== 'urgency' && at.level === 'Urgent' ? <Badge tone={LEVEL_TONE[at.level]} dot>{at.level}</Badge> : null}
+                          {at.tags.slice(0, TAGS).map((x, i) => <Badge key={x} tone={i === 0 && at.level === 'Urgent' ? 'signal' : 'neutral'}>{x}</Badge>)}
+                          {at.tags.length > TAGS ? <span title={at.tags.slice(TAGS).join(', ')}>+{at.tags.length - TAGS}</span> : null}
+                        </span>
                       </span>
-                      {/* Sa semaine en sept pastilles, visible aussi sur téléphone : qui a fait, qui décroche, sans ouvrir de dossier. */}
-                      {a.state === 'active' ? <WeekDotsLine week={a.week} today={today} /> : null}
-                      {/* Audit d’usage (T1) : sur téléphone, le nom, l’urgence et une ligne ; objectif, régularité et suivis restent dans le dossier. */}
-                      {a.nextGoal ? <span className={cx(s.line, s.phoneHide)}><Icon name="flag" size={14} />{a.nextGoal.title}{a.nextGoal.targetDate ? ` · ${formatShortDate(a.nextGoal.targetDate)} (J-${daysUntil(today, a.nextGoal.targetDate)})` : ''}</span> : null}
-                      {a.state === 'active' ? <div className={s.phoneHide}><Regularity r={a.regularity} /></div> : null}
-                      {flagged ? (
-                        <span className={s.line}><Icon name="alert" size={14} />{r!.reason}{r!.waitingSince ? ' · relancé, en attente de réponse' : r!.relance ? <> · <Link href={`${base}/planning#relances-title`}>Relancer</Link></> : null}</span>
-                      ) : null}
-                      {a.todo.length ? <span className={cx(s.meta, s.phoneHide)}>{a.todo.slice(0, 3).map((t) => t.title + (t.source === 'auto' ? '' : ' (tâche)')).join(' · ')}{a.todo.length > 3 ? ` · +${a.todo.length - 3}` : ''}</span> : null}
+                      <span className={s.meta}>
+                        <span title={!a.sport && sport ? 'D’après ses séances' : undefined}>{sport ? SPORT_LABELS[sport] : 'Sport non renseigné'}</span>
+                        {lv.level ? ` · ${LEVEL_LABELS[lv.level].label}${lv.confirmed ? '' : ' (déclaré)'}` : ''}
+                        {a.teams.length ? ` · ${a.teams.map((t) => t.name).join(', ')}` : ''}
+                      </span>
+                      {/* D-103 : pourquoi cet élève décroche ; « Relancer » ouvre son dossier avec le message prêt à relire. */}
+                      {flagged ? <span className={s.why}><span className={s.reason}>{flagged.reason}</span>{flagged.waitingSince ? <span className={s.asked}>relancé</span> : flagged.relance && flagged.relance !== 'bravo' ? <Link href={`${base}/athletes/${a.id}?relancer=1&from=${encodeURIComponent(here)}#todo`}>Relancer</Link> : null}</span> : null}
                     </div>
-                    {/* Au téléphone, l’icône seule (nom lu par le lecteur d’écran) : la ligne garde sa hauteur. */}
-                    <LinkButton href={`${base}/calendar?athlete=${a.id}`} size="sm" icon="calendar" title="Séances"><span className="ds-hide-narrow">Séances</span></LinkButton>
+                    {/* Sa semaine en sept pastilles, visible aussi sur téléphone : qui a fait, qui décroche, sans ouvrir de dossier. */}
+                    <span className={s.week}>{a.state === 'active' ? <WeekDotsLine week={a.week} today={today} dotsOnly /> : null}</span>
+                    {/* Régularité des 4 dernières semaines (D-043) : jauge et chiffre, jamais la couleur seule. */}
+                    <span className={cx(s.reg, a.regularity.pct !== null && a.regularity.pct < 50 && s.regLow)}
+                      title={a.regularity.pct === null ? undefined : `${a.regularity.done} faite${a.regularity.done > 1 ? 's' : ''} sur ${a.regularity.due} en 4 semaines${a.regularity.avgRpe !== null ? `, effort moyen ${String(a.regularity.avgRpe).replace('.', ',')}/10` : ''}`}>
+                      <span className="ds-visually-hidden">Régularité </span>
+                      {a.regularity.pct === null ? '–' : <><Meter value={a.regularity.pct} tone={a.regularity.pct < 50 ? 'signal' : 'coach'} /><strong>{a.regularity.pct} %</strong></>}
+                    </span>
+                    <span className={s.goal} title={a.nextGoal?.targetDate ? `${a.nextGoal.title} · ${formatShortDate(a.nextGoal.targetDate)}` : undefined}>
+                      <span className="ds-visually-hidden">Objectif </span>
+                      {a.nextGoal ? <><span>{a.nextGoal.title}</span>{a.nextGoal.targetDate ? <strong>J-{daysUntil(today, a.nextGoal.targetDate)}</strong> : null}</> : '–'}
+                    </span>
+                    <span className={cx(s.next, !a.nextWorkout && s.nothing)}><span className="ds-visually-hidden">Prochaine séance </span>{a.nextWorkout ? `${formatWeekday(a.nextWorkout)} ${formatShortDate(a.nextWorkout)}` : 'Aucune'}</span>
+                    {/* L’icône seule (nom lu par le lecteur d’écran) : la ligne garde sa hauteur. */}
+                    <IconLinkButton href={`${base}/calendar?athlete=${a.id}`} size="sm" icon="calendar" label="Séances" />
                   </li>
                 );
               })}
@@ -231,11 +211,9 @@ export default async function Roster({ params, searchParams }: { params: Promise
             {filtered || searched ? 'Change ou efface la recherche et les filtres.' : owner ? 'Envoie ton lien d’invitation (en haut de cette page) : tes élèves s’inscrivent eux-mêmes. Ou ajoute un élève toi-même.' : 'Le propriétaire de l’espace ajoute les élèves.'}
           </EmptyState>
         )}
-        <Text size="sm" muted className="ds-hide-narrow">Urgence calculée à partir des suivis ouverts : retours à traiter, semaine sans séance publiée, invitation en attente, profil ou niveau à confirmer, tâches en retard.</Text>
         <BulkBar wid={wid} canGroup={owner} teams={activeTeams.map((t) => ({ id: t.id, name: t.name }))}
           people={list.map((a) => ({ id: a.id, name: a.name, first: a.name.split(' ')[0] ?? a.name, active: a.state === 'active' }))} />
       </Stack>
-      </BulkProvider>
 
       <Stack as="section" gap={3} aria-labelledby="teams-title" data-tour="teams">
         <Cluster between gap={2}>
@@ -263,7 +241,7 @@ export default async function Roster({ params, searchParams }: { params: Promise
               </li>
             ))}
           </ul>
-        ) : <Text muted>Crée des groupes pour organiser ton travail : débutants, préparation marathon, groupe du mardi… Un élève peut appartenir à plusieurs groupes.</Text>}
+        ) : <Text muted>Une séance pour tout un groupe, en une fois. Un élève peut être dans plusieurs groupes.</Text>}
         {owner ? <CreateTeamForm wid={wid} /> : null}
         {owner && teams.some((t) => t.archived) ? (
           <Disclosure summary="Groupes archivés">
@@ -283,5 +261,6 @@ export default async function Roster({ params, searchParams }: { params: Promise
         ) : null}
       </Stack>
     </Stack>
+    </BulkProvider>
   );
 }

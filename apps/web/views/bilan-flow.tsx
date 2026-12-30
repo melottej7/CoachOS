@@ -15,11 +15,12 @@ import {
 import { mutate, newKey } from '@/components/api-client';
 import { useIntent } from '@/components/use-intent';
 import {
-  AnswerList, Badge, Banner, Button, ChipChecks, ChipChoice, Field, Grid, Heading, Icon, IconButton, Input, Stack, Text, Textarea,
+  AnswerList, Banner, Button, ChipChecks, ChipChoice, Field, Text, Textarea,
 } from '@/design';
 import { ErrorSummary } from './error-summary';
 import { GoalFields } from './goal-fields';
 import { ReferenceFields } from './bilan-reference-fields';
+import { BilanShell, Q_ID, RecapList, type SaveState } from './bilan-shell';
 import s from './bilan-flow.module.css';
 
 /**
@@ -29,7 +30,6 @@ import s from './bilan-flow.module.css';
  * Coach (entretien, CE-B-05) : mêmes questions à la troisième personne, enregistrées comme réponses d’entretien.
  */
 
-const Q_ID = 'bilan-question';
 const DASH = '—';
 
 const VERB: Record<Sport, string> = { running: 'couru', trail: 'couru', cycling: 'roulé', swimming: 'nagé', triathlon: 'pratiqué', duathlon: 'pratiqué', strength: 'pratiqué', fitness: 'pratiqué', hyrox: 'pratiqué', crossfit: 'pratiqué' };
@@ -51,7 +51,7 @@ export function BilanFlow({ wid, mode, initial, startAt, firstName, aid, expecte
   const router = useRouter();
   const [a, setA] = useState<BilanAnswers>(() => deriveBilan(initial));
   const [step, setStep] = useState<BilanStep>(startAt ?? 'sport');
-  const [saved, setSaved] = useState<'idle' | 'saving' | 'saved' | 'offline'>('idle');
+  const [saved, setSaved] = useState<SaveState>('idle');
   const [fromRecap, setFromRecap] = useState(false);
   // D-153 : le sport principal n’apparaît choisi que s’il l’a vraiment été (bilan repris, déjà rempli). Juste après le choix
   // des sports, rien n’est coché : une réponse cochée d’office semblait déjà donnée alors qu’il fallait la toucher pour avancer.
@@ -369,19 +369,8 @@ export function BilanFlow({ wid, mode, initial, startAt, firstName, aid, expecte
               <span className={s.figureNote}>D’après ton repère : VMA d’environ {String(vma).replace('.', ',')} km/h. Ton coach la confirmera.</span>
             </p>
           ) : null}
-          <ul className={s.recap}>
-            {recapRows(a).map(([at, label, value]) => (
-              <li key={at}>
-                <button type="button" className={s.row} onClick={() => { setFromRecap(true); go(at); }}>
-                  <span className={s.rowText}>
-                    <span className={s.rowLabel}>{label}</span>
-                    {value === DASH ? <span><Badge tone="warning" dot>À répondre</Badge></span> : <span className={s.rowValue}>{value}</span>}
-                  </span>
-                  <span className={s.rowEdit}><Icon name="edit" size={18} /><span className="ds-visually-hidden">Modifier</span></span>
-                </button>
-              </li>
-            ))}
-          </ul>
+          <RecapList rows={recapRows(a).map(([key, label, value]) => ({ key, label, value, missing: value === DASH }))}
+            onEdit={(at) => { setFromRecap(true); go(at as BilanStep); }} />
           {!done.complete ? (
             <Banner tone="warning" title={`Il manque ${done.total - done.answered} réponse${done.total - done.answered > 1 ? 's' : ''} obligatoire${done.total - done.answered > 1 ? 's' : ''}`}>
               Touche les lignes marquées « À répondre ».
@@ -400,31 +389,10 @@ export function BilanFlow({ wid, mode, initial, startAt, firstName, aid, expecte
   const q = Q[step];
 
   return (
-    <div className={s.flow}>
-      {moved ? null : intro}
-      <div className={s.top} ref={top}>
-        <IconButton icon="chevronLeft" label="Question précédente" variant="secondary" onClick={back} disabled={idx === 0} />
-        <div className={s.bar} role="progressbar" aria-label="Avancement du bilan" aria-valuemin={1} aria-valuemax={steps.length} aria-valuenow={idx + 1}
-          aria-valuetext={`Question ${idx + 1} sur ${steps.length}`}>
-          <span style={{ width: `${((idx + 1) / steps.length) * 100}%` }} />
-        </div>
-        <span className={s.count} aria-hidden="true">{idx + 1} / {steps.length}</span>
-      </div>
-      {coach ? null : (
-        <p className={saved === 'offline' ? `${s.saved} ${s.offline}` : s.saved} aria-live="polite">
-          {saved === 'saving' ? 'Enregistrement…'
-            : saved === 'saved' ? <><Icon name="check" size={14} />Réponses enregistrées</>
-              : saved === 'offline' ? <><Icon name="alert" size={14} />Hors ligne : tes réponses restent sur cet écran</>
-                : null}
-        </p>
-      )}
-      <Stack gap={2}>
-        <Heading level={2} size={2} id={Q_ID} tabIndex={-1} className={s.question}>{q.title}</Heading>
-        {q.hint ? <Text muted>{q.hint}</Text> : null}
-      </Stack>
-      <Stack gap={5}>{q.body}</Stack>
-      {!coach && !moved && step !== 'recap' ? <Text size="sm" muted>Tu peux t’arrêter à tout moment : tes réponses sont gardées pour la prochaine fois.</Text> : null}
-    </div>
+    <BilanShell topRef={top} intro={moved ? null : intro} idx={idx} total={steps.length} onBack={back} saved={coach ? null : saved} title={q.title} hint={q.hint}
+      footer={!coach && !moved && step !== 'recap' ? <Text size="sm" muted>Tu peux t’arrêter à tout moment : tes réponses sont gardées pour la prochaine fois.</Text> : null}>
+      {q.body}
+    </BilanShell>
   );
 }
 

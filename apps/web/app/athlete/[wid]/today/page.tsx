@@ -13,6 +13,7 @@ import { athleteSchedule, nextWorkout, type AthleteWorkout } from '@/server/repo
 import { athleteContext } from '@/server/repo/context';
 import { athleteActivities } from '@/server/repo/stats';
 import { ActivityMini } from '@/views/stats/activity-chart';
+import { readAthleteBackground } from '@/server/commands/athlete-background';
 import { readAthleteProfile, readBilanDraft } from '@/server/commands/athlete-profile';
 import { readEstimateReferences } from '@/server/commands/athlete-references';
 import {
@@ -67,6 +68,7 @@ export default async function Today({ params, searchParams }: { params: Promise<
   const run = streak(today, history.filter((w) => !w.canceled).map((w) => ({ localDate: w.localDate, state: w.feedbackState })));
   const refs: References = est.refs;
   const draft = profile ? null : await readBilanDraft(actor.userId, wid, aid);
+  const background = profile ? await readAthleteBackground(actor.userId, wid, aid, profile) : null;
   const progress = draft ? bilanCompletion(deriveBilan(draft.answers)) : null;
   const pending = pastDay.filter((w) => !w.canceled && !w.feedbackState);
   const askPoint = Boolean(point.enabled && point.dueWeek && !point.answered); // du vendredi au mardi, tant qu’il n’est pas envoyé
@@ -157,6 +159,11 @@ export default async function Today({ params, searchParams }: { params: Promise<
         <LinkList label="À faire">
           {askPoint ? <LinkListItem href={`${base}/point`} title="Ton point de la semaine" meta="20 s" /> : null}
           {!profile ? <LinkListItem href={`${base}/setup?bilan=1`} title="Ton bilan pour ton programme" meta={progress ? `${progress.answered}/${progress.total}` : '2 min'} /> : null}
+        </LinkList>
+      ) : !background?.completedAt ? (
+        // Décision 2026-12-30-bilan-approfondi : la suite facultative, une ligne calme jusqu’à l’envoi.
+        <LinkList label="Ton bilan">
+          <LinkListItem href={`${base}/setup/parcours`} title="Ton bilan : pour aller plus loin" meta={background ? 'à finir' : '4 min'} />
         </LinkList>
       ) : null}
 

@@ -3,7 +3,7 @@ import type { Browser, Page } from '@playwright/test';
 
 /**
  * Décision 2026-12-08-effectif-actions-en-lot · Élèves : cocher plusieurs élèves, leur écrire le même message (aperçu,
- * « {prénom} » remplacé, envoi explicite, chacun dans sa conversation) et les ajouter à un groupe ; affichage compact.
+ * « {prénom} » remplacé, envoi explicite, chacun dans sa conversation) et les ajouter à un groupe.
  */
 const WS_A = '10000000-0000-4000-8000-00000000000a';
 const NOAH = '20000000-0000-4000-8000-000000000002';
@@ -19,6 +19,14 @@ async function as(browser: Browser, who: string, viewport: { width: number; heig
   return p;
 }
 
+/** Décision 2026-12-30-dossier-et-eleves : au téléphone, les cases n’arrivent qu’à la demande, dans « ⋯ ». */
+async function cocher(p: Page, width: number) {
+  if (width >= 760) return;
+  await expect(p.getByLabel('Sélectionner Noah Dubois').first()).toBeHidden();
+  await p.getByLabel('Plus d’options', { exact: true }).click();
+  await p.getByRole('button', { name: 'Cocher des élèves' }).click();
+}
+
 for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
   test(`élèves en lot : écrire à deux élèves et les ranger dans un groupe, à ${viewport.width} px`, async ({ browser }) => {
     const tag = `${viewport.width}-${Date.now().toString(36)}`;
@@ -30,6 +38,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
     }, { wid: WS_A, name: group });
 
     await p.goto(`/coach/${WS_A}/athletes`);
+    await cocher(p, viewport.width);
     await p.getByLabel('Sélectionner Camille Laurent').first().check();
     await p.getByLabel('Sélectionner Noah Dubois').first().check();
     const bar = p.getByRole('region', { name: 'Actions sur la sélection' });
@@ -48,6 +57,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
 
     // Ranger la sélection dans un groupe.
     await p.goto(`/coach/${WS_A}/athletes`);
+    await cocher(p, viewport.width);
     await p.getByLabel('Sélectionner Noah Dubois').first().check();
     const bar2 = p.getByRole('region', { name: 'Actions sur la sélection' });
     await bar2.getByLabel('Groupe où les ajouter').selectOption({ label: group });
@@ -55,13 +65,6 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
     await expect(p.getByRole('status').filter({ hasText: `1 élève dans « ${group} »` })).toBeVisible();
     await expect(p.getByRole('list', { name: 'Groupes' }).getByRole('listitem').filter({ hasText: group })).toContainText('1 élève');
 
-    // Affichage compact.
-    // L’essentiel d’abord : au téléphone, l’affichage se choisit dans « ⋯ ».
-    if (viewport.width < 560) {
-      await p.getByLabel('Plus d’options', { exact: true }).click();
-      await p.getByRole('link', { name: 'Affichage compact' }).click();
-    } else await p.getByRole('link', { name: 'Compact' }).click();
-    await p.waitForURL(/vue=compact/);
     expect(await overflow(p)).toBe(0);
   });
 }

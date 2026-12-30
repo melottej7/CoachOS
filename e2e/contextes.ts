@@ -46,6 +46,8 @@ const attendreReact = (p: Page) => {
 };
 const preparer = async (c: BrowserContext) => {
   c.on('page', attendreReact);
+  // L’invitation à activer les notifications a son propre parcours ; ailleurs, elle est déjà remise à plus tard.
+  await c.addInitScript(() => { try { if (!localStorage.getItem('coachos:push-plus-tard')) localStorage.setItem('coachos:push-plus-tard', String(Date.now())); } catch { /* page sans stockage */ } });
   await c.routeWebSocket(HMR, (ws) => {
     const server = ws.connectToServer();
     server.onMessage((m) => { if (!relecture(m)) ws.send(m); });

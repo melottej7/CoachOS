@@ -1,9 +1,10 @@
 import { InstallGuide } from '@/views/athlete/install-guide';
 import { cookies } from 'next/headers';
 import { notFound } from 'next/navigation';
-import { bilanCompletion, deriveBilan } from '@coachos/domain';
+import { backgroundProgress, bilanCompletion, deriveBilan } from '@coachos/domain';
 import { requireActor } from '@/server/auth/session';
 import { profileAnswers, readAthleteProfile, readBilanDraft } from '@/server/commands/athlete-profile';
+import { readAthleteBackground } from '@/server/commands/athlete-background';
 import { readMe } from '@/server/commands/profile';
 import { listMyPrivacyRequests } from '@/server/commands/privacy';
 import { stravaStatus } from '@/server/commands/strava';
@@ -16,7 +17,7 @@ import { isStravaNotice } from '@/views/athlete/strava-messages';
 import { athleteContext } from '@/server/repo/context';
 import { BilanFlow } from '@/views/bilan-flow';
 import {
-  Avatar, Badge, Banner, Button, Card, Cluster, Eyebrow, Heading, LinkButton, Stack, Text, ThemeChoiceGroup, type ThemeChoice,
+  Avatar, Badge, Banner, Button, Card, Cluster, Eyebrow, Heading, LinkButton, LinkList, LinkListItem, Stack, Text, ThemeChoiceGroup, type ThemeChoice,
 } from '@/design';
 import { ProfileForm } from '@/views/athlete/profile-form';
 import { PrivacyPanel } from '@/views/privacy-panel';
@@ -74,17 +75,19 @@ export default async function AthleteSetup({ params, searchParams }: { params: P
               </Text>
             </Stack>
           )}
-          after={wizard ? `${base}/today?notice=joined&tour=start` : `${base}/setup?notice=bilan`} />
+          after={wizard ? `${base}/setup/parcours?first=1` : `${base}/setup?notice=bilan`} />
       </Stack>
     );
   }
 
   const theme = (['light', 'dark'].includes(jar.get('coachos_theme')?.value ?? '') ? jar.get('coachos_theme')!.value : 'system') as ThemeChoice;
+  const background = profile ? await readAthleteBackground(actor.userId, wid, aid, profile) : null;
+  const more = profile && background ? backgroundProgress(profileAnswers(profile), background.answers) : null;
   const progress = !profile && draft ? bilanCompletion(deriveBilan(draft.answers)) : null;
 
   return (
     <Stack gap={8}>
-      {notice === 'saved' ? <Banner tone="success" title="Profil enregistré" /> : notice === 'bilan' ? <Banner tone="success" title="Bilan envoyé à ton coach" /> : null}
+      {notice === 'saved' ? <Banner tone="success" title="Profil enregistré" /> : notice === 'bilan' ? <Banner tone="success" title="Bilan envoyé à ton coach" /> : notice === 'parcours' ? <Banner tone="success" title="Réponses envoyées à ton coach" /> : null}
       <Cluster gap={4} nowrap>
         <Avatar name={ctx.athlete.displayName} size={64} />
         <Stack gap={1}>
@@ -106,6 +109,11 @@ export default async function AthleteSetup({ params, searchParams }: { params: P
                 : 'Ton coach va le relire et le confirmer.'}
             </Text>
             <Cluster><LinkButton href={`${base}/setup?bilan=1`} icon="edit">Mettre à jour mon bilan</LinkButton></Cluster>
+            {/* Décision 2026-12-30-bilan-approfondi : la suite facultative, tant qu’elle n’est pas envoyée puis pour y revenir. */}
+            <LinkList label="Suite du bilan">
+              <LinkListItem href={`${base}/setup/parcours`} title="Pour aller plus loin"
+                meta={more ? `${more.answered} sur ${more.total}` : '4 min'} />
+            </LinkList>
           </Stack>
         </Card>
       ) : (
