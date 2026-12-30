@@ -41,7 +41,7 @@ export function GoogleCalendarCard({ wid, role, account, lastSyncAt, problem, ti
   const n = shown ? GOOGLE_NOTICES[shown] : null;
   const sends = role === 'coach'
     ? 'Tes rendez-vous et les courses de tes élèves vont dans un agenda « CoachOS » de ton Google Agenda.'
-    : 'Tes séances et tes courses s’affichent dans ton Google Agenda.';
+    : 'Tes séances, avec leurs consignes, et tes courses vont dans ton Google Agenda.';
   const back = role === 'coach'
     ? 'Déplace un rendez-vous dans Google : CoachOS suit. Tes heures occupées s’affichent ici, sans titre ni détail.'
     : 'Déplace une séance dans Google : CoachOS suit. Ton coach voit tes heures occupées, sans titre ni détail.';
