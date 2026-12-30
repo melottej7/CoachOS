@@ -1,3 +1,4 @@
+import { createECDH } from 'node:crypto';
 import webpush from 'web-push';
 import { parseWith, pushPayload, pushSubscriptionSchema, pushUnsubscribeSchema, type NotificationKind, type NotificationRole } from '@coachos/domain';
 import { commandAs, readAs, systemTx } from '../db/client';
@@ -26,10 +27,6 @@ export function setPushSender(sender: PushSender | undefined): void {
   globalForPush.__coachosPushSender = sender;
 }
 
-export function pushConfigured(): boolean {
-  return Boolean(process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY) || Boolean(globalForPush.__coachosPushSender);
-}
-
 /** Réglage collé dans Vercel avec un guillemet, un espace ou un « = » de trop : la bibliothèque refuserait tout envoi. */
 export const cleanVapidKey = (v: string | undefined): string => (v ?? '').replace(/["'\s=]/g, '').replace(/\+/g, '-').replace(/\//g, '_');
 
@@ -45,15 +42,41 @@ export function cleanVapidSubject(v: string | undefined, site = process.env.VERC
   return site ? `https://${site}` : 'mailto:contact@coachos.test';
 }
 
-/** Clé publique à donner au navigateur ; null tant que le serveur n’est pas réglé. */
+export type VapidState = 'ok' | 'missing' | 'public_invalid' | 'private_invalid' | 'mismatch';
+
+/**
+ * Les deux clés sont-elles là, entières, et de la même paire ? Une clé privée mal collée laisse les téléphones s’abonner
+ * puis fait échouer chaque envoi avant même de joindre Apple ou Google (panne du 30 décembre 2026). Jamais une clé en sortie.
+ */
+export function vapidState(pub = process.env.VAPID_PUBLIC_KEY, priv = process.env.VAPID_PRIVATE_KEY): VapidState {
+  const a = cleanVapidKey(pub), b = cleanVapidKey(priv);
+  if (!a || !b) return 'missing';
+  const bytes = (k: string) => (/^[A-Za-z0-9_-]+$/.test(k) ? Buffer.from(k, 'base64url') : Buffer.alloc(0));
+  const publicKey = bytes(a), privateKey = bytes(b);
+  if (publicKey.length !== 65 || publicKey[0] !== 4) return 'public_invalid';
+  if (privateKey.length !== 32) return 'private_invalid';
+  try {
+    const pair = createECDH('prime256v1');
+    pair.setPrivateKey(privateKey);
+    return pair.getPublicKey().equals(publicKey) ? 'ok' : 'mismatch';
+  } catch { return 'private_invalid'; }
+}
+
+export function pushConfigured(): boolean {
+  return vapidState() === 'ok' || Boolean(globalForPush.__coachosPushSender);
+}
+
+/** Clé publique à donner au navigateur ; null si les clés du serveur ne permettent aucun envoi. */
 export function publicVapidKey(): string | null {
-  return cleanVapidKey(process.env.VAPID_PUBLIC_KEY) || null;
+  return ['public_invalid', 'private_invalid', 'mismatch'].includes(vapidState()) ? null : cleanVapidKey(process.env.VAPID_PUBLIC_KEY) || null;
 }
 
 /** L’abonnement a été fait avec une autre clé du serveur : il ne marchera plus jamais (Apple, puis Google). */
 const wrongKey = (e: { statusCode?: number; body?: string }) => e.statusCode === 403 && /VapidPkHashMismatch|do not correspond to the credentials/i.test(e.body ?? '');
 const dead = (e: { statusCode?: number; body?: string }) => e.statusCode === 404 || e.statusCode === 410 || wrongKey(e);
-function reasonOf(e: { body?: string }): string | null {
+function reasonOf(e: { statusCode?: number; body?: string; code?: string; message?: string }): string | null {
+  // Aucune réponse du service : le code réseau (« ENOTFOUND »), sinon une panne chez nous ; jamais le message entier.
+  if (e.statusCode === undefined) return e.code ?? (/timeout/i.test(e.message ?? '') ? 'Timeout' : 'ServerError');
   try { return (JSON.parse(e.body ?? '') as { reason?: string }).reason ?? null; } catch { return (e.body ?? '').slice(0, 80) || null; }
 }
 
