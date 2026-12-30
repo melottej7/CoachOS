@@ -9,6 +9,8 @@ import { workspaceAlert } from '@/server/commands/workspace-offer';
 import { BillingAlert } from '@/views/billing-alert';
 import { logoUrl } from '@/components/coach-card';
 import { TourHost } from '@/components/tour-host';
+import { publicVapidKey } from '@/server/commands/push';
+import { PushKeeper } from '@/views/push-device';
 import { CycleSync } from '@/views/athlete/cycle/cycle-sync';
 import { AppHeader, AthleteColumn, AthleteShell, Avatar, BellLink, BrandName, HelpLink, ProfileLink, ThemeSwitch } from '@/design';
 import { TabBar, type TabItem } from '@/design/nav';
@@ -55,6 +57,7 @@ export default async function AthleteLayout({ children, params }: { children: Re
         </main>
       </AthleteColumn>
       <TourHost space="athlete" wid={wid} />
+      <PushKeeper wid={wid} user={actor.userId} publicKey={publicVapidKey()} home="today" />
       {/* D-213 : jours « Pas de grosse séance » accordés au carnet « Mon cycle » de ce téléphone, s’il existe. */}
       <CycleSync wid={wid} userId={actor.userId} today={todayIn(ctx.athlete.timeZone)} />
     </AthleteShell>
