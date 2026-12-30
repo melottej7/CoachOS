@@ -1,4 +1,7 @@
-import { gymMachine, MACHINE_EXERCISES, MUSCLES, strengthLogSchema, toNotation, type Block, type Sport, type StrengthEntry } from '@coachos/domain';
+import {
+  backgroundFacts, backgroundGoalKey, currentBackground, gymMachine, MACHINE_EXERCISES, MUSCLES, strengthLogSchema, toNotation,
+  type Background, type BilanAnswers, type Block, type Sport, type StrengthEntry,
+} from '@coachos/domain';
 import { z } from 'zod';
 import { commandAs, readAs } from '../db/client';
 import { requireCoach } from '../commands/portfolio';
@@ -101,7 +104,7 @@ const lireGroupe: AiReadTool<{ nom: string }> = {
 
 const lireEleve: AiReadTool<{ eleve: string }> = {
   name: 'lireEleve',
-  description: 'Profil sportif d’un élève (par sa référence courte) : sport, niveau déclaré et confirmé, expérience, disponibilités, repères VMA, FTP, CSS, objectif (général, ou daté avec distance et chrono visé), bilan (temps récent, repère déclaré, investissement, temps du week-end, goût pour le fractionné), résultats de référence des 12 derniers mois (courses et tests saisis par le coach). Ni nom, ni santé, ni note.',
+  description: 'Profil sportif d’un élève (par sa référence courte) : sport, niveau déclaré et confirmé, expérience, disponibilités, repères VMA, FTP, CSS, objectif (général, ou daté avec distance et chrono visé), bilan (temps récent, repère déclaré, investissement, temps du week-end, goût pour le fractionné), parcours (tranche d’âge, séances souhaitées, courses déjà faites, plus grosse période, côtes, ce qui fait tenir ou décrocher ; déclaré, donc à recouper), résultats de référence des 12 derniers mois (courses et tests saisis par le coach). Ni nom, ni santé, ni note.',
   input: z.object({ eleve: refSchema }).strict(),
   wire: z.object({ eleve: refWire }).strict(),
   run: async (scope, { eleve }) => {
@@ -118,6 +121,8 @@ const lireEleve: AiReadTool<{ eleve: string }> = {
                 recent_hours, ref_run_distance, ref_run_seconds, ref_run_test_m, ref_ftp_w, ref_swim400_s, ref_age, commitment, weekend_minutes, intervals_taste
            from public.athlete_profiles where workspace_id = $1 and athlete_id = $2`, [scope.workspaceId, aid],
       )).rows[0];
+      const b = (await tx.query<{ answers: Background; goal_for: string | null }>('select answers, goal_for from public.athlete_backgrounds where workspace_id = $1 and athlete_id = $2', [scope.workspaceId, aid])).rows[0];
+      const more = p && b ? currentBackground(b.answers, b.goal_for, backgroundGoalKey({ goalKind: p.goal_kind, goalGeneral: p.goal_general, goalDistance: p.goal_distance })) : null;
       const levels = (await tx.query<{ sport_code: string; level: string }>(
         'select sport_code, level from public.athlete_sport_levels where workspace_id = $1 and athlete_id = $2 order by sport_code', [scope.workspaceId, aid],
       )).rows;
@@ -146,6 +151,8 @@ const lireEleve: AiReadTool<{ eleve: string }> = {
             ftpW: p.ref_ftp_w === null ? null : Number(p.ref_ftp_w), nage400mSecondes: p.ref_swim400_s === null ? null : Number(p.ref_swim400_s), anciennete: p.ref_age,
           } : null,
         } : null,
+        // Décision 2026-12-30-bilan-approfondi : réponses fermées et chiffres du bilan approfondi, jamais les textes libres.
+        parcours: more ? backgroundFacts({ goalKind: p?.goal_kind, goalDistance: p?.goal_distance } as BilanAnswers, more) : null,
         niveauxConfirmes: levels.map((l) => ({ sport: l.sport_code, niveau: l.level })),
         reperes: { vmaKmh: r?.vma_kmh != null ? Number(r.vma_kmh) : null, ftpW: r?.ftp_w ?? null, cssSecPour100m: r?.css_sec_per_100 ?? null },
         resultats: perfs.map((x) => ({ sport: x.sport_code, type: x.kind === 'race' ? 'course' : x.kind === 'test' ? 'test' : 'séance de référence', distanceKm: Math.round(Number(x.distance_m) / 10) / 100, tempsSecondes: Number(x.duration_s), date: isoDate(x.done_on) })),

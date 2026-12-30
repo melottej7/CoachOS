@@ -7,6 +7,7 @@ import { ATHLETES, TIME_ZONE, USERS, WORKSPACE_A, WORKSPACE_B } from './db/fixtu
 import { AppError } from './errors';
 import { setAnthropicClient } from './ai/client';
 import { continueProgramDraft, proposeProgramDraft, publishAiProgram, reviseProgramDraft, saveAiProgram, type ProgramProposalResponse } from './commands/ai-program';
+import { saveMyBackground } from './commands/athlete-background';
 import { readAthleteProfile, saveAthleteProfile } from './commands/athlete-profile';
 
 // IA-3 (D-191) : programme rédigé par l’agent pour un élève ou un groupe, relu, enregistré en brouillon.
@@ -316,5 +317,25 @@ describe('programme par l’agent (IA-3)', () => {
     expect(r.method!.weeks.every((w) => w.quality <= 1)).toBe(true);
     expect(r.method!.weeks.filter((w) => w.phase === 'Affûtage')).toHaveLength(2);
     expect(Math.max(...r.method!.weeks.map((w) => w.long))).toBeLessThanOrEqual(180);
+  });
+
+  it('bilan approfondi : distance d’un trail, tranche d’âge et séances souhaitées passent dans la méthode', async () => {
+    const start = addDays(weekStart(todayIn(TIME_ZONE)), 7);
+    await saveAthleteProfile(meta(USERS.lea, WORKSPACE_B), {
+      sport: 'trail', level: 'intermediate', experience: '1to3', weeklySessions: '2to3', weeklyHours: '4to6', practiceStatus: 'regular', longestRecent: '60to90',
+      availableDays: [1, 2, 4, 6, 7], recentHours: '2to4', goalKind: 'dated', goalDistance: 'trail', nextEventDate: addDays(start, 7 * 15 + 6),
+    });
+    const notes = async () => {
+      const r = (await proposeProgramDraft(meta(USERS.hugo, WORKSPACE_B), { text: 'Prépare son trail', weeks: 16, startMonday: start, target: athlete(ATHLETES.lea) })).body as ProgramProposalResponse;
+      return { text: r.method!.notes.join(' '), sessions: Math.max(...r.method!.weeks.map((w) => w.sessions)) };
+    };
+    const before = await notes();
+    expect(before.text).not.toMatch(/pour 42 km/);
+    await saveMyBackground(meta(USERS.lea, WORKSPACE_B), { answers: { goalKm: 42, goalClimbM: 2100, ageBand: '50to59', sessionsWanted: 3 } });
+    const after = await notes();
+    expect(after.text).toMatch(/pour 42 km/);
+    expect(after.text).toMatch(/50 ans et plus : une semaine allégée sur trois/);
+    expect(after.sessions).toBe(3);
+    expect(before.sessions).toBeGreaterThan(3);
   });
 });

@@ -3,7 +3,7 @@ import {
   addDays, AI_PROGRAM_HISTORY_MAX, AI_PROGRAM_JSON_SCHEMA, AI_PROGRAM_MAX_REVISIONS, AI_PROGRAM_MAX_SESSIONS, mergeProgramChunk, programChunk, programContinueSchema, writtenWeeks, AI_PROGRAM_PROMPT_VERSION, AI_PROGRAM_SYSTEM_PROMPT, applyProgramEdits,
   checkProgramDraft, isLocalDate, parseNotation, parseWith, programDraftSchema, programRequestSchema, programRevisionMessage, programRevisionSchema,
   programUserMessage, redactNames, simulateProgram, SPORTS, writesInWords,
-  bilanEstimates, checkMethod, GOAL_DISTANCE_KM, GOAL_DISTANCE_LABELS, METHOD_PHASE_LABELS, methodSkeleton, todayIn, usesMethod, type MethodSkeleton,
+  bilanEstimates, checkMethod, GOAL_DISTANCE_KM, GOAL_DISTANCE_LABELS, METHOD_PHASE_LABELS, methodSkeleton, todayIn, usesMethod, needsKm, type MethodSkeleton,
   type CheckedProgram, type ProgramChunk, type ProgramDraft, type ProgramFacts, type ProgramRequest, type ProgramRevision, type Sport, isStrength
 } from '@coachos/domain';
 import { z } from 'zod';
@@ -13,6 +13,7 @@ import { commandAs, readAs } from '../db/client';
 import { invalid, notVisible } from '../errors';
 import { audit, idempotent, type StoredResponse } from './idempotency';
 import { readCoachMethod } from './coach-method';
+import { readAthleteBackground } from './athlete-background';
 import { readAthleteProfile } from './athlete-profile';
 import { readAthleteReferences } from './athlete-references';
 import { readPerformances } from './performances';
@@ -77,6 +78,8 @@ async function methodFor(actorId: string, wid: string, target: Target, weeks: nu
   const aid = target.id;
   const [profile, refs, perfs] = await Promise.all([readAthleteProfile(actorId, wid, aid), readAthleteReferences(actorId, wid, aid), readPerformances(actorId, wid, aid)]);
   if (!profile) return null;
+  // Décision 2026-12-30-bilan-approfondi : séances souhaitées, tranche d’âge, distance d’un trail ou d’une cyclosportive.
+  const more = (await readAthleteBackground(actorId, wid, aid, profile))?.answers ?? {};
   const today = todayIn(target.timeZone);
   const recent = await readAs(actorId, async (tx) => (await tx.query<{ s: number | null }>(
     `select sum(case when res.state = 'completed' then coalesce(r.duration_seconds, 0) else coalesce(r.duration_seconds, 0) / 2 end)::int as s
@@ -94,7 +97,7 @@ async function methodFor(actorId: string, wid: string, target: Target, weeks: nu
   const fromBilan = est.fresh && (sport === 'cycling' ? est.ftpW !== null : sport === 'swimming' ? est.cssSecPer100 !== null : est.vmaKmh !== null);
   const referenceKnown = fromBilan || (sport === 'cycling' ? refs.ftpW !== null : sport === 'swimming' ? refs.cssSecPer100 !== null : refs.vmaKmh !== null || recentResult);
   const dated = profile.goalKind !== 'general' && profile.nextEventDate;
-  const km = dated && profile.goalDistance ? GOAL_DISTANCE_KM[profile.goalDistance] : null;
+  const km = dated ? (needsKm(profile.goalDistance) ? more.goalKm : null) ?? (profile.goalDistance ? GOAL_DISTANCE_KM[profile.goalDistance] : null) : null;
   const level = (['beginner', 'intermediate', 'advanced', 'competitive'] as const).find((l) => l === target.level) ?? profile.level;
   const skeleton = methodSkeleton({
     sport, weeks, startMonday, level, practiceStatus: profile.practiceStatus, experience: profile.experience, breakLength: profile.breakLength, resumedSince: profile.resumedSince,
@@ -103,6 +106,7 @@ async function methodFor(actorId: string, wid: string, target: Target, weeks: nu
     goal: dated ? { distanceKm: km, eventDate: profile.nextEventDate, targetSeconds: profile.goalTargetSeconds, label: profile.goalDistance ? GOAL_DISTANCE_LABELS[profile.goalDistance] : null } : null,
     referenceKnown,
     recentHours: profile.recentHours, commitment: profile.commitment, weekendMinutes: profile.weekendMinutes, intervalsTaste: profile.intervalsTaste,
+    ageBand: more.ageBand, sessionsWanted: more.sessionsWanted,
   });
   return skeleton ? { skeleton, km } : null;
 }

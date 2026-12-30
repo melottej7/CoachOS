@@ -4441,6 +4441,667 @@
           }
         },
         "description": "Un tour d’une activité (montre ou Strava) : durée et distance, rien d’autre (décision 2026-12-10-blocs-de-seance)."
+      },
+      "backgroundAnswers": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Bilan approfondi, « Pour aller plus loin » : une clé absente n’a pas de réponse. Aucune donnée de santé.",
+        "properties": {
+          "raced": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "races": {
+            "anyOf": [
+              {
+                "type": "array",
+                "maxItems": 5,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "event",
+                    "year"
+                  ],
+                  "properties": {
+                    "event": {
+                      "type": "string",
+                      "enum": [
+                        "5k",
+                        "10k",
+                        "half",
+                        "marathon",
+                        "trail",
+                        "cyclo",
+                        "tt",
+                        "swim_short",
+                        "swim_open",
+                        "tri_s",
+                        "tri_m",
+                        "tri_l",
+                        "tri_xl",
+                        "du_s",
+                        "du_m",
+                        "hyrox_open",
+                        "hyrox_pro",
+                        "hyrox_doubles",
+                        "hyrox_relay",
+                        "cf_open",
+                        "cf_local",
+                        "other"
+                      ]
+                    },
+                    "year": {
+                      "type": "integer",
+                      "minimum": 1950,
+                      "maximum": 2100
+                    },
+                    "seconds": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 60,
+                          "maximum": 360000
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "name": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 80
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "km": {
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "minimum": 0.1,
+                          "maximum": 1000
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "climbM": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 30000
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "peakHours": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "lt1",
+                  "1to2",
+                  "2to4",
+                  "4to6",
+                  "6to10",
+                  "gt10"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "peakWhen": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "now",
+                  "lt1y",
+                  "1to3y",
+                  "3to10y",
+                  "gt10y"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "peakLength": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "weeks",
+                  "1to3m",
+                  "gt3m"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pastSports": {
+            "anyOf": [
+              {
+                "type": "array",
+                "maxItems": 10,
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "running",
+                    "cycling",
+                    "swimming",
+                    "team",
+                    "racket",
+                    "combat",
+                    "dance_gym",
+                    "strength",
+                    "outdoor",
+                    "other"
+                  ]
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pastYears": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "lt2",
+                  "2to5",
+                  "5to10",
+                  "gt10"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pastNote": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "coaching": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "never",
+                  "plan",
+                  "club",
+                  "coach"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "coachingNote": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 400
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "breakReasons": {
+            "anyOf": [
+              {
+                "type": "array",
+                "maxItems": 8,
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "time",
+                    "motivation",
+                    "family",
+                    "work",
+                    "plan",
+                    "alone",
+                    "season",
+                    "other"
+                  ]
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "goalWhy": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "goalVision": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 400
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ambition": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "finish",
+                  "enjoy",
+                  "time",
+                  "rank"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "goalKm": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.1,
+                "maximum": 1000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "goalClimbM": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 30000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "goalDone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "never",
+                  "once",
+                  "several"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "goalBestSeconds": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 60,
+                "maximum": 360000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 5
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "otherRaces": {
+            "anyOf": [
+              {
+                "type": "array",
+                "maxItems": 5,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "name",
+                    "date"
+                  ],
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120
+                    },
+                    "date": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "event": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "5k",
+                            "10k",
+                            "half",
+                            "marathon",
+                            "trail",
+                            "cyclo",
+                            "tt",
+                            "swim_short",
+                            "swim_open",
+                            "tri_s",
+                            "tri_m",
+                            "tri_l",
+                            "tri_xl",
+                            "du_s",
+                            "du_m",
+                            "hyrox_open",
+                            "hyrox_pro",
+                            "hyrox_doubles",
+                            "hyrox_relay",
+                            "cf_open",
+                            "cf_local",
+                            "other"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "priority": {
+                      "type": "string",
+                      "enum": [
+                        "main",
+                        "prep"
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ageBand": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "lt18",
+                  "18to29",
+                  "30to39",
+                  "40to49",
+                  "50to59",
+                  "60plus"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "weeklyKm": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sessionsWanted": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hills": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "near",
+                  "travel",
+                  "flat"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fixedSessions": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "drives": {
+            "anyOf": [
+              {
+                "type": "array",
+                "maxItems": 6,
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "progress",
+                    "deadline",
+                    "group",
+                    "structure",
+                    "pleasure",
+                    "feedback"
+                  ]
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "obstacles": {
+            "anyOf": [
+              {
+                "type": "array",
+                "maxItems": 7,
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "time",
+                    "busy",
+                    "alone",
+                    "weather",
+                    "boredom",
+                    "no_progress",
+                    "too_hard"
+                  ]
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "coachStyle": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "direct",
+                  "support",
+                  "explain",
+                  "space"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "expectations": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 400
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "athleteBackground": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "answers",
+          "sources",
+          "completedAt",
+          "revision",
+          "updatedAt"
+        ],
+        "properties": {
+          "answers": {
+            "$ref": "#/components/schemas/backgroundAnswers"
+          },
+          "sources": {
+            "type": "object",
+            "propertyNames": {
+              "enum": [
+                "raced",
+                "races",
+                "peakHours",
+                "peakWhen",
+                "peakLength",
+                "pastSports",
+                "pastYears",
+                "pastNote",
+                "coaching",
+                "coachingNote",
+                "breakReasons",
+                "goalWhy",
+                "goalVision",
+                "ambition",
+                "goalKm",
+                "goalClimbM",
+                "goalDone",
+                "goalBestSeconds",
+                "confidence",
+                "otherRaces",
+                "ageBand",
+                "weeklyKm",
+                "sessionsWanted",
+                "hills",
+                "fixedSessions",
+                "drives",
+                "obstacles",
+                "coachStyle",
+                "expectations"
+              ]
+            },
+            "additionalProperties": {
+              "type": "string",
+              "enum": [
+                "athlete",
+                "interview"
+              ]
+            }
+          },
+          "completedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
       }
     }
   },
@@ -30657,6 +31318,167 @@
         }
       }
     },
+    "/workspaces/{wid}/athlete-background": {
+      "patch": {
+        "operationId": "saveMyBackground",
+        "summary": "L’élève complète « Pour aller plus loin », réponse par réponse ; seules les réponses envoyées changent (décision 2026-12-30-bilan-approfondi).",
+        "tags": [
+          "roster"
+        ],
+        "x-release": "MVP",
+        "x-role": "A",
+        "x-requests-per-minute": 60,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wid",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "answers"
+                ],
+                "properties": {
+                  "answers": {
+                    "$ref": "#/components/schemas/backgroundAnswers"
+                  },
+                  "done": {
+                    "type": "boolean",
+                    "default": false
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Résultat",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "item"
+                  ],
+                  "properties": {
+                    "item": {
+                      "$ref": "#/components/schemas/athleteBackground"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "MALFORMED_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "AUTH_REQUIRED_OR_INVALID_SIGNATURE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "ACTION_FORBIDDEN_OR_FEATURE_DISABLED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RESOURCE_NOT_VISIBLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "CONFLICT_OR_QUOTA",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INVALID_FIELDS",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "TEMPORARILY_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/workspaces/{wid}/athletes/{aid}/athlete-profile": {
       "put": {
         "operationId": "saveBilanByCoach",
@@ -31449,6 +32271,176 @@
                   "properties": {
                     "item": {
                       "$ref": "#/components/schemas/athleteProfile"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "MALFORMED_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "AUTH_REQUIRED_OR_INVALID_SIGNATURE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "ACTION_FORBIDDEN_OR_FEATURE_DISABLED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RESOURCE_NOT_VISIBLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "CONFLICT_OR_QUOTA",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INVALID_FIELDS",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "TEMPORARILY_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/workspaces/{wid}/athletes/{aid}/athlete-background": {
+      "patch": {
+        "operationId": "saveBackgroundByCoach",
+        "summary": "Le coach affecté complète les mêmes réponses en entretien, marquées « entretien » (décision 2026-12-30-bilan-approfondi).",
+        "tags": [
+          "roster"
+        ],
+        "x-release": "MVP",
+        "x-role": "C",
+        "x-requests-per-minute": 60,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "wid",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "path",
+            "name": "aid",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "answers"
+                ],
+                "properties": {
+                  "answers": {
+                    "$ref": "#/components/schemas/backgroundAnswers"
+                  },
+                  "done": {
+                    "type": "boolean",
+                    "default": false
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Résultat",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "item"
+                  ],
+                  "properties": {
+                    "item": {
+                      "$ref": "#/components/schemas/athleteBackground"
                     }
                   }
                 }

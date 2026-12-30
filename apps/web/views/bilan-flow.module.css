@@ -29,3 +29,6 @@
 .figureValue { font-family: var(--ds-font-display); font-weight: 600; font-size: 3.25rem; line-height: 1; font-variant-numeric: tabular-nums; color: var(--ds-ink); }
 .figureValue small { font-size: var(--ds-text-lg); font-weight: 600; color: var(--ds-ink-2); }
 .figureNote { font-size: var(--ds-text-sm); color: var(--ds-ink-2); }
+
+/* Décision 2026-12-30-bilan-approfondi · Une course déjà faite ou en vue : son petit formulaire. */
+.raceRow { display: flex; flex-direction: column; gap: var(--ds-3); padding: var(--ds-4); border: 1px solid var(--ds-card-rule); border-radius: var(--ds-radius-lg); background: var(--ds-surface); box-shadow: var(--ds-elev-1); }
