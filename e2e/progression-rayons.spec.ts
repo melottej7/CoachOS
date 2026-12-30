@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page } from './contextes';
 
 /**
  * 30 décembre 2026 · Progression d’un élève chez le coach : quatre rayons (entraînement, objectifs, repères, bilans

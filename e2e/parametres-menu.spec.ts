@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page } from './contextes';
 
 /**
  * 30 décembre 2026 · Paramètres. Au téléphone, un menu montre tous les réglages d’un coup d’œil ; sur ordinateur, les

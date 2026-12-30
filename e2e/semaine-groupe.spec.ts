@@ -1,5 +1,5 @@
 import { expect, test } from './contextes';
-import type { Browser, Page } from '@playwright/test';
+import type { Browser, Page } from './contextes';
 
 /**
  * Décision 2026-12-08-semaine-du-groupe · La semaine d’un groupe à l’échelle : bilan du groupe jour par jour, séances

@@ -1,5 +1,5 @@
 import { expect, test } from './contextes';
-import type { Browser, Page } from '@playwright/test';
+import type { Browser, Page } from './contextes';
 
 /**
  * décision 2026-12-12-google-agenda · Google Agenda dans les deux sens, avec le faux Google de la démonstration : le coach relie le sien depuis

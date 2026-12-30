@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page } from './contextes';
 
 /**
  * Décision 2026-12-30-ecrans-eleve · Le Profil tient en une ligne par sujet, le Programme montre sa semaine sans mode d’emploi,

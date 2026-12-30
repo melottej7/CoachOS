@@ -1,5 +1,5 @@
 import { expect, test } from './contextes';
-import type { Browser } from '@playwright/test';
+import type { Browser } from './contextes';
 
 /** Modifier un message déjà envoyé (30 décembre 2026) : coach à la souris, élève par un appui long ; « Modifié » chez les deux. */
 const WS_A = '10000000-0000-4000-8000-00000000000a';
