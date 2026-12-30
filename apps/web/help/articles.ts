@@ -49,7 +49,7 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
     keywords: 'installer application telephone iphone android icone ecran accueil notification actualiser rafraichir',
     steps: [
       'Sur iPhone : ouvre CoachOS dans Safari, touche le bouton Partager, puis « Sur l’écran d’accueil ».',
-      'Sur Android : dans Chrome, touche « Installer l’application » (ou le menu ⋮, puis « Ajouter à l’écran d’accueil »).',
+      'Sur Android : dans Chrome, touche « Installer l’application » (ou le menu ⋮, puis « Ajouter à l’écran d’accueil »). Sur Samsung, passe aussi par Chrome : l’installation par Samsung Internet est souvent bloquée.',
       'Ouvre ensuite CoachOS depuis sa nouvelle icône.',
     ],
     tips: [
@@ -329,7 +329,7 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
     keywords: 'installer application telephone iphone android icone ecran accueil notification actualiser',
     steps: [
       'Sur iPhone : ouvre CoachOS dans Safari, touche le bouton Partager, puis « Sur l’écran d’accueil ».',
-      'Sur Android : dans Chrome, touche « Installer l’application » (ou le menu ⋮, puis « Ajouter à l’écran d’accueil »).',
+      'Sur Android : dans Chrome, touche « Installer l’application » (ou le menu ⋮, puis « Ajouter à l’écran d’accueil »). Sur Samsung, passe aussi par Chrome : l’installation par Samsung Internet est souvent bloquée.',
       'Ouvre ensuite CoachOS depuis sa nouvelle icône.',
     ],
     tips: ['Lien ouvert dans WhatsApp ou Instagram : ouvre-le d’abord dans Safari ou Chrome.', 'Tire la page vers le bas pour l’actualiser.'],
