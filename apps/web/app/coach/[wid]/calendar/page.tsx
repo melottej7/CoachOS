@@ -6,7 +6,7 @@ import { athleteDraftsFrom, coachWeek, listAssignedAthletes, openReviews, usualS
 import { dayFlags } from '@/server/commands/day-flags';
 import { weekProposals } from '@/server/commands/week-proposals';
 import { listWeekTemplates } from '@/server/repo/library';
-import { Avatar, Banner, PhoneFold, Card, Cluster, EmptyState, Eyebrow, Heading, Icon, LinkButton, Stack, Text } from '@/design';
+import { Avatar, Banner, PhoneFold, Card, Cluster, EmptyState, Eyebrow, Heading, Icon, LinkButton, SegmentedLinks, Stack, Text } from '@/design';
 import { CalendarChooser } from '@/views/coach/calendar/calendar-chooser';
 import { listTeamRefs } from '@/server/repo/portfolio';
 import { athleteBusy } from '@/server/commands/google-calendar';
@@ -88,13 +88,24 @@ export default async function Calendar({ params, searchParams }: { params: Promi
             <Eyebrow tone="coach" className="ds-hide-narrow">{formatWeekRange(monday)} · heure de {first}</Eyebrow>
             <Heading level={1} size={1}>Semaine de <AthleteLink wid={wid} id={athlete.id}>{first}</AthleteLink></Heading>
           </Stack>
-          <LinkButton href={newHref(tourDay)} variant="primary" icon="plus" className={s.newTop}>Nouvelle séance</LinkButton>
+          <Cluster gap={2}>
+            {/* Décision 2026-12-30-programme-vue-ensemble : dézoomer de la semaine à tout le programme. */}
+            <div className={s.viewWide}>
+              <SegmentedLinks label="Vue du calendrier" items={[
+                { href: weekHref(monday), label: 'Semaine', current: true },
+                { href: `${base}/athletes/${athlete.id}/ensemble`, label: 'Programme', current: false },
+              ]} />
+            </div>
+            <LinkButton href={newHref(tourDay)} variant="primary" icon="plus" className={s.newTop}>Nouvelle séance</LinkButton>
+          </Cluster>
         </Cluster>
         <Cluster gap={2}>
           {/* D-274 : le calendrier de qui ? Moi (coach), un élève ou un groupe. */}
           <CalendarChooser wid={wid} week={monday} selected={`a:${athlete.id}`} teams={teams} athletes={roster.map((a) => ({ id: a.id, name: a.displayName + (a.state === 'invited' ? ' (invité·e)' : '') }))} />
           {/* D-269 : la semaine affichée entre les flèches ; « Revenir à cette semaine » à part, depuis une autre semaine. */}
           <WeekNav monday={monday} today={today} href={weekHref} />
+          {/* Au téléphone, la même bascule tient au bout de la ligne des flèches. */}
+          <LinkButton href={`${base}/athletes/${athlete.id}/ensemble`} size="sm" className={s.viewNarrow}>Programme</LinkButton>
         </Cluster>
         {/* L’essentiel d’abord (9 déc. 2026) : course, programme et copies de semaine repliés en une ligne au téléphone. */}
         <PhoneFold summary="Course, programme, copier la semaine" testId="week-extras">

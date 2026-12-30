@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button, Card, Cluster, Eyebrow, Heading, Icon, LinkButton, Select, Stack, Text, type IconName } from '@/design';
 import s from './home.module.css';
@@ -36,10 +36,12 @@ function Quick({ icon, short, full, href, expanded, disabled, onClick }: {
  * Un seul panneau ouvert à la fois, sous les boutons, sans quitter l’Accueil (D-218 : l’IA ne s’ouvre qu’à la demande).
  * D-271 : sur l’Accueil, une rangée de tuiles égales sous « Ajouter » et une barre pour l’IA ; sur la fiche d’un élève, les boutons d’avant.
  */
-export function HomeActions({ wid, athletes, teams, today, timeZone, athleteId, labels = { task: 'Tâche', appointment: 'Rendez-vous' }, join, ask = false, work = true }: {
+export function HomeActions({ wid, athletes, teams, today, timeZone, athleteId, labels = { task: 'Tâche', appointment: 'Rendez-vous' }, join, ask = false, work = true, extra }: {
   wid: string; athletes: { id: string; name: string; timeZone: string }[]; teams: { id: string; name: string }[]; today: string; timeZone: string;
   /** Fiche d’un élève : la tâche et le rendez-vous sont pour lui. */
   athleteId?: string; labels?: { task: string; appointment: string };
+  /** Au bout de la ligne de boutons du dossier d’un élève (menu « ⋯ »). */
+  extra?: ReactNode;
   /** Propriétaire, sur l’Accueil : « Ajouter un élève » ouvre son lien d’invitation (D-217), prêt à copier. */
   join?: { link: JoinLinkData | null; coachFirstName: string; pushDevices: number } | null;
   /** « Demander à CoachOS », replié jusqu’à ce que le coach le demande. */
@@ -68,6 +70,7 @@ export function HomeActions({ wid, athletes, teams, today, timeZone, athleteId, 
           {work ? <Button icon="plus" aria-expanded={open === 'task'} onClick={() => toggle('task')}>{labels.task}</Button> : null}
           {work ? <Button icon="calendar" aria-expanded={open === 'appointment'} onClick={() => toggle('appointment')} disabled={!athletes.length}>{labels.appointment}</Button> : null}
           {ask ? <Button icon="bolt" variant="ghost" aria-expanded={open === 'ask'} onClick={() => toggle('ask')}>Demander à CoachOS</Button> : null}
+          {extra}
         </Cluster>
       ) : (
         <Stack gap={3}>

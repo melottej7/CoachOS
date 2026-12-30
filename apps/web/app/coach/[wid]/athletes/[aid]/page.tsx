@@ -39,7 +39,7 @@ import { HomeActions } from '@/views/coach/home/home-actions';
 import { TaskItem } from '@/views/coach/home/task-item';
 import { taskView } from '@/views/coach/home/task-view';
 import { ResendInvitation, RevokeInvitation } from '@/views/coach/roster/invitation';
-import { ArchiveAthlete } from '@/views/coach/athlete/archive-athlete';
+import { ArchiveAthlete, AthleteMenu } from '@/views/coach/athlete/archive-athlete';
 import { AppointmentReport, EraseAthlete, GoalForm, LevelConfirm, NoteForm, TeamMembership, WeekReviewCard } from '@/views/coach/athlete/fiche-panels';
 import { FeasibilityPanel, FEASIBILITY_TONE } from '@/views/coach/athlete/feasibility-panel';
 import { HistoryTable } from '@/views/coach/athlete/history-table';
@@ -101,9 +101,9 @@ function Section({ id, title, aside, children }: { id: string; title: ReactNode;
  * CE-G-06, refonte Chrono (D-151) : fiche élève centrale, en onglets (docs/18_REFONTE.md §2.2) — vue d’ensemble, progression,
  * bilan, notes, données. Toutes les fonctions de l’ancienne fiche sont gardées ; les lectures indépendantes partent ensemble.
  */
-export default async function AthletePage({ params, searchParams }: { params: Promise<{ wid: string; aid: string }>; searchParams: Promise<{ notice?: string; from?: string; periode?: string; onglet?: string; semaine?: string }> }) {
+export default async function AthletePage({ params, searchParams }: { params: Promise<{ wid: string; aid: string }>; searchParams: Promise<{ notice?: string; from?: string; periode?: string; onglet?: string; semaine?: string; effacer?: string }> }) {
   const { wid, aid } = await params;
-  const { notice, from, periode, onglet, semaine } = await searchParams;
+  const { notice, from, periode, onglet, semaine, effacer } = await searchParams;
   const actor = await requireActor();
   const ctx = await coachContext(actor.userId, wid);
   if (!ctx) notFound();
@@ -217,6 +217,8 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
     if (target === tab) return section ? `#${section}` : null;
     return `${keep({ onglet: target === 'apercu' ? '' : target })}${section ? `#${section}` : ''}`;
   };
+  // Décision 2026-12-30-supprimer-un-eleve : « Supprimer définitivement » ouvre la confirmation de l’onglet Données.
+  const eraseHref = `${keep({ onglet: 'donnees', effacer: '1' })}#donnees`;
   const n = notice ? NOTICES[notice] : null;
   const self = { id: a.id, name: a.name, timeZone: a.timeZone };
 
@@ -234,7 +236,7 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
       <Stack gap={4}>
         <Cluster gap={4} nowrap>
           <Avatar name={a.name} size={64} />
-          <Stack gap={1}>
+          <Stack gap={1} className={s.headName}>
             <Eyebrow tone="coach" className="ds-hide-narrow">Élève · {a.timeZone.replace(/_/g, ' ')}</Eyebrow>
             <Heading level={1} size={1}>{a.name}</Heading>
             <Cluster gap={2}>
@@ -242,6 +244,8 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
               <Badge tone={URGENCY_TONE[u] ?? 'neutral'}>{u}</Badge>
             </Cluster>
           </Stack>
+          {/* Décision 2026-12-30-supprimer-un-eleve : au téléphone, « ⋯ » en haut à droite, toujours visible. */}
+          {owner ? <div className={s.menuNarrow}><AthleteMenu wid={wid} aid={aid} first={first} eraseHref={eraseHref} /></div> : null}
         </Cluster>
         {/* décision 2026-12-07-telephone-dossier-eleve : sur téléphone, trois boutons courts sur une ligne (le nom complet reste lu par les lecteurs d’écran). */}
         <Cluster gap={2} className={s.headActions}>
@@ -252,7 +256,8 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
         </Cluster>
         {/* L’essentiel d’abord (9 déc. 2026) : tâche et appel repliés en une ligne au téléphone, ouverts sur ordinateur. */}
         <PhoneFold summary="Tâche, appel">
-          <HomeActions wid={wid} athletes={[self]} teams={[]} today={today} timeZone={a.timeZone} athleteId={a.id} labels={{ task: 'Tâche', appointment: 'Planifier un appel' }} />
+          <HomeActions wid={wid} athletes={[self]} teams={[]} today={today} timeZone={a.timeZone} athleteId={a.id} labels={{ task: 'Tâche', appointment: 'Planifier un appel' }}
+            extra={owner ? <div className={s.menuWide}><AthleteMenu wid={wid} aid={aid} first={first} eraseHref={eraseHref} /></div> : null} />
         </PhoneFold>
       </Stack>
 
@@ -294,6 +299,8 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
             <PublishDrafts wid={wid} athleteId={aid} first={first} joined={active} programCapped={pending.length > PUBLISH_BATCH_MAX} program={pending.slice(0, PUBLISH_BATCH_MAX)}
               week={workouts.filter((w) => w.status !== 'published').map((w) => ({ id: w.id, revision: w.workingRevision, title: w.title, localDate: w.localDate, changed: w.status === 'changed', canceled: w.canceled }))} />
             <WeekGrid wid={wid} aid={aid} first={first} joined={active} days={days} workouts={workouts} today={goalToday} tourDay="" flagged={flags} races={races} />
+            {/* Décision 2026-12-30-programme-vue-ensemble : de la semaine à tout le programme. */}
+            <Cluster><LinkButton href={`${base}/athletes/${aid}/ensemble`} size="sm" icon="chart">Voir tout son programme</LinkButton></Cluster>
           </Stack>
 
           {/* D-230 : sans assez de séances publiées, la semaine dernière n’a rien à dire ; elle ne prend pas le haut du dossier. */}
@@ -565,7 +572,7 @@ export default async function AthletePage({ params, searchParams }: { params: Pr
           {erasure
             ? <Banner tone="warning" title="Demande d’effacement">{first} a demandé l’effacement de ses données le {fmt(erasure.createdAt, tz)}. À traiter avant le {fmt(erasure.dueAt, tz)}.</Banner>
             : <Text muted>Si {first} arrête d’être suivi·e ou te demande d’effacer ses données, tu peux tout supprimer ici : séances, retours, échanges, bilan. Son compte est supprimé s’il n’est lié à aucun autre espace.</Text>}
-          <EraseAthlete wid={wid} aid={aid} name={a.name} requested={Boolean(erasure)} />
+          <EraseAthlete wid={wid} aid={aid} name={a.name} requested={Boolean(erasure) || effacer === '1'} />
         </Section>
       ) : null}
     </Stack>

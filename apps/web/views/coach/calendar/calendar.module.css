@@ -36,6 +36,10 @@
   .add { margin-top: auto; }
 }
 
+/* Semaine ou tout le programme (décision 2026-12-30-programme-vue-ensemble) : bascule en haut, bouton court au téléphone. */
+.viewNarrow { display: none; }
+@media (max-width: 559px) { .viewWide { display: none; } .viewNarrow.viewNarrow { display: inline-flex; padding: 0 var(--ds-2); } }
+
 /* Outils de la semaine */
 .tools { display: flex; flex-direction: column; gap: var(--ds-4); }
 .panelList { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--ds-1); }
