@@ -123,7 +123,7 @@ test('bilan plus complet : triathlète, repères estimés gardés par le coach, 
 
   // Élève sur ordinateur : son profil garde ses réponses du bilan après « Enregistrer mes informations ».
   const big = await as(browser, 'Léa Moreau', DESKTOP);
-  await big.goto(`/athlete/${WS_B}/setup`);
+  await big.goto(`/athlete/${WS_B}/setup#infos`);
   await big.getByRole('button', { name: 'Enregistrer mes informations' }).click();
   await big.waitForURL(/notice=saved/);
   await hugo.goto(`/coach/${WS_B}/athletes/${LEA}?onglet=bilan`);

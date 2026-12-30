@@ -47,7 +47,7 @@ export function PrivacyPanel({ wid, requests, role = 'athlete', owner = false }:
       <ErrorSummary error={error} onRetry={() => void download()} />
       <Text size="sm" muted>
         {role === 'athlete'
-          ? 'Tu peux télécharger tout ce que CoachOS garde sur toi dans cet espace, ou demander à ton coach d’effacer ton dossier.'
+          ? 'Tout ce que CoachOS garde sur toi dans cet espace.'
           : owner
             ? 'Tu peux télécharger tes données de coach (bibliothèque, méthode, notes, tâches) ou demander l’effacement de ton espace.'
             : 'Tu peux télécharger tes données de coach dans cet espace ou demander au propriétaire de les effacer.'}{' '}

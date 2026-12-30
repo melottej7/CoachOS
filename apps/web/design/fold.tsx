@@ -29,9 +29,17 @@ export function PhoneFold({ summary, children, testId }: { summary: ReactNode; c
 export function FoldRows({ children }: { children: ReactNode }) {
   return <div className={s.rows}>{children}</div>;
 }
-export function FoldRow({ title, value, open, children }: { title: ReactNode; /** Ce qui est réglé aujourd’hui, en deux mots. */ value?: ReactNode; /** Ouvre la ligne (une erreur à corriger dedans). */ open?: boolean; children: ReactNode }) {
+export function FoldRow({ id, title, value, open, children }: { /** Une adresse finissant par « #id » ouvre la ligne et y descend. */ id?: string; title: ReactNode; /** Ce qui est réglé aujourd’hui, en deux mots. */ value?: ReactNode; /** Ouvre la ligne (une erreur à corriger dedans). */ open?: boolean; children: ReactNode }) {
+  const ref = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    if (!id) return;
+    const go = () => { if (ref.current && window.location.hash === `#${id}`) { ref.current.open = true; ref.current.scrollIntoView({ block: 'start' }); } };
+    go();
+    window.addEventListener('hashchange', go);
+    return () => window.removeEventListener('hashchange', go);
+  }, [id]);
   return (
-    <details className={s.row} open={open || undefined}>
+    <details ref={ref} id={id} className={s.row} open={open || undefined}>
       <summary className={s.rowSummary}>
         <span className={s.rowTitle}>{title}</span>
         {value ? <span className={s.rowValue}>{value}</span> : null}

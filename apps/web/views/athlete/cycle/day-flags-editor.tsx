@@ -55,7 +55,7 @@ export function DayFlagsEditor({ wid, userId, today, days }: { wid: string; user
             </li>
           ))}
         </ul>
-      ) : <Text size="sm" muted>Aucun jour signalé à ton coach pour l’instant.</Text>}
+      ) : <Text size="sm" muted>Aucun jour signalé.</Text>}
       <form className={s.addFlag} onSubmit={(e) => { e.preventDefault(); if (day) void change([day], []).then((ok) => ok && setDay('')); }}>
         <label htmlFor="flag-day"><Text as="span" size="sm" strong>Ajouter un jour</Text></label>
         <Cluster gap={2} nowrap>

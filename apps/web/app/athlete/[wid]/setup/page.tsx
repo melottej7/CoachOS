@@ -1,7 +1,7 @@
 import { InstallGuide } from '@/views/athlete/install-guide';
 import { cookies } from 'next/headers';
 import { notFound } from 'next/navigation';
-import { backgroundProgress, bilanCompletion, deriveBilan } from '@coachos/domain';
+import { backgroundProgress, bilanCompletion, deriveBilan, LEVEL_LABELS, SPORT_LABELS } from '@coachos/domain';
 import { requireActor } from '@/server/auth/session';
 import { profileAnswers, readAthleteProfile, readBilanDraft } from '@/server/commands/athlete-profile';
 import { readAthleteBackground } from '@/server/commands/athlete-background';
@@ -17,7 +17,7 @@ import { isStravaNotice } from '@/views/athlete/strava-messages';
 import { athleteContext } from '@/server/repo/context';
 import { BilanFlow } from '@/views/bilan-flow';
 import {
-  Avatar, Badge, Banner, Button, Card, Cluster, Eyebrow, Heading, LinkButton, LinkList, LinkListItem, Stack, Text, ThemeChoiceGroup, type ThemeChoice,
+  Avatar, Badge, Banner, Button, Card, Cluster, Eyebrow, FoldRow, FoldRows, Heading, LinkButton, LinkList, LinkListItem, Stack, Text, ThemeChoiceGroup, type ThemeChoice,
 } from '@/design';
 import { ProfileForm } from '@/views/athlete/profile-form';
 import { PrivacyPanel } from '@/views/privacy-panel';
@@ -29,7 +29,7 @@ const fmt = (iso: string, tz: string) => new Intl.DateTimeFormat('fr-BE', { day:
 /**
  * X07 / X45 et bilan d’arrivée (D-054), refonte Chrono (D-136) : à l’arrivée (`first=1`) ou sur demande (`bilan=1`),
  * une question par écran (reprise du brouillon, D-138). Sinon le Profil, disponible dès l’arrivée (audit d’usage) :
- * le bilan en première ligne tant qu’il n’est pas envoyé, puis apparence, informations, données, déconnexion.
+ * le bilan en carte tant qu’il n’est pas envoyé, puis une ligne par sujet (30 décembre 2026), déconnexion.
  */
 export default async function AthleteSetup({ params, searchParams }: { params: Promise<{ wid: string }>; searchParams: Promise<{ first?: string; notice?: string; bilan?: string; strava?: string; google?: string }> }) {
   const { wid } = await params;
@@ -86,7 +86,7 @@ export default async function AthleteSetup({ params, searchParams }: { params: P
   const progress = !profile && draft ? bilanCompletion(deriveBilan(draft.answers)) : null;
 
   return (
-    <Stack gap={8}>
+    <Stack gap={5}>
       {notice === 'saved' ? <Banner tone="success" title="Profil enregistré" /> : notice === 'bilan' ? <Banner tone="success" title="Bilan envoyé à ton coach" /> : notice === 'parcours' ? <Banner tone="success" title="Réponses envoyées à ton coach" /> : null}
       <Cluster gap={4} nowrap>
         <Avatar name={ctx.athlete.displayName} size={64} />
@@ -96,27 +96,7 @@ export default async function AthleteSetup({ params, searchParams }: { params: P
         </Stack>
       </Cluster>
 
-      {profile ? (
-        <Card as="section" pad={5} aria-labelledby="bilan-state">
-          <Stack gap={3}>
-            <Cluster between gap={2}>
-              <Heading level={2} size={4} id="bilan-state">Mon bilan</Heading>
-              {profile.status === 'confirmed' ? <Badge tone="success" dot>Confirmé</Badge> : <Badge tone="warning" dot>Envoyé</Badge>}
-            </Cluster>
-            <Text size="sm" muted>
-              {profile.status === 'confirmed'
-                ? `Ton coach l’a confirmé${profile.confirmedAt ? ` le ${fmt(profile.confirmedAt, ctx.athlete.timeZone)}` : ''}.`
-                : 'Ton coach va le relire et le confirmer.'}
-            </Text>
-            <Cluster><LinkButton href={`${base}/setup?bilan=1`} icon="edit">Mettre à jour mon bilan</LinkButton></Cluster>
-            {/* Décision 2026-12-30-bilan-approfondi : la suite facultative, tant qu’elle n’est pas envoyée puis pour y revenir. */}
-            <LinkList label="Suite du bilan">
-              <LinkListItem href={`${base}/setup/parcours`} title="Pour aller plus loin"
-                meta={more ? `${more.answered} sur ${more.total}` : '4 min'} />
-            </LinkList>
-          </Stack>
-        </Card>
-      ) : (
+      {profile ? null : (
         <Card as="section" pad={5} aria-labelledby="bilan-state" tinted>
           <Stack gap={3}>
             <Cluster between gap={2}>
@@ -125,40 +105,26 @@ export default async function AthleteSetup({ params, searchParams }: { params: P
             </Cluster>
             <Text size="sm" muted>
               {progress ? `${progress.answered} réponse${progress.answered > 1 ? 's' : ''} sur ${progress.total}. ` : '2 minutes, '}
-              pour que ton coach prépare un programme qui te ressemble. Aucune question sur ta santé.
+              pour un programme qui te ressemble. Aucune question sur ta santé.
             </Text>
             <Cluster><LinkButton href={`${base}/setup?bilan=1`} variant="coach" icon="edit">{progress ? 'Continuer mon bilan' : 'Commencer mon bilan'}</LinkButton></Cluster>
           </Stack>
         </Card>
       )}
 
-      <Cluster gap={2}>
-        <LinkButton href={`${base}/coach`} icon="user" size="sm">Présentation de ton coach</LinkButton>
-        <LinkButton href={`${base}/notifications`} icon="bell" size="sm">Notifications</LinkButton>
-        <LinkButton href={`${base}/today?tour=start`} icon="info" size="sm" variant="ghost">Revoir la visite guidée</LinkButton>
-      </Cluster>
+      {/* 30 décembre 2026 : une ligne par sujet, ce qui est réglé écrit à droite. */}
+      <LinkList label="Ton profil">
+        {profile ? <LinkListItem href={`${base}/setup?bilan=1`} title="Mon bilan" meta={profile.status === 'confirmed' ? `Confirmé${profile.confirmedAt ? ` le ${fmt(profile.confirmedAt, ctx.athlete.timeZone)}` : ''}` : 'Envoyé'} /> : null}
+        {/* Décision 2026-12-30-bilan-approfondi : la suite facultative, tant qu’elle n’est pas envoyée puis pour y revenir. */}
+        {profile ? <LinkListItem href={`${base}/setup/parcours`} title="Pour aller plus loin" meta={more ? `${more.answered} sur ${more.total}` : '4 min'} /> : null}
+        <LinkListItem href={`${base}/coach`} title="Ton coach" />
+        <LinkListItem href={`${base}/notifications`} title="Notifications" />
+        <LinkListItem href={`${base}/today?tour=start`} title="Revoir la visite guidée" />
+      </LinkList>
 
-      {strava.available ? (
-        <StravaCard wid={wid} connected={strava.connected} connectedAt={strava.connectedAt} timeZone={ctx.athlete.timeZone}
-          notice={isStravaNotice(stravaNotice) ? stravaNotice : null} />
-      ) : null}
-
-      {google.available ? (
-        <GoogleCalendarCard wid={wid} role="athlete" account={google.account} lastSyncAt={google.lastSyncAt} problem={google.problem} timeZone={ctx.athlete.timeZone}
-          notice={isGoogleNotice(googleNotice) ? googleNotice : null} />
-      ) : null}
-
-      <Stack as="section" gap={3} aria-labelledby="affichage">
-        <Heading level={2} size={4} id="affichage">Apparence</Heading>
-        <ThemeChoiceGroup initial={theme} hideLegend />
-        <Text size="sm" muted>« Automatique » suit le réglage de ton téléphone. Les couleurs de ton coach restent les mêmes.</Text>
-      </Stack>
-
-      <InstallGuide variant="profile" />
-
-      {profile ? (
-        <Stack as="section" gap={4} aria-labelledby="mes-infos">
-          <Heading level={2} size={4} id="mes-infos">Mes informations</Heading>
+      <FoldRows>
+        {profile ? (
+          <FoldRow id="infos" title="Mes informations" value={`${SPORT_LABELS[profile.sport]} · ${LEVEL_LABELS[profile.level].label}`}>
           <ProfileForm wid={wid} coachSpace={ctx.workspace.name} zones={Intl.supportedValuesOf('timeZone')} after={`${base}/setup?notice=saved`}
             initial={{
               displayName: account.displayName,
@@ -180,13 +146,28 @@ export default async function AthleteSetup({ params, searchParams }: { params: P
                 },
               },
             }} />
-        </Stack>
-      ) : null}
+          </FoldRow>
+        ) : null}
+        {strava.available ? (
+          <StravaCard wid={wid} connected={strava.connected} connectedAt={strava.connectedAt} timeZone={ctx.athlete.timeZone}
+            notice={isStravaNotice(stravaNotice) ? stravaNotice : null} />
+        ) : null}
+        {google.available ? (
+          <GoogleCalendarCard wid={wid} role="athlete" account={google.account} lastSyncAt={google.lastSyncAt} problem={google.problem} timeZone={ctx.athlete.timeZone}
+            notice={isGoogleNotice(googleNotice) ? googleNotice : null} />
+        ) : null}
+        <FoldRow title="Apparence" value={{ system: 'Automatique', light: 'Clair', dark: 'Sombre' }[theme]}>
+          <Stack gap={3}>
+            <ThemeChoiceGroup initial={theme} hideLegend />
+            <Text size="sm" muted>« Automatique » suit ton téléphone.</Text>
+          </Stack>
+        </FoldRow>
+        <FoldRow id="donnees" title="Mes données" value={requests.length ? `${requests.length} demande${requests.length > 1 ? 's' : ''}` : undefined}>
+          <PrivacyPanel wid={wid} requests={requests} />
+        </FoldRow>
+      </FoldRows>
 
-      <Stack as="section" gap={3} aria-labelledby="mes-donnees" id="donnees">
-        <Heading level={2} size={4} id="mes-donnees">Mes données</Heading>
-        <PrivacyPanel wid={wid} requests={requests} />
-      </Stack>
+      <InstallGuide variant="profile" />
 
       <form action="/auth/signout" method="post">
         <Button type="submit" variant="secondary" icon="logout" block>Se déconnecter</Button>

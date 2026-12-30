@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { AnchorButton, Badge, Banner, Button, Card, Cluster, Heading, Stack, Text } from '@/design';
+import { AnchorButton, Badge, Banner, Button, Card, Cluster, FoldRow, Heading, Stack, Text } from '@/design';
 import { useIntent } from '@/components/use-intent';
 import { GOOGLE_NOTICES, type GoogleNotice } from './google-calendar-messages';
 
@@ -41,19 +41,15 @@ export function GoogleCalendarCard({ wid, role, account, lastSyncAt, problem, ti
   const n = shown ? GOOGLE_NOTICES[shown] : null;
   const sends = role === 'coach'
     ? 'Tes rendez-vous et les courses de tes élèves vont dans un agenda « CoachOS » de ton Google Agenda.'
-    : 'Tes séances et tes courses vont dans un agenda « CoachOS » de ton Google Agenda, avec leurs consignes.';
+    : 'Tes séances et tes courses s’affichent dans ton Google Agenda.';
   const back = role === 'coach'
     ? 'Déplace un rendez-vous dans Google : CoachOS suit. Tes heures occupées s’affichent ici, sans titre ni détail.'
-    : 'Déplace une séance dans Google : CoachOS suit, et ton coach le voit. Ton coach voit tes heures occupées, sans titre ni détail.';
+    : 'Déplace une séance dans Google : CoachOS suit. Ton coach voit tes heures occupées, sans titre ni détail.';
   const connect = `/api/google/connect?w=${wid}`;
 
-  return (
-    <Card as="section" pad={4} aria-labelledby="google-title" id="google">
+  const state = problem === 'reconnect' ? 'À relier à nouveau' : connected ? 'Relié' : 'À relier';
+  const body = (
       <Stack gap={3}>
-        <Cluster between gap={2}>
-          <Heading level={2} size={4} id="google-title">Google Agenda</Heading>
-          {connected ? <Badge tone={problem === 'reconnect' ? 'warning' : 'success'} dot>{problem === 'reconnect' ? 'À relier à nouveau' : 'Relié'}</Badge> : null}
-        </Cluster>
         {n ? <Banner tone={n.tone} title={n.title}>{n.body}</Banner> : null}
         {problem === 'reconnect' ? (
           <Banner tone="warning" title="Google a retiré l’accès">Relie ton compte à nouveau pour reprendre la synchronisation.</Banner>
@@ -86,6 +82,17 @@ export function GoogleCalendarCard({ wid, role, account, lastSyncAt, problem, ti
           <Cluster><AnchorButton href={connect} variant="coach" icon="arrowUpRight">Relier Google Agenda</AnchorButton></Cluster>
         )}
         {error ? <Text size="sm" tone="danger" role="alert">{error.kind === 'error' ? error.message : 'Connexion perdue. Réessaie.'}</Text> : null}
+      </Stack>
+  );
+  if (role === 'athlete') return <FoldRow id="google" title="Google Agenda" value={state} open={Boolean(notice) || problem === 'reconnect'}>{body}</FoldRow>;
+  return (
+    <Card as="section" pad={4} aria-labelledby="google-title" id="google">
+      <Stack gap={3}>
+        <Cluster between gap={2}>
+          <Heading level={2} size={4} id="google-title">Google Agenda</Heading>
+          {connected ? <Badge tone={problem === 'reconnect' ? 'warning' : 'success'} dot>{state}</Badge> : null}
+        </Cluster>
+        {body}
       </Stack>
     </Card>
   );

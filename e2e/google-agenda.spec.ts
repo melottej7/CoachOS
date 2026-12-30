@@ -25,7 +25,7 @@ async function link(p: Page) {
   await card.getByRole('link', { name: /Relier Google Agenda|Relier à nouveau/ }).click();
   await p.getByRole('link', { name: 'Autoriser' }).click();
   await expect(p.getByText('Google Agenda est relié')).toBeVisible();
-  await expect(card.getByText('Relié', { exact: true })).toBeVisible();
+  await expect(card.getByText('Relié', { exact: true })).toHaveCount(1); // la ligne ouverte du Profil n’affiche plus sa valeur
 }
 
 test('coach à 1440 px : relier Google Agenda, heures occupées dans « Le mien », synchroniser', async ({ browser }) => {
@@ -46,7 +46,7 @@ test('coach à 1440 px : relier Google Agenda, heures occupées dans « Le mien 
 
 test('élève à 390 px : relier depuis son Profil ; le coach voit ses heures occupées ; délier', async ({ browser }) => {
   const a = await as(browser, 'Camille Laurent', { width: 390, height: 844 });
-  await a.goto(`/athlete/${WS_A}/setup`);
+  await a.goto(`/athlete/${WS_A}/setup#google`);
   await link(a);
   await expect(a).toHaveURL(/\/setup\?google=ok/);
   expect(await overflow(a)).toBe(0);
