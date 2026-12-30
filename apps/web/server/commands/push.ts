@@ -30,17 +30,39 @@ export function pushConfigured(): boolean {
   return Boolean(process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY) || Boolean(globalForPush.__coachosPushSender);
 }
 
+/** Réglage collé dans Vercel avec un guillemet, un espace ou un « = » de trop : la bibliothèque refuserait tout envoi. */
+export const cleanVapidKey = (v: string | undefined): string => (v ?? '').replace(/["'\s=]/g, '').replace(/\+/g, '-').replace(/\//g, '_');
+
+/**
+ * Adresse de contact exigée par Apple : « mailto: » suivi d’une vraie adresse, ou une adresse https. Une valeur mal
+ * écrite (« mailto: <moi@…> », adresse seule) est remise en forme ; à défaut, l’adresse du site.
+ */
+export function cleanVapidSubject(v: string | undefined, site = process.env.VERCEL_PROJECT_PRODUCTION_URL): string {
+  const s = (v ?? '').replace(/["'<>\s]/g, '');
+  if (/^https:\/\/[^/]+\.[^/]+/.test(s)) return s;
+  const mail = s.replace(/^mailto:/i, '');
+  if (/^[^@]+@[^@]+\.[^@.]+$/.test(mail)) return `mailto:${mail}`;
+  return site ? `https://${site}` : 'mailto:contact@coachos.test';
+}
+
 /** Clé publique à donner au navigateur ; null tant que le serveur n’est pas réglé. */
 export function publicVapidKey(): string | null {
-  return process.env.VAPID_PUBLIC_KEY?.trim() || null;
+  return cleanVapidKey(process.env.VAPID_PUBLIC_KEY) || null;
+}
+
+/** L’abonnement a été fait avec une autre clé du serveur : il ne marchera plus jamais (Apple, puis Google). */
+const wrongKey = (e: { statusCode?: number; body?: string }) => e.statusCode === 403 && /VapidPkHashMismatch|do not correspond to the credentials/i.test(e.body ?? '');
+const dead = (e: { statusCode?: number; body?: string }) => e.statusCode === 404 || e.statusCode === 410 || wrongKey(e);
+function reasonOf(e: { body?: string }): string | null {
+  try { return (JSON.parse(e.body ?? '') as { reason?: string }).reason ?? null; } catch { return (e.body ?? '').slice(0, 80) || null; }
 }
 
 async function send(target: PushTarget, payload: string): Promise<void> {
   const custom = globalForPush.__coachosPushSender;
   if (custom) return custom(target, payload);
-  const subject = (process.env.VAPID_SUBJECT ?? '').trim() || 'mailto:contact@coachos.test';
-  webpush.setVapidDetails(subject, process.env.VAPID_PUBLIC_KEY!.trim(), process.env.VAPID_PRIVATE_KEY!.trim());
-  await webpush.sendNotification(target, payload, { TTL: 24 * 3600, urgency: 'normal' });
+  webpush.setVapidDetails(cleanVapidSubject(process.env.VAPID_SUBJECT), cleanVapidKey(process.env.VAPID_PUBLIC_KEY), cleanVapidKey(process.env.VAPID_PRIVATE_KEY));
+  // « high » : un téléphone Android en veille reçoit tout de suite ; « normal » attend qu’on le rallume.
+  await webpush.sendNotification(target, payload, { TTL: 24 * 3600, urgency: 'high', timeout: 8000 });
 }
 
 async function requireMember(tx: Parameters<Parameters<typeof commandAs>[1]>[0], wid: string) {
@@ -62,6 +84,8 @@ export async function savePushSubscription(meta: Meta, body: unknown): Promise<S
          on conflict (workspace_id, user_id, endpoint) do update set p256dh = excluded.p256dh, auth = excluded.auth returning id`,
         [wid, v.endpoint, v.keys.p256dh, v.keys.auth],
       );
+      // Un appareil prévient une seule personne : la dernière qui l’a demandé (téléphone prêté, deux comptes).
+      await tx.query('delete from public.push_subscriptions where endpoint = $1 and user_id <> auth.uid()', [v.endpoint]);
       const n = await tx.query<{ n: number }>('select count(*)::int as n from public.push_subscriptions where workspace_id = $1 and user_id = auth.uid()', [wid]);
       await audit(tx, wid, meta.actorId, 'push.subscribe', r.rows[0]!.id, meta.requestId);
       return { status: 200, body: { id: r.rows[0]!.id, devices: n.rows[0]?.n ?? 1 } };
@@ -117,13 +141,11 @@ export async function testPushSubscription(meta: Meta & { origin: string }, body
     return { status: 200, body: { ok: true, status: null, reason: null } satisfies PushTestResult };
   } catch (error) {
     const e = error as { statusCode?: number; body?: string };
-    let reason: string | null = null;
-    try { reason = (JSON.parse(e.body ?? '') as { reason?: string }).reason ?? null; } catch { reason = (e.body ?? '').slice(0, 80) || null; }
+    const reason = reasonOf(e);
     console.warn(JSON.stringify({ module: 'push', code: 'test_failed', status: e.statusCode ?? null, reason }));
-    if (e.statusCode === 404 || e.statusCode === 410) {
-      await systemTx((tx) => tx.query('delete from public.push_subscriptions where workspace_id = $1 and endpoint = $2', [wid, target.endpoint]));
-    }
-    return { status: 200, body: { ok: false, status: e.statusCode ?? null, reason } satisfies PushTestResult };
+    if (dead(e)) await systemTx((tx) => tx.query('delete from public.push_subscriptions where workspace_id = $1 and endpoint = $2', [wid, target.endpoint]));
+    // Clé périmée : même remède qu’un abonnement disparu, l’appareil le refait.
+    return { status: 200, body: { ok: false, status: wrongKey(e) ? 410 : e.statusCode ?? null, reason } satisfies PushTestResult };
   }
 }
 
@@ -157,30 +179,28 @@ export async function flushPushNotifications(origin: string): Promise<number> {
        (select name from public.teams t where t.workspace_id = n.workspace_id and t.id = n.team_id) as team_name,
        exists (select 1 from public.athletes a where a.workspace_id = n.workspace_id and a.id = n.athlete_id and a.user_id = n.user_id) as is_athlete`,
   ));
-  let delivered = 0;
-  for (const p of pending.rows) {
+  const sent = await Promise.all(pending.rows.map(async (p) => {
     const role: NotificationRole = p.is_athlete ? 'athlete' : 'coach';
     const payload = JSON.stringify(pushPayload(p.kind, role, { athleteName: p.athlete_name, count: p.item_count, teamName: p.team_name, url: `${origin}/n/${p.workspace_id}/${p.id}` }));
     const targets = await systemTx((tx) => tx.query<{ id: string; endpoint: string; p256dh: string; auth: string }>(
       'select id, endpoint, p256dh, auth from public.push_subscriptions where workspace_id = $1 and user_id = $2', [p.workspace_id, p.user_id],
     ));
-    let ok = 0;
-    for (const t of targets.rows) {
+    // Tous les appareils en même temps : un téléphone lent ne retarde plus les autres.
+    const ok = await Promise.all(targets.rows.map(async (t) => {
       try {
         await send({ endpoint: t.endpoint, keys: { p256dh: t.p256dh, auth: t.auth } }, payload);
-        ok++;
         await systemTx((tx) => tx.query('update public.push_subscriptions set last_used_at = now() where workspace_id = $1 and id = $2', [p.workspace_id, t.id]));
+        return true;
       } catch (error) {
-        const status = (error as { statusCode?: number })?.statusCode;
-        if (status === 404 || status === 410) {
-          await systemTx((tx) => tx.query('delete from public.push_subscriptions where workspace_id = $1 and id = $2', [p.workspace_id, t.id]));
-        } else {
-          console.warn(JSON.stringify({ module: 'push', code: 'send_failed', status: status ?? null }));
-        }
+        const e = error as { statusCode?: number; body?: string };
+        if (dead(e)) await systemTx((tx) => tx.query('delete from public.push_subscriptions where workspace_id = $1 and id = $2', [p.workspace_id, t.id]));
+        else console.warn(JSON.stringify({ module: 'push', code: 'send_failed', status: e.statusCode ?? null, reason: reasonOf(e) }));
+        return false;
       }
-    }
-    if (ok) delivered++;
-    else await systemTx((tx) => tx.query(`update public.notifications set push_state = 'failed' where workspace_id = $1 and id = $2`, [p.workspace_id, p.id]));
-  }
-  return delivered;
+    }));
+    if (ok.includes(true)) return true;
+    await systemTx((tx) => tx.query(`update public.notifications set push_state = 'failed' where workspace_id = $1 and id = $2`, [p.workspace_id, p.id]));
+    return false;
+  }));
+  return sent.filter(Boolean).length;
 }

@@ -4,7 +4,8 @@ import { coachContext } from '@/server/repo/context';
 import { listNotifications, readNotificationSettings } from '@/server/commands/notifications';
 import { countMyPushDevices, publicVapidKey } from '@/server/commands/push';
 import { Heading, Stack, Text } from '@/design';
-import { NotificationList, NotificationSettings, PushSettings, SettingsFold } from '@/views/notifications';
+import { NotificationList, NotificationSettings, SettingsFold } from '@/views/notifications';
+import { PushSettings } from '@/views/push-device';
 
 export const metadata = { title: 'Notifications' };
 
@@ -24,7 +25,7 @@ export default async function CoachNotifications({ params }: { params: Promise<{
       {/* 13 déc. 2026 : le réglage du téléphone toujours visible (activer en un geste) ; seuls les e-mails sont repliés. */}
       <Stack as="section" gap={3} aria-labelledby="rappels">
         <Heading level={2} size={4} id="rappels">Sur cet appareil</Heading>
-        <PushSettings wid={wid} publicKey={publicVapidKey()} devices={devices} role="coach" />
+        <PushSettings wid={wid} user={actor.userId} publicKey={publicVapidKey()} devices={devices} role="coach" />
       </Stack>
       <SettingsFold summary={`E-mails · ${settings.email === 'none' ? 'aucun' : 'l’essentiel'}`}>
         <Stack as="section" gap={3} aria-labelledby="emails">

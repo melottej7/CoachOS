@@ -41,7 +41,15 @@ function harness() {
     return new Response(req.url.includes('/_next/static/') ? 'js' : page, { headers: { 'content-type': req.url.includes('/_next/static/') ? 'application/javascript' : 'text/html; charset=utf-8' } });
   };
   const listeners: Record<string, (e: unknown) => void> = {};
-  const self = { addEventListener: (t: string, f: (e: unknown) => void) => { listeners[t] = f; }, location: { origin: ORIGIN }, skipWaiting: () => {}, clients: { claim: async () => {} } };
+  const shown: { title: string; options: Record<string, unknown> }[] = [];
+  const posted: unknown[] = [];
+  let subscribed = true;
+  let blocked = false;
+  const registration = {
+    showNotification: async (title: string, options: Record<string, unknown>) => { if (blocked) throw new TypeError('No notification permission'); shown.push({ title, options }); },
+    pushManager: { getSubscription: async () => (subscribed ? { unsubscribe: async () => { subscribed = false; return true; } } : null) },
+  };
+  const self = { registration, addEventListener: (t: string, f: (e: unknown) => void) => { listeners[t] = f; }, location: { origin: ORIGIN }, skipWaiting: () => {}, clients: { claim: async () => {}, matchAll: async () => [{ postMessage: (m: unknown) => { posted.push(m); } }] } };
   runInNewContext(SRC, { self, caches, fetch, Response, Request, URL, Date, Promise, Math, Error, TypeError });
 
   async function go(url: string, init: { method?: string; mode?: string } = {}): Promise<Response | null> {
@@ -54,8 +62,13 @@ function harness() {
     await Promise.all(waits);
     return out;
   }
+  async function push(data: unknown) {
+    const waits: Promise<unknown>[] = [];
+    listeners.push!({ data: { json: () => data }, waitUntil: (p: Promise<unknown>) => waits.push(p) });
+    await Promise.all(waits);
+  }
   return {
-    go, stores,
+    go, stores, push, shown, posted, get subscribed() { return subscribed; }, set blocked(v: boolean) { blocked = v; },
     set online(v: boolean) { online = v; }, set page(v: string) { page = v; }, set redirectToLogin(v: boolean) { redirectToLogin = v; },
   };
 }
@@ -84,6 +97,26 @@ describe('service worker hors ligne (D-080)', () => {
     expect([...h.stores.keys()]).toEqual(['coachos-assets-v1']);
     h.online = false;
     expect(await (await h.go(`${ORIGIN}/_next/static/chunks/app.js`, { mode: 'no-cors' }))!.text()).toBe('js');
+  });
+
+  it('notification reçue : affichée, sonne même si elle remplace la précédente, et signalée à la page sans son contenu', async () => {
+    const h = harness();
+    await h.push({ title: 'CoachOS', body: 'Nouveau message de Camille', url: `${ORIGIN}/n/w1/n1`, tag: 'message' });
+    expect(h.shown[0]).toMatchObject({ title: 'CoachOS', options: { body: 'Nouveau message de Camille', tag: 'message', renotify: true } });
+    expect(h.posted).toEqual([{ type: 'coachos-push', tag: 'message', shown: true }]);
+    await h.push({}); // sans type : « renotify » interdit, sinon le navigateur refuse d’afficher
+    expect(h.shown[1]).toMatchObject({ title: 'CoachOS', options: { renotify: false } });
+    h.blocked = true; // l’appareil refuse l’affichage : la page l’apprend au lieu d’un silence
+    await h.push({ title: 'CoachOS', tag: 'test' });
+    expect(h.posted.at(-1)).toEqual({ type: 'coachos-push', tag: 'test', shown: false });
+  });
+
+  it('déconnexion demandée : l’appareil ne prévient plus ; ouvrir la page de connexion ne change rien', async () => {
+    const h = harness();
+    await h.go(`${ORIGIN}/login`);
+    expect(h.subscribed).toBe(true);
+    await h.go(`${ORIGIN}/auth/signout`, { method: 'POST' });
+    expect(h.subscribed).toBe(false);
   });
 
   it('déconnexion, changement d’identité ou session expirée : tout est effacé', async () => {

@@ -52,7 +52,8 @@ export default defineConfig({
       ANTHROPIC_API_KEY: '',
       // Brouillon de l’IA pour un message : éteint en production, allumé ici pour son parcours (IA simulée).
       COACHOS_AI_MESSAGE_REPLY: '1',
-      VAPID_PUBLIC_KEY: '',
+      // Clé publique d’essai : l’écran propose les notifications (e2e/notifications-appareil) ; sans clé privée, rien ne part.
+      VAPID_PUBLIC_KEY: 'BKhcSsQqOd-wXD07y8zKtrYWh0j_uexDpvlxweT01D5VdlSZWw-hF8H9VGGFa9b5NsesWJcX3xHF2jSM3aEDiRw',
       VAPID_PRIVATE_KEY: '',
       NEXT_TELEMETRY_DISABLED: '1',
       // D-211 : Hugo Petit (coach de l’espace B) tient le rôle du fondateur, qui lit les messages de tous les espaces.

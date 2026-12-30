@@ -38,6 +38,20 @@ function asAppError(error: unknown): AppError | null {
   return null;
 }
 
+/**
+ * D-067, D-118 : notifications du téléphone puis e-mails après la validation, sans retarder la réponse ni la faire échouer.
+ * Le téléphone d’abord : un e-mail lent ne le retarde plus (30 décembre 2026).
+ * after() : sur Vercel, la fonction reste active jusqu’à la fin des envois (sinon elle peut être gelée dès la réponse
+ * partie, et un rappel déjà marqué « envoyé » ne part jamais). Hors requête (tests), envoi direct sans attendre.
+ */
+function notifyAfter(origin: string) {
+  const flush = async () => {
+    await flushPushNotifications(origin).catch(() => undefined);
+    await flushNotificationEmails(origin).catch(() => undefined);
+  };
+  try { after(flush); } catch { void flush(); }
+}
+
 /** Mutation Web à cookie : origine, session, Idempotency-Key, JSON borné, puis commande. */
 export async function handleMutation(
   req: NextRequest,
@@ -72,14 +86,7 @@ export async function handleMutation(
       throw new AppError('MALFORMED_REQUEST', 'Corps JSON invalide.');
     }
     const result = await run({ actorId: actor.userId, idempotencyKey: key, requestId, body, origin: new URL(origin).origin });
-    // D-067 : e-mails de notification après la validation, sans retarder la réponse ni la faire échouer.
-    // after() : sur Vercel, la fonction reste active jusqu’à la fin des envois (sinon elle peut être gelée dès la réponse
-    // partie, et un rappel déjà marqué « envoyé » ne part jamais). Hors requête (tests), envoi direct sans attendre.
-    const flush = async () => {
-      await flushNotificationEmails(new URL(origin).origin).catch(() => undefined);
-      await flushPushNotifications(new URL(origin).origin).catch(() => undefined); // D-118
-    };
-    try { after(flush); } catch { void flush(); }
+    notifyAfter(new URL(origin).origin);
     return NextResponse.json(result.body, { status: result.status, headers: { 'x-request-id': requestId } });
   } catch (error) {
     const known = asAppError(error);
@@ -119,6 +126,7 @@ export async function handleBinaryMutation(
     if (declared > maxBytes) throw new AppError('INVALID_FIELDS', 'Certains champs sont à corriger.', [tooLarge]);
     const bytes = new Uint8Array(await req.arrayBuffer());
     const result = await run({ actorId: actor.userId, requestId, bytes });
+    notifyAfter(new URL(origin).origin); // un message vocal prévient aussi (30 décembre 2026)
     return NextResponse.json(result.body, { status: result.status, headers: { 'x-request-id': requestId } });
   } catch (error) {
     const known = asAppError(error);
