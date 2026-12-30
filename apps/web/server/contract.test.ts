@@ -20,7 +20,7 @@ import { confirmLevel, createGoal, createNote, createTeam, deleteNote, setTeamMe
 import { createAppointment, createTask, saveAutoRuleSettings, snoozeAutoTask, updateAppointment, updateTask } from './commands/tasks';
 import { addStarterLibrary, applyWeekTemplate, copyCoachosSession, importLibrary, importProgram, importProgramToAthlete, createTemplate, setTemplateFavorite, templateFromWorkout, updateTemplate, updateWeekTemplate, weekFromAthlete } from './commands/library';
 import { createGroupSession, publishGroupSession, updateGroupBase } from './commands/group-sessions';
-import { openConversation, reactMessage, reactTeamMessage, saveReceipt, saveTeamReceipt, sendMessage, sendTeamMessage, sendTeamVoice, sendVoice } from './commands/messages';
+import { editMessage, editTeamMessage, openConversation, reactMessage, reactTeamMessage, saveReceipt, saveTeamReceipt, sendMessage, sendTeamMessage, sendTeamVoice, sendVoice } from './commands/messages';
 import { deleteWorkspaceLogo, previewInvitation, saveWorkspaceProfile, setWorkspaceLogo } from './commands/workspace-profile';
 import { addDays, todayIn, weekStart } from '@coachos/domain';
 import { coachWorkout, openReviews } from './repo/coach';
@@ -352,6 +352,10 @@ describe('réponses conformes au contrat OpenAPI', () => {
     const tmid = (tm.body as { item: { id: string } }).item.id;
     const trx = await reactTeamMessage({ ...m(USERS.marine), teamId: team.id, messageId: tmid }, { emoji: '🔥' });
     check('/workspaces/{wid}/teams/{tid}/messages/{mid}/reaction', 'put', trx.status, trx.body);
+    const ed = await editMessage({ ...m(USERS.marine), conversationId: cid, messageId: (re.body as { item: { id: string } }).item.id }, { body: 'Bonjour Noah, corrigé' });
+    check('/workspaces/{wid}/conversations/{cid}/messages/{mid}', 'patch', ed.status, ed.body);
+    const ted = await editTeamMessage({ ...m(USERS.marine), teamId: team.id, messageId: tmid }, { body: 'Corrigé pour le groupe' });
+    check('/workspaces/{wid}/teams/{tid}/messages/{mid}', 'patch', ted.status, ted.body);
   });
 
   it('fiches conseils : création, correction, publication, suppression, PDF lu par l’IA (décision 2026-12-08-conseils)', async () => {

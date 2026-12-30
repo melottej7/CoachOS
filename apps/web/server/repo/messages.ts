@@ -38,6 +38,8 @@ export interface ThreadMessage {
   replyToFeedbackId?: string | null;
   /** D-249 : réactions regroupées par emoji, dans l’ordre d’arrivée. */
   reactions?: Reaction[];
+  /** Texte corrigé par son auteur après l’envoi. */
+  edited?: boolean;
 }
 
 /** Réaction regroupée : emoji, nombre de personnes, et si l’une d’elles est le lecteur. */
@@ -66,7 +68,7 @@ export interface InboxEntry {
   state?: 'invited' | 'active';
 }
 
-type MsgRow = { id: string; created_at: Date; body: string; sender_id: string | null; voice_id: string | null; voice_duration_s: number | null; appointment_id?: string | null; workout_id?: string | null; reply_to_id?: string | null; reply_to_feedback_id?: string | null };
+type MsgRow = { id: string; created_at: Date; body: string; sender_id: string | null; voice_id: string | null; voice_duration_s: number | null; appointment_id?: string | null; workout_id?: string | null; reply_to_id?: string | null; reply_to_feedback_id?: string | null; edited_at?: Date | null };
 
 async function me(tx: Tx): Promise<string> {
   return (await tx.query<{ uid: string }>('select auth.uid() as uid')).rows[0]!.uid;
@@ -143,7 +145,7 @@ export async function directThread(userId: string, wid: string, aid: string): Pr
     const coachIds = new Set((await tx.query<{ user_id: string }>('select user_id from public.memberships where workspace_id = $1 and active', [wid])).rows.map((r) => r.user_id));
     const rows = cid
       ? (await tx.query<MsgRow>(
-          `select * from (select id, created_at, body, sender_id, voice_id, voice_duration_s, appointment_id, workout_id, reply_to_id, reply_to_feedback_id from public.messages
+          `select * from (select id, created_at, body, sender_id, voice_id, voice_duration_s, appointment_id, workout_id, reply_to_id, reply_to_feedback_id, edited_at from public.messages
              where workspace_id = $1 and conversation_id = $2 order by created_at desc, id desc limit 200) x order by created_at, id`,
           [wid, cid],
         )).rows
@@ -174,6 +176,7 @@ export async function directThread(userId: string, wid: string, aid: string): Pr
           replyToId: m.reply_to_id ?? null,
           replyToFeedbackId: m.reply_to_feedback_id ?? null,
           reactions: reactions.get(m.id) ?? [],
+          edited: Boolean(m.edited_at),
         };
       }),
       // Retours de séance de l’élève (version observée), lisibles par l’élève et son coach affecté.
@@ -254,7 +257,7 @@ export async function teamThread(userId: string, wid: string, tid: string): Prom
     if (!t.rows[0]) return null;
     const uid = await me(tx);
     const rows = (await tx.query<MsgRow & { sender_name: string; sender_role: string }>(
-      `select * from (select id, created_at, body, sender_id, sender_name, sender_role, voice_id, voice_duration_s, reply_to_id from public.team_messages
+      `select * from (select id, created_at, body, sender_id, sender_name, sender_role, voice_id, voice_duration_s, reply_to_id, edited_at from public.team_messages
          where workspace_id = $1 and team_id = $2 order by created_at desc, id desc limit 200) x order by created_at, id`,
       [wid, tid],
     )).rows;
@@ -276,7 +279,7 @@ export async function teamThread(userId: string, wid: string, tid: string): Prom
       messages: rows.map((m) => ({
         id: m.id, createdAt: new Date(m.created_at).toISOString(), body: m.body, mine: m.sender_id === uid, senderName: m.sender_name,
         fromCoach: m.sender_role === 'coach', voiceId: m.voice_id, voiceDurationS: m.voice_duration_s === null ? null : Number(m.voice_duration_s),
-        replyToId: m.reply_to_id ?? null, replyToFeedbackId: null, reactions: reactions.get(m.id) ?? [],
+        replyToId: m.reply_to_id ?? null, replyToFeedbackId: null, reactions: reactions.get(m.id) ?? [], edited: Boolean(m.edited_at),
       })),
     };
   });

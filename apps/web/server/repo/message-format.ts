@@ -58,7 +58,7 @@ export function toUi(messages: ThreadMessage[], tz: string, opts: UiOptions = {}
       day, time: l.time, at: Date.parse(m.createdAt), appointment, event: null,
       workout: m.workout ? { label: workoutLabel(m.workout), href: opts.workoutHref ? opts.workoutHref(m.workout.id) : null } : null,
       workoutId: m.workoutId ?? null, replyToId: m.replyToId ?? null, replyToFeedbackId: m.replyToFeedbackId ?? null,
-      reactions: m.reactions ?? [],
+      reactions: m.reactions ?? [], edited: m.edited ?? false,
     };
   });
   const all = [...items, ...events].sort((a, b) => a.at - b.at);

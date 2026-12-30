@@ -195,6 +195,10 @@ export function Thread({ wid, target, messages, showNames, emptyText, otherName,
   const [copied, setCopied] = useState<string | null>(null);
   const [mine, setMine] = useState<Record<string, string | null>>({});
   const [reactError, setReactError] = useState<string | null>(null);
+  // Décision 2026-12-30-modifier-un-message : le message en cours de correction, et le nouveau texte montré dès l’enregistrement.
+  const [editing, setEditing] = useState<UiMessage | null>(null);
+  const [fixed, setFixed] = useState<Record<string, string>>({});
+  const canEdit = (m: UiMessage) => m.mine && !m.event && !m.voiceId && !m.appointment;
   // Décision 2026-12-09-gestes-instantanes : le message envoyé s’affiche tout de suite (« Envoi… ») ; il s’efface quand
   // la page relue contient un message de toi de plus avec ce texte, ou quand l’envoi échoue (le texte revient dans le champ).
   const [outbox, setOutbox] = useState<{ key: string; body: string; before: number }[]>([]);
@@ -228,7 +232,7 @@ export function Thread({ wid, target, messages, showNames, emptyText, otherName,
   }, [router]);
 
   // Réactions reçues du serveur : l’affichage provisoire n’a plus lieu d’être.
-  useEffect(() => { setMine({}); }, [messages]);
+  useEffect(() => { setMine({}); setFixed({}); }, [messages]);
 
   // Échap ferme le menu ou le choix d’emoji.
   useEffect(() => {
@@ -252,6 +256,8 @@ export function Thread({ wid, target, messages, showNames, emptyText, otherName,
       setReply({ id: m.id, feedback: false, workoutId: null, name: authorOf(m), mine: m.mine, label: null, excerpt: m.voiceId ? '🎤 Message vocal' : m.body });
     }
   }
+
+  function startEdit(m: UiMessage) { setSheet(null); setPicker(null); setReply(null); setEditing(fixed[m.id] ? { ...m, body: fixed[m.id]! } : m); }
 
   async function react(m: UiMessage, emoji: string) {
     setSheet(null);
@@ -327,6 +333,7 @@ export function Thread({ wid, target, messages, showNames, emptyText, otherName,
                     ) : null}
                     <button type="button" className={s.tool} aria-label="Répondre" title="Répondre" onClick={() => startReply(m)}><Icon name="reply" size={16} /></button>
                     {!m.voiceId && !m.appointment ? <button type="button" className={s.tool} aria-label="Copier le texte" title={copied === m.id ? 'Copié' : 'Copier'} onClick={() => void copy(m)}><Icon name={copied === m.id ? 'check' : 'copy'} size={16} /></button> : null}
+                    {canEdit(m) ? <button type="button" className={s.tool} aria-label="Modifier" title="Modifier" onClick={() => startEdit(m)}><Icon name="edit" size={16} /></button> : null}
                   </div>
                 )}>
                 {m.event ? <div className={cx(s.fbWrap, answering === m.event.feedbackId && s.fbWrapOpen)}><FeedbackBubble m={m} />{review ? <FeedbackActions wid={wid} review={review} e={m.event} open={answering === m.event.feedbackId} onToggle={() => setAnswering((x) => (x === m.event!.feedbackId ? null : m.event!.feedbackId))} /> : null}</div> : (
@@ -334,7 +341,8 @@ export function Thread({ wid, target, messages, showNames, emptyText, otherName,
                     {m.appointment ? <AppointmentCard a={m.appointment} /> : m.voiceId ? (
                       <VoicePlayer src={`/media/workspaces/${wid}/voice/${m.voiceId}`} seconds={m.voiceDurationS ?? 0}
                         label={`message vocal de ${m.mine ? 'toi' : m.senderName}, ${formatVoiceDuration(m.voiceDurationS ?? 0)}`} />
-                    ) : <Linkified text={m.body} />}
+                    ) : <Linkified text={fixed[m.id] ?? m.body} />}
+                    {m.edited || fixed[m.id] ? <span className={s.edited}>Modifié</span> : null}
                     <span className="ds-visually-hidden"> · {m.mine ? 'envoyé' : `de ${m.senderName}`} à {m.time}</span>
                   </div>
                 )}
@@ -370,11 +378,14 @@ export function Thread({ wid, target, messages, showNames, emptyText, otherName,
             {!sheetMsg.event ? <EmojiRow current={withMine(sheetMsg.reactions, mine[sheetMsg.id]).find((r) => r.mine)?.emoji ?? null} onPick={(e) => void react(sheetMsg, e)} className={s.sheetEmojis} autoFocus /> : null}
             <button type="button" className={s.sheetItem} onClick={() => startReply(sheetMsg)} autoFocus={Boolean(sheetMsg.event)}><Icon name="reply" size={20} /> Répondre</button>
             {!sheetMsg.voiceId && !sheetMsg.appointment ? <button type="button" className={s.sheetItem} onClick={() => void copy(sheetMsg)}><Icon name="copy" size={20} /> Copier le texte</button> : null}
+            {canEdit(sheetMsg) ? <button type="button" className={s.sheetItem} onClick={() => startEdit(sheetMsg)}><Icon name="edit" size={20} /> Modifier</button> : null}
             <button type="button" className={cx(s.sheetItem, s.sheetCancel)} onClick={() => setSheet(null)}>Annuler</button>
           </div>
         </div>
       ) : null}
-      <Composer wid={wid} target={target} about={about ?? null} reply={reply} onCancelReply={() => setReply(null)} onSent={() => setReply(null)} ai={answering ? null : aiReply} sending={sending} answering={Boolean(answering)} />
+      {editing ? <EditComposer key={editing.id} m={editing} url={target.kind === 'team' ? `${base(wid)}/teams/${target.teamId}/messages/${editing.id}` : `${base(wid)}/conversations/${target.conversationId}/messages/${editing.id}`}
+        onClose={() => setEditing(null)} onSaved={(body) => { setFixed((x) => ({ ...x, [editing.id]: body })); setEditing(null); router.refresh(); }} /> : null}
+      <Composer wid={wid} target={target} away={Boolean(editing)} about={about ?? null} reply={reply} onCancelReply={() => setReply(null)} onSent={() => setReply(null)} ai={answering ? null : aiReply} sending={sending} answering={Boolean(answering)} />
     </div>
   );
 }
@@ -505,7 +516,46 @@ function FeedbackActions({ wid, review, e, open, onToggle }: { wid: string; revi
 /** Barre d’écriture : réponse citée, micro, champ en pastille, envoi. Entrée envoie, Maj + Entrée passe à la ligne. */
 type AiDraft = { id: string; text: string; adjustment: string; caution: string; source: string };
 
-function Composer({ wid, target, about, reply, onCancelReply, onSent, ai, sending, answering = false }: {
+/** Corriger un message envoyé : son texte prend la place du champ d’écriture, qui garde ce qui y était commencé. */
+function EditComposer({ m, url, onClose, onSaved }: { m: UiMessage; url: string; onClose: () => void; onSaved: (body: string) => void }) {
+  const { run, pending, error } = useIntent<{ id: string; body: string }>();
+  const [text, setText] = useState(m.body);
+  const area = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => { const el = area.current; el?.focus(); el?.setSelectionRange(el.value.length, el.value.length); }, []);
+  useEffect(() => { const el = area.current; if (el) { el.style.height = 'auto'; el.style.height = `${Math.min(el.scrollHeight + el.offsetHeight - el.clientHeight, 120)}px`; } }, [text]);
+  async function save() {
+    const next = text.trim();
+    if (!next || pending) return;
+    if (next === m.body.trim()) { onClose(); return; }
+    const r = await run('PATCH', url, { body: next });
+    if (r) onSaved(r.body);
+  }
+  return (
+    <div className={s.composer}>
+      {error ? <Text size="sm" tone="danger" role="alert">{error.kind === 'error' ? error.fields[0]?.rule ?? error.message : 'Connexion perdue. Ta correction est conservée : réessaie.'}</Text> : null}
+      <div className={s.replyBar}>
+        <span className={s.replyBody}>
+          <span className={s.replyTo}><Icon name="edit" size={14} /> Modifier ton message</span>
+          <span className={s.replyExcerpt}>{m.body}</span>
+        </span>
+        <IconButton icon="close" size="sm" label="Annuler la modification" onClick={onClose} />
+      </div>
+      <div className={s.bar}>
+        <label className="ds-visually-hidden" htmlFor="msg-edit">Texte corrigé</label>
+        <textarea id="msg-edit" ref={area} className={s.input} rows={1} maxLength={2000} value={text} onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') { e.preventDefault(); onClose(); return; }
+            if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void save(); }
+          }} />
+        <button type="button" className={cx(s.round, s.send)} disabled={pending || !text.trim()} onClick={() => void save()} aria-label="Enregistrer la modification"><Icon name="check" size={20} /></button>
+      </div>
+    </div>
+  );
+}
+
+function Composer({ wid, target, about, reply, onCancelReply, onSent, ai, sending, answering = false, away = false }: {
+  /** Un message est en cours de correction : le champ d’écriture s’efface, son texte commencé reste. */
+  away?: boolean;
   /** Un panneau de réponse est ouvert sous un retour : au téléphone, un seul champ à l’écran (13 déc. 2026). */
   answering?: boolean;
   wid: string; target: Target; about: { workoutId: string; label: string } | null;
@@ -597,7 +647,7 @@ function Composer({ wid, target, about, reply, onCancelReply, onSent, ai, sendin
   }
 
   return (
-    <div className={cx(s.composer, answering && s.composerAside)} data-tour="message-composer">
+    <div className={cx(s.composer, answering && s.composerAside, away && s.composerAway)} data-tour="message-composer">
       {error ? <Text size="sm" tone="danger" role="alert">{error.kind === 'error' ? error.fields[0]?.rule ?? error.message : 'Connexion perdue. Ton message est conservé : réessaie.'}</Text> : null}
       {reply ? (
         <div className={s.replyBar}>
