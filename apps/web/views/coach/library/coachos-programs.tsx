@@ -57,29 +57,23 @@ export function CoachosPrograms({ wid, athletes, copies, modules = { endurance: 
 
   return (
     <Stack gap={4}>
-      <Stack gap={1}>
-        <Heading level={2} size={3} id="coachos-programs-title">Programmes CoachOS · {all.length}</Heading>
-        <Text size="sm" muted>
-          Plusieurs semaines déjà rangées, avec une semaine plus légère et des tests pour mesurer le progrès. Donne-les à un élève
-          à partir d’un lundi : tout arrive en brouillons, chaque séance lui dit où il en est.
-        </Text>
-      </Stack>
+      <Heading level={2} size={3} id="coachos-programs-title" className="ds-visually-hidden">Programmes CoachOS · {all.length}</Heading>
       {sports.length > 1 ? (
-        <ChipChoice legend="Sport" name="cop-sport" clearable={false} value={sport ?? 'all'}
+        <ChipChoice line legend="Sport" name="cop-sport" clearable={false} value={sport ?? 'all'}
           onChange={(v) => { setSport(!v || v === 'all' ? null : v); setGoal(null); setLevel(null); setFreq(null); reset(); }}
           options={[{ value: 'all' as const, label: 'Tous' }, ...sports.map((x) => ({ value: x, label: `${SPORT_LABELS[x]} · ${all.filter((p) => p.sport === x).length}` }))]} />
       ) : null}
       {sport && goals.length > 1 ? (
-        <ChipChoice legend="Objectif" name="cop-goal" value={goal} onChange={(v) => { setGoal(v); setLevel(null); setFreq(null); reset(); }}
+        <ChipChoice line legend="Objectif" name="cop-goal" value={goal} onChange={(v) => { setGoal(v); setLevel(null); setFreq(null); reset(); }}
           options={goals.map((g) => ({ value: g, label: g }))} />
       ) : null}
       {levels.length > 1 ? (
-        <ChipChoice legend="Niveau" name="cop-level" value={level} onChange={(v) => { setLevel(v); setFreq(null); reset(); }}
+        <ChipChoice line legend="Niveau" name="cop-level" value={level} onChange={(v) => { setLevel(v); setFreq(null); reset(); }}
           options={levels.map((l) => ({ value: l, label: TEMPLATE_LEVEL_LABELS[l] }))} />
       ) : null}
       {freqs.length > 1 ? (
-        <ChipChoice legend="Séances par semaine" name="cop-freq" value={freq} onChange={(v) => { setFreq(v); reset(); }}
-          options={freqs.map((n) => ({ value: n, label: String(n) }))} />
+        <ChipChoice line legend="Séances par semaine" name="cop-freq" value={freq} onChange={(v) => { setFreq(v); reset(); }}
+          options={freqs.map((n) => ({ value: n, label: `${n} / sem.` }))} />
       ) : null}
       <Text size="sm" muted aria-live="polite">{shown.length} programme{shown.length > 1 ? 's' : ''}</Text>
       <ul className={s.grid} aria-labelledby="coachos-programs-title">
@@ -88,13 +82,11 @@ export function CoachosPrograms({ wid, athletes, copies, modules = { endurance: 
           return (
             <li key={p.id} className={s.card}>
               <div className={s.cardTop}>
-                <Badge tone="info">CoachOS</Badge>
-                <Badge>{TEMPLATE_LEVEL_LABELS[p.level]}</Badge>
                 <span>{SPORT_LABELS[p.sport]} · {p.goal}</span>
+                <Badge>{TEMPLATE_LEVEL_LABELS[p.level]}</Badge>
               </div>
               <h3 className={s.title}>{p.title}</h3>
               <span className={s.total}>{p.weeks} semaines · {describePerWeek(p)}</span>
-              <Text size="sm">{p.summary}</Text>
               <Disclosure summary={`Voir les ${p.weeks} semaines`}>
                 <ol className={s.days} aria-label={`Semaines de « ${p.title} »`}>
                   {p.plan.map((w) => (
@@ -107,6 +99,7 @@ export function CoachosPrograms({ wid, athletes, copies, modules = { endurance: 
                 </ol>
               </Disclosure>
               <Disclosure summary="Consignes du programme">
+                <Text size="sm">{p.summary}</Text>
                 <Text prose size="sm">{p.notes}</Text>
                 <Text size="sm" muted>Ajoutées à la première séance de l’élève.</Text>
               </Disclosure>
@@ -122,7 +115,7 @@ export function CoachosPrograms({ wid, athletes, copies, modules = { endurance: 
                   </Button>
                   {mine
                     ? <LinkButton size="sm" href="#semaines" icon="check">Dans mes semaines types</LinkButton>
-                    : <Button size="sm" icon="copy" disabled={Boolean(busy)} onClick={async () => { if (await copy(p.id)) router.refresh(); }}>Copier dans mes semaines types</Button>}
+                    : <Button size="sm" icon="copy" disabled={Boolean(busy)} onClick={async () => { if (await copy(p.id)) router.refresh(); }} aria-label="Copier dans mes semaines types">Copier</Button>}
                 </div>
               )}
               {failed === p.id ? <Text size="sm" tone="danger" role="alert">Copie impossible. Réessaie.</Text> : null}

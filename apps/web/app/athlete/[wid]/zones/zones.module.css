@@ -2,10 +2,15 @@
 .zone { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--ds-3); align-items: center; padding: var(--ds-3) var(--ds-4); }
 .zone + .zone { border-top: 1px solid var(--ds-rule); }
 .chips { display: flex; gap: 2px; }
+/* Cinq zones : certaines en couvrent deux ; les noms restent alignés. */
+.zones:has(.chips > :nth-child(2)) .chips { min-width: 74px; }
 .text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .target { font-family: var(--ds-font-display); font-weight: 600; font-size: var(--ds-text-lg); font-variant-numeric: tabular-nums; text-align: right; }
 .steps { margin: 0; padding-left: 1.25em; display: flex; flex-direction: column; gap: var(--ds-1); }
+.uses { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--ds-3); }
+.uses > li { display: flex; flex-direction: column; gap: 2px; }
+/* Au téléphone, l’allure reste à droite, sur la même ligne que le nom de la zone. */
 @media (max-width: 520px) {
-  .zone { grid-template-columns: auto minmax(0, 1fr); }
-  .target { grid-column: 2; text-align: left; }
+  .zone { gap: var(--ds-2); padding: var(--ds-3); }
+  .target { font-size: var(--ds-text-base); max-width: 7.5em; }
 }

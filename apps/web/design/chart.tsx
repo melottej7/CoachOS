@@ -52,7 +52,14 @@ export function WeekBars({ bars, title, unit = 'minutes', legend, series }: { ba
   const active = hover === null ? null : bars[hover];
   // Sur petit écran, le graphique défile : on montre d’abord les semaines les plus récentes.
   const frame = useRef<HTMLDivElement>(null);
-  useEffect(() => { const f = frame.current; if (f) f.scrollLeft = f.scrollWidth; }, [bars.length]);
+  useEffect(() => {
+    const f = frame.current;
+    if (!f) return;
+    // Rangé dans un repli fermé, il n’a pas encore de largeur : on se place à sa première apparition.
+    const see = new ResizeObserver(() => { if (f.clientWidth) { f.scrollLeft = f.scrollWidth; see.disconnect(); } });
+    see.observe(f);
+    return () => see.disconnect();
+  }, [bars.length]);
   const pct = hover === null ? 0 : ((36 + hover * W + W / 2) / width) * 100;
   return (
     <figure className={s.chart} aria-label={title}>

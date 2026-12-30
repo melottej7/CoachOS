@@ -33,10 +33,10 @@ test('dicter une séance : proposition relue, corrigée, insérée en brouillon'
   await input.fill('échauffement 10 minutes vélo, puis presse 4 séries de 10 à 60 kilos, 2 minutes de repos, tirage poitrine 3 fois 12, fais un truc sympa');
   await coach.getByRole('button', { name: 'Proposer la séance' }).click();
   await expect(coach.getByText('IA simulée', { exact: true })).toBeVisible();
-  // Ce qui ne se lit pas est signalé et laissé de côté ; le reste est prêt à relire.
+  // Ce qui ne se lit pas est signalé et reste dans le texte, à corriger sur place : aucune ligne n’est retirée en silence.
   await expect(coach.getByText(/« fais un truc sympa » ·/)).toBeVisible();
   const draft = coach.getByLabel('Texte de la séance (modifiable)');
-  await expect(draft).toHaveValue("échauffement 10' vélo effort 3/10 + 4×10 presse à cuisses 60kg R2' + 3×12 tirage poitrine");
+  await expect(draft).toHaveValue("échauffement 10' vélo effort 3/10 + 4×10 presse à cuisses 60kg R2' + 3×12 tirage poitrine + fais un truc sympa");
   await expect(coach.getByText(/machine : choisis-la depuis « Exercice »/)).toBeVisible();
   // Le coach corrige : 3 séries de tirage passent à 15 répétitions, et il ajoute du gainage.
   await draft.fill("échauffement 10' RPE3 « vélo » + 4×10 presse à cuisses 60kg R2' + 3×15 tirage poitrine + 3×45\" gainage");
@@ -45,6 +45,7 @@ test('dicter une séance : proposition relue, corrigée, insérée en brouillon'
   await shot(coach, 'dictee-proposition-390');
   await coach.getByRole('button', { name: 'Insérer dans la séance' }).click();
   await expect(coach.getByRole('status').filter({ hasText: 'Inséré dans la séance' })).toBeVisible();
+  await coach.getByText('Ce que lira l’élève').click();
   await expect(coach.getByText(/3 × \(Tirage poitrine · 15 répétitions\)/).filter({ visible: true }).first()).toBeVisible();
   await coach.getByRole('button', { name: 'Enregistrer le brouillon' }).click();
   await coach.waitForURL(/\/workouts\/[0-9a-f-]{36}\?notice=saved/);

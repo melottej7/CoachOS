@@ -66,7 +66,7 @@ export function NavHistory() {
 export function useBack(fallback: string | null): { can: boolean; go: () => void } {
   const router = useRouter();
   const n = useSyncExternalStore(subscribe, depth, () => 0);
-  const up = (to: string) => { replacedTo = new URL(to, window.location.origin).pathname; router.replace(to); };
+  const up = (to: string) => { const path = new URL(to, window.location.origin).pathname; replacedTo = path === window.location.pathname ? null : path; router.replace(to); };
   return {
     can: n > 1 || fallback !== null,
     go() {

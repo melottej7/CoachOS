@@ -20,7 +20,7 @@ async function as(browser: Browser, who: string, viewport: { width: number; heig
 for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
   test(`pack métier à ${viewport.width} px : dit dans Mon espace, bornes proposées dans Ma méthode`, async ({ browser }) => {
     const p = await as(browser, 'Marine Roy', viewport);
-    await p.goto(`/coach/${WS_A}/settings`);
+    await p.goto(`/coach/${WS_A}/settings?onglet=espace`);
     const pack = p.getByRole('region', { name: /^Tes? packs? métier : / });
     await expect(pack).toBeVisible();
     // L’essentiel d’abord (9 déc. 2026) : le pack en une ligne repliée, le détail au toucher.

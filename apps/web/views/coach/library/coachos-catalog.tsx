@@ -7,8 +7,9 @@ import {
   structureTotals, TEMPLATE_LEVEL_LABELS, TEMPLATE_LEVELS, todayIn, type CoachosMethod, type Modules, type Sport, type TemplateLevel, isHybrid
 } from '@coachos/domain';
 import { mutate, newKey } from '@/components/api-client';
-import { Badge, Button, ChipChoice, Heading, Input, LinkButton, Stack, Text } from '@/design';
+import { Badge, Button, ChipChoice, Heading, Icon, Input, LinkButton, Stack, Text } from '@/design';
 import { prepareCoachos } from '@/views/coach/workout/coachos-prepare';
+import { CardVisual } from './card-visual';
 import { TemplatePreview, UseForm } from './template-preview';
 import { cx } from '@/design/cx';
 import s from './library.module.css';
@@ -50,9 +51,8 @@ export function CoachosCatalog({ wid, athletes, copies, modules = { endurance: t
   const opened = open ? all.find((x) => x.id === open) : undefined;
   const badges = (x: (typeof all)[number]) => (
     <>
-      <Badge tone="info">CoachOS</Badge>
-      <Badge>{TEMPLATE_LEVEL_LABELS[x.level]}</Badge>
       <span>{x.sport === 'strength' ? '' : `${SPORT_LABELS[x.sport]} · `}{COACHOS_METHOD_LABELS[x.method]}</span>
+      <Badge>{TEMPLATE_LEVEL_LABELS[x.level]}</Badge>
     </>
   );
 
@@ -77,23 +77,17 @@ export function CoachosCatalog({ wid, athletes, copies, modules = { endurance: t
 
   return (
     <Stack gap={4}>
-      <Stack gap={1} data-tour="library-coachos">
-        <Heading level={2} size={3} id="coachos-title">Séances CoachOS · {all.length}</Heading>
-        <Text size="sm" muted>
-          Des séances prêtes, par sport, objectif et niveau, écrites par CoachOS. Elles ne changent pas : utilise-les telles quelles
-          pour un élève, ou copie-les dans tes séances types pour les adapter.
-        </Text>
-      </Stack>
+      <Heading level={2} size={3} id="coachos-title" className="ds-visually-hidden">Séances CoachOS · {all.length}</Heading>
       <label className="ds-visually-hidden" htmlFor="cos-q">Chercher parmi les séances CoachOS</label>
       <Input id="cos-q" type="search" placeholder="Rechercher : fessiers, sweet spot, CSS, wall balls…" value={q} onChange={(e) => setQ(e.target.value)} />
       {sports.length > 1 ? (
-        <ChipChoice legend="Sport" name="cos-sport" clearable={false} value={sport ?? 'all'} onChange={(v) => { setSport(!v || v === 'all' ? null : v); setMethod(null); }}
+        <ChipChoice line legend="Sport" name="cos-sport" clearable={false} value={sport ?? 'all'} onChange={(v) => { setSport(!v || v === 'all' ? null : v); setMethod(null); }}
           options={[{ value: 'all' as const, label: 'Tous' }, ...sports.map((x) => ({ value: x, label: `${SPORT_LABELS[x]} · ${all.filter((y) => y.sport === x).length}` }))]} />
       ) : null}
-      <ChipChoice legend="Niveau" name="cos-level" clearable={false} value={level ?? 'all'} onChange={(v) => setLevel(!v || v === 'all' ? null : v)}
+      <ChipChoice line legend="Niveau" name="cos-level" clearable={false} value={level ?? 'all'} onChange={(v) => setLevel(!v || v === 'all' ? null : v)}
         options={[{ value: 'all' as const, label: 'Tous niveaux' }, ...TEMPLATE_LEVELS.map((l) => ({ value: l, label: TEMPLATE_LEVEL_LABELS[l] }))]} />
       {sport ? (
-        <ChipChoice legend={sport === 'strength' ? 'Méthode' : isHybrid(sport) ? 'Type de séance' : 'Objectif'} name="cos-method" clearable={false} value={method ?? 'all'} onChange={(v) => setMethod(!v || v === 'all' ? null : v)}
+        <ChipChoice line legend={sport === 'strength' ? 'Méthode' : isHybrid(sport) ? 'Type de séance' : 'Objectif'} name="cos-method" clearable={false} value={method ?? 'all'} onChange={(v) => setMethod(!v || v === 'all' ? null : v)}
           options={[{ value: 'all' as const, label: sport === 'strength' ? 'Toutes' : 'Tous' }, ...coachosMethodsOf(sport).map((m) => ({ value: m, label: COACHOS_METHOD_LABELS[m] }))]} />
       ) : null}
       {method ? <Text size="sm" muted>{COACHOS_METHOD_HINTS[method]}</Text> : null}
@@ -108,23 +102,18 @@ export function CoachosCatalog({ wid, athletes, copies, modules = { endurance: t
                   {badges(x)}
                 </div>
                 <h3 className={s.title}>
-                  <button type="button" className={s.open} onClick={() => setOpen(x.id)} aria-haspopup="dialog">{x.workout.title}</button>
+                  <button type="button" className={s.open} onClick={() => setOpen(x.id)} aria-haspopup="dialog">{x.workout.title}<Icon name="chevronRight" size={16} /></button>
                 </h3>
-                <span className={s.total}>{describeTotals(structureTotals(x.workout.intervals, { sport: x.sport }))}</span>
-                {/* Audit d’usage (T6) : trois blocs par carte ; le reste à l’aperçu (titre) ; dix séances tiennent sur un écran à 1440 px. */}
-                <ol className={s.blocks}>
-                  {x.workout.intervals.slice(0, 3).map((b, k) => <li key={k}>{describeBlock(b, x.sport)}</li>)}
-                  {x.workout.intervals.length > 3 ? <li className={s.more}>+ {x.workout.intervals.length - 3} bloc{x.workout.intervals.length - 3 > 1 ? 's' : ''}, voir l’aperçu</li> : null}
-                </ol>
+                <CardVisual workout={x.workout} />
                 {use === x.id ? (
                   <UseForm label={`Utiliser « ${x.workout.title} »`} idPrefix={`cos-${x.id}`} athletes={athletes} who={who} setWho={setWho} date={date} setDate={setDate}
                     busy={busy === x.id} onSubmit={() => void start(x.id)} onCancel={() => setUse(null)} />
                 ) : (
                   <div className={s.cardActions}>
-                    <Button size="sm" variant="primary" onClick={() => setUse(x.id)} disabled={!athletes.length}>Utiliser pour un élève</Button>
+                    <Button size="sm" variant="primary" onClick={() => setUse(x.id)} disabled={!athletes.length} aria-label="Utiliser pour un élève">Utiliser</Button>
                     {mine
                       ? <LinkButton size="sm" href={`/coach/${wid}/library/${mine}`} icon="check">Ma copie</LinkButton>
-                      : <Button size="sm" icon="copy" loading={busy === x.id} disabled={Boolean(busy)} onClick={() => void copy(x.id)}>Copier dans mes séances</Button>}
+                      : <Button size="sm" icon="copy" loading={busy === x.id} disabled={Boolean(busy)} onClick={() => void copy(x.id)} aria-label="Copier dans mes séances">Copier</Button>}
                   </div>
                 )}
                 {failed === x.id ? <Text size="sm" tone="danger" role="alert">Copie impossible. Réessaie.</Text> : null}

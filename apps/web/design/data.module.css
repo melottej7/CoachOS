@@ -15,9 +15,11 @@
 .meterInk > span { background: var(--ds-ink); }
 
 .kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; border: 1px solid var(--ds-rule); border-radius: var(--ds-radius-lg); background: var(--ds-rule); overflow: hidden; margin: 0; }
-@media (min-width: 900px) { .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 899px) { .kpi:last-child:nth-child(odd) { grid-column: span 2; } }
+@media (min-width: 900px) { .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } .kpi:last-child:nth-child(3n + 2) { grid-column: span 2; } }
 .kpi { display: flex; flex-direction: column; gap: 6px; padding: var(--ds-4); background: var(--ds-surface); min-width: 0; }
 .kpi dd { margin: 0; }
+.kpiRow { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--ds-2); }
 .kpiValue { font-family: var(--ds-font-display); font-weight: 600; font-size: 32px; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
 .kpiDelta { font-size: var(--ds-text-xs); font-weight: 600; color: var(--ds-ink-2); }
 /* Le sens « mieux / moins bien » n’est pas connu ici (plus d’effort n’est pas forcément mieux) : couleur neutre-chaude. */

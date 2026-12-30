@@ -27,6 +27,7 @@ test('chaque exercice dans son unité : répétitions, secondes, mètres ; l’�
   await coach.locator('#title').fill(`Unités e2e ${Date.now().toString(36)}`);
   await coach.locator('#sport').selectOption('strength');
   for (const name of ['Planche', 'Traîneau poussé', 'Squat']) await addExercise(coach, name);
+  await coach.getByText('Ce que lira l’élève').click();
   await expect(coach.getByRole('listitem').filter({ hasText: /^3 × \(Planche · 30 s \/ repos 1 min 30 s\)$/ })).toBeVisible();
   await expect(coach.getByRole('listitem').filter({ hasText: /^3 × \(Traîneau poussé · 25 m \/ repos 1 min 30 s\)$/ })).toBeVisible();
   // La carte réduite se rouvre d’un toucher : quatre mesures, dont « Distance », tiennent à 390 px.

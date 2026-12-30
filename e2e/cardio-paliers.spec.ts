@@ -74,7 +74,8 @@ test('le coach programme un cardio en paliers ; l’élève le lit et le suit pa
   await expect(level(4)).toHaveValue('1');
   await addExercise(coach, 'Squat goblet');
   await expect(coach.getByLabel('Exercice').last()).toHaveValue('Squat goblet');
-  // « Ce que lira l’élève » :
+  // « Ce que lira l’élève », à la demande :
+  await coach.getByText('Ce que lira l’élève', { exact: true }).click();
   await expect(coach.getByRole('listitem').filter({ hasText: /^Vélo elliptique · 19 min : 5 min · niveau 1, 7 min · niveau 2, 5 min · niveau 3, 2 min · niveau 1$/ })).toBeVisible();
   await shot(coach, 'cardio-editeur-1440');
   expect(await overflow(coach)).toBe(0);

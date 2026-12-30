@@ -33,7 +33,7 @@ test('méthode CoachOS : phases, volume visé et test, puis publié et vu par l�
 
   // Élève, au téléphone : bilan de base par l’API, objectif daté dans son formulaire.
   const camille = await as(browser, 'Camille Laurent', { width: 390, height: 844 });
-  await camille.goto(`/athlete/${WS_A}/setup`);
+  await camille.goto(`/athlete/${WS_A}/setup#infos`);
   const put = await camille.evaluate(async ({ wid }) => (await fetch(`/api/v1/workspaces/${wid}/athlete-profile`, {
     method: 'PUT', headers: { 'content-type': 'application/json', 'idempotency-key': crypto.randomUUID() },
     body: JSON.stringify({ sport: 'running', level: 'intermediate', experience: '1to3', weeklySessions: '2to3', weeklyHours: '2to4', practiceStatus: 'regular', longestRecent: '45to60', availableDays: [2, 4, 7] }),

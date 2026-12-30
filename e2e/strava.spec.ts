@@ -42,9 +42,9 @@ test('relier Strava, choisir sa sortie dans son retour, le coach la lit, puis d�
   const title = `Footing Strava ${Date.now().toString(36)}`;
   const sid = await plannedRun(coach, title);
   const camille = await as(browser, 'Camille Laurent', 390);
-  await camille.goto(`/athlete/${WS_A}/setup`);
+  await camille.goto(`/athlete/${WS_A}/setup#strava`);
   const card = camille.locator('#strava');
-  await expect(card.getByRole('heading', { name: 'Strava' })).toBeVisible();
+  await expect(card.getByText('Strava', { exact: true })).toBeVisible();
   await expect(card.getByText(/Rien ne part à une IA/)).toBeVisible();
 
   // Annuler sur Strava : rien n’est relié, un message le dit.
@@ -59,7 +59,7 @@ test('relier Strava, choisir sa sortie dans son retour, le coach la lit, puis d�
   await camille.getByRole('link', { name: 'Autoriser' }).click();
   await camille.waitForURL(/strava=ok/);
   await expect(camille.getByText('Strava est relié')).toBeVisible();
-  await expect(camille.locator('#strava').getByText('Relié', { exact: true })).toBeVisible();
+  await expect(camille.locator('#strava').getByText('Relié', { exact: true })).toHaveCount(1);
   await shot(camille, 'strava-profil-390');
   expect(await overflow(camille)).toBe(0);
 
@@ -114,7 +114,7 @@ test('relier Strava, choisir sa sortie dans son retour, le coach la lit, puis d�
   await expect(coach.locator('#strava')).toHaveCount(0);
 
   // Délier : l’élève confirme, la carte revient à « Relier ».
-  await camille.goto(`/athlete/${WS_A}/setup`);
+  await camille.goto(`/athlete/${WS_A}/setup#strava`);
   await camille.locator('#strava').getByRole('button', { name: 'Délier Strava' }).click();
   await expect(camille.getByText('Tes retours déjà envoyés restent tels quels.')).toBeVisible();
   await camille.locator('#strava').getByRole('button', { name: 'Délier Strava' }).click();
@@ -135,7 +135,7 @@ test('relier Strava, choisir sa sortie dans son retour, le coach la lit, puis d�
 /** Décision 2026-12-10-seance-libre-strava : une séance hors programme se remplit depuis Strava ; le coach voit d’où viennent les chiffres. */
 test('séance hors programme depuis Strava : formulaire rempli, provenance chez le coach', async ({ browser }) => {
   const camille = await as(browser, 'Camille Laurent', 390);
-  await camille.goto(`/athlete/${WS_A}/setup`);
+  await camille.goto(`/athlete/${WS_A}/setup#strava`);
   await camille.locator('#strava').getByRole('link', { name: 'Relier mon compte Strava' }).click();
   await camille.getByRole('link', { name: 'Autoriser' }).click();
   await camille.waitForURL(/strava=ok/);
@@ -174,7 +174,7 @@ test('séance hors programme depuis Strava : formulaire rempli, provenance chez 
   await blocs.scrollIntoViewIfNeeded();
   await shot(coach, 'blocs-coach-390');
 
-  await camille.goto(`/athlete/${WS_A}/setup`);
+  await camille.goto(`/athlete/${WS_A}/setup#strava`);
   await camille.locator('#strava').getByRole('button', { name: 'Délier Strava' }).click();
   await camille.locator('#strava').getByRole('button', { name: 'Délier Strava' }).click();
   await expect(camille.locator('#strava').getByRole('link', { name: 'Relier mon compte Strava' })).toBeVisible();

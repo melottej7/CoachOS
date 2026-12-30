@@ -46,6 +46,7 @@ test('une carte d’exercice : 6 séries de 20 s, 40 s de récupération ; l’�
   await card.getByLabel('Minutes de récupération').fill('0');
   await card.getByLabel('Secondes de récupération').fill('40');
   await expect(card.getByText('6 séries', { exact: true })).toBeVisible();
+  await coach.getByText('Ce que lira l’élève').click();
   await expect(coach.getByRole('listitem').filter({ hasText: /^6 × \(Planche · 20 s \/ repos 40 s\)$/ })).toBeVisible();
   await expect(coach.getByText(/Total : 6 min/)).toBeVisible();
   expect(await overflow(coach)).toBe(0);

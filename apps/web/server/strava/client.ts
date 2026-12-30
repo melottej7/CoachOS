@@ -34,8 +34,30 @@ export interface StravaApi {
   laps(accessToken: string, activityId: string): Promise<StravaRawLap[]>;
 }
 
+/**
+ * Décision 2026-12-30-strava-en-pause : à qui s’adresse le refus de Strava ?
+ * - « app » : CoachOS lui-même (application mise en pause, par exemple quand l’abonnement Strava de son propriétaire s’arrête) ;
+ * - « limit » : trop d’élèves reliés pour l’accès accordé à CoachOS ;
+ * - null : ce compte-là, ou une panne passagère.
+ */
+export type StravaRefusal = 'app' | 'limit' | null;
+
 export class StravaError extends Error {
-  constructor(public status: number, message: string) { super(message); this.name = 'StravaError'; }
+  constructor(public status: number, message: string, public refusal: StravaRefusal = null) { super(message); this.name = 'StravaError'; }
+}
+
+/** Lit la réponse d’erreur de Strava : `{ message, errors: [{ resource, field, code }] }`. Le détail journalisé est court et sans donnée d’élève. */
+export function readStravaFault(status: number, json: unknown): { refusal: StravaRefusal; detail: string } {
+  const body = (json && typeof json === 'object' ? json : {}) as { message?: unknown; errors?: unknown };
+  const word = (v: unknown) => (typeof v === 'string' ? v.replace(/[^\p{L}\p{N} _:-]/gu, '').slice(0, 60) : '');
+  const errors = (Array.isArray(body.errors) ? body.errors : []).slice(0, 3)
+    .map((e: { resource?: unknown; field?: unknown; code?: unknown } | null) => ({ resource: word(e?.resource), field: word(e?.field), code: word(e?.code) }));
+  const detail = errors.map((e) => `${e.resource}/${e.field}/${e.code}`).join(', ') || word(body.message);
+  if (status === 429 || status >= 500) return { refusal: null, detail };
+  const said = `${word(body.message)} ${errors.map((e) => `${e.field} ${e.code}`).join(' ')}`;
+  if (/limit/i.test(said) && /athlete/i.test(said)) return { refusal: 'limit', detail };
+  if (status === 403 || errors.some((e) => e.resource === 'Application')) return { refusal: 'app', detail };
+  return { refusal: null, detail };
 }
 
 let override: StravaApi | null | undefined;
@@ -63,7 +85,11 @@ function liveStrava(clientId: string, clientSecret: string, base: string): Strav
   async function call(path: string, init: RequestInit): Promise<unknown> {
     const res = await fetch(`${base}${path}`, { ...init, cache: 'no-store', signal: AbortSignal.timeout(10_000) });
     const json = await res.json().catch(() => null);
-    if (!res.ok) throw new StravaError(res.status, `Strava ${res.status}`);
+    if (!res.ok) {
+      const { refusal, detail } = readStravaFault(res.status, json);
+      console.warn(JSON.stringify({ module: 'strava', code: 'STRAVA_REFUSED', status: res.status, refusal, detail }));
+      throw new StravaError(res.status, `Strava ${res.status}`, refusal);
+    }
     return json;
   }
   const form = (data: Record<string, string>) => ({

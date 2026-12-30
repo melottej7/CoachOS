@@ -1,5 +1,5 @@
 import { expect, test } from './contextes';
-import type { Browser, Page } from '@playwright/test';
+import type { Browser, Page } from './contextes';
 
 /**
  * D-274 · « Choisir d’entrée entre mon calendrier de coach, celui d’un élève ou un autre » : un sélecteur « Calendrier de »

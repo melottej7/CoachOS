@@ -27,6 +27,16 @@ export async function listAssignedAthletes(userId: string, wid: string): Promise
   });
 }
 
+/** Groupes ouverts qui ont au moins un élève suivi, pour une séance de groupe (« Pour le groupe … »). */
+export async function teamsWithMembers(userId: string, wid: string): Promise<{ id: string; name: string }[]> {
+  return readAs(userId, async (tx) => (await tx.query<{ id: string; name: string }>(
+    `select t.id, t.name from public.teams t
+     where t.workspace_id = $1 and t.archived_at is null
+       and exists (select 1 from public.team_athletes ta join public.athletes a on a.workspace_id = ta.workspace_id and a.id = ta.athlete_id
+                   where ta.workspace_id = t.workspace_id and ta.team_id = t.id and a.state <> 'archived')
+     order by t.sort_order, t.name`, [wid])).rows);
+}
+
 export interface CoachWorkoutCard {
   id: string;
   localDate: string;

@@ -15,7 +15,7 @@ import { MovableWeek } from '@/views/athlete/movable-week';
 import { DayFlagsEditor } from '@/views/athlete/cycle/day-flags-editor';
 import { WeekDotsLine } from '@/views/week-dots';
 import {
-  Banner, Card, Cluster, EmptyState, Icon, Eyebrow, Heading, IconLinkButton, LinkButton, MonthGrid, SegmentedLinks, Stack, Stats, Text,
+  Banner, Cluster, EmptyState, Eyebrow, FoldRow, FoldRows, Heading, Icon, IconLinkButton, LinkButton, LinkList, LinkListItem, MonthGrid, SegmentedLinks, Stack, Stats, Text,
   type CalendarDay, type CalendarItem,
 } from '@/design';
 
@@ -50,16 +50,17 @@ function totals(list: AthleteWorkout[]) {
 /** D-213 · Jours « Pas de grosse séance » : ce que voit son coach, à ajouter ou retirer ; accès à « Mon cycle ». */
 function DayFlagsCard({ base, wid, userId, today, days }: { base: string; wid: string; userId: string; today: string; days: string[] }) {
   return (
-    <Card as="section" pad={5} aria-labelledby="flags-title">
-      <Stack gap={3}>
-        <Cluster between gap={2}>
-          <Heading level={2} size={4} id="flags-title">Jours sans grosse séance</Heading>
-          <LinkButton href={`${base}/cycle`} size="sm" variant="secondary" icon="flag">Mon cycle</LinkButton>
-        </Cluster>
-        <Text size="sm" muted>Un déplacement, un examen, un moment difficile : ton coach voit « Pas de grosse séance » ces jours-là, sans savoir pourquoi.</Text>
-        <DayFlagsEditor wid={wid} userId={userId} today={today} days={days} />
-      </Stack>
-    </Card>
+    <Stack gap={3}>
+      <FoldRows>
+        <FoldRow id="jours" title="Jours sans grosse séance" value={days.length ? `${days.length} jour${days.length > 1 ? 's' : ''}` : 'Aucun'}>
+          <Stack gap={3}>
+            <Text size="sm" muted>Ton coach voit « Pas de grosse séance » ces jours-là, sans savoir pourquoi.</Text>
+            <DayFlagsEditor wid={wid} userId={userId} today={today} days={days} />
+          </Stack>
+        </FoldRow>
+      </FoldRows>
+      <LinkList label="Carnet personnel"><LinkListItem href={`${base}/cycle`} title="Mon cycle" /></LinkList>
+    </Stack>
   );
 }
 
@@ -109,17 +110,19 @@ export default async function Schedule({ params, searchParams }: { params: Promi
 
     return (
       <Stack gap={5}>
-        <Stack gap={1}>
-          <Eyebrow tone="coach">{formatMonth(first)}</Eyebrow>
-          <Heading level={1} size={1}>Programme</Heading>
-        </Stack>
-        <Cluster between gap={3}>
-          {toggle}
+        <Cluster between gap={3} nowrap>
+          <Stack gap={1}>
+            <Eyebrow tone="coach">{formatMonth(first)}</Eyebrow>
+            <Heading level={1} size={1}>Programme</Heading>
+          </Stack>
           <Cluster gap={2} nowrap>
             <IconLinkButton href={`${base}/schedule?view=month&month=${ym(addMonths(first, -1))}`} icon="chevronLeft" label="Mois précédent" />
-            <LinkButton href={`${base}/schedule?view=month`}>Ce mois-ci</LinkButton>
             <IconLinkButton href={`${base}/schedule?view=month&month=${ym(addMonths(first, 1))}`} icon="chevronRight" label="Mois suivant" />
           </Cluster>
+        </Cluster>
+        <Cluster between gap={3}>
+          {toggle}
+          {ym(first) === ym(today) ? null : <LinkButton href={`${base}/schedule?view=month`}>Ce mois-ci</LinkButton>}
         </Cluster>
         <Stats size={28} items={[
           { label: 'Séances', value: all.count || '—' },
@@ -128,7 +131,7 @@ export default async function Schedule({ params, searchParams }: { params: Promi
         ]} />
         <CycleWeekNote userId={actor.userId} from={mondays[0]!} to={addDays(mondays.at(-1)!, 6)} today={today} href={`${base}/cycle`} />
         <MonthGrid weeks={weeks} dayNames={SHORT} label={`Séances publiées en ${formatMonth(first)}`} />
-        <Text size="sm" muted>Une pastille par séance, de la couleur de sa zone ; cerclée quand ton retour est envoyé. Touche un jour pour ouvrir la séance ou sa semaine.</Text>
+        <Text size="sm" muted>Couleur : la zone. Cercle : retour envoyé.</Text>
         <DayFlagsCard base={base} wid={wid} userId={actor.userId} today={today} days={flags} />
       </Stack>
     );
@@ -151,19 +154,25 @@ export default async function Schedule({ params, searchParams }: { params: Promi
 
   return (
     <Stack gap={5}>
-      <Stack gap={1}>
-        <Eyebrow tone="coach">{isThisWeek ? 'Cette semaine · ' : ''}{formatWeekRange(monday)}</Eyebrow>
-        <Heading level={1} size={1}>Programme</Heading>
-      </Stack>
+      <div data-tour="schedule-nav">
+        <Stack gap={4}>
+          <Cluster between gap={3} nowrap>
+            <Stack gap={1}>
+              <Eyebrow tone="coach">{isThisWeek ? 'Cette semaine · ' : ''}{formatWeekRange(monday)}</Eyebrow>
+              <Heading level={1} size={1}>Programme</Heading>
+            </Stack>
+            <Cluster gap={2} nowrap>
+              <IconLinkButton href={`${base}/schedule?week=${addDays(monday, -7)}`} icon="chevronLeft" label="Semaine précédente" />
+              <IconLinkButton href={`${base}/schedule?week=${addDays(monday, 7)}`} icon="chevronRight" label="Semaine suivante" />
+            </Cluster>
+          </Cluster>
+          <Cluster between gap={3}>
+            {toggle}
+            {isThisWeek ? null : <LinkButton href={`${base}/schedule`}>Cette semaine</LinkButton>}
+          </Cluster>
+        </Stack>
+      </div>
       {ajoutee ? <Banner tone="success" title="Séance ajoutée">Elle compte dans ta progression, et ton coach la voit.</Banner> : null}
-      <Cluster between gap={3} data-tour="schedule-nav">
-        {toggle}
-        <Cluster gap={2} nowrap>
-          <IconLinkButton href={`${base}/schedule?week=${addDays(monday, -7)}`} icon="chevronLeft" label="Semaine précédente" />
-          <LinkButton href={`${base}/schedule`} aria-current={isThisWeek ? 'page' : undefined}>Cette semaine</LinkButton>
-          <IconLinkButton href={`${base}/schedule?week=${addDays(monday, 7)}`} icon="chevronRight" label="Semaine suivante" />
-        </Cluster>
-      </Cluster>
       {/* Décision 2026-12-08-eleve-pages-larges : à l’ordinateur, la semaine à gauche, les jours signalés à droite. */}
       <div className={t2.duo}>
       <Stack gap={5}>
@@ -182,10 +191,10 @@ export default async function Schedule({ params, searchParams }: { params: Promi
               revisions={Object.fromEntries(items.filter((w) => !w.canceled && !w.feedbackState).map((w) => [w.id, w.revision]))} />
           </div>
           {items.some((w) => !w.canceled && !w.feedbackState)
-            ? <Text size="sm" muted>Un autre jour t’arrange ? Fais glisser la séance (au doigt : appuie un instant) ou touche le petit calendrier à sa droite.</Text>
+            ? <Text size="sm" muted>Un autre jour t’arrange ? Fais glisser la séance.</Text>
             : null}
           {/* D-255 : une activité faite en plus du programme. */}
-          <div data-tour="schedule-add"><LinkButton href={`${base}/workouts/new`} variant="secondary" icon="plus">Ajouter une séance faite</LinkButton></div>
+          <div data-tour="schedule-add" className={a.wideOnly}><LinkButton href={`${base}/workouts/new`} variant="secondary" icon="plus">Ajouter une séance faite</LinkButton></div>
         </>
       ) : (
         <EmptyState icon="calendar" title="Aucune séance publiée cette semaine."
@@ -197,7 +206,7 @@ export default async function Schedule({ params, searchParams }: { params: Promi
       <DayFlagsCard base={base} wid={wid} userId={actor.userId} today={today} days={flags} />
       </div>
       {/* Décision 2026-12-10-seance-libre-rapide : au téléphone, « + » rond toujours visible au-dessus des onglets. */}
-      <Link href={`${base}/workouts/new`} className={a.fab} aria-label="Ajouter une séance faite" title="Ajouter une séance faite" data-testid="schedule-fab"><Icon name="plus" size={24} /></Link>
+      <Link href={`${base}/workouts/new`} className={a.fab} data-tour="schedule-add" aria-label="Ajouter une séance faite" title="Ajouter une séance faite" data-testid="schedule-fab"><Icon name="plus" size={24} /></Link>
       <div className={a.fabSpace} aria-hidden />
     </Stack>
   );

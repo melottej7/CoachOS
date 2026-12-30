@@ -51,14 +51,14 @@ test('aperçu : ouvrir d’un clic, renommer, déplacer à la souris et au clavi
   for (let i = 1; i <= 10; i++) await p.mouse.move(g0.x + g0.width / 2, g0.y + ((last.y + last.height - 4 - g0.y) * i) / 10);
   await p.mouse.up();
   expect(await rows(p)).toEqual(['20 min · effort', '5 min · retour au calme', '15 min · échauffement']);
-  await expect(dlg.getByText('Enregistré')).toBeVisible();
+  await expect(dlg.getByText('Enregistré', { exact: true })).toBeVisible();
 
   // Clavier : la poignée du dernier exercice, flèche haut deux fois : il revient en tête.
   await grip(2).focus();
   await p.keyboard.press('ArrowUp');
   await p.keyboard.press('ArrowUp');
   expect(await rows(p)).toEqual(['15 min · échauffement', '20 min · effort', '5 min · retour au calme']);
-  await expect(dlg.getByText('Enregistré')).toBeVisible();
+  await expect(dlg.getByText('Enregistré', { exact: true })).toBeVisible();
 
   // Renommer sur place.
   await dlg.getByRole('button', { name: 'Renommer la séance' }).click();
@@ -66,7 +66,7 @@ test('aperçu : ouvrir d’un clic, renommer, déplacer à la souris et au clavi
   await p.getByLabel('Nouveau nom de la séance').press('Enter');
   const renamed = p.getByRole('dialog', { name: `Tempo du jeudi ${tag}` });
   await expect(renamed).toBeVisible();
-  await expect(renamed.getByText('Enregistré')).toBeVisible();
+  await expect(renamed.getByText('Enregistré', { exact: true })).toBeVisible();
   await p.keyboard.press('Escape');
   await expect(p.getByRole('button', { name: `Tempo du jeudi ${tag}`, exact: true })).toBeVisible();
 
@@ -84,6 +84,7 @@ test('aperçu : ouvrir d’un clic, renommer, déplacer à la souris et au clavi
   await p.keyboard.press('Escape');
 
   // Séance CoachOS : aperçu en lecture, sans poignée ni « Renommer » ; « Copier et modifier ».
+  await p.getByRole('navigation', { name: 'Sur cette page' }).getByRole('link', { name: /^Séances CoachOS · \d+$/ }).click();
   await p.getByRole('button', { name: 'Full body machines A', exact: true }).click();
   const cos = p.getByRole('dialog', { name: 'Full body machines A' });
   await expect(cos.getByText('Presse à cuisses')).toBeVisible();
@@ -114,5 +115,5 @@ test('au doigt (390 px) : la poignée glisse un exercice, sans faire défiler la
   for (let i = 1; i <= 10; i++) await touch('touchMove', x, y + ((to - y) * i) / 10);
   await touch('touchEnd', x, to);
   expect(await rows(p)).toEqual(['20 min · effort', '5 min · retour au calme', '15 min · échauffement']);
-  await expect(dlg.getByText('Enregistré')).toBeVisible();
+  await expect(dlg.getByText('Enregistré', { exact: true })).toBeVisible();
 });

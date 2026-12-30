@@ -57,7 +57,7 @@ export default async function Progress({ params, searchParams }: { params: Promi
         </Stack>
       </Card>
 
-      <StatsPanel volumeBars={false} s={data.summary} delta={data.delta} trend={data.trend} weeks={weeks} periodHref={(n) => `/athlete/${wid}/progress?periode=${n}`} you />
+      <StatsPanel s={data.summary} delta={data.delta} trend={data.trend} weeks={weeks} periodHref={(n) => `/athlete/${wid}/progress?periode=${n}`} you />
       </Stack>
       <Stack gap={6}>
       <LinkList label="Objectif et zones">
