@@ -1,7 +1,7 @@
 /* Fiche d’un élève (D-151). */
 .chip { display: inline-flex; align-items: center; gap: 2px; }
 .auto { width: auto; }
-.grid { display: grid; gap: var(--ds-6); }
+.grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ds-6); }
 @media (min-width: 1100px) { .grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; } }
 .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .list > li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-2); padding: var(--ds-2) 0; border-top: 1px solid var(--ds-rule); }
@@ -45,7 +45,7 @@
 .keyFacts strong { color: var(--ds-ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .goalTitle { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Vue d’ensemble : ce qu’il y a à faire à gauche, ce qui s’est passé à droite ; l’un sous l’autre au téléphone. */
-.overview { display: grid; gap: var(--ds-5); align-items: start; }
+.overview { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ds-5); align-items: start; }
 .column { display: flex; flex-direction: column; gap: var(--ds-5); min-width: 0; }
 @media (min-width: 1100px) { .overview { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 /* Progression · Au téléphone, une seule colonne : volume, chiffres clés, score, puis charges. */

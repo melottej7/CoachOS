@@ -4,7 +4,7 @@ import { expect, test, type Browser, type Page } from './contextes';
  * Décision 2026-12-30-ecrans-eleve · Le Profil tient en une ligne par sujet, le Programme montre sa semaine sans mode d’emploi,
  * « Mes zones » donne l’allure en face de chaque zone.
  */
-const WS_A = '10000000-0000-4000-8000-000000000001';
+const WS_A = '10000000-0000-4000-8000-00000000000a';
 const shot = async (p: Page, name: string) => { if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/${name}.png`, fullPage: true }); };
 const overflow = (p: Page) => p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
