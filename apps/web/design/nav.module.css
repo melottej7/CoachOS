@@ -11,6 +11,9 @@
   .tab[aria-current='page'] { background: var(--ds-coach-soft); }
   .tab[aria-current='page']::before { display: none; }
   .count { position: static; }
+  /* Page étroite (Profil, Conseils) : cinq onglets sans que les mots se touchent. */
+  .tabbar { container-type: inline-size; }
+  @container (max-width: 700px) { .tab { gap: 6px; font-size: var(--ds-text-sm); } .tab svg { inline-size: 18px; block-size: 18px; } }
 }
 
 /* En-tête compact */
